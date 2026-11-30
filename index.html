@@ -138,7 +138,7 @@
 
     .btn:hover { opacity: 0.94; }
     .btn:active { transform: scale(0.98); }
-    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
     .btn-secondary {
       background: var(--bg-paper-alt);
@@ -1149,6 +1149,8 @@
     function renderStudyWidget(index, total) {
       const sHours = Number(state.study.samuele || 0);
       const cHours = Number(state.study.chiara || 0);
+      const canEditSamuele = currentUser === "samuele";
+      const canEditChiara = currentUser === "chiara";
       const totalBar = sHours + cHours;
       const sPct = totalBar > 0 ? Math.round((sHours / totalBar) * 100) : 50;
       const cPct = 100 - sPct;
@@ -1169,11 +1171,11 @@
                 <strong>Samuele</strong>
                 <span class="study-hours-big">${sHours.toFixed(1)}h</span>
               </div>
-              <div style="font-size:0.8rem; color:var(--ink-muted);">Totale settimana corrente</div>
+              <div style="font-size:0.8rem; color:var(--ink-muted);">${canEditSamuele ? "Totale settimana corrente" : "Solo Samuele può modificare le sue ore"}</div>
               <div class="study-actions">
-                <button type="button" class="btn btn-secondary btn-sm" data-study-who="samuele" data-add="0.5">+0.5h</button>
-                <button type="button" class="btn btn-secondary btn-sm" data-study-who="samuele" data-add="1">+1h</button>
-                <button type="button" class="btn btn-secondary btn-sm" data-study-who="samuele" data-add="-0.5">−0.5h</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-study-who="samuele" data-add="0.5" ${!canEditSamuele ? "disabled" : ""}>+0.5h</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-study-who="samuele" data-add="1" ${!canEditSamuele ? "disabled" : ""}>+1h</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-study-who="samuele" data-add="-0.5" ${!canEditSamuele ? "disabled" : ""}>−0.5h</button>
               </div>
             </div>
             <div class="study-player">
@@ -1181,11 +1183,11 @@
                 <strong>Chiara</strong>
                 <span class="study-hours-big">${cHours.toFixed(1)}h</span>
               </div>
-              <div style="font-size:0.8rem; color:var(--ink-muted);">Totale settimana corrente</div>
+              <div style="font-size:0.8rem; color:var(--ink-muted);">${canEditChiara ? "Totale settimana corrente" : "Solo Chiara può modificare le sue ore"}</div>
               <div class="study-actions">
-                <button type="button" class="btn btn-sage btn-sm" data-study-who="chiara" data-add="0.5">+0.5h</button>
-                <button type="button" class="btn btn-sage btn-sm" data-study-who="chiara" data-add="1">+1h</button>
-                <button type="button" class="btn btn-secondary btn-sm" data-study-who="chiara" data-add="-0.5">−0.5h</button>
+                <button type="button" class="btn btn-sage btn-sm" data-study-who="chiara" data-add="0.5" ${!canEditChiara ? "disabled" : ""}>+0.5h</button>
+                <button type="button" class="btn btn-sage btn-sm" data-study-who="chiara" data-add="1" ${!canEditChiara ? "disabled" : ""}>+1h</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-study-who="chiara" data-add="-0.5" ${!canEditChiara ? "disabled" : ""}>−0.5h</button>
               </div>
             </div>
           </div>
@@ -1410,6 +1412,7 @@
       document.querySelectorAll("[data-study-who]").forEach((btn) => {
         btn.onclick = async () => {
           const who = btn.dataset.studyWho;
+          if (who !== currentUser) return;
           const delta = Number(btn.dataset.add);
           const currentVal = Number(state.study[who] || 0);
           const nextVal = Math.max(0, Number((currentVal + delta).toFixed(1)));
