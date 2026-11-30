@@ -47,7 +47,7 @@
         radial-gradient(circle at 82% 88%, rgba(122, 73, 56, 0.08), transparent 45%),
         repeating-linear-gradient(0deg, rgba(44, 35, 28, 0.015) 0px, rgba(44, 35, 28, 0.015) 1px, transparent 1px, transparent 4px);
       min-height: 100vh;
-      padding: calc(20px + env(safe-area-inset-top)) 14px calc(64px + env(safe-area-inset-bottom));
+      padding: calc(20px + env(safe-area-inset-top)) 14px calc(76px + env(safe-area-inset-bottom));
       line-height: 1.55;
       -webkit-tap-highlight-color: transparent;
     }
@@ -1763,10 +1763,208 @@
       font-size: 1.18rem;
     }
 
+    /* Pulsante discreto in basso a destra + Scheda calma respiro */
+    .calm-fab {
+      position: fixed;
+      right: 16px;
+      bottom: calc(16px + env(safe-area-inset-bottom));
+      z-index: 160;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(251, 246, 236, 0.92);
+      color: var(--ink-muted);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 8px 13px;
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 600;
+      box-shadow: 0 6px 18px rgba(44, 35, 28, 0.1);
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+      transition: transform 0.15s, border-color 0.2s, color 0.2s, background 0.2s;
+    }
+
+    .calm-fab:hover {
+      color: var(--sage);
+      border-color: var(--sage);
+      background: #fffdf9;
+    }
+
+    .calm-fab:active {
+      transform: scale(0.97);
+    }
+
+    .calm-fab-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--sage);
+      opacity: 0.85;
+    }
+
+    .calm-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 220;
+      background: rgba(44, 35, 28, 0.36);
+      backdrop-filter: blur(3px);
+      display: flex;
+      align-items: flex-end;
+      justify-content: flex-end;
+      padding: calc(16px + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom));
+    }
+
+    @media (min-width: 600px) {
+      .calm-overlay {
+        align-items: center;
+        justify-content: center;
+      }
+    }
+
+    .calm-card {
+      width: 100%;
+      max-width: 410px;
+      background: var(--bg-paper);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 22px 20px;
+      box-shadow: var(--shadow);
+      text-align: center;
+      position: relative;
+    }
+
+    .calm-top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .calm-tag {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--sage);
+      background: var(--sage-soft);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .calm-close-x {
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      color: var(--ink-muted);
+      font-size: 1.05rem;
+      line-height: 1;
+      padding: 4px 8px;
+      cursor: pointer;
+    }
+
+    .calm-close-x:hover {
+      color: var(--ink);
+      background: var(--bg-paper-alt);
+      border-color: var(--border);
+    }
+
+    .calm-reassurance {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 1.48rem;
+      font-weight: 600;
+      line-height: 1.32;
+      color: var(--ink);
+      margin-bottom: 18px;
+    }
+
+    .breath-stage {
+      background: var(--bg-paper-alt);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 14px 16px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .breath-circle-wrap {
+      width: 112px;
+      height: 112px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .breath-circle {
+      width: 84px;
+      height: 84px;
+      border-radius: 50%;
+      background: var(--sage-soft);
+      border: 2px solid var(--sage);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.9s ease-in-out, background 0.9s ease-in-out, border-color 0.9s ease-in-out;
+    }
+
+    .breath-circle.phase-inhale {
+      transform: scale(1.24);
+      background: rgba(77, 99, 82, 0.2);
+    }
+
+    .breath-circle.phase-hold {
+      transform: scale(1.24);
+      background: rgba(197, 155, 87, 0.2);
+      border-color: var(--gold-border);
+    }
+
+    .breath-circle.phase-exhale {
+      transform: scale(0.92);
+      background: var(--sage-soft);
+      border-color: var(--sage);
+    }
+
+    .breath-phase-label {
+      font-family: 'Playfair Display', serif;
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.15;
+    }
+
+    .breath-count-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--sage);
+      margin-top: 2px;
+    }
+
+    .breath-pattern-hint {
+      font-size: 0.76rem;
+      color: var(--ink-muted);
+    }
+
+    .calm-ground-line {
+      font-size: 0.84rem;
+      color: var(--ink-muted);
+      margin-bottom: 16px;
+    }
+
+    .calm-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+    }
+
     /* Toast feedback discreto */
     .toast-notice {
       position: fixed;
-      bottom: calc(18px + env(safe-area-inset-bottom));
+      bottom: calc(56px + env(safe-area-inset-bottom));
       left: 50%;
       transform: translateX(-50%) translateY(16px);
       background: var(--ink);
@@ -1875,6 +2073,41 @@
     <!-- WIDGET DINAMICI -->
     <div id="widgetsContainer" class="widgets-stack"></div>
   </main>
+
+  <!-- PULSANTE DISCRETO IN BASSO A DESTRA -->
+  <button type="button" id="calmFabBtn" class="calm-fab" aria-label="Apri spazio calma e respiro guidato">
+    <span class="calm-fab-dot" aria-hidden="true"></span>
+    <span>Respiro</span>
+  </button>
+
+  <!-- SCHEDA CALMA E RESPIRO GUIDATO -->
+  <section id="calmOverlay" class="calm-overlay hidden" aria-modal="true" role="dialog" aria-label="Spazio calma e respiro guidato">
+    <div class="calm-card">
+      <div class="calm-top-bar">
+        <span class="calm-tag">Spazio calma</span>
+        <button type="button" id="calmCloseXBtn" class="calm-close-x" aria-label="Chiudi">✕</button>
+      </div>
+
+      <p class="calm-reassurance">È panico, non un pericolo reale. Non sei solo.</p>
+
+      <div class="breath-stage">
+        <div class="breath-circle-wrap">
+          <div id="breathCircle" class="breath-circle">
+            <div id="breathPhaseLabel" class="breath-phase-label">Pronto</div>
+            <div id="breathCountLabel" class="breath-count-label">4s · 2s · 6s</div>
+          </div>
+        </div>
+        <div class="breath-pattern-hint">Inspira 4s · Trattieni 2s · Espira lento 6s</div>
+      </div>
+
+      <p class="calm-ground-line">Senti i piedi appoggiati per terra e lascia cadere le spalle.</p>
+
+      <div class="calm-actions">
+        <button type="button" id="toggleBreathBtn" class="btn btn-sage btn-sm">Avvia respiro</button>
+        <button type="button" id="calmDoneCloseBtn" class="btn btn-secondary btn-sm">Sto un po' meglio · Chiudi</button>
+      </div>
+    </div>
+  </section>
 
   <!-- OVERLAY FOCUS A TUTTO SCHERMO -->
   <section id="focusFullscreenOverlay" class="focus-fullscreen-overlay hidden" aria-modal="true" role="dialog" aria-label="Cronometro Focus a schermo intero">
@@ -2002,6 +2235,12 @@
       { key: "ven", short: "Ven", full: "Venerdì" },
       { key: "sab", short: "Sab", full: "Sabato" },
       { key: "dom", short: "Dom", full: "Domenica" }
+    ];
+
+    const BREATH_PHASES = [
+      { id: "inhale", label: "Inspira", seconds: 4, cls: "phase-inhale" },
+      { id: "hold", label: "Trattieni", seconds: 2, cls: "phase-hold" },
+      { id: "exhale", label: "Espira", seconds: 6, cls: "phase-exhale" }
     ];
 
     function getRomeDateParts(date = new Date()) {
@@ -2132,6 +2371,12 @@
     let focusTickInterval = null;
     let toastTimeout = null;
 
+    /* Stato respiro guidato */
+    let breathRunning = false;
+    let breathPhaseIdx = 0;
+    let breathSecLeft = BREATH_PHASES[0].seconds;
+    let breathInterval = null;
+
     const loginScreen = document.getElementById("loginScreen");
     const appScreen = document.getElementById("appScreen");
     const loginForm = document.getElementById("loginForm");
@@ -2147,6 +2392,14 @@
     const toggleDedicationBtn = document.getElementById("toggleDedicationBtn");
     const editDedicationBtn = document.getElementById("editDedicationBtn");
     const widgetsContainer = document.getElementById("widgetsContainer");
+    const calmFabBtn = document.getElementById("calmFabBtn");
+    const calmOverlay = document.getElementById("calmOverlay");
+    const calmCloseXBtn = document.getElementById("calmCloseXBtn");
+    const calmDoneCloseBtn = document.getElementById("calmDoneCloseBtn");
+    const toggleBreathBtn = document.getElementById("toggleBreathBtn");
+    const breathCircle = document.getElementById("breathCircle");
+    const breathPhaseLabel = document.getElementById("breathPhaseLabel");
+    const breathCountLabel = document.getElementById("breathCountLabel");
     const focusFullscreenOverlay = document.getElementById("focusFullscreenOverlay");
     const fsStatusBadge = document.getElementById("fsStatusBadge");
     const fsUserTitle = document.getElementById("fsUserTitle");
@@ -2159,6 +2412,77 @@
     const toastNotice = document.getElementById("toastNotice");
     const modalBackdrop = document.getElementById("modalBackdrop");
     const modalCard = document.getElementById("modalCard");
+
+    function renderBreathUI() {
+      const phase = BREATH_PHASES[breathPhaseIdx] || BREATH_PHASES[0];
+      breathCircle.classList.remove("phase-inhale", "phase-hold", "phase-exhale");
+      if (breathRunning) {
+        breathCircle.classList.add(phase.cls);
+        breathPhaseLabel.textContent = phase.label;
+        breathCountLabel.textContent = `${breathSecLeft}s`;
+        toggleBreathBtn.textContent = "Ferma respiro";
+      } else {
+        breathPhaseLabel.textContent = "Pronto";
+        breathCountLabel.textContent = "4s · 2s · 6s";
+        toggleBreathBtn.textContent = "Avvia respiro";
+      }
+    }
+
+    function stopBreathGuide() {
+      breathRunning = false;
+      if (breathInterval) {
+        clearInterval(breathInterval);
+        breathInterval = null;
+      }
+      breathPhaseIdx = 0;
+      breathSecLeft = BREATH_PHASES[0].seconds;
+      renderBreathUI();
+    }
+
+    function startBreathGuide() {
+      stopBreathGuide();
+      breathRunning = true;
+      breathPhaseIdx = 0;
+      breathSecLeft = BREATH_PHASES[0].seconds;
+      renderBreathUI();
+
+      breathInterval = setInterval(() => {
+        if (!breathRunning) return;
+        if (breathSecLeft > 1) {
+          breathSecLeft -= 1;
+        } else {
+          breathPhaseIdx = (breathPhaseIdx + 1) % BREATH_PHASES.length;
+          breathSecLeft = BREATH_PHASES[breathPhaseIdx].seconds;
+        }
+        renderBreathUI();
+      }, 1000);
+    }
+
+    function openCalmModal() {
+      calmOverlay.classList.remove("hidden");
+      renderBreathUI();
+    }
+
+    function closeCalmModal() {
+      stopBreathGuide();
+      calmOverlay.classList.add("hidden");
+    }
+
+    calmFabBtn.addEventListener("click", openCalmModal);
+    calmCloseXBtn.addEventListener("click", closeCalmModal);
+    calmDoneCloseBtn.addEventListener("click", closeCalmModal);
+
+    calmOverlay.addEventListener("click", (e) => {
+      if (e.target === calmOverlay) closeCalmModal();
+    });
+
+    toggleBreathBtn.addEventListener("click", () => {
+      if (breathRunning) {
+        stopBreathGuide();
+      } else {
+        startBreathGuide();
+      }
+    });
 
     function setLoginMessage(msg, isInfo = false) {
       loginError.textContent = msg || "";
@@ -2761,6 +3085,7 @@
         enterApp();
       } else {
         stopListeners();
+        closeCalmModal();
         currentUser = null;
         selectedPlaceId = null;
         const freshRome = getRomeDateParts();
@@ -2845,8 +3170,12 @@
     });
 
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && !modalBackdrop.classList.contains("hidden")) {
-        closeModal();
+      if (e.key === "Escape") {
+        if (!calmOverlay.classList.contains("hidden")) {
+          closeCalmModal();
+        } else if (!modalBackdrop.classList.contains("hidden")) {
+          closeModal();
+        }
       }
     });
 
