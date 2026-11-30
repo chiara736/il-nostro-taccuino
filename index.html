@@ -862,6 +862,11 @@
       box-shadow: 0 0 0 2px var(--sage-soft);
     }
 
+    .study-player.is-paused {
+      border-color: var(--gold-border);
+      box-shadow: 0 0 0 2px var(--gold-soft);
+    }
+
     .study-player-top {
       display: flex;
       justify-content: space-between;
@@ -910,6 +915,12 @@
       border: 1px solid rgba(77, 99, 82, 0.25);
     }
 
+    .focus-live-pill.paused {
+      color: #8c6628;
+      background: var(--gold-soft);
+      border-color: rgba(197, 155, 87, 0.45);
+    }
+
     .focus-pulse {
       width: 8px;
       height: 8px;
@@ -925,10 +936,16 @@
 
     .focus-box {
       margin-top: 10px;
-      padding: 10px;
+      padding: 10px 12px;
       border-radius: 10px;
       background: #fffdf9;
       border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .focus-box-top {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -939,8 +956,111 @@
     .focus-timer-text {
       font-variant-numeric: tabular-nums;
       font-weight: 700;
-      font-size: 1.05rem;
+      font-size: 1.12rem;
       color: var(--sage);
+    }
+
+    .focus-timer-text.paused {
+      color: #8c6628;
+    }
+
+    .focus-controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .long-session-warning {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: #9c3d34;
+      background: rgba(156, 61, 52, 0.08);
+      border: 1px solid rgba(156, 61, 52, 0.25);
+      border-radius: 8px;
+      padding: 7px 10px;
+    }
+
+    /* Overlay a tutto schermo Focus */
+    .focus-fullscreen-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background-color: var(--bg-desk);
+      background-image:
+        radial-gradient(circle at 20% 15%, rgba(255, 250, 240, 0.72), transparent 45%),
+        radial-gradient(circle at 80% 85%, rgba(77, 99, 82, 0.1), transparent 48%),
+        repeating-linear-gradient(0deg, rgba(44, 35, 28, 0.015) 0px, rgba(44, 35, 28, 0.015) 1px, transparent 1px, transparent 4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: calc(20px + env(safe-area-inset-top)) 18px calc(24px + env(safe-area-inset-bottom));
+    }
+
+    .focus-fullscreen-card {
+      width: 100%;
+      max-width: 500px;
+      background: var(--bg-paper);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 28px 24px;
+      box-shadow: var(--shadow);
+      text-align: center;
+      position: relative;
+    }
+
+    .focus-fs-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--sage);
+      background: var(--sage-soft);
+      padding: 5px 12px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    .focus-fs-badge.paused {
+      color: #8c6628;
+      background: var(--gold-soft);
+    }
+
+    .focus-fs-title {
+      font-size: 1.55rem;
+      margin-bottom: 4px;
+    }
+
+    .focus-fs-meta {
+      font-size: 0.86rem;
+      color: var(--ink-muted);
+      margin-bottom: 20px;
+    }
+
+    .focus-fs-clock {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-variant-numeric: tabular-nums;
+      font-size: clamp(2.8rem, 11vw, 4.2rem);
+      font-weight: 700;
+      line-height: 1.1;
+      color: var(--sage);
+      background: var(--bg-paper-alt);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px 14px;
+      margin-bottom: 18px;
+    }
+
+    .focus-fs-clock.paused {
+      color: #8c6628;
+    }
+
+    .focus-fs-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 14px;
     }
 
     .study-actions {
@@ -1324,7 +1444,7 @@
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.22s ease, transform 0.22s ease;
-      z-index: 150;
+      z-index: 250;
     }
 
     .toast-notice.visible {
@@ -1341,7 +1461,7 @@
       align-items: center;
       justify-content: center;
       padding: 16px;
-      z-index: 100;
+      z-index: 300;
     }
 
     .modal-card {
@@ -1419,6 +1539,27 @@
     <div id="widgetsContainer" class="widgets-stack"></div>
   </main>
 
+  <!-- OVERLAY FOCUS A TUTTO SCHERMO -->
+  <section id="focusFullscreenOverlay" class="focus-fullscreen-overlay hidden" aria-modal="true" role="dialog" aria-label="Cronometro Focus a schermo intero">
+    <div class="focus-fullscreen-card">
+      <div id="fsStatusBadge" class="focus-fs-badge">
+        <span class="focus-pulse"></span>
+        <span>Sessione Focus in corso</span>
+      </div>
+      <h2 id="fsUserTitle" class="focus-fs-title">Focus</h2>
+      <p id="fsStartInfo" class="focus-fs-meta"></p>
+
+      <div id="fsClockDisplay" class="focus-fs-clock">00:00:00</div>
+      <div id="fsLongSessionWarning" class="long-session-warning hidden" style="margin-bottom: 14px;"></div>
+
+      <div class="focus-fs-actions">
+        <button type="button" id="fsPauseResumeBtn" class="btn btn-secondary">Metti in pausa</button>
+        <button type="button" id="fsMinimizeBtn" class="btn btn-secondary">Riduci</button>
+        <button type="button" id="fsStopBtn" class="btn btn-sage">Termina sessione</button>
+      </div>
+    </div>
+  </section>
+
   <!-- TOAST DISCRETO -->
   <div id="toastNotice" class="toast-notice" role="status" aria-live="polite"></div>
 
@@ -1465,6 +1606,7 @@
     const db = getFirestore(app);
 
     const APP_TIMEZONE = "Europe/Rome";
+    const LONG_SESSION_MS = 8 * 60 * 60 * 1000;
 
     const VISITED_PLACES = [
       { id: "praga", city: "Praga", period: "13–19 aprile 2023", lat: 50.0755, lng: 14.4378 },
@@ -1577,6 +1719,16 @@
     const INITIAL_YEAR = INITIAL_ROME.year;
     const INITIAL_MONTH_INDEX = INITIAL_ROME.month - 1;
 
+    function createEmptyStudyPerson() {
+      return {
+        minutes: 0,
+        days: {},
+        focusStartedAt: null,
+        focusPausedElapsedMs: 0,
+        focusIsPaused: false
+      };
+    }
+
     let currentUser = null;
     let state = structuredClone(DEFAULT_STATE);
     let dedicationExpanded = false;
@@ -1587,10 +1739,13 @@
     let gymViewYear = INITIAL_YEAR;
     let gymViewMonth = INITIAL_MONTH_INDEX;
     let studyData = {
-      samuele: { minutes: 0, days: {}, focusStartedAt: null },
-      chiara: { minutes: 0, days: {}, focusStartedAt: null }
+      samuele: createEmptyStudyPerson(),
+      chiara: createEmptyStudyPerson()
     };
     let selectedDayKey = null;
+    let focusFullscreenOpen = false;
+    let wakeLockSentinel = null;
+    let lastPartnerFocusAlertKey = "";
     let entries = [];
     let authorFilter = "all";
     let searchQuery = "";
@@ -1622,6 +1777,15 @@
     const toggleDedicationBtn = document.getElementById("toggleDedicationBtn");
     const editDedicationBtn = document.getElementById("editDedicationBtn");
     const widgetsContainer = document.getElementById("widgetsContainer");
+    const focusFullscreenOverlay = document.getElementById("focusFullscreenOverlay");
+    const fsStatusBadge = document.getElementById("fsStatusBadge");
+    const fsUserTitle = document.getElementById("fsUserTitle");
+    const fsStartInfo = document.getElementById("fsStartInfo");
+    const fsClockDisplay = document.getElementById("fsClockDisplay");
+    const fsLongSessionWarning = document.getElementById("fsLongSessionWarning");
+    const fsPauseResumeBtn = document.getElementById("fsPauseResumeBtn");
+    const fsMinimizeBtn = document.getElementById("fsMinimizeBtn");
+    const fsStopBtn = document.getElementById("fsStopBtn");
     const toastNotice = document.getElementById("toastNotice");
     const modalBackdrop = document.getElementById("modalBackdrop");
     const modalCard = document.getElementById("modalCard");
@@ -1638,7 +1802,7 @@
       if (toastTimeout) clearTimeout(toastTimeout);
       toastTimeout = setTimeout(() => {
         toastNotice.classList.remove("visible");
-      }, 2200);
+      }, 2800);
     }
 
     function escapeHtml(str) {
@@ -1754,12 +1918,28 @@
       });
     }
 
-    function formatElapsedTimer(startedAtMs) {
-      const diffSec = Math.max(0, Math.floor((Date.now() - startedAtMs) / 1000));
+    function formatDurationMs(elapsedMs) {
+      const diffSec = Math.max(0, Math.floor(Number(elapsedMs || 0) / 1000));
       const hh = String(Math.floor(diffSec / 3600)).padStart(2, "0");
       const mm = String(Math.floor((diffSec % 3600) / 60)).padStart(2, "0");
       const ss = String(diffSec % 60).padStart(2, "0");
       return `${hh}:${mm}:${ss}`;
+    }
+
+    function getFocusSessionElapsedMs(personData, nowMs = Date.now()) {
+      if (!personData) return 0;
+      const baseMs = Math.max(0, Number(personData.focusPausedElapsedMs || 0));
+      const startedAt = personData.focusStartedAt ? Number(personData.focusStartedAt) : null;
+      const isPaused = Boolean(personData.focusIsPaused);
+      if (startedAt && !isPaused) {
+        return baseMs + Math.max(0, nowMs - startedAt);
+      }
+      return baseMs;
+    }
+
+    function hasActiveFocusSession(personData) {
+      if (!personData) return false;
+      return Boolean(personData.focusStartedAt) || Boolean(personData.focusIsPaused);
     }
 
     function parseStudyDocMinutes(data) {
@@ -1779,6 +1959,21 @@
         }
       }
       return out;
+    }
+
+    function normalizeStudyPersonDoc(data, weekKeyOverride = null) {
+      const d = data || {};
+      const startedAt = d.focusStartedAt ? Number(d.focusStartedAt) : null;
+      const pausedElapsed = Math.max(0, Number(d.focusPausedElapsedMs || 0));
+      const isPaused = Boolean(d.focusIsPaused && pausedElapsed > 0);
+      return {
+        weekKey: weekKeyOverride || d.weekKey || getCurrentWeekKey(),
+        minutes: parseStudyDocMinutes(d),
+        days: parseStudyDaysMinutes(d),
+        focusStartedAt: startedAt,
+        focusPausedElapsedMs: pausedElapsed,
+        focusIsPaused: startedAt ? false : isPaused
+      };
     }
 
     function computeQuietStudyStreak(daysMap) {
@@ -1886,11 +2081,103 @@
             weekKey: getCurrentWeekKey(),
             minutes: 0,
             days: {},
-            focusStartedAt: null
+            focusStartedAt: null,
+            focusPausedElapsedMs: 0,
+            focusIsPaused: false
           });
         }
       } catch (err) {
         console.warn("ensureOwnStudyDoc:", err);
+      }
+    }
+
+    async function requestWakeLock() {
+      if (!("wakeLock" in navigator) || wakeLockSentinel) return;
+      try {
+        wakeLockSentinel = await navigator.wakeLock.request("screen");
+        wakeLockSentinel.addEventListener("release", () => {
+          wakeLockSentinel = null;
+        });
+      } catch (_) {}
+    }
+
+    async function releaseWakeLock() {
+      if (wakeLockSentinel) {
+        try {
+          await wakeLockSentinel.release();
+        } catch (_) {}
+        wakeLockSentinel = null;
+      }
+    }
+
+    function updateFocusFullscreenUi() {
+      if (!currentUser) return;
+      const ownData = studyData[currentUser] || createEmptyStudyPerson();
+      const active = hasActiveFocusSession(ownData);
+
+      if (!focusFullscreenOpen || !active) {
+        focusFullscreenOverlay.classList.add("hidden");
+        releaseWakeLock();
+        return;
+      }
+
+      focusFullscreenOverlay.classList.remove("hidden");
+      requestWakeLock();
+
+      const isPaused = Boolean(ownData.focusIsPaused && !ownData.focusStartedAt);
+      const elapsedMs = getFocusSessionElapsedMs(ownData);
+      const isLong = elapsedMs >= LONG_SESSION_MS;
+
+      fsUserTitle.textContent = `Focus · ${getDisplayName(currentUser)}`;
+      fsStartInfo.textContent = isPaused
+        ? "Cronometro in pausa — il tempo non sta scorrendo"
+        : ownData.focusStartedAt
+          ? `Ultimo tratto avviato alle ${formatClockTime(Number(ownData.focusStartedAt))}`
+          : "Sessione Focus attiva";
+
+      fsStatusBadge.classList.toggle("paused", isPaused);
+      fsStatusBadge.innerHTML = isPaused
+        ? `<span>⏸ In pausa</span>`
+        : `<span class="focus-pulse"></span><span>Sessione Focus in corso</span>`;
+
+      fsClockDisplay.textContent = formatDurationMs(elapsedMs);
+      fsClockDisplay.classList.toggle("paused", isPaused);
+
+      fsPauseResumeBtn.textContent = isPaused ? "Riprendi" : "Metti in pausa";
+
+      if (isLong) {
+        fsLongSessionWarning.textContent = "Attenzione: questa sessione ha superato le 8 ore. Verifica se avevi dimenticato il cronometro aperto prima di terminarla.";
+        fsLongSessionWarning.classList.remove("hidden");
+      } else {
+        fsLongSessionWarning.textContent = "";
+        fsLongSessionWarning.classList.add("hidden");
+      }
+    }
+
+    function openFocusFullscreen() {
+      if (!currentUser) return;
+      const ownData = studyData[currentUser] || createEmptyStudyPerson();
+      if (!hasActiveFocusSession(ownData)) return;
+      focusFullscreenOpen = true;
+      updateFocusFullscreenUi();
+    }
+
+    function closeFocusFullscreen() {
+      focusFullscreenOpen = false;
+      focusFullscreenOverlay.classList.add("hidden");
+      releaseWakeLock();
+    }
+
+    function updateLiveFocusTimersInDom() {
+      const nowMs = Date.now();
+      document.querySelectorAll("[data-focus-person]").forEach((el) => {
+        const personKey = el.dataset.focusPerson;
+        const pData = studyData[personKey];
+        if (!pData) return;
+        el.textContent = formatDurationMs(getFocusSessionElapsedMs(pData, nowMs));
+      });
+      if (focusFullscreenOpen) {
+        updateFocusFullscreenUi();
       }
     }
 
@@ -1902,19 +2189,26 @@
     }
 
     function syncFocusTicker() {
-      const hasAnyFocus = Boolean(studyData.samuele?.focusStartedAt || studyData.chiara?.focusStartedAt);
-      if (hasAnyFocus && !focusTickInterval) {
-        focusTickInterval = setInterval(() => {
-          document.querySelectorAll("[data-focus-started]").forEach((el) => {
-            const startedAt = Number(el.dataset.focusStarted || 0);
-            if (startedAt > 0) {
-              el.textContent = formatElapsedTimer(startedAt);
-            }
-          });
-        }, 1000);
-      } else if (!hasAnyFocus && focusTickInterval) {
+      const hasAnyRunningFocus =
+        Boolean(studyData.samuele?.focusStartedAt && !studyData.samuele?.focusIsPaused) ||
+        Boolean(studyData.chiara?.focusStartedAt && !studyData.chiara?.focusIsPaused);
+
+      if (hasAnyRunningFocus && !focusTickInterval) {
+        focusTickInterval = setInterval(updateLiveFocusTimersInDom, 1000);
+      } else if (!hasAnyRunningFocus && focusTickInterval) {
         stopFocusTicker();
       }
+    }
+
+    function checkPartnerFocusAlert(partnerKey, newPartnerData) {
+      if (!currentUser || partnerKey === currentUser) return;
+      const isRunningNow = Boolean(newPartnerData.focusStartedAt && !newPartnerData.focusIsPaused);
+      if (!isRunningNow) return;
+      const alertKey = `${partnerKey}_${newPartnerData.focusStartedAt}`;
+      if (lastPartnerFocusAlertKey && lastPartnerFocusAlertKey !== alertKey) {
+        showToast(`${getDisplayName(partnerKey)} ha avviato una sessione Focus`);
+      }
+      lastPartnerFocusAlertKey = alertKey;
     }
 
     function destroyVisitedMap() {
@@ -1927,6 +2221,7 @@
 
     function stopListeners() {
       stopFocusTicker();
+      closeFocusFullscreen();
       destroyVisitedMap();
       renderedStructureSignature = "";
       if (unsubMeta) { unsubMeta(); unsubMeta = null; }
@@ -1976,29 +2271,30 @@
           const data = snap.data();
           if (data.weekKey && data.weekKey !== currentWeek) {
             studyData.samuele = {
-              minutes: 0,
-              days: {},
-              focusStartedAt: data.focusStartedAt || null
+              ...createEmptyStudyPerson(),
+              focusStartedAt: data.focusStartedAt || null,
+              focusPausedElapsedMs: Number(data.focusPausedElapsedMs || 0),
+              focusIsPaused: Boolean(data.focusIsPaused)
             };
             if (currentUser === "samuele") {
               await setDoc(studySamuDocRef, {
                 weekKey: currentWeek,
                 minutes: 0,
                 days: {},
-                focusStartedAt: data.focusStartedAt || null
+                focusStartedAt: data.focusStartedAt || null,
+                focusPausedElapsedMs: Number(data.focusPausedElapsedMs || 0),
+                focusIsPaused: Boolean(data.focusIsPaused)
               });
             }
           } else {
-            studyData.samuele = {
-              minutes: parseStudyDocMinutes(data),
-              days: parseStudyDaysMinutes(data),
-              focusStartedAt: data.focusStartedAt || null
-            };
+            studyData.samuele = normalizeStudyPersonDoc(data, currentWeek);
           }
         } else {
-          studyData.samuele = { minutes: 0, days: {}, focusStartedAt: null };
+          studyData.samuele = createEmptyStudyPerson();
         }
+        checkPartnerFocusAlert("samuele", studyData.samuele);
         syncFocusTicker();
+        updateFocusFullscreenUi();
         refreshStudyWidgetOnly();
       });
 
@@ -2008,29 +2304,30 @@
           const data = snap.data();
           if (data.weekKey && data.weekKey !== currentWeek) {
             studyData.chiara = {
-              minutes: 0,
-              days: {},
-              focusStartedAt: data.focusStartedAt || null
+              ...createEmptyStudyPerson(),
+              focusStartedAt: data.focusStartedAt || null,
+              focusPausedElapsedMs: Number(data.focusPausedElapsedMs || 0),
+              focusIsPaused: Boolean(data.focusIsPaused)
             };
             if (currentUser === "chiara") {
               await setDoc(studyChiaraDocRef, {
                 weekKey: currentWeek,
                 minutes: 0,
                 days: {},
-                focusStartedAt: data.focusStartedAt || null
+                focusStartedAt: data.focusStartedAt || null,
+                focusPausedElapsedMs: Number(data.focusPausedElapsedMs || 0),
+                focusIsPaused: Boolean(data.focusIsPaused)
               });
             }
           } else {
-            studyData.chiara = {
-              minutes: parseStudyDocMinutes(data),
-              days: parseStudyDaysMinutes(data),
-              focusStartedAt: data.focusStartedAt || null
-            };
+            studyData.chiara = normalizeStudyPersonDoc(data, currentWeek);
           }
         } else {
-          studyData.chiara = { minutes: 0, days: {}, focusStartedAt: null };
+          studyData.chiara = createEmptyStudyPerson();
         }
+        checkPartnerFocusAlert("chiara", studyData.chiara);
         syncFocusTicker();
+        updateFocusFullscreenUi();
         refreshStudyWidgetOnly();
       });
 
@@ -2049,6 +2346,7 @@
       if (user) {
         const emailLower = (user.email || "").toLowerCase();
         currentUser = emailLower.includes("chiara") ? "chiara" : "samuele";
+        lastPartnerFocusAlertKey = "";
         loadDraftForUser(currentUser);
         setLoginMessage("");
         enterApp();
@@ -2060,8 +2358,8 @@
         gymViewYear = freshRome.year;
         gymViewMonth = freshRome.month - 1;
         studyData = {
-          samuele: { minutes: 0, days: {}, focusStartedAt: null },
-          chiara: { minutes: 0, days: {}, focusStartedAt: null }
+          samuele: createEmptyStudyPerson(),
+          chiara: createEmptyStudyPerson()
         };
         selectedDayKey = null;
         searchQuery = "";
@@ -2120,6 +2418,15 @@
 
     logoutBtn.addEventListener("click", async () => {
       await signOut(auth);
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && focusFullscreenOpen && currentUser) {
+        const ownData = studyData[currentUser];
+        if (ownData && hasActiveFocusSession(ownData)) {
+          requestWakeLock();
+        }
+      }
     });
 
     toggleDedicationBtn.addEventListener("click", () => {
@@ -2631,14 +2938,19 @@
 
     function renderStudyPlayerCard(personKey) {
       const isOwn = currentUser === personKey;
-      const pData = studyData[personKey] || { minutes: 0, days: {}, focusStartedAt: null };
+      const pData = studyData[personKey] || createEmptyStudyPerson();
       const totalMins = Number(pData.minutes || 0);
       const focusStart = pData.focusStartedAt ? Number(pData.focusStartedAt) : null;
-      const isFocusing = Boolean(focusStart);
+      const isPaused = Boolean(pData.focusIsPaused && !focusStart);
+      const isActiveSession = hasActiveFocusSession(pData);
+      const elapsedMs = getFocusSessionElapsedMs(pData);
+      const isLongSession = isActiveSession && elapsedMs >= LONG_SESSION_MS;
       const streakDays = computeQuietStudyStreak(pData.days || {});
 
+      const cardStateClass = !isActiveSession ? "" : (isPaused ? "is-paused" : "is-focusing");
+
       return `
-        <div class="study-player ${isFocusing ? "is-focusing" : ""}">
+        <div class="study-player ${cardStateClass}">
           <div class="study-player-top">
             <div class="study-name-group">
               <strong>${getDisplayName(personKey)}</strong>
@@ -2650,24 +2962,41 @@
             ${isOwn ? "Le tue ore di questa settimana" : `Aggiornato da ${getDisplayName(personKey)}`}
           </div>
 
-          ${!isOwn && isFocusing ? `
-            <div class="focus-live-pill">
-              <span class="focus-pulse"></span>
-              <span>Sta studiando ora · dalle ${formatClockTime(focusStart)}</span>
+          ${!isOwn && isActiveSession ? `
+            <div class="focus-live-pill ${isPaused ? "paused" : ""}">
+              ${isPaused
+                ? `<span>⏸ In pausa</span>`
+                : `<span class="focus-pulse"></span><span>Sta studiando ora${focusStart ? ` · dalle ${formatClockTime(focusStart)}` : ""}</span>`
+              }
             </div>
           ` : ""}
 
           ${isOwn ? `
             <div class="focus-box">
-              ${isFocusing ? `
-                <div>
-                  <div style="font-size:0.74rem; color:var(--ink-muted); font-weight:600;">Modalità Focus attiva</div>
-                  <div class="focus-timer-text" data-focus-started="${focusStart}">${formatElapsedTimer(focusStart)}</div>
+              ${isActiveSession ? `
+                <div class="focus-box-top">
+                  <div>
+                    <div style="font-size:0.74rem; color:var(--ink-muted); font-weight:600;">
+                      ${isPaused ? "Modalità Focus in pausa" : "Modalità Focus attiva"}
+                    </div>
+                    <div class="focus-timer-text ${isPaused ? "paused" : ""}" data-focus-person="${personKey}">${formatDurationMs(elapsedMs)}</div>
+                  </div>
+                  <button type="button" id="openFocusFullscreenBtn" class="btn btn-secondary btn-sm">Schermo intero</button>
                 </div>
-                <button type="button" id="stopFocusBtn" class="btn btn-sage btn-sm">Termina sessione</button>
+                ${isLongSession ? `
+                  <div class="long-session-warning">
+                    Sessione aperta da oltre 8 ore: controlla se avevi dimenticato il cronometro attivo prima di terminarla.
+                  </div>
+                ` : ""}
+                <div class="focus-controls-row">
+                  <button type="button" id="togglePauseFocusBtn" class="btn btn-secondary btn-sm">${isPaused ? "Riprendi" : "Metti in pausa"}</button>
+                  <button type="button" id="stopFocusBtn" class="btn btn-sage btn-sm">Termina sessione</button>
+                </div>
               ` : `
-                <span style="font-size:0.8rem; color:var(--ink-muted);">Sessione dal vivo</span>
-                <button type="button" id="startFocusBtn" class="btn btn-sage btn-sm">Avvia Focus</button>
+                <div class="focus-box-top">
+                  <span style="font-size:0.8rem; color:var(--ink-muted);">Sessione dal vivo</span>
+                  <button type="button" id="startFocusBtn" class="btn btn-sage btn-sm">Avvia Focus</button>
+                </div>
               `}
             </div>
 
@@ -2966,6 +3295,7 @@
         refreshWorkoutsWidgetOnly();
         refreshStudyWidgetOnly();
         renderEntriesSection();
+        updateFocusFullscreenUi();
         return;
       }
 
@@ -2984,12 +3314,13 @@
       initVisitedMap();
       bindDynamicEvents();
       renderEntriesSection();
+      updateFocusFullscreenUi();
     }
 
     async function addStudyMinutes(deltaMinutes, customActivityLabel = null) {
       if (!currentUser || !deltaMinutes) return;
       const ownRef = currentUser === "chiara" ? studyChiaraDocRef : studySamuDocRef;
-      const currentPersonData = studyData[currentUser] || { minutes: 0, days: {}, focusStartedAt: null };
+      const currentPersonData = studyData[currentUser] || createEmptyStudyPerson();
       const currentVal = Number(currentPersonData.minutes || 0);
       const nextVal = Math.max(0, Math.round(currentVal + deltaMinutes));
       const actualDelta = nextVal - currentVal;
@@ -3006,7 +3337,9 @@
         weekKey: getCurrentWeekKey(),
         minutes: nextVal,
         days: updatedDays,
-        focusStartedAt: currentPersonData.focusStartedAt || null
+        focusStartedAt: currentPersonData.focusStartedAt || null,
+        focusPausedElapsedMs: Number(currentPersonData.focusPausedElapsedMs || 0),
+        focusIsPaused: Boolean(currentPersonData.focusIsPaused)
       });
 
       if (customActivityLabel) {
@@ -3018,6 +3351,149 @@
         showToast("Tempo aggiornato ✓");
       }
     }
+
+    async function startFocusSession() {
+      if (!currentUser) return;
+      const nowMs = Date.now();
+      const ownRef = currentUser === "chiara" ? studyChiaraDocRef : studySamuDocRef;
+      const currentPersonData = studyData[currentUser] || createEmptyStudyPerson();
+      await setDoc(ownRef, {
+        weekKey: getCurrentWeekKey(),
+        minutes: Number(currentPersonData.minutes || 0),
+        days: currentPersonData.days || {},
+        focusStartedAt: nowMs,
+        focusPausedElapsedMs: 0,
+        focusIsPaused: false
+      });
+      studyData[currentUser] = {
+        ...currentPersonData,
+        focusStartedAt: nowMs,
+        focusPausedElapsedMs: 0,
+        focusIsPaused: false
+      };
+      focusFullscreenOpen = true;
+      syncFocusTicker();
+      updateFocusFullscreenUi();
+      refreshStudyWidgetOnly();
+      await recordLastActivity("ha avviato una sessione Focus");
+      showToast("Focus avviato · Schermo intero attivo");
+    }
+
+    async function togglePauseFocusSession() {
+      if (!currentUser) return;
+      const ownRef = currentUser === "chiara" ? studyChiaraDocRef : studySamuDocRef;
+      const currentPersonData = studyData[currentUser] || createEmptyStudyPerson();
+      if (!hasActiveFocusSession(currentPersonData)) return;
+
+      const nowMs = Date.now();
+      const isCurrentlyPaused = Boolean(currentPersonData.focusIsPaused && !currentPersonData.focusStartedAt);
+
+      if (isCurrentlyPaused) {
+        const nextPerson = {
+          ...currentPersonData,
+          focusStartedAt: nowMs,
+          focusPausedElapsedMs: Number(currentPersonData.focusPausedElapsedMs || 0),
+          focusIsPaused: false
+        };
+        await setDoc(ownRef, {
+          weekKey: getCurrentWeekKey(),
+          minutes: Number(nextPerson.minutes || 0),
+          days: nextPerson.days || {},
+          focusStartedAt: nextPerson.focusStartedAt,
+          focusPausedElapsedMs: nextPerson.focusPausedElapsedMs,
+          focusIsPaused: false
+        });
+        studyData[currentUser] = nextPerson;
+        syncFocusTicker();
+        updateFocusFullscreenUi();
+        refreshStudyWidgetOnly();
+        showToast("Sessione Focus ripresa ✓");
+      } else {
+        const accumulatedMs = getFocusSessionElapsedMs(currentPersonData, nowMs);
+        const nextPerson = {
+          ...currentPersonData,
+          focusStartedAt: null,
+          focusPausedElapsedMs: accumulatedMs,
+          focusIsPaused: true
+        };
+        await setDoc(ownRef, {
+          weekKey: getCurrentWeekKey(),
+          minutes: Number(nextPerson.minutes || 0),
+          days: nextPerson.days || {},
+          focusStartedAt: null,
+          focusPausedElapsedMs: accumulatedMs,
+          focusIsPaused: true
+        });
+        studyData[currentUser] = nextPerson;
+        syncFocusTicker();
+        updateFocusFullscreenUi();
+        refreshStudyWidgetOnly();
+        showToast("Sessione Focus in pausa");
+      }
+    }
+
+    async function stopFocusSession() {
+      if (!currentUser) return;
+      const ownRef = currentUser === "chiara" ? studyChiaraDocRef : studySamuDocRef;
+      const currentPersonData = studyData[currentUser] || createEmptyStudyPerson();
+      const nowMs = Date.now();
+      const totalElapsedMs = getFocusSessionElapsedMs(currentPersonData, nowMs);
+      const elapsedMins = totalElapsedMs > 0
+        ? Math.max(1, Math.round(totalElapsedMs / 60000))
+        : 0;
+
+      const currentVal = Number(currentPersonData.minutes || 0);
+      const nextVal = currentVal + elapsedMins;
+      const todayKey = getTodayDayKey();
+      const prevDayVal = Number((currentPersonData.days && currentPersonData.days[todayKey]) || 0);
+      const updatedDays = {
+        ...(currentPersonData.days || {}),
+        [todayKey]: prevDayVal + elapsedMins
+      };
+
+      const resetPerson = {
+        ...currentPersonData,
+        minutes: nextVal,
+        days: updatedDays,
+        focusStartedAt: null,
+        focusPausedElapsedMs: 0,
+        focusIsPaused: false
+      };
+
+      await setDoc(ownRef, {
+        weekKey: getCurrentWeekKey(),
+        minutes: nextVal,
+        days: updatedDays,
+        focusStartedAt: null,
+        focusPausedElapsedMs: 0,
+        focusIsPaused: false
+      });
+
+      studyData[currentUser] = resetPerson;
+      closeFocusFullscreen();
+      syncFocusTicker();
+      refreshStudyWidgetOnly();
+
+      if (elapsedMins > 0) {
+        await recordLastActivity(`ha completato ${formatDuration(elapsedMins)} di studio Focus`);
+        showToast(`Focus completato: +${formatDuration(elapsedMins)} · Totale settimana: ${formatDuration(nextVal)}`);
+      } else {
+        showToast("Sessione Focus chiusa");
+      }
+    }
+
+    fsPauseResumeBtn.addEventListener("click", async () => {
+      await togglePauseFocusSession();
+    });
+
+    fsMinimizeBtn.addEventListener("click", () => {
+      closeFocusFullscreen();
+      refreshStudyWidgetOnly();
+    });
+
+    fsStopBtn.addEventListener("click", async () => {
+      await stopFocusSession();
+    });
 
     function bindWorkoutsEvents() {
       const gymPrevBtn = document.getElementById("gymPrevMonthBtn");
@@ -3109,51 +3585,28 @@
       const startFocusBtn = document.getElementById("startFocusBtn");
       if (startFocusBtn) {
         startFocusBtn.onclick = async () => {
-          if (!currentUser) return;
-          const ownRef = currentUser === "chiara" ? studyChiaraDocRef : studySamuDocRef;
-          const currentPersonData = studyData[currentUser] || { minutes: 0, days: {} };
-          await setDoc(ownRef, {
-            weekKey: getCurrentWeekKey(),
-            minutes: Number(currentPersonData.minutes || 0),
-            days: currentPersonData.days || {},
-            focusStartedAt: Date.now()
-          });
-          await recordLastActivity("ha avviato una sessione Focus");
-          showToast("Focus avviato ✓");
+          await startFocusSession();
+        };
+      }
+
+      const openFocusFullscreenBtn = document.getElementById("openFocusFullscreenBtn");
+      if (openFocusFullscreenBtn) {
+        openFocusFullscreenBtn.onclick = () => {
+          openFocusFullscreen();
+        };
+      }
+
+      const togglePauseFocusBtn = document.getElementById("togglePauseFocusBtn");
+      if (togglePauseFocusBtn) {
+        togglePauseFocusBtn.onclick = async () => {
+          await togglePauseFocusSession();
         };
       }
 
       const stopFocusBtn = document.getElementById("stopFocusBtn");
       if (stopFocusBtn) {
         stopFocusBtn.onclick = async () => {
-          if (!currentUser) return;
-          const ownRef = currentUser === "chiara" ? studyChiaraDocRef : studySamuDocRef;
-          const currentPersonData = studyData[currentUser] || { minutes: 0, days: {}, focusStartedAt: null };
-          const startedAt = Number(currentPersonData.focusStartedAt || 0);
-          const elapsedMins = startedAt > 0
-            ? Math.max(1, Math.round((Date.now() - startedAt) / 60000))
-            : 0;
-
-          const currentVal = Number(currentPersonData.minutes || 0);
-          const nextVal = currentVal + elapsedMins;
-          const todayKey = getTodayDayKey();
-          const prevDayVal = Number((currentPersonData.days && currentPersonData.days[todayKey]) || 0);
-          const updatedDays = {
-            ...(currentPersonData.days || {}),
-            [todayKey]: prevDayVal + elapsedMins
-          };
-
-          await setDoc(ownRef, {
-            weekKey: getCurrentWeekKey(),
-            minutes: nextVal,
-            days: updatedDays,
-            focusStartedAt: null
-          });
-
-          if (elapsedMins > 0) {
-            await recordLastActivity(`ha completato ${formatDuration(elapsedMins)} di studio Focus`);
-            showToast(`Sessione salvata: +${formatDuration(elapsedMins)} ✓`);
-          }
+          await stopFocusSession();
         };
       }
 
