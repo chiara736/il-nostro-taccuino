@@ -300,11 +300,160 @@
       line-height: 1.2;
     }
 
+    /* Riquadro dedica ancorato con neve leggera e pinguino animato */
+    .dedication-stage {
+      position: relative;
+      padding-top: 26px;
+    }
+
+    .dedication-snow-ridge {
+      position: absolute;
+      top: 21px;
+      left: 0;
+      right: 0;
+      height: 11px;
+      z-index: 3;
+      pointer-events: none;
+      overflow: hidden;
+      border-top-left-radius: 10px;
+      border-top-right-radius: 10px;
+    }
+
+    .dedication-snow-ridge svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .penguin-track {
+      position: absolute;
+      top: 0;
+      left: 12px;
+      right: 12px;
+      height: 30px;
+      z-index: 4;
+      pointer-events: none;
+    }
+
+    .penguin-actor {
+      position: absolute;
+      bottom: 4px;
+      left: 0;
+      width: 34px;
+      height: 28px;
+      animation: penguinPatrolAndBellySlide 9.5s ease-in-out infinite;
+      transform-origin: center bottom;
+    }
+
+    .penguin-actor svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      overflow: visible;
+    }
+
+    .penguin-flip {
+      width: 100%;
+      height: 100%;
+      animation: penguinTurnAround 9.5s linear infinite;
+      transform-origin: center center;
+    }
+
+    .penguin-body-pose {
+      width: 100%;
+      height: 100%;
+      animation: penguinWalkToBelly 9.5s ease-in-out infinite;
+      transform-origin: center bottom;
+    }
+
+    .penguin-foot-a {
+      animation: footStepA 0.55s ease-in-out infinite;
+      transform-origin: 13px 23px;
+    }
+
+    .penguin-foot-b {
+      animation: footStepB 0.55s ease-in-out infinite;
+      transform-origin: 21px 23px;
+    }
+
+    @keyframes penguinPatrolAndBellySlide {
+      0% {
+        left: 2%;
+      }
+      22% {
+        left: 34%;
+      }
+      48% {
+        left: 78%;
+      }
+      50% {
+        left: 78%;
+      }
+      74% {
+        left: 42%;
+      }
+      98% {
+        left: 2%;
+      }
+      100% {
+        left: 2%;
+      }
+    }
+
+    @keyframes penguinTurnAround {
+      0%, 49% {
+        transform: scaleX(1);
+      }
+      50%, 99% {
+        transform: scaleX(-1);
+      }
+      100% {
+        transform: scaleX(1);
+      }
+    }
+
+    @keyframes penguinWalkToBelly {
+      0%, 19% {
+        transform: translateY(0px) rotate(0deg) scale(1, 1);
+      }
+      23% {
+        transform: translateY(4px) rotate(24deg) scale(1.08, 0.88);
+      }
+      26%, 47% {
+        transform: translateY(5px) rotate(32deg) scale(1.1, 0.86);
+      }
+      49% {
+        transform: translateY(0px) rotate(0deg) scale(1, 1);
+      }
+      50%, 69% {
+        transform: translateY(0px) rotate(0deg) scale(1, 1);
+      }
+      73% {
+        transform: translateY(4px) rotate(24deg) scale(1.08, 0.88);
+      }
+      76%, 97% {
+        transform: translateY(5px) rotate(32deg) scale(1.1, 0.86);
+      }
+      99%, 100% {
+        transform: translateY(0px) rotate(0deg) scale(1, 1);
+      }
+    }
+
+    @keyframes footStepA {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-2px); }
+    }
+
+    @keyframes footStepB {
+      0%, 100% { transform: translateY(-2px); }
+      50% { transform: translateY(0px); }
+    }
+
     .dedication-wrapper {
       position: relative;
       background: var(--bg-paper-alt);
       border-left: 3px solid var(--accent);
-      padding: 13px 16px;
+      padding: 15px 16px 13px;
       border-radius: 0 10px 10px 0;
     }
 
@@ -1847,7 +1996,7 @@
       flex-shrink: 0;
     }
 
-    /* Schermata a tutto schermo per il respiro guidato */
+    /* Schermata a tutto schermo per il respiro guidato (compatta per evitare tagli e scroll) */
     .calm-fullscreen {
       position: fixed;
       inset: 0;
@@ -1859,31 +2008,32 @@
         repeating-linear-gradient(0deg, rgba(44, 35, 28, 0.015) 0px, rgba(44, 35, 28, 0.015) 1px, transparent 1px, transparent 4px);
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
-      padding: calc(20px + env(safe-area-inset-top)) 20px calc(26px + env(safe-area-inset-bottom));
+      justify-content: center;
+      gap: 10px;
+      padding: calc(10px + env(safe-area-inset-top)) 16px calc(12px + env(safe-area-inset-bottom));
       overflow-y: auto;
     }
 
     .calm-fs-header {
       width: 100%;
-      max-width: 640px;
+      max-width: 500px;
       margin: 0 auto;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
     }
 
     .calm-fs-pill {
       display: inline-flex;
       align-items: center;
       gap: 7px;
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       font-weight: 600;
       color: var(--sage);
       background: rgba(251, 246, 236, 0.88);
       border: 1px solid var(--border);
-      padding: 5px 12px;
+      padding: 4px 11px;
       border-radius: 999px;
     }
 
@@ -1897,40 +2047,40 @@
     .calm-fs-main {
       width: 100%;
       max-width: 500px;
-      margin: auto;
+      margin: 0 auto;
       background: var(--bg-paper);
       border: 1px solid var(--border);
-      border-radius: 22px;
-      padding: 28px 22px;
+      border-radius: 20px;
+      padding: 16px 18px;
       box-shadow: var(--shadow);
       text-align: center;
     }
 
     .calm-reassurance {
       font-family: 'Cormorant Garamond', Georgia, serif;
-      font-size: clamp(1.48rem, 4.4vw, 1.8rem);
+      font-size: clamp(1.25rem, 3.8vw, 1.55rem);
       font-weight: 600;
-      line-height: 1.3;
+      line-height: 1.22;
       color: var(--ink);
-      margin-bottom: 20px;
+      margin-bottom: 10px;
     }
 
     .breath-stage {
       background: var(--bg-paper-alt);
       border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 22px 16px 18px;
-      margin-bottom: 16px;
+      border-radius: 16px;
+      padding: 12px 12px 10px;
+      margin-bottom: 10px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 10px;
+      gap: 6px;
     }
 
     .breath-arena {
       position: relative;
-      width: 192px;
-      height: 192px;
+      width: 146px;
+      height: 146px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -1938,12 +2088,12 @@
 
     .breath-wave-ring {
       position: absolute;
-      inset: 6px;
+      inset: 4px;
       display: flex;
       align-items: center;
       justify-content: center;
-      transform: scale(0.92) rotate(0deg);
-      transition: transform 1.2s ease-in-out, opacity 1.2s ease-in-out;
+      transform: scale(0.95) rotate(0deg);
+      transition: transform 1.6s cubic-bezier(0.37, 0, 0.63, 1);
       pointer-events: none;
     }
 
@@ -1954,67 +2104,67 @@
     }
 
     .breath-wave-outer {
-      fill: rgba(77, 99, 82, 0.08);
-      stroke: rgba(77, 99, 82, 0.45);
-      stroke-width: 1.4;
-      transition: fill 1.2s ease-in-out, stroke 1.2s ease-in-out;
+      fill: rgba(77, 99, 82, 0.07);
+      stroke: rgba(77, 99, 82, 0.36);
+      stroke-width: 1.25;
+      transition: fill 1.6s ease-in-out, stroke 1.6s ease-in-out;
     }
 
     .breath-wave-inner {
-      fill: rgba(255, 253, 249, 0.88);
-      stroke: rgba(77, 99, 82, 0.65);
-      stroke-width: 1.6;
-      transition: fill 1.2s ease-in-out, stroke 1.2s ease-in-out;
+      fill: rgba(255, 253, 249, 0.9);
+      stroke: rgba(77, 99, 82, 0.5);
+      stroke-width: 1.35;
+      transition: fill 1.6s ease-in-out, stroke 1.6s ease-in-out;
     }
 
     .breath-wave-ring.phase-inhale {
-      transform: scale(1.16) rotate(24deg);
+      transform: scale(1.11) rotate(12deg);
       transition-duration: 4s;
     }
 
     .breath-wave-ring.phase-inhale .breath-wave-outer {
-      fill: rgba(77, 99, 82, 0.15);
-      stroke: var(--sage);
+      fill: rgba(77, 99, 82, 0.13);
+      stroke: rgba(77, 99, 82, 0.72);
       transition-duration: 4s;
     }
 
     .breath-wave-ring.phase-inhale .breath-wave-inner {
-      fill: rgba(255, 254, 251, 0.95);
-      stroke: var(--sage);
+      fill: rgba(255, 254, 251, 0.96);
+      stroke: rgba(77, 99, 82, 0.78);
       transition-duration: 4s;
     }
 
     .breath-wave-ring.phase-hold {
-      transform: scale(1.16) rotate(24deg);
-      transition-duration: 0.4s;
+      transform: scale(1.11) rotate(12deg);
+      transition-duration: 0.6s;
     }
 
     .breath-wave-ring.phase-hold .breath-wave-outer {
-      fill: rgba(197, 155, 87, 0.15);
-      stroke: var(--gold-border);
-      transition-duration: 0.4s;
+      fill: rgba(197, 155, 87, 0.12);
+      stroke: rgba(197, 155, 87, 0.75);
+      transition-duration: 0.6s;
     }
 
     .breath-wave-ring.phase-hold .breath-wave-inner {
-      fill: rgba(255, 253, 249, 0.94);
-      stroke: var(--gold-border);
-      transition-duration: 0.4s;
+      fill: rgba(255, 253, 249, 0.95);
+      stroke: rgba(197, 155, 87, 0.75);
+      transition-duration: 0.6s;
     }
 
     .breath-wave-ring.phase-exhale {
-      transform: scale(0.86) rotate(-14deg);
+      transform: scale(0.91) rotate(-8deg);
       transition-duration: 6s;
     }
 
     .breath-wave-ring.phase-exhale .breath-wave-outer {
-      fill: rgba(122, 73, 56, 0.08);
-      stroke: rgba(122, 73, 56, 0.45);
+      fill: rgba(122, 73, 56, 0.06);
+      stroke: rgba(122, 73, 56, 0.36);
       transition-duration: 6s;
     }
 
     .breath-wave-ring.phase-exhale .breath-wave-inner {
-      fill: rgba(255, 253, 249, 0.88);
-      stroke: rgba(77, 99, 82, 0.52);
+      fill: rgba(255, 253, 249, 0.9);
+      stroke: rgba(77, 99, 82, 0.44);
       transition-duration: 6s;
     }
 
@@ -2026,27 +2176,27 @@
       align-items: center;
       justify-content: center;
       text-align: center;
-      padding: 10px;
+      padding: 8px;
     }
 
     .breath-phase-label {
       font-family: 'Playfair Display', serif;
-      font-size: 1.08rem;
+      font-size: 0.98rem;
       font-weight: 700;
       color: var(--ink);
       line-height: 1.15;
     }
 
     .breath-count-label {
-      font-size: 0.84rem;
+      font-size: 0.78rem;
       font-weight: 700;
       color: var(--sage);
-      margin-top: 3px;
+      margin-top: 2px;
       font-variant-numeric: tabular-nums;
     }
 
     .breath-pattern-hint {
-      font-size: 0.78rem;
+      font-size: 0.74rem;
       color: var(--ink-muted);
     }
 
@@ -2055,15 +2205,14 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
-      margin-top: 2px;
+      gap: 7px;
     }
 
     .cycle-pip {
-      width: 8px;
-      height: 8px;
+      width: 7px;
+      height: 7px;
       border-radius: 50%;
-      border: 1.4px solid var(--sage);
+      border: 1.3px solid var(--sage);
       background: transparent;
       transition: background 0.35s ease, transform 0.35s ease;
     }
@@ -2075,45 +2224,51 @@
 
     .cycle-count-text {
       font-family: 'Cormorant Garamond', serif;
-      font-size: 0.98rem;
+      font-size: 0.9rem;
       font-style: italic;
       color: var(--ink-muted);
-      margin-left: 4px;
+      margin-left: 3px;
     }
 
-    /* Grounding 5-4-3-2-1 un passo alla volta */
+    /* Grounding 5-4-3-2-1 sempre visibile senza scroll */
     .grounding-panel {
-      margin-top: 14px;
-      padding-top: 14px;
+      margin-top: 10px;
+      padding-top: 10px;
       border-top: 1px dashed var(--border);
     }
 
     .grounding-step-card {
       background: var(--bg-paper-alt);
       border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 14px 16px;
+      border-radius: 12px;
+      padding: 8px 12px;
       text-align: center;
-      margin-bottom: 12px;
+      margin-bottom: 8px;
+    }
+
+    .grounding-step-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
     }
 
     .grounding-step-num {
       font-family: 'Playfair Display', serif;
-      font-size: 1.45rem;
+      font-size: 1.25rem;
       font-weight: 700;
       color: var(--sage);
-      line-height: 1.1;
+      line-height: 1;
     }
 
     .grounding-step-prompt {
-      font-size: 0.94rem;
+      font-size: 0.86rem;
       font-weight: 600;
       color: var(--ink);
-      margin-top: 4px;
     }
 
     .grounding-step-sub {
-      font-size: 0.8rem;
+      font-size: 0.74rem;
       color: var(--ink-muted);
       margin-top: 2px;
     }
@@ -2122,20 +2277,20 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
+      gap: 10px;
     }
 
     .calm-ground-line {
-      font-size: 0.88rem;
+      font-size: 0.8rem;
       color: var(--ink-muted);
-      margin-bottom: 18px;
+      margin-bottom: 10px;
     }
 
     .calm-actions {
       display: flex;
       flex-wrap: wrap;
       justify-content: center;
-      gap: 10px;
+      gap: 7px;
     }
 
     /* Toast feedback discreto */
@@ -2233,16 +2388,52 @@
       </div>
     </header>
 
-    <!-- DEDICA IN APERTURA (RICHIUDIBILE) -->
+    <!-- DEDICA IN APERTURA (RICHIUDIBILE, CON PINGUINO E NEVE ANCORATI ALLA SEZIONE) -->
     <section class="hero-card">
       <div class="hero-header">
         <h1 class="hero-title">Vent'anni</h1>
         <button id="editDedicationBtn" type="button" class="btn btn-secondary btn-sm hidden">Modifica dedica</button>
       </div>
-      <div class="dedication-wrapper">
-        <div id="dedicationText" class="dedication-quote clamped"></div>
-        <div class="dedication-footer">
-          <button id="toggleDedicationBtn" type="button" class="link-toggle">Leggi tutta</button>
+
+      <div class="dedication-stage">
+        <div class="penguin-track" aria-hidden="true">
+          <div class="penguin-actor">
+            <div class="penguin-flip">
+              <div class="penguin-body-pose">
+                <svg viewBox="0 0 36 28">
+                  <g class="penguin-foot-a">
+                    <ellipse cx="13" cy="24.5" rx="3.2" ry="1.6" fill="#d98a3c" />
+                  </g>
+                  <g class="penguin-foot-b">
+                    <ellipse cx="21" cy="24.5" rx="3.2" ry="1.6" fill="#d98a3c" />
+                  </g>
+                  <ellipse cx="17.5" cy="15.5" rx="8.2" ry="9.2" fill="#2c231c" />
+                  <ellipse cx="19.2" cy="16.4" rx="5.3" ry="7.1" fill="#fffdf9" />
+                  <circle cx="18.2" cy="8.2" r="5.6" fill="#2c231c" />
+                  <ellipse cx="19.6" cy="8.6" rx="3.2" ry="3.8" fill="#fffdf9" />
+                  <circle cx="20.4" cy="7.3" r="1.15" fill="#2c231c" />
+                  <polygon points="23.2,8.4 27.2,9.5 23.2,10.7" fill="#e08c38" />
+                  <path d="M12.5 13.5 Q8.8 16.5 11.2 19.5" stroke="#2c231c" stroke-width="2.6" stroke-linecap="round" fill="none" />
+                </svg>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="dedication-snow-ridge" aria-hidden="true">
+          <svg viewBox="0 0 600 12" preserveAspectRatio="none">
+            <path d="M0 12 L0 5 Q45 1 95 5 T195 4 T295 6 T395 3 T495 5 T600 4 L600 12 Z" fill="#fffdf9" opacity="0.92" />
+            <circle cx="68" cy="4" r="1.4" fill="#fffdf9" />
+            <circle cx="240" cy="3" r="1.1" fill="#fffdf9" />
+            <circle cx="430" cy="4" r="1.3" fill="#fffdf9" />
+          </svg>
+        </div>
+
+        <div class="dedication-wrapper">
+          <div id="dedicationText" class="dedication-quote clamped"></div>
+          <div class="dedication-footer">
+            <button id="toggleDedicationBtn" type="button" class="link-toggle">Leggi tutta</button>
+          </div>
         </div>
       </div>
     </section>
@@ -2297,25 +2488,23 @@
       <p class="calm-ground-line">Senti i piedi appoggiati per terra e lascia cadere le spalle.</p>
 
       <div class="calm-actions">
-        <button type="button" id="toggleBreathBtn" class="btn btn-sage">Avvia respiro</button>
-        <button type="button" id="toggleGroundingBtn" class="btn btn-secondary">5-4-3-2-1</button>
-        <button type="button" id="calmDoneCloseBtn" class="btn btn-secondary">Sto un po' meglio · Chiudi</button>
+        <button type="button" id="toggleBreathBtn" class="btn btn-sage btn-sm">Avvia respiro</button>
+        <button type="button" id="calmDoneCloseBtn" class="btn btn-secondary btn-sm">Sto un po' meglio · Chiudi</button>
       </div>
 
-      <div id="groundingPanel" class="grounding-panel hidden">
+      <div id="groundingPanel" class="grounding-panel">
         <div class="grounding-step-card">
-          <div id="groundingStepNum" class="grounding-step-num">5</div>
-          <div id="groundingStepPrompt" class="grounding-step-prompt">cose che vedi intorno a te</div>
+          <div class="grounding-step-row">
+            <span id="groundingStepNum" class="grounding-step-num">5</span>
+            <span id="groundingStepPrompt" class="grounding-step-prompt">cose che vedi intorno a te</span>
+          </div>
           <div id="groundingStepSub" class="grounding-step-sub">Osservane forma o colore senza fretta</div>
         </div>
         <div class="grounding-step-controls">
-          <button type="button" id="nextGroundingStepBtn" class="btn btn-secondary btn-sm">Prossimo</button>
-          <button type="button" id="closeGroundingPanelBtn" class="link-toggle">Nascondi</button>
+          <button type="button" id="nextGroundingStepBtn" class="btn btn-secondary btn-sm">Prossimo passo</button>
         </div>
       </div>
     </div>
-
-    <div style="height: 8px;"></div>
   </section>
 
   <!-- OVERLAY FOCUS A TUTTO SCHERMO -->
@@ -2460,7 +2649,7 @@
       { num: "1", prompt: "sapore o sensazione in bocca", sub: "Un sorso d'acqua o il respiro calmo" }
     ];
 
-    function buildWavyCirclePath(cx, cy, baseRadius, amp, lobes, steps = 180) {
+    function buildHarmoniousWavePath(cx, cy, baseRadius, amp, lobes, steps = 240) {
       const pts = [];
       for (let i = 0; i <= steps; i++) {
         const theta = (i / steps) * Math.PI * 2;
@@ -2476,8 +2665,8 @@
     const breathOuterPathEl = document.getElementById("breathOuterPath");
     const breathInnerPathEl = document.getElementById("breathInnerPath");
     if (breathOuterPathEl && breathInnerPathEl) {
-      breathOuterPathEl.setAttribute("d", buildWavyCirclePath(100, 100, 74, 5.2, 8));
-      breathInnerPathEl.setAttribute("d", buildWavyCirclePath(100, 100, 56, 3.6, 8));
+      breathOuterPathEl.setAttribute("d", buildHarmoniousWavePath(100, 100, 76, 2.3, 6));
+      breathInnerPathEl.setAttribute("d", buildHarmoniousWavePath(100, 100, 59, 1.5, 6));
     }
 
     function getRomeDateParts(date = new Date()) {
@@ -2615,7 +2804,6 @@
     let breathSecLeft = BREATH_PHASES[0].seconds;
     let breathInterval = null;
     let completedCycles = 0;
-    let groundingOpen = false;
     let groundingStepIdx = 0;
 
     const loginScreen = document.getElementById("loginScreen");
@@ -2642,13 +2830,10 @@
     const breathPhaseLabel = document.getElementById("breathPhaseLabel");
     const breathCountLabel = document.getElementById("breathCountLabel");
     const cycleCountText = document.getElementById("cycleCountText");
-    const toggleGroundingBtn = document.getElementById("toggleGroundingBtn");
-    const groundingPanel = document.getElementById("groundingPanel");
     const groundingStepNum = document.getElementById("groundingStepNum");
     const groundingStepPrompt = document.getElementById("groundingStepPrompt");
     const groundingStepSub = document.getElementById("groundingStepSub");
     const nextGroundingStepBtn = document.getElementById("nextGroundingStepBtn");
-    const closeGroundingPanelBtn = document.getElementById("closeGroundingPanelBtn");
     const focusFullscreenOverlay = document.getElementById("focusFullscreenOverlay");
     const fsStatusBadge = document.getElementById("fsStatusBadge");
     const fsUserTitle = document.getElementById("fsUserTitle");
@@ -2680,20 +2865,8 @@
       if (groundingStepPrompt) groundingStepPrompt.textContent = step.prompt;
       if (groundingStepSub) groundingStepSub.textContent = step.sub;
       if (nextGroundingStepBtn) {
-        nextGroundingStepBtn.textContent = groundingStepIdx === GROUNDING_STEPS.length - 1 ? "Ricomincia da 5" : "Prossimo";
+        nextGroundingStepBtn.textContent = groundingStepIdx === GROUNDING_STEPS.length - 1 ? "Ricomincia da 5" : "Prossimo passo";
       }
-    }
-
-    function openGroundingPanel() {
-      groundingOpen = true;
-      groundingStepIdx = 0;
-      renderGroundingStepUI();
-      groundingPanel.classList.remove("hidden");
-    }
-
-    function closeGroundingPanel() {
-      groundingOpen = false;
-      groundingPanel.classList.add("hidden");
     }
 
     function renderBreathUI() {
@@ -2748,14 +2921,17 @@
 
     function openCalmFullscreen() {
       calmFabBtn.classList.add("is-quiet");
+      groundingStepIdx = 0;
+      renderGroundingStepUI();
       calmFullscreen.classList.remove("hidden");
       renderBreathUI();
     }
 
     function closeCalmFullscreen() {
       stopBreathGuide();
-      closeGroundingPanel();
       completedCycles = 0;
+      groundingStepIdx = 0;
+      renderGroundingStepUI();
       renderCycleCounterUI();
       calmFullscreen.classList.add("hidden");
       calmFabBtn.classList.remove("is-quiet");
@@ -2773,20 +2949,10 @@
       }
     });
 
-    toggleGroundingBtn.addEventListener("click", () => {
-      if (groundingOpen) {
-        closeGroundingPanel();
-      } else {
-        openGroundingPanel();
-      }
-    });
-
     nextGroundingStepBtn.addEventListener("click", () => {
       groundingStepIdx = (groundingStepIdx + 1) % GROUNDING_STEPS.length;
       renderGroundingStepUI();
     });
-
-    closeGroundingPanelBtn.addEventListener("click", closeGroundingPanel);
 
     function setLoginMessage(msg, isInfo = false) {
       loginError.textContent = msg || "";
