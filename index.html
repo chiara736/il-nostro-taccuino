@@ -2058,24 +2058,45 @@
       }
     });
 
-    loginForm.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const email = emailInput.value.trim();
-      const pwd = passInput.value;
-      loginError.textContent = "";
-      loginSubmitBtn.disabled = true;
-      loginSubmitBtn.textContent = "Accesso in corso...";
+      loginForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const email = emailInput.value.trim().toLowerCase();
+        const pwd = passInput.value.trim();
 
-      try {
-        await signInWithEmailAndPassword(auth, email, pwd);
-        passInput.value = "";
-      } catch (err) {
-        loginError.textContent = "Email o password non corretti.";
-      } finally {
-        loginSubmitBtn.disabled = false;
-        loginSubmitBtn.textContent = "Apri il taccuino";
-      }
-    });
+        if (!email || !pwd) {
+          loginError.textContent = "Inserisci sia email che password.";
+          return;
+        }
+
+        loginError.textContent = "";
+        loginSubmitBtn.disabled = true;
+        loginSubmitBtn.textContent = "Accesso in corso...";
+
+        try {
+          await signInWithEmailAndPassword(auth, email, pwd);
+          passInput.value = "";
+          loginError.textContent = "Accesso effettuato, apertura taccuino...";
+        } catch (err) {
+          const code = err && err.code ? err.code : "";
+          if (code === "auth/network-request-failed") {
+            loginError.textContent = "Connessione assente o instabile: riprova tra poco.";
+          } else if (code === "auth/too-many-requests") {
+            loginError.textContent = "Troppi tentativi: attendi qualche istante e riprova.";
+          } else if (
+            code === "auth/invalid-credential" ||
+            code === "auth/wrong-password" ||
+            code === "auth/user-not-found" ||
+            code === "auth/invalid-email"
+          ) {
+            loginError.textContent = "Email o password non corretti.";
+          } else {
+            loginError.textContent = `Errore durante l'accesso${code ? ` (${code})` : ""}. Riprova.`;
+          }
+        } finally {
+          loginSubmitBtn.disabled = false;
+          loginSubmitBtn.textContent = "Apri il taccuino";
+        }
+      });
 
     logoutBtn.addEventListener("click", async () => {
       await signOut(auth);
