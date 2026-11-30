@@ -659,38 +659,23 @@
       color: var(--sage);
     }
 
-    /* Allenamenti mensili */
-    .gym-top-bar {
+    /* Allenamenti: settimana in vista, dettaglio espandibile e calendario mensile nascosto */
+    .gym-legend {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
+      font-size: 0.8rem;
+      color: var(--ink-muted);
       margin-bottom: 12px;
     }
 
-    .gym-month-label {
-      font-family: 'Playfair Display', serif;
-      font-size: 1.12rem;
-      font-weight: 700;
-      text-transform: capitalize;
-      color: var(--ink);
-    }
-
-    .gym-nav-group {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .gym-legend {
+    .gym-legend-left {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       gap: 14px;
-      font-size: 0.8rem;
-      color: var(--ink-muted);
-      margin-bottom: 12px;
     }
 
     .gym-legend-item {
@@ -716,100 +701,59 @@
       display: inline-block;
     }
 
-    .gym-together-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      font-size: 0.76rem;
-      font-weight: 600;
-      color: #8c6628;
-      background: var(--gold-soft);
-      border: 1px solid rgba(197, 155, 87, 0.45);
-      padding: 2px 8px;
-      border-radius: 999px;
-    }
-
-    .gym-weekdays {
-      display: grid;
-      grid-template-columns: repeat(7, minmax(0, 1fr));
-      gap: 6px;
-      margin-bottom: 6px;
-      text-align: center;
-      font-size: 0.75rem;
-      font-weight: 700;
-      color: var(--ink-muted);
-    }
-
-    .gym-calendar-grid {
+    .gym-week-strip {
       display: grid;
       grid-template-columns: repeat(7, minmax(0, 1fr));
       gap: 6px;
     }
 
-    .gym-day-cell {
+    .gym-week-pill {
       background: var(--bg-paper-alt);
       border: 1px solid var(--border);
       border-radius: 10px;
-      min-height: 54px;
-      padding: 6px 4px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: space-between;
+      padding: 8px 4px;
       font-family: inherit;
       color: var(--ink);
       cursor: pointer;
-      transition: border-color 0.15s, transform 0.1s, background 0.15s;
-      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      transition: border-color 0.15s, background 0.15s, transform 0.1s;
     }
 
-    .gym-day-cell:hover:not(:disabled) {
+    .gym-week-pill:hover {
       border-color: var(--accent);
       background: #fffdf9;
     }
 
-    .gym-day-cell:active:not(:disabled) {
+    .gym-week-pill:active {
       transform: scale(0.97);
     }
 
-    .gym-day-cell.is-empty {
-      background: transparent;
-      border-color: transparent;
-      cursor: default;
-      pointer-events: none;
-    }
-
-    .gym-day-cell.is-today {
+    .gym-week-pill.is-today {
       border-color: var(--sage);
       box-shadow: inset 0 0 0 1px var(--sage);
     }
 
-    .gym-day-cell.is-selected {
+    .gym-week-pill.active {
       background: var(--accent-soft);
       border-color: var(--accent);
       box-shadow: 0 0 0 2px var(--accent-soft);
     }
 
-    .gym-day-cell.mine-active {
-      background: #fffdf9;
-      border-color: var(--accent);
-    }
-
-    .gym-day-cell.both-active {
-      background: linear-gradient(180deg, #fffdf9 0%, rgba(184, 138, 68, 0.11) 100%);
-      border-color: var(--gold-border);
-    }
-
-    .gym-day-num {
-      font-size: 0.84rem;
+    .gym-week-day-top {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      font-size: 0.75rem;
       font-weight: 700;
-      line-height: 1.1;
     }
 
-    .gym-together-spark {
-      font-size: 0.65rem;
-      color: #9e732c;
-      line-height: 1;
+    .gym-week-day-num {
+      font-size: 0.72rem;
+      color: var(--ink-muted);
+      font-weight: 600;
     }
 
     .gym-dots-row {
@@ -817,8 +761,7 @@
       align-items: center;
       justify-content: center;
       gap: 5px;
-      min-height: 10px;
-      margin-top: 2px;
+      min-height: 9px;
     }
 
     .gym-dot {
@@ -835,7 +778,7 @@
       background: var(--accent);
     }
 
-    .gym-note-dot {
+    .gym-detail-dot {
       width: 5px;
       height: 5px;
       border-radius: 50%;
@@ -843,7 +786,7 @@
       display: inline-block;
     }
 
-    .gym-day-detail-card {
+    .gym-expanded-detail {
       margin-top: 12px;
       background: #fffdf9;
       border: 1px solid var(--border);
@@ -851,7 +794,7 @@
       padding: 14px;
     }
 
-    .gym-day-detail-head {
+    .gym-expanded-head {
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
@@ -862,14 +805,14 @@
       border-bottom: 1px dashed var(--border);
     }
 
-    .gym-day-detail-title {
+    .gym-expanded-title {
       font-family: 'Playfair Display', serif;
-      font-size: 1.02rem;
+      font-size: 1rem;
       font-weight: 700;
       text-transform: capitalize;
     }
 
-    .gym-person-card {
+    .gym-person-line {
       background: var(--bg-paper-alt);
       border: 1px solid var(--border);
       border-radius: 10px;
@@ -877,7 +820,7 @@
       margin-bottom: 8px;
     }
 
-    .gym-person-card:last-child {
+    .gym-person-line:last-child {
       margin-bottom: 0;
     }
 
@@ -886,25 +829,24 @@
       justify-content: space-between;
       align-items: center;
       gap: 8px;
-      margin-bottom: 4px;
+      margin-bottom: 3px;
       font-size: 0.88rem;
-    }
-
-    .gym-person-status {
-      font-size: 0.78rem;
-      font-weight: 700;
     }
 
     .gym-person-status.trained {
       color: var(--sage);
+      font-weight: 700;
+      font-size: 0.78rem;
     }
 
     .gym-person-status.rest {
       color: var(--ink-muted);
+      font-weight: 600;
+      font-size: 0.78rem;
     }
 
     .gym-person-focus {
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       color: var(--ink);
       white-space: pre-line;
     }
@@ -912,20 +854,112 @@
     .gym-person-focus.empty {
       color: var(--ink-muted);
       font-style: italic;
-      font-size: 0.84rem;
+      font-size: 0.82rem;
     }
 
-    .gym-summary-footer {
+    .gym-archive-toggle-row {
       margin-top: 12px;
       padding-top: 10px;
       border-top: 1px dashed var(--border);
       display: flex;
-      flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
       gap: 8px;
+      flex-wrap: wrap;
       font-size: 0.82rem;
       color: var(--ink-muted);
+    }
+
+    .gym-month-drawer {
+      margin-top: 12px;
+      background: var(--bg-paper-alt);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    .gym-month-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .gym-month-label {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.06rem;
+      font-weight: 700;
+      text-transform: capitalize;
+    }
+
+    .gym-nav-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .gym-weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 5px;
+      margin-bottom: 6px;
+      text-align: center;
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--ink-muted);
+    }
+
+    .gym-month-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 5px;
+    }
+
+    .gym-month-cell {
+      background: #fffdf9;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      min-height: 50px;
+      padding: 6px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      font-family: inherit;
+      color: var(--ink);
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .gym-month-cell:hover:not(:disabled) {
+      border-color: var(--accent);
+    }
+
+    .gym-month-cell.is-empty {
+      background: transparent;
+      border-color: transparent;
+      cursor: default;
+      pointer-events: none;
+    }
+
+    .gym-month-cell.is-today {
+      border-color: var(--sage);
+      box-shadow: inset 0 0 0 1px var(--sage);
+    }
+
+    .gym-month-cell.is-selected {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+
+    .gym-month-day-top {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      font-size: 0.8rem;
+      font-weight: 700;
     }
 
     /* Sfida di studio */
@@ -957,7 +991,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 6px;
+      margin-bottom: 8px;
       gap: 8px;
     }
 
@@ -991,7 +1025,7 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      margin-top: 8px;
+      margin-top: 6px;
       padding: 5px 10px;
       border-radius: 999px;
       font-size: 0.79rem;
@@ -1020,7 +1054,15 @@
       50% { transform: scale(1.45); opacity: 0.45; }
     }
 
-    .focus-box {
+    .focus-compact-row {
+      margin-top: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .focus-active-strip {
       margin-top: 10px;
       padding: 10px 12px;
       border-radius: 10px;
@@ -1028,7 +1070,7 @@
       border: 1px solid var(--border);
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 8px;
     }
 
     .focus-box-top {
@@ -1042,7 +1084,7 @@
     .focus-timer-text {
       font-variant-numeric: tabular-nums;
       font-weight: 700;
-      font-size: 1.12rem;
+      font-size: 1.1rem;
       color: var(--sage);
     }
 
@@ -1149,30 +1191,23 @@
       margin-top: 14px;
     }
 
-    .study-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 10px;
-    }
-
     .manual-study-row {
       display: flex;
       align-items: center;
       gap: 6px;
-      margin-top: 9px;
+      margin-top: 10px;
     }
 
     .manual-study-row input[type="number"] {
-      width: 68px;
-      padding: 6px 8px;
-      font-size: 0.84rem;
+      width: 92px;
+      padding: 7px 10px;
+      font-size: 0.86rem;
       border-radius: 8px;
       text-align: center;
     }
 
     .manual-unit {
-      font-size: 0.78rem;
+      font-size: 0.8rem;
       color: var(--ink-muted);
       font-weight: 600;
     }
@@ -1287,15 +1322,8 @@
       padding-top: 10px;
       border-top: 1px dashed var(--border);
       display: flex;
-      justify-content: space-between;
+      justify-content: flex-end;
       align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .study-archive-hint {
-      font-size: 0.78rem;
-      color: var(--ink-muted);
     }
 
     .study-calendar-drawer {
@@ -1763,7 +1791,7 @@
       font-size: 1.18rem;
     }
 
-    /* Simbolo discreto in basso a destra */
+    /* Simbolo discreto in basso a destra: onda morbida del respiro */
     .calm-fab {
       position: fixed;
       right: 16px;
@@ -1775,7 +1803,7 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      background: rgba(251, 246, 236, 0.9);
+      background: rgba(251, 246, 236, 0.92);
       color: var(--sage);
       border: 1px solid var(--border);
       box-shadow: 0 6px 18px rgba(44, 35, 28, 0.1);
@@ -1858,119 +1886,126 @@
       font-weight: 600;
       line-height: 1.3;
       color: var(--ink);
-      margin-bottom: 24px;
+      margin-bottom: 22px;
     }
 
     .breath-stage {
       background: var(--bg-paper-alt);
       border: 1px solid var(--border);
       border-radius: 18px;
-      padding: 26px 16px 22px;
+      padding: 24px 16px 20px;
       margin-bottom: 18px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 14px;
+      gap: 12px;
     }
 
     .breath-arena {
       position: relative;
-      width: 176px;
-      height: 176px;
+      width: 196px;
+      height: 196px;
       display: flex;
       align-items: center;
       justify-content: center;
     }
 
-    .breath-halo {
+    .breath-wave-ring {
       position: absolute;
-      width: 132px;
-      height: 132px;
-      border-radius: 50%;
-      border: 1px dashed rgba(77, 99, 82, 0.42);
-      background: radial-gradient(circle, rgba(77, 99, 82, 0.08) 0%, rgba(77, 99, 82, 0.01) 72%);
-      transform: scale(0.95);
-      transition: transform 1.2s ease-in-out, border-color 1.2s ease-in-out, background 1.2s ease-in-out;
+      inset: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform: scale(0.92) rotate(0deg);
+      transition: transform 1.2s ease-in-out, opacity 1.2s ease-in-out;
       pointer-events: none;
     }
 
-    .breath-halo.phase-inhale {
-      transform: scale(1.24);
-      border-color: rgba(77, 99, 82, 0.65);
-      background: radial-gradient(circle, rgba(77, 99, 82, 0.14) 0%, rgba(77, 99, 82, 0.02) 74%);
+    .breath-wave-ring svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+
+    .breath-wave-outer {
+      fill: rgba(77, 99, 82, 0.08);
+      stroke: rgba(77, 99, 82, 0.45);
+      stroke-width: 1.4;
+      transition: fill 1.2s ease-in-out, stroke 1.2s ease-in-out;
+    }
+
+    .breath-wave-inner {
+      fill: rgba(255, 253, 249, 0.88);
+      stroke: rgba(77, 99, 82, 0.65);
+      stroke-width: 1.6;
+      transition: fill 1.2s ease-in-out, stroke 1.2s ease-in-out;
+    }
+
+    .breath-wave-ring.phase-inhale {
+      transform: scale(1.16) rotate(24deg);
       transition-duration: 4s;
     }
 
-    .breath-halo.phase-hold {
-      transform: scale(1.24);
-      border-color: rgba(197, 155, 87, 0.72);
-      background: radial-gradient(circle, rgba(197, 155, 87, 0.14) 0%, rgba(197, 155, 87, 0.02) 74%);
+    .breath-wave-ring.phase-inhale .breath-wave-outer {
+      fill: rgba(77, 99, 82, 0.15);
+      stroke: var(--sage);
+      transition-duration: 4s;
+    }
+
+    .breath-wave-ring.phase-inhale .breath-wave-inner {
+      fill: rgba(255, 254, 251, 0.95);
+      stroke: var(--sage);
+      transition-duration: 4s;
+    }
+
+    .breath-wave-ring.phase-hold {
+      transform: scale(1.16) rotate(24deg);
       transition-duration: 0.4s;
     }
 
-    .breath-halo.phase-exhale {
-      transform: scale(0.9);
-      border-color: rgba(122, 73, 56, 0.42);
-      background: radial-gradient(circle, rgba(122, 73, 56, 0.07) 0%, rgba(122, 73, 56, 0.01) 72%);
+    .breath-wave-ring.phase-hold .breath-wave-outer {
+      fill: rgba(197, 155, 87, 0.15);
+      stroke: var(--gold-border);
+      transition-duration: 0.4s;
+    }
+
+    .breath-wave-ring.phase-hold .breath-wave-inner {
+      fill: rgba(255, 253, 249, 0.94);
+      stroke: var(--gold-border);
+      transition-duration: 0.4s;
+    }
+
+    .breath-wave-ring.phase-exhale {
+      transform: scale(0.86) rotate(-14deg);
       transition-duration: 6s;
     }
 
-    .breath-circle {
+    .breath-wave-ring.phase-exhale .breath-wave-outer {
+      fill: rgba(122, 73, 56, 0.08);
+      stroke: rgba(122, 73, 56, 0.45);
+      transition-duration: 6s;
+    }
+
+    .breath-wave-ring.phase-exhale .breath-wave-inner {
+      fill: rgba(255, 253, 249, 0.88);
+      stroke: rgba(77, 99, 82, 0.52);
+      transition-duration: 6s;
+    }
+
+    .breath-center-copy {
       position: relative;
       z-index: 2;
-      width: 112px;
-      height: 112px;
-      border-radius: 50%;
-      background:
-        radial-gradient(circle at 35% 30%, rgba(255, 253, 249, 0.92) 0%, rgba(77, 99, 82, 0.16) 58%, rgba(77, 99, 82, 0.28) 100%);
-      border: 1.5px solid rgba(77, 99, 82, 0.6);
-      box-shadow:
-        inset 0 2px 10px rgba(255, 253, 249, 0.85),
-        0 10px 24px rgba(44, 35, 28, 0.08);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      transform: scale(0.96);
-      transition: transform 1.2s ease-in-out, background 1.2s ease-in-out, border-color 1.2s ease-in-out, box-shadow 1.2s ease-in-out;
-    }
-
-    .breath-circle.phase-inhale {
-      transform: scale(1.22);
-      background:
-        radial-gradient(circle at 35% 28%, rgba(255, 254, 251, 0.96) 0%, rgba(77, 99, 82, 0.22) 60%, rgba(77, 99, 82, 0.34) 100%);
-      border-color: var(--sage);
-      box-shadow:
-        inset 0 3px 12px rgba(255, 254, 251, 0.9),
-        0 14px 30px rgba(77, 99, 82, 0.16);
-      transition-duration: 4s;
-    }
-
-    .breath-circle.phase-hold {
-      transform: scale(1.22);
-      background:
-        radial-gradient(circle at 35% 28%, rgba(255, 253, 249, 0.95) 0%, rgba(197, 155, 87, 0.2) 62%, rgba(197, 155, 87, 0.32) 100%);
-      border-color: var(--gold-border);
-      box-shadow:
-        inset 0 3px 12px rgba(255, 253, 249, 0.9),
-        0 14px 28px rgba(184, 138, 68, 0.16);
-      transition-duration: 0.4s;
-    }
-
-    .breath-circle.phase-exhale {
-      transform: scale(0.88);
-      background:
-        radial-gradient(circle at 38% 32%, rgba(255, 253, 249, 0.9) 0%, rgba(122, 73, 56, 0.12) 62%, rgba(77, 99, 82, 0.22) 100%);
-      border-color: rgba(77, 99, 82, 0.52);
-      box-shadow:
-        inset 0 2px 8px rgba(255, 253, 249, 0.8),
-        0 8px 18px rgba(44, 35, 28, 0.07);
-      transition-duration: 6s;
+      text-align: center;
+      padding: 10px;
     }
 
     .breath-phase-label {
       font-family: 'Playfair Display', serif;
-      font-size: 1.06rem;
+      font-size: 1.08rem;
       font-weight: 700;
       color: var(--ink);
       line-height: 1.15;
@@ -2115,11 +2150,11 @@
     <div id="widgetsContainer" class="widgets-stack"></div>
   </main>
 
-  <!-- SIMBOLO DISCRETO IN BASSO A DESTRA -->
+  <!-- SIMBOLO DISCRETO IN BASSO A DESTRA: ONDA MORBIDA DEL RESPIRO -->
   <button type="button" id="calmFabBtn" class="calm-fab" aria-label="Apri schermo calma e respiro guidato" title="Apri schermo calma">
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <circle cx="12" cy="12" r="7.5" />
-      <circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none" />
+      <path d="M3 10.5c2.2-3.2 4.8-3.2 7 0s4.8 3.2 7 0 2.6-2 4-1" />
+      <path d="M3 15.5c2.2-2.6 4.8-2.6 7 0s4.8 2.6 7 0 2.6-1.6 4-.8" opacity="0.65" />
     </svg>
   </button>
 
@@ -2138,8 +2173,13 @@
 
       <div class="breath-stage">
         <div class="breath-arena">
-          <div id="breathHalo" class="breath-halo"></div>
-          <div id="breathCircle" class="breath-circle">
+          <div id="breathWaveRing" class="breath-wave-ring" aria-hidden="true">
+            <svg id="breathWaveSvg" viewBox="0 0 200 200">
+              <path id="breathOuterPath" class="breath-wave-outer"></path>
+              <path id="breathInnerPath" class="breath-wave-inner"></path>
+            </svg>
+          </div>
+          <div class="breath-center-copy">
             <div id="breathPhaseLabel" class="breath-phase-label">Pronto</div>
             <div id="breathCountLabel" class="breath-count-label">4s · 2s · 6s</div>
           </div>
@@ -2292,6 +2332,27 @@
       { id: "exhale", label: "Espira", seconds: 6, cls: "phase-exhale" }
     ];
 
+    /* Genera un cerchio sinuoso ad onde morbide */
+    function buildWavyCirclePath(cx, cy, baseRadius, amp, lobes, steps = 180) {
+      const pts = [];
+      for (let i = 0; i <= steps; i++) {
+        const theta = (i / steps) * Math.PI * 2;
+        const r = baseRadius + amp * Math.sin(lobes * theta);
+        const x = (cx + r * Math.cos(theta)).toFixed(2);
+        const y = (cy + r * Math.sin(theta)).toFixed(2);
+        pts.push(`${i === 0 ? "M" : "L"}${x},${y}`);
+      }
+      pts.push("Z");
+      return pts.join(" ");
+    }
+
+    const breathOuterPathEl = document.getElementById("breathOuterPath");
+    const breathInnerPathEl = document.getElementById("breathInnerPath");
+    if (breathOuterPathEl && breathInnerPathEl) {
+      breathOuterPathEl.setAttribute("d", buildWavyCirclePath(100, 100, 74, 5.2, 8));
+      breathInnerPathEl.setAttribute("d", buildWavyCirclePath(100, 100, 56, 3.6, 8));
+    }
+
     function getRomeDateParts(date = new Date()) {
       const formatter = new Intl.DateTimeFormat("en-CA", {
         timeZone: APP_TIMEZONE,
@@ -2388,9 +2449,10 @@
     let leafletMapInstance = null;
     let leafletMarkersById = {};
     let renderedStructureSignature = "";
+    let gymSelectedDateKey = null;
+    let gymMonthOpen = false;
     let gymViewYear = INITIAL_YEAR;
     let gymViewMonth = INITIAL_MONTH_INDEX;
-    let gymSelectedDateKey = getTodayIsoKey();
     let studyData = {
       samuele: createEmptyStudyPerson(),
       chiara: createEmptyStudyPerson()
@@ -2446,8 +2508,7 @@
     const calmCloseXBtn = document.getElementById("calmCloseXBtn");
     const calmDoneCloseBtn = document.getElementById("calmDoneCloseBtn");
     const toggleBreathBtn = document.getElementById("toggleBreathBtn");
-    const breathHalo = document.getElementById("breathHalo");
-    const breathCircle = document.getElementById("breathCircle");
+    const breathWaveRing = document.getElementById("breathWaveRing");
     const breathPhaseLabel = document.getElementById("breathPhaseLabel");
     const breathCountLabel = document.getElementById("breathCountLabel");
     const focusFullscreenOverlay = document.getElementById("focusFullscreenOverlay");
@@ -2465,11 +2526,9 @@
 
     function renderBreathUI() {
       const phase = BREATH_PHASES[breathPhaseIdx] || BREATH_PHASES[0];
-      breathCircle.classList.remove("phase-inhale", "phase-hold", "phase-exhale");
-      breathHalo.classList.remove("phase-inhale", "phase-hold", "phase-exhale");
+      breathWaveRing.classList.remove("phase-inhale", "phase-hold", "phase-exhale");
       if (breathRunning) {
-        breathCircle.classList.add(phase.cls);
-        breathHalo.classList.add(phase.cls);
+        breathWaveRing.classList.add(phase.cls);
         breathPhaseLabel.textContent = phase.label;
         breathCountLabel.textContent = `${breathSecLeft}s`;
         toggleBreathBtn.textContent = "Ferma respiro";
@@ -3136,10 +3195,11 @@
         closeCalmFullscreen();
         currentUser = null;
         selectedPlaceId = null;
+        gymSelectedDateKey = null;
+        gymMonthOpen = false;
         const freshRome = getRomeDateParts();
         gymViewYear = freshRome.year;
         gymViewMonth = freshRome.month - 1;
-        gymSelectedDateKey = getTodayIsoKey();
         studyViewYear = freshRome.year;
         studyViewMonth = freshRome.month - 1;
         studySelectedDateKey = getTodayIsoKey();
@@ -3752,132 +3812,175 @@
       };
     }
 
-    function renderWorkoutDayDetailHtml(dateKey) {
+    function renderWorkoutExpandedDetailHtml(dateKey) {
+      if (!dateKey) return "";
       const chiaraRec = getWorkoutDayRecord("chiara", dateKey);
       const samueleRec = getWorkoutDayRecord("samuele", dateKey);
       const ownRec = getWorkoutDayRecord(currentUser, dateKey);
 
       return `
-        <div class="gym-day-detail-card">
-          <div class="gym-day-detail-head">
-            <div class="gym-day-detail-title">${escapeHtml(formatIsoDateItalianLong(dateKey))}</div>
-            <button type="button" id="editWorkoutDayBtn" class="btn btn-secondary btn-sm">
-              ${(ownRec.trained || ownRec.focus) ? "Modifica il mio allenamento" : "+ Aggiungi il mio allenamento"}
-            </button>
+        <div class="gym-expanded-detail">
+          <div class="gym-expanded-head">
+            <div class="gym-expanded-title">${escapeHtml(formatIsoDateItalianLong(dateKey))}</div>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <button type="button" id="editWorkoutDayBtn" class="btn btn-secondary btn-sm">
+                ${(ownRec.trained || ownRec.focus) ? "Modifica il mio" : "+ Segna allenamento"}
+              </button>
+              <button type="button" id="closeWorkoutDetailBtn" class="btn btn-secondary btn-sm">Chiudi</button>
+            </div>
           </div>
 
-          <div class="gym-person-card">
+          <div class="gym-person-line">
             <div class="gym-person-top">
               <strong>Chiara ${currentUser === "chiara" ? "(tu)" : ""}</strong>
               <span class="gym-person-status ${chiaraRec.trained ? "trained" : "rest"}">
-                ${chiaraRec.trained ? "✓ Allenata" : "Riposo / non segnato"}
+                ${chiaraRec.trained ? "Allenata" : "Riposo"}
               </span>
             </div>
             <div class="gym-person-focus ${chiaraRec.focus ? "" : "empty"}">
-              ${chiaraRec.focus ? escapeHtml(chiaraRec.focus) : (chiaraRec.trained ? "Presenza segnata senza dettaglio" : "Nessun allenamento segnato.")}
+              ${chiaraRec.focus ? escapeHtml(chiaraRec.focus) : (chiaraRec.trained ? "Allenamento segnato senza note." : "Nessun allenamento segnato.")}
             </div>
           </div>
 
-          <div class="gym-person-card">
+          <div class="gym-person-line">
             <div class="gym-person-top">
               <strong>Samuele ${currentUser === "samuele" ? "(tu)" : ""}</strong>
               <span class="gym-person-status ${samueleRec.trained ? "trained" : "rest"}">
-                ${samueleRec.trained ? "✓ Allenato" : "Riposo / non segnato"}
+                ${samueleRec.trained ? "Allenato" : "Riposo"}
               </span>
             </div>
             <div class="gym-person-focus ${samueleRec.focus ? "" : "empty"}">
-              ${samueleRec.focus ? escapeHtml(samueleRec.focus) : (samueleRec.trained ? "Presenza segnata senza dettaglio" : "Nessun allenamento segnato.")}
+              ${samueleRec.focus ? escapeHtml(samueleRec.focus) : (samueleRec.trained ? "Allenamento segnato senza note." : "Nessun allenamento segnato.")}
             </div>
           </div>
         </div>
       `;
     }
 
-    function renderWorkoutsInnerHtml() {
+    function renderGymMonthDrawerHtml() {
       const firstDayOfMonth = new Date(gymViewYear, gymViewMonth, 1, 12, 0, 0);
       const jsDay = firstDayOfMonth.getDay();
       const leadingBlanks = jsDay === 0 ? 6 : jsDay - 1;
       const daysInMonth = new Date(gymViewYear, gymViewMonth + 1, 0, 12, 0, 0).getDate();
       const todayKey = getTodayIsoKey();
-
       const canGoPrevMonth = !(gymViewYear === MIN_TRACK_YEAR && gymViewMonth === MIN_TRACK_MONTH);
       const monthPrefix = `${gymViewYear}-${String(gymViewMonth + 1).padStart(2, "0")}-`;
 
-      if (!gymSelectedDateKey || !gymSelectedDateKey.startsWith(monthPrefix)) {
-        gymSelectedDateKey = todayKey.startsWith(monthPrefix) ? todayKey : `${monthPrefix}01`;
-      }
-
       let chiaraMonthCount = 0;
       let samueleMonthCount = 0;
-      let togetherMonthCount = 0;
       const cells = [];
 
       for (let b = 0; b < leadingBlanks; b++) {
-        cells.push(`<div class="gym-day-cell is-empty" aria-hidden="true"></div>`);
+        cells.push(`<div class="gym-month-cell is-empty" aria-hidden="true"></div>`);
       }
 
       for (let d = 1; d <= daysInMonth; d++) {
         const key = toDateKey(gymViewYear, gymViewMonth, d);
         const cRec = getWorkoutDayRecord("chiara", key);
         const sRec = getWorkoutDayRecord("samuele", key);
-        const hasChiara = cRec.trained;
-        const hasSamuele = sRec.trained;
-        const bothTrained = hasChiara && hasSamuele;
-        const hasAnyFocus = Boolean(cRec.focus || sRec.focus);
+        if (cRec.trained && key.startsWith(monthPrefix)) chiaraMonthCount++;
+        if (sRec.trained && key.startsWith(monthPrefix)) samueleMonthCount++;
 
-        if (hasChiara && key.startsWith(monthPrefix)) chiaraMonthCount++;
-        if (hasSamuele && key.startsWith(monthPrefix)) samueleMonthCount++;
-        if (bothTrained && key.startsWith(monthPrefix)) togetherMonthCount++;
-
-        const isMine = currentUser === "chiara" ? hasChiara : hasSamuele;
+        const hasDetail = Boolean(cRec.focus || sRec.focus);
         const isToday = key === todayKey;
         const isSelected = key === gymSelectedDateKey;
 
         cells.push(`
           <button
             type="button"
-            class="gym-day-cell ${isToday ? "is-today" : ""} ${isMine ? "mine-active" : ""} ${bothTrained ? "both-active" : ""} ${isSelected ? "is-selected" : ""}"
+            class="gym-month-cell ${isToday ? "is-today" : ""} ${isSelected ? "is-selected" : ""}"
             data-gym-day="${key}"
-            title="Tocca per vedere o scrivere l'allenamento del ${d}/${gymViewMonth + 1}"
           >
-            <span class="gym-day-num">${d}${bothTrained ? ` <span class="gym-together-spark">✦</span>` : ""}${hasAnyFocus ? ` <span class="gym-note-dot" title="Dettaglio allenamento presente"></span>` : ""}</span>
+            <span class="gym-month-day-top">
+              <span>${d}</span>
+              ${hasDetail ? `<span class="gym-detail-dot"></span>` : ""}
+            </span>
             <span class="gym-dots-row">
-              ${hasChiara ? `<span class="gym-dot chiara" title="Chiara"></span>` : ""}
-              ${hasSamuele ? `<span class="gym-dot samuele" title="Samuele"></span>` : ""}
+              ${cRec.trained ? `<span class="gym-dot chiara"></span>` : ""}
+              ${sRec.trained ? `<span class="gym-dot samuele"></span>` : ""}
             </span>
           </button>
         `);
       }
 
       return `
-        <div class="gym-top-bar">
-          <span class="gym-month-label">${escapeHtml(formatMonthTitle(gymViewYear, gymViewMonth))}</span>
-          <div class="gym-nav-group">
-            <button type="button" id="gymPrevMonthBtn" class="btn btn-secondary btn-sm" ${!canGoPrevMonth ? "disabled" : ""} title="Mese precedente">←</button>
-            <button type="button" id="gymNextMonthBtn" class="btn btn-secondary btn-sm" title="Mese successivo">→</button>
+        <div class="gym-month-drawer">
+          <div class="gym-month-head">
+            <div>
+              <div class="gym-month-label">${escapeHtml(formatMonthTitle(gymViewYear, gymViewMonth))}</div>
+              <div style="font-size:0.78rem; color:var(--ink-muted);">
+                Chiara: <strong>${chiaraMonthCount}</strong> · Samuele: <strong>${samueleMonthCount}</strong>
+              </div>
+            </div>
+            <div class="gym-nav-group">
+              <button type="button" id="gymPrevMonthBtn" class="btn btn-secondary btn-sm" ${!canGoPrevMonth ? "disabled" : ""} title="Mese precedente">←</button>
+              <button type="button" id="gymNextMonthBtn" class="btn btn-secondary btn-sm" title="Mese successivo">→</button>
+            </div>
+          </div>
+
+          <div class="gym-weekdays">
+            ${WEEK_DAYS.map((wd) => `<div>${wd.short}</div>`).join("")}
+          </div>
+
+          <div class="gym-month-grid">
+            ${cells.join("")}
           </div>
         </div>
+      `;
+    }
 
+    function renderWorkoutsInnerHtml() {
+      const weekDates = getCurrentWeekDates();
+      const todayKey = getTodayIsoKey();
+
+      return `
         <div class="gym-legend">
-          <span class="gym-legend-item"><span class="gym-dot-chiara"></span> Chiara</span>
-          <span class="gym-legend-item"><span class="gym-dot-samu"></span> Samuele</span>
-          <span class="gym-together-badge">✦ Entrambi lo stesso giorno</span>
+          <div class="gym-legend-left">
+            <span class="gym-legend-item"><span class="gym-dot-chiara"></span> Chiara</span>
+            <span class="gym-legend-item"><span class="gym-dot-samu"></span> Samuele</span>
+          </div>
+          <span style="font-size:0.78rem;">Tocca un giorno per espandere o segnare</span>
         </div>
 
-        <div class="gym-weekdays">
-          ${WEEK_DAYS.map((wd) => `<div>${wd.short}</div>`).join("")}
+        <div class="gym-week-strip" role="group" aria-label="Allenamenti della settimana">
+          ${weekDates.map((wd) => {
+            const cRec = getWorkoutDayRecord("chiara", wd.isoKey);
+            const sRec = getWorkoutDayRecord("samuele", wd.isoKey);
+            const hasDetail = Boolean(cRec.focus || sRec.focus);
+            const isSelected = gymSelectedDateKey === wd.isoKey;
+            const isToday = wd.isoKey === todayKey;
+
+            return `
+              <button
+                type="button"
+                class="gym-week-pill ${isSelected ? "active" : ""} ${isToday ? "is-today" : ""}"
+                data-gym-day="${wd.isoKey}"
+                title="${wd.full} ${wd.dayNum}"
+              >
+                <span class="gym-week-day-top">
+                  <span>${wd.short}</span>
+                  ${hasDetail ? `<span class="gym-detail-dot"></span>` : ""}
+                </span>
+                <span class="gym-week-day-num">${wd.dayNum}</span>
+                <span class="gym-dots-row">
+                  ${cRec.trained ? `<span class="gym-dot chiara"></span>` : ""}
+                  ${sRec.trained ? `<span class="gym-dot samuele"></span>` : ""}
+                </span>
+              </button>
+            `;
+          }).join("")}
         </div>
 
-        <div class="gym-calendar-grid">
-          ${cells.join("")}
+        ${gymSelectedDateKey ? renderWorkoutExpandedDetailHtml(gymSelectedDateKey) : ""}
+
+        <div class="gym-archive-toggle-row">
+          <button type="button" id="quickLogTodayWorkoutBtn" class="btn btn-secondary btn-sm">Segna oggi</button>
+          <button type="button" id="toggleGymMonthBtn" class="link-toggle">
+            ${gymMonthOpen ? "Chiudi mese" : "Vedi tutto il mese"}
+          </button>
         </div>
 
-        ${renderWorkoutDayDetailHtml(gymSelectedDateKey)}
-
-        <div class="gym-summary-footer">
-          <span>Nel mese: <strong>Chiara ${chiaraMonthCount}</strong> · <strong>Samuele ${samueleMonthCount}</strong></span>
-          <span>${togetherMonthCount > 0 ? `✦ Insieme ${togetherMonthCount} ${togetherMonthCount === 1 ? "giorno" : "giorni"}` : "Tocca un giorno per segnare o scrivere cosa hai allenato"}</span>
-        </div>
+        ${gymMonthOpen ? renderGymMonthDrawerHtml() : ""}
       `;
     }
 
@@ -3917,9 +4020,6 @@
             </div>
             <span class="study-hours-big">${formatDuration(totalMins)}</span>
           </div>
-          <div style="font-size:0.8rem; color:var(--ink-muted);">
-            ${isOwn ? "Le tue ore di questa settimana" : `Aggiornato da ${getDisplayName(personKey)}`}
-          </div>
 
           ${!isOwn && isActiveSession ? `
             <div class="focus-live-pill ${isPaused ? "paused" : ""}">
@@ -3931,15 +4031,10 @@
           ` : ""}
 
           ${isOwn ? `
-            <div class="focus-box">
-              ${isActiveSession ? `
+            ${isActiveSession ? `
+              <div class="focus-active-strip">
                 <div class="focus-box-top">
-                  <div>
-                    <div style="font-size:0.74rem; color:var(--ink-muted); font-weight:600;">
-                      ${isPaused ? "Modalità Focus in pausa" : "Modalità Focus attiva"}
-                    </div>
-                    <div class="focus-timer-text ${isPaused ? "paused" : ""}" data-focus-person="${personKey}">${formatDurationMs(elapsedMs)}</div>
-                  </div>
+                  <div class="focus-timer-text ${isPaused ? "paused" : ""}" data-focus-person="${personKey}">${formatDurationMs(elapsedMs)}</div>
                   <button type="button" id="openFocusFullscreenBtn" class="btn btn-secondary btn-sm">Schermo intero</button>
                 </div>
                 ${isLongSession ? `
@@ -3951,25 +4046,16 @@
                   <button type="button" id="togglePauseFocusBtn" class="btn btn-secondary btn-sm">${isPaused ? "Riprendi" : "Metti in pausa"}</button>
                   <button type="button" id="stopFocusBtn" class="btn btn-sage btn-sm">Termina sessione</button>
                 </div>
-              ` : `
-                <div class="focus-box-top">
-                  <span style="font-size:0.8rem; color:var(--ink-muted);">Sessione dal vivo</span>
-                  <button type="button" id="startFocusBtn" class="btn btn-sage btn-sm">Avvia Focus</button>
-                </div>
-              `}
-            </div>
-
-            <div class="study-actions">
-              <button type="button" class="btn btn-secondary btn-sm" data-study-add-mins="30" ${studyActionBusy ? "disabled" : ""}>+30m</button>
-              <button type="button" class="btn btn-secondary btn-sm" data-study-add-mins="60" ${studyActionBusy ? "disabled" : ""}>+1h</button>
-              <button type="button" class="btn btn-secondary btn-sm" data-study-add-mins="-30" ${studyActionBusy ? "disabled" : ""}>−30m</button>
-            </div>
+              </div>
+            ` : `
+              <div class="focus-compact-row">
+                <button type="button" id="startFocusBtn" class="btn btn-sage btn-sm">Avvia cronometro</button>
+              </div>
+            `}
 
             <form id="manualStudyForm" class="manual-study-row">
-              <input type="number" id="manualHoursInput" min="0" max="24" step="1" placeholder="0" aria-label="Ore studiate oggi" />
-              <span class="manual-unit">h</span>
-              <input type="number" id="manualMinsInput" min="0" max="59" step="1" placeholder="30" aria-label="Minuti studiati oggi" />
-              <span class="manual-unit">m</span>
+              <input type="number" id="manualMinsInput" min="1" max="1440" step="1" placeholder="Minuti" aria-label="Minuti studiati oggi" />
+              <span class="manual-unit">min</span>
               <button type="submit" class="btn btn-sm" ${studyActionBusy ? "disabled" : ""}>Aggiungi</button>
             </form>
           ` : ""}
@@ -3988,7 +4074,7 @@
           <div class="study-day-editor-head">
             <div class="study-day-editor-title">${escapeHtml(formatIsoDateItalianLong(isoKey))}</div>
             <button type="button" id="editSelectedStudyDayBtn" class="btn btn-secondary btn-sm">
-              ${getPersonDayLog(currentUser, isoKey).note || getPersonDayLog(currentUser, isoKey).minutes > 0 ? "Modifica il mio giorno" : "+ Aggiungi nota / ore"}
+              ${getPersonDayLog(currentUser, isoKey).note || getPersonDayLog(currentUser, isoKey).minutes > 0 ? "Modifica il mio giorno" : "+ Aggiungi nota / minuti"}
             </button>
           </div>
 
@@ -4212,7 +4298,6 @@
           ` : ""}
 
           <div class="study-archive-toggle-row">
-            <span class="study-archive-hint">Mesi, materie e giorni della settimana</span>
             <button type="button" id="toggleStudyCalendarBtn" class="link-toggle">
               ${studyCalendarOpen ? "Chiudi calendario studio" : "Calendario studio"}
             </button>
@@ -4526,8 +4611,6 @@
     function openStudyDayEditModal(isoKey) {
       if (!currentUser || !isoKey) return;
       const existing = getPersonDayLog(currentUser, isoKey);
-      const curH = Math.floor(existing.minutes / 60);
-      const curM = existing.minutes % 60;
 
       openModal(`
         <h3 style="margin-bottom: 4px;">Studio · ${escapeHtml(getDisplayName(currentUser))}</h3>
@@ -4535,16 +4618,14 @@
           ${escapeHtml(formatIsoDateItalianLong(isoKey))}
         </p>
 
-        <label>Tempo studiato in questo giorno</label>
+        <label for="modalStudyTotalMinsInput">Minuti studiati in questo giorno</label>
         <div style="display:flex; align-items:center; gap:8px; margin-bottom: 14px;">
-          <input type="number" id="modalStudyHoursInput" min="0" max="24" step="1" value="${curH}" style="width:82px; text-align:center;" />
-          <span class="manual-unit">h</span>
-          <input type="number" id="modalStudyMinsInput" min="0" max="59" step="1" value="${curM}" style="width:82px; text-align:center;" />
-          <span class="manual-unit">m</span>
+          <input type="number" id="modalStudyTotalMinsInput" min="0" max="1440" step="1" value="${existing.minutes}" style="width:110px; text-align:center;" />
+          <span class="manual-unit">min</span>
         </div>
 
         <label for="modalStudyNoteInput">Cosa hai studiato?</label>
-        <textarea id="modalStudyNoteInput" placeholder="Es. 3h di diritto penale — concezione tripartita e concorso materiale">${escapeHtml(existing.note)}</textarea>
+        <textarea id="modalStudyNoteInput" placeholder="Es. Diritto penale — concezione tripartita e concorso materiale">${escapeHtml(existing.note)}</textarea>
 
         <div class="modal-actions">
           <button type="button" id="cancelStudyDayModalBtn" class="btn btn-secondary btn-sm">Annulla</button>
@@ -4554,9 +4635,7 @@
 
       document.getElementById("cancelStudyDayModalBtn").onclick = closeModal;
       document.getElementById("saveStudyDayModalBtn").onclick = async () => {
-        const hVal = Math.max(0, Math.floor(Number(document.getElementById("modalStudyHoursInput").value || 0)));
-        const mVal = Math.max(0, Math.min(59, Math.floor(Number(document.getElementById("modalStudyMinsInput").value || 0))));
-        const totalMins = hVal * 60 + mVal;
+        const totalMins = Math.max(0, Math.floor(Number(document.getElementById("modalStudyTotalMinsInput").value || 0)));
         const noteVal = document.getElementById("modalStudyNoteInput").value.trim();
 
         const [, mStr, dStr] = isoKey.split("-");
@@ -4600,11 +4679,11 @@
         syncFocusTicker();
         updateFocusFullscreenUi();
         refreshStudyWidgetOnly();
-        await recordLastActivity("ha avviato una sessione Focus");
-        showToast("Focus avviato · Schermo intero attivo");
+        await recordLastActivity("ha avviato il cronometro di studio");
+        showToast("Cronometro avviato · Schermo intero attivo");
       } catch (err) {
         console.error("startFocusSession:", err);
-        showToast("Errore avvio Focus");
+        showToast("Errore avvio cronometro");
       } finally {
         studyActionBusy = false;
       }
@@ -4638,7 +4717,7 @@
           syncFocusTicker();
           updateFocusFullscreenUi();
           refreshStudyWidgetOnly();
-          showToast("Sessione Focus ripresa ✓");
+          showToast("Sessione ripresa ✓");
         } else {
           const accumulatedMs = getFocusSessionElapsedMs(currentPersonData, nowMs);
           const nextPerson = {
@@ -4657,7 +4736,7 @@
           syncFocusTicker();
           updateFocusFullscreenUi();
           refreshStudyWidgetOnly();
-          showToast("Sessione Focus in pausa");
+          showToast("Sessione in pausa");
         }
       } catch (err) {
         console.error("togglePauseFocusSession:", err);
@@ -4715,14 +4794,14 @@
 
         if (elapsedMins > 0) {
           const weekTotal = getPersonCurrentWeekStats(currentUser).totalMinutes;
-          await recordLastActivity(`ha completato ${formatDuration(elapsedMins)} di studio Focus`);
-          showToast(`Focus completato: +${formatDuration(elapsedMins)} · Settimana: ${formatDuration(weekTotal)}`);
+          await recordLastActivity(`ha completato ${formatDuration(elapsedMins)} di studio`);
+          showToast(`Sessione salvata: +${formatDuration(elapsedMins)} · Settimana: ${formatDuration(weekTotal)}`);
         } else {
           showToast("Sessione troppo breve (serve almeno 1 minuto)");
         }
       } catch (err) {
         console.error("stopFocusSession:", err);
-        showToast("Errore chiusura sessione Focus");
+        showToast("Errore chiusura sessione");
       } finally {
         studyActionBusy = false;
       }
@@ -4742,6 +4821,48 @@
     });
 
     function bindWorkoutsEvents() {
+      document.querySelectorAll("[data-gym-day]").forEach((btn) => {
+        btn.onclick = () => {
+          const dateKey = btn.dataset.gymDay;
+          if (!dateKey) return;
+          gymSelectedDateKey = gymSelectedDateKey === dateKey ? null : dateKey;
+          refreshWorkoutsWidgetOnly();
+        };
+      });
+
+      const closeDetailBtn = document.getElementById("closeWorkoutDetailBtn");
+      if (closeDetailBtn) {
+        closeDetailBtn.onclick = () => {
+          gymSelectedDateKey = null;
+          refreshWorkoutsWidgetOnly();
+        };
+      }
+
+      const editWorkoutDayBtn = document.getElementById("editWorkoutDayBtn");
+      if (editWorkoutDayBtn && gymSelectedDateKey) {
+        editWorkoutDayBtn.onclick = () => {
+          openWorkoutDayModal(gymSelectedDateKey);
+        };
+      }
+
+      const quickTodayBtn = document.getElementById("quickLogTodayWorkoutBtn");
+      if (quickTodayBtn) {
+        quickTodayBtn.onclick = () => {
+          const todayIso = getTodayIsoKey();
+          gymSelectedDateKey = todayIso;
+          refreshWorkoutsWidgetOnly();
+          openWorkoutDayModal(todayIso);
+        };
+      }
+
+      const toggleGymMonthBtn = document.getElementById("toggleGymMonthBtn");
+      if (toggleGymMonthBtn) {
+        toggleGymMonthBtn.onclick = () => {
+          gymMonthOpen = !gymMonthOpen;
+          refreshWorkoutsWidgetOnly();
+        };
+      }
+
       const gymPrevBtn = document.getElementById("gymPrevMonthBtn");
       if (gymPrevBtn) {
         gymPrevBtn.onclick = () => {
@@ -4767,22 +4888,6 @@
             gymViewMonth += 1;
           }
           refreshWorkoutsWidgetOnly();
-        };
-      }
-
-      document.querySelectorAll("[data-gym-day]").forEach((btn) => {
-        btn.onclick = () => {
-          const dateKey = btn.dataset.gymDay;
-          if (!dateKey) return;
-          gymSelectedDateKey = dateKey;
-          refreshWorkoutsWidgetOnly();
-        };
-      });
-
-      const editWorkoutDayBtn = document.getElementById("editWorkoutDayBtn");
-      if (editWorkoutDayBtn) {
-        editWorkoutDayBtn.onclick = () => {
-          openWorkoutDayModal(gymSelectedDateKey);
         };
       }
     }
@@ -4816,22 +4921,13 @@
         };
       }
 
-      document.querySelectorAll("[data-study-add-mins]").forEach((btn) => {
-        btn.onclick = async () => {
-          const deltaMins = Number(btn.dataset.studyAddMins);
-          await addStudyMinutes(deltaMins);
-        };
-      });
-
       const manualStudyForm = document.getElementById("manualStudyForm");
       if (manualStudyForm) {
         manualStudyForm.onsubmit = async (e) => {
           e.preventDefault();
-          const hVal = Math.max(0, Math.floor(Number(document.getElementById("manualHoursInput").value || 0)));
-          const mVal = Math.max(0, Math.floor(Number(document.getElementById("manualMinsInput").value || 0)));
-          const totalToAdd = hVal * 60 + mVal;
-          if (totalToAdd <= 0) return;
-          await addStudyMinutes(totalToAdd);
+          const minsVal = Math.max(0, Math.floor(Number(document.getElementById("manualMinsInput").value || 0)));
+          if (minsVal <= 0) return;
+          await addStudyMinutes(minsVal);
         };
       }
 
