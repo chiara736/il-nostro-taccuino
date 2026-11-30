@@ -1498,7 +1498,7 @@
       { id: "sereno", label: "🌿 Sereno" },
       { id: "stanco", label: "🪫 Stanco" },
       { id: "pensieroso", label: "☁️ Pensieroso" },
-      { id: "gasato", label: "🔥 Gasato" }
+      { id: "incazzato", label: "🗯️ Incazzato" }
     ];
 
     const REACTIONS = [
@@ -1574,6 +1574,11 @@
     const INITIAL_MONTH_INDEX = INITIAL_ROME.month - 1;
 
     let currentUser = null;
+        const HAS_SESSION_KEY = "taccuino_has_session";
+    if (localStorage.getItem(HAS_SESSION_KEY) === "1") {
+      loginScreen.classList.add("hidden");
+      appScreen.classList.remove("hidden");
+    }
     let state = structuredClone(DEFAULT_STATE);
     let dedicationExpanded = false;
     let selectedPlaceId = null;
@@ -2030,11 +2035,13 @@
       if (user) {
         const emailLower = (user.email || "").toLowerCase();
         currentUser = emailLower.includes("chiara") ? "chiara" : "samuele";
+           localStorage.setItem(HAS_SESSION_KEY, "1");
         loadDraftForUser(currentUser);
         loginError.textContent = "";
         enterApp();
       } else {
         stopListeners();
+             localStorage.removeItem(HAS_SESSION_KEY);
         currentUser = null;
         selectedPlaceId = null;
         const freshRome = getRomeDateParts();
@@ -2371,54 +2378,59 @@
       }
     }
 
-    function initVisitedMap() {
+        function initVisitedMap() {
       const mapEl = document.getElementById("visitedWorldMap");
       if (!mapEl || typeof L === "undefined") return;
 
-      destroyVisitedMap();
+      setTimeout(() => {
+        const targetEl = document.getElementById("visitedWorldMap");
+        if (!targetEl || typeof L === "undefined") return;
 
-      const bounds = L.latLngBounds(VISITED_PLACES.map((p) => [p.lat, p.lng]));
-      leafletMapInstance = L.map(mapEl, {
-        scrollWheelZoom: false,
-        attributionControl: true
-      });
+        destroyVisitedMap();
 
-      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        maxZoom: 18,
-        attribution: '&copy; OpenStreetMap contributors'
-      }).addTo(leafletMapInstance);
-
-      leafletMapInstance.fitBounds(bounds, { padding: [26, 26] });
-
-      VISITED_PLACES.forEach((place) => {
-        const hasMem = Boolean(state.placeMemories && state.placeMemories[place.id] && (state.placeMemories[place.id].note || "").trim());
-        const icon = L.divIcon({
-          className: "taccuino-pin-icon",
-          html: `<div class="pin-marker ${selectedPlaceId === place.id ? "active" : ""} ${hasMem ? "has-memory" : ""}" title="${escapeAttr(place.city)}"></div>`,
-          iconSize: [18, 18],
-          iconAnchor: [9, 9],
-          popupAnchor: [0, -10]
+        const bounds = L.latLngBounds(VISITED_PLACES.map((p) => [p.lat, p.lng]));
+        leafletMapInstance = L.map(targetEl, {
+          scrollWheelZoom: false,
+          attributionControl: true
         });
 
-        const marker = L.marker([place.lat, place.lng], { icon }).addTo(leafletMapInstance);
-        marker.bindPopup(`
-          <div>
-            <div class="map-popup-city">${escapeHtml(place.city)}</div>
-            <div class="map-popup-period">${escapeHtml(place.period)}</div>
-          </div>
-        `);
+        L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          maxZoom: 18,
+          attribution: '&copy; OpenStreetMap contributors'
+        }).addTo(leafletMapInstance);
 
-        marker.on("click", () => {
-          selectVisitedPlace(place.id, false);
+        leafletMapInstance.fitBounds(bounds, { padding: [26, 26] });
+
+        VISITED_PLACES.forEach((place) => {
+          const hasMem = Boolean(state.placeMemories && state.placeMemories[place.id] && (state.placeMemories[place.id].note || "").trim());
+          const icon = L.divIcon({
+            className: "taccuino-pin-icon",
+            html: `<div class="pin-marker ${selectedPlaceId === place.id ? "active" : ""} ${hasMem ? "has-memory" : ""}" title="${escapeAttr(place.city)}"></div>`,
+            iconSize: [18, 18],
+            iconAnchor: [9, 9],
+            popupAnchor: [0, -10]
+          });
+
+          const marker = L.marker([place.lat, place.lng], { icon }).addTo(leafletMapInstance);
+          marker.bindPopup(`
+            <div>
+              <div class="map-popup-city">${escapeHtml(place.city)}</div>
+              <div class="map-popup-period">${escapeHtml(place.period)}</div>
+            </div>
+          `);
+
+          marker.on("click", () => {
+            selectVisitedPlace(place.id, false);
+          });
+
+          leafletMarkersById[place.id] = marker;
         });
 
-        leafletMarkersById[place.id] = marker;
-      });
-
-      updateSelectedPlaceUI();
-      if (selectedPlaceId && leafletMarkersById[selectedPlaceId]) {
-        leafletMarkersById[selectedPlaceId].openPopup();
-      }
+        updateSelectedPlaceUI();
+        if (selectedPlaceId && leafletMarkersById[selectedPlaceId]) {
+          leafletMarkersById[selectedPlaceId].openPopup();
+        }
+      }, 120);
     }
 
     function renderWorkoutsInnerHtml() {
