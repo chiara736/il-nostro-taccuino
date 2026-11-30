@@ -1195,6 +1195,255 @@
       gap: 8px;
     }
 
+    /* Sezione discreta: Calendario mensile dello studio */
+    .study-archive-toggle-row {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .study-archive-hint {
+      font-size: 0.78rem;
+      color: var(--ink-muted);
+    }
+
+    .study-calendar-drawer {
+      margin-top: 12px;
+      background: var(--bg-paper-alt);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    .study-cal-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .study-cal-month-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.06rem;
+      font-weight: 700;
+      text-transform: capitalize;
+    }
+
+    .weekday-filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-bottom: 12px;
+    }
+
+    .weekday-filter-btn {
+      background: #fffdf9;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-family: inherit;
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--ink-muted);
+      cursor: pointer;
+    }
+
+    .weekday-filter-btn:hover {
+      border-color: var(--accent);
+      color: var(--ink);
+    }
+
+    .weekday-filter-btn.active {
+      background: var(--sage);
+      border-color: var(--sage);
+      color: #fff;
+    }
+
+    .study-cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 5px;
+    }
+
+    .study-cal-cell {
+      background: #fffdf9;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      min-height: 62px;
+      padding: 5px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      font-family: inherit;
+      color: var(--ink);
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .study-cal-cell:hover:not(:disabled) {
+      border-color: var(--accent);
+    }
+
+    .study-cal-cell.is-empty {
+      background: transparent;
+      border-color: transparent;
+      cursor: default;
+      pointer-events: none;
+    }
+
+    .study-cal-cell.is-today {
+      border-color: var(--sage);
+      box-shadow: inset 0 0 0 1px var(--sage);
+    }
+
+    .study-cal-cell.is-selected {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+
+    .study-cal-cell-top {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
+    .study-note-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--gold-border);
+      display: inline-block;
+    }
+
+    .study-cal-times {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1px;
+      font-size: 0.66rem;
+      line-height: 1.15;
+      font-weight: 600;
+      width: 100%;
+    }
+
+    .study-cal-time-c {
+      color: var(--sage);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+
+    .study-cal-time-s {
+      color: var(--accent);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+
+    .study-day-editor-card {
+      margin-top: 12px;
+      background: #fffdf9;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    .study-day-editor-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px dashed var(--border);
+    }
+
+    .study-day-editor-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.04rem;
+      font-weight: 700;
+      text-transform: capitalize;
+    }
+
+    .study-person-log-box {
+      background: var(--bg-paper-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 12px;
+      margin-bottom: 10px;
+    }
+
+    .study-person-log-box:last-child {
+      margin-bottom: 0;
+    }
+
+    .study-person-log-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+      font-size: 0.88rem;
+    }
+
+    .study-person-log-note {
+      font-size: 0.86rem;
+      color: var(--ink);
+      white-space: pre-line;
+    }
+
+    .study-person-log-note.empty {
+      color: var(--ink-muted);
+      font-style: italic;
+    }
+
+    .weekday-occurrence-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .weekday-occurrence-card {
+      background: #fffdf9;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 13px;
+    }
+
+    .weekday-occurrence-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .weekday-occurrence-date {
+      font-family: 'Playfair Display', serif;
+      font-weight: 700;
+      font-size: 0.96rem;
+      text-transform: capitalize;
+    }
+
+    .weekday-occurrence-line {
+      font-size: 0.84rem;
+      margin-top: 3px;
+      line-height: 1.4;
+    }
+
     /* Scrittura pagina */
     .composer-head-meta {
       display: flex;
@@ -1445,6 +1694,8 @@
       pointer-events: none;
       transition: opacity 0.22s ease, transform 0.22s ease;
       z-index: 250;
+      text-align: center;
+      max-width: 92vw;
     }
 
     .toast-notice.visible {
@@ -1607,6 +1858,8 @@
 
     const APP_TIMEZONE = "Europe/Rome";
     const LONG_SESSION_MS = 8 * 60 * 60 * 1000;
+    const MIN_TRACK_YEAR = 2026;
+    const MIN_TRACK_MONTH = 10; // Novembre 2026 (0-based)
 
     const VISITED_PLACES = [
       { id: "praga", city: "Praga", period: "13–19 aprile 2023", lat: 50.0755, lng: 14.4378 },
@@ -1700,12 +1953,27 @@
       return toDateKey(year, month - 1, day);
     }
 
-    function getCurrentWeekKey(date = new Date()) {
+    function getCurrentWeekDates(date = new Date()) {
       const d = getRomeMidnightDate(date);
       const jsDay = d.getDay();
       const diffToMonday = jsDay === 0 ? 6 : jsDay - 1;
       d.setDate(d.getDate() - diffToMonday);
-      return toDateKey(d.getFullYear(), d.getMonth(), d.getDate());
+
+      return WEEK_DAYS.map((wd, idx) => {
+        const cur = new Date(d.getFullYear(), d.getMonth(), d.getDate() + idx, 12, 0, 0);
+        return {
+          ...wd,
+          isoKey: toDateKey(cur.getFullYear(), cur.getMonth(), cur.getDate()),
+          dayNum: cur.getDate(),
+          monthIndex: cur.getMonth(),
+          year: cur.getFullYear()
+        };
+      });
+    }
+
+    function getCurrentWeekKey(date = new Date()) {
+      const weekDates = getCurrentWeekDates(date);
+      return weekDates[0].isoKey;
     }
 
     function getTodayDayKey(date = new Date()) {
@@ -1715,14 +1983,24 @@
       return WEEK_DAYS[idx].key;
     }
 
+    function formatIsoDateItalianLong(isoKey) {
+      const [y, m, d] = isoKey.split("-").map(Number);
+      const dt = new Date(y, m - 1, d, 12, 0, 0);
+      return dt.toLocaleDateString("it-IT", {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        year: "numeric"
+      });
+    }
+
     const INITIAL_ROME = getRomeDateParts();
     const INITIAL_YEAR = INITIAL_ROME.year;
     const INITIAL_MONTH_INDEX = INITIAL_ROME.month - 1;
 
     function createEmptyStudyPerson() {
       return {
-        minutes: 0,
-        days: {},
+        dailyLogs: {},
         focusStartedAt: null,
         focusPausedElapsedMs: 0,
         focusIsPaused: false
@@ -1743,6 +2021,12 @@
       chiara: createEmptyStudyPerson()
     };
     let selectedDayKey = null;
+    let studyCalendarOpen = false;
+    let studyViewYear = INITIAL_YEAR;
+    let studyViewMonth = INITIAL_MONTH_INDEX;
+    let studySelectedDateKey = getTodayIsoKey();
+    let studyWeekdayFilter = "all";
+    let studyActionBusy = false;
     let focusFullscreenOpen = false;
     let wakeLockSentinel = null;
     let lastPartnerFocusAlertKey = "";
@@ -1760,7 +2044,6 @@
     let unsubEntries = null;
     let focusTickInterval = null;
     let toastTimeout = null;
-    let authInitialized = false;
 
     const loginScreen = document.getElementById("loginScreen");
     const appScreen = document.getElementById("appScreen");
@@ -1802,7 +2085,7 @@
       if (toastTimeout) clearTimeout(toastTimeout);
       toastTimeout = setTimeout(() => {
         toastNotice.classList.remove("visible");
-      }, 2800);
+      }, 3100);
     }
 
     function escapeHtml(str) {
@@ -1942,51 +2225,70 @@
       return Boolean(personData.focusStartedAt) || Boolean(personData.focusIsPaused);
     }
 
-    function parseStudyDocMinutes(data) {
-      if (typeof data.minutes === "number") return Math.max(0, Math.round(data.minutes));
-      if (typeof data.hours === "number") return Math.max(0, Math.round(data.hours * 60));
-      return 0;
-    }
-
-    function parseStudyDaysMinutes(data) {
-      const rawDays = data.days && typeof data.days === "object" ? data.days : {};
+    function sanitizeDailyLogsMap(rawMap) {
       const out = {};
-      for (const [k, v] of Object.entries(rawDays)) {
-        if (typeof data.minutes === "number") {
-          out[k] = Math.max(0, Math.round(Number(v || 0)));
-        } else {
-          out[k] = Math.max(0, Math.round(Number(v || 0) * 60));
+      if (!rawMap || typeof rawMap !== "object") return out;
+      for (const [isoKey, entry] of Object.entries(rawMap)) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(isoKey) || !entry || typeof entry !== "object") continue;
+        const mins = Math.max(0, Math.round(Number(entry.minutes || 0)));
+        const note = typeof entry.note === "string" ? entry.note.trim() : "";
+        if (mins > 0 || note) {
+          out[isoKey] = { minutes: mins, note };
         }
       }
       return out;
     }
 
-    function normalizeStudyPersonDoc(data, weekKeyOverride = null) {
+    function normalizeStudyPersonDoc(data) {
       const d = data || {};
       const startedAt = d.focusStartedAt ? Number(d.focusStartedAt) : null;
       const pausedElapsed = Math.max(0, Number(d.focusPausedElapsedMs || 0));
       const isPaused = Boolean(d.focusIsPaused && pausedElapsed > 0);
+      const dailyLogs = sanitizeDailyLogsMap(d.dailyLogs);
+
       return {
-        weekKey: weekKeyOverride || d.weekKey || getCurrentWeekKey(),
-        minutes: parseStudyDocMinutes(d),
-        days: parseStudyDaysMinutes(d),
+        dailyLogs,
         focusStartedAt: startedAt,
         focusPausedElapsedMs: pausedElapsed,
         focusIsPaused: startedAt ? false : isPaused
       };
     }
 
-    function computeQuietStudyStreak(daysMap) {
+    function getPersonDayLog(personKey, isoKey) {
+      const logs = (studyData[personKey] && studyData[personKey].dailyLogs) || {};
+      const entry = logs[isoKey];
+      if (!entry) return { minutes: 0, note: "" };
+      return {
+        minutes: Math.max(0, Math.round(Number(entry.minutes || 0))),
+        note: typeof entry.note === "string" ? entry.note : ""
+      };
+    }
+
+    function getPersonCurrentWeekStats(personKey) {
+      const weekDates = getCurrentWeekDates();
+      let totalMinutes = 0;
+      const byDayKey = {};
+
+      weekDates.forEach((wd) => {
+        const mins = getPersonDayLog(personKey, wd.isoKey).minutes;
+        byDayKey[wd.key] = mins;
+        totalMinutes += mins;
+      });
+
+      return { totalMinutes, byDayKey, weekDates };
+    }
+
+    function computeQuietStudyStreak(byDayKey) {
       const todayKey = getTodayDayKey();
       const todayIdx = WEEK_DAYS.findIndex((d) => d.key === todayKey);
       if (todayIdx < 0) return 0;
 
       let streak = 0;
       let idx = todayIdx;
-      if (Number(daysMap[WEEK_DAYS[idx].key] || 0) === 0 && idx > 0) {
+      if (Number(byDayKey[WEEK_DAYS[idx].key] || 0) === 0 && idx > 0) {
         idx -= 1;
       }
-      while (idx >= 0 && Number(daysMap[WEEK_DAYS[idx].key] || 0) > 0) {
+      while (idx >= 0 && Number(byDayKey[WEEK_DAYS[idx].key] || 0) > 0) {
         streak += 1;
         idx -= 1;
       }
@@ -2031,6 +2333,7 @@
     }
 
     function daysUntilDate(isoDateStr) {
+      if (!isoDateStr || !/^\d{4}-\d{2}-\d{2}$/.test(isoDateStr)) return null;
       const today = getRomeMidnightDate();
       const [y, m, d] = isoDateStr.split("-").map(Number);
       const target = new Date(y, m - 1, d, 12, 0, 0);
@@ -2078,9 +2381,7 @@
         const snap = await getDoc(ownRef);
         if (!snap.exists()) {
           await setDoc(ownRef, {
-            weekKey: getCurrentWeekKey(),
-            minutes: 0,
-            days: {},
+            dailyLogs: {},
             focusStartedAt: null,
             focusPausedElapsedMs: 0,
             focusIsPaused: false
@@ -2089,6 +2390,43 @@
       } catch (err) {
         console.warn("ensureOwnStudyDoc:", err);
       }
+    }
+
+    function buildMigratedDailyLogsFromLegacy(rawData) {
+      const existingLogs = sanitizeDailyLogsMap(rawData.dailyLogs);
+      if (Object.keys(existingLogs).length > 0) return null;
+
+      const currentWeekKey = getCurrentWeekKey();
+      if (rawData.weekKey !== currentWeekKey) return null;
+
+      const weekDates = getCurrentWeekDates();
+      const rawDays = rawData.days && typeof rawData.days === "object" ? rawData.days : {};
+      const isMinutesFormat = typeof rawData.minutes === "number";
+      const migrated = {};
+      let sumDays = 0;
+
+      weekDates.forEach((wd) => {
+        const rawVal = Number(rawDays[wd.key] || 0);
+        const mins = isMinutesFormat
+          ? Math.max(0, Math.round(rawVal))
+          : Math.max(0, Math.round(rawVal * 60));
+        if (mins > 0) {
+          migrated[wd.isoKey] = { minutes: mins, note: "" };
+          sumDays += mins;
+        }
+      });
+
+      const legacyTotal = isMinutesFormat
+        ? Math.max(0, Math.round(Number(rawData.minutes || 0)))
+        : Math.max(0, Math.round(Number(rawData.hours || 0) * 60));
+
+      if (legacyTotal > sumDays) {
+        const todayIso = getTodayIsoKey();
+        const prevToday = migrated[todayIso] ? migrated[todayIso].minutes : 0;
+        migrated[todayIso] = { minutes: prevToday + (legacyTotal - sumDays), note: "" };
+      }
+
+      return Object.keys(migrated).length > 0 ? migrated : null;
     }
 
     async function requestWakeLock() {
@@ -2230,6 +2568,32 @@
       if (unsubEntries) { unsubEntries(); unsubEntries = null; }
     }
 
+    function handleStudySnapshot(personKey, docRef, snap) {
+      if (!snap.exists()) {
+        studyData[personKey] = createEmptyStudyPerson();
+      } else {
+        const rawData = snap.data();
+        const migrated = buildMigratedDailyLogsFromLegacy(rawData);
+        if (migrated) {
+          studyData[personKey] = normalizeStudyPersonDoc({ ...rawData, dailyLogs: migrated });
+          if (currentUser === personKey) {
+            setDoc(docRef, {
+              dailyLogs: migrated,
+              weekKey: deleteField(),
+              minutes: deleteField(),
+              days: deleteField()
+            }, { merge: true }).catch(() => {});
+          }
+        } else {
+          studyData[personKey] = normalizeStudyPersonDoc(rawData);
+        }
+      }
+      checkPartnerFocusAlert(personKey, studyData[personKey]);
+      syncFocusTicker();
+      updateFocusFullscreenUi();
+      refreshStudyWidgetOnly();
+    }
+
     function startListeners() {
       stopListeners();
 
@@ -2265,70 +2629,12 @@
         console.error("Errore permessi Firestore:", err);
       });
 
-      unsubStudySamu = onSnapshot(studySamuDocRef, async (snap) => {
-        const currentWeek = getCurrentWeekKey();
-        if (snap.exists()) {
-          const data = snap.data();
-          if (data.weekKey && data.weekKey !== currentWeek) {
-            studyData.samuele = {
-              ...createEmptyStudyPerson(),
-              focusStartedAt: data.focusStartedAt || null,
-              focusPausedElapsedMs: Number(data.focusPausedElapsedMs || 0),
-              focusIsPaused: Boolean(data.focusIsPaused)
-            };
-            if (currentUser === "samuele") {
-              await setDoc(studySamuDocRef, {
-                weekKey: currentWeek,
-                minutes: 0,
-                days: {},
-                focusStartedAt: data.focusStartedAt || null,
-                focusPausedElapsedMs: Number(data.focusPausedElapsedMs || 0),
-                focusIsPaused: Boolean(data.focusIsPaused)
-              });
-            }
-          } else {
-            studyData.samuele = normalizeStudyPersonDoc(data, currentWeek);
-          }
-        } else {
-          studyData.samuele = createEmptyStudyPerson();
-        }
-        checkPartnerFocusAlert("samuele", studyData.samuele);
-        syncFocusTicker();
-        updateFocusFullscreenUi();
-        refreshStudyWidgetOnly();
+      unsubStudySamu = onSnapshot(studySamuDocRef, (snap) => {
+        handleStudySnapshot("samuele", studySamuDocRef, snap);
       });
 
-      unsubStudyChiara = onSnapshot(studyChiaraDocRef, async (snap) => {
-        const currentWeek = getCurrentWeekKey();
-        if (snap.exists()) {
-          const data = snap.data();
-          if (data.weekKey && data.weekKey !== currentWeek) {
-            studyData.chiara = {
-              ...createEmptyStudyPerson(),
-              focusStartedAt: data.focusStartedAt || null,
-              focusPausedElapsedMs: Number(data.focusPausedElapsedMs || 0),
-              focusIsPaused: Boolean(data.focusIsPaused)
-            };
-            if (currentUser === "chiara") {
-              await setDoc(studyChiaraDocRef, {
-                weekKey: currentWeek,
-                minutes: 0,
-                days: {},
-                focusStartedAt: data.focusStartedAt || null,
-                focusPausedElapsedMs: Number(data.focusPausedElapsedMs || 0),
-                focusIsPaused: Boolean(data.focusIsPaused)
-              });
-            }
-          } else {
-            studyData.chiara = normalizeStudyPersonDoc(data, currentWeek);
-          }
-        } else {
-          studyData.chiara = createEmptyStudyPerson();
-        }
-        checkPartnerFocusAlert("chiara", studyData.chiara);
-        syncFocusTicker();
-        updateFocusFullscreenUi();
-        refreshStudyWidgetOnly();
+      unsubStudyChiara = onSnapshot(studyChiaraDocRef, (snap) => {
+        handleStudySnapshot("chiara", studyChiaraDocRef, snap);
       });
 
       const q = query(entriesColRef, orderBy("createdAt", "desc"));
@@ -2342,7 +2648,6 @@
     }
 
     onAuthStateChanged(auth, (user) => {
-      authInitialized = true;
       if (user) {
         const emailLower = (user.email || "").toLowerCase();
         currentUser = emailLower.includes("chiara") ? "chiara" : "samuele";
@@ -2357,6 +2662,11 @@
         const freshRome = getRomeDateParts();
         gymViewYear = freshRome.year;
         gymViewMonth = freshRome.month - 1;
+        studyViewYear = freshRome.year;
+        studyViewMonth = freshRome.month - 1;
+        studySelectedDateKey = getTodayIsoKey();
+        studyWeekdayFilter = "all";
+        studyCalendarOpen = false;
         studyData = {
           samuele: createEmptyStudyPerson(),
           chiara: createEmptyStudyPerson()
@@ -2429,6 +2739,12 @@
       }
     });
 
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !modalBackdrop.classList.contains("hidden")) {
+        closeModal();
+      }
+    });
+
     toggleDedicationBtn.addEventListener("click", () => {
       dedicationExpanded = !dedicationExpanded;
       renderDedication();
@@ -2477,9 +2793,16 @@
       document.getElementById("saveDedBtn").onclick = async () => {
         const val = document.getElementById("dedicationTextarea").value.trim();
         if (val) {
-          await setDoc(metaDocRef, { dedication: val }, { merge: true });
-          await recordLastActivity("ha aggiornato la dedica");
-          showToast("Dedica salvata ✓");
+          await safeCloudSave({
+            saveFn: async () => {
+              await setDoc(metaDocRef, { dedication: val }, { merge: true });
+              await recordLastActivity("ha aggiornato la dedica");
+            },
+            backupTag: "dedication",
+            backupPayload: val,
+            successMessage: "Dedica salvata ✓",
+            errorMessage: "Salvataggio dedica non riuscito"
+          });
         }
         closeModal();
       };
@@ -2585,15 +2908,25 @@
     function renderTripsBoxesInnerHtml() {
       const budDays = daysUntilDate(state.trips.budapestTargetDate);
       const julyDays = daysUntilDate(state.trips.julyTargetDate);
-      const budLabel = budDays > 0
-        ? `Mancano ${budDays} giorni alla partenza`
-        : budDays === 0
-          ? "Si parte oggi!"
-          : "Tappa già iniziata o completata";
+      const julyIsTentative = /definire/i.test(String(state.trips.julyDates || ""));
 
-      const julyLabel = julyDays > 0
-        ? `Mancano ${julyDays} giorni al 1° luglio (${state.trips.julyDates})`
-        : state.trips.julyDates;
+      const budLabel = budDays === null
+        ? state.trips.budapestDates
+        : budDays > 0
+          ? `Mancano ${budDays} giorni alla partenza`
+          : budDays === 0
+            ? "Si parte oggi!"
+            : "Tappa già iniziata o completata";
+
+      const julyLabel = julyIsTentative
+        ? "Data precisa da definire insieme"
+        : julyDays === null
+          ? state.trips.julyDates
+          : julyDays > 0
+            ? `Mancano ${julyDays} giorni alla partenza`
+            : julyDays === 0
+              ? "Si parte oggi!"
+              : "Tappa già iniziata o completata";
 
       return `
         <div class="trip-box">
@@ -2746,23 +3079,23 @@
       document.getElementById("savePlaceMemBtn").onclick = async () => {
         const noteVal = document.getElementById("placeNoteInput").value.trim();
         const highlightVal = document.getElementById("placeHighlightInput").value.trim();
-
-        const nextMemories = {
-          ...(state.placeMemories || {}),
-          [place.id]: {
-            note: noteVal,
-            highlight: highlightVal,
-            updatedAt: Date.now()
-          }
+        const placeEntry = {
+          note: noteVal,
+          highlight: highlightVal,
+          updatedAt: Date.now()
         };
 
         const saved = await safeCloudSave({
           saveFn: async () => {
-            await setDoc(metaDocRef, { placeMemories: nextMemories }, { merge: true });
+            await setDoc(metaDocRef, {
+              placeMemories: {
+                [place.id]: placeEntry
+              }
+            }, { merge: true });
             await recordLastActivity(`ha aggiornato il ricordo di ${place.city}`);
           },
           backupTag: `placeMemory_${place.id}`,
-          backupPayload: nextMemories[place.id],
+          backupPayload: placeEntry,
           successMessage: "Ricordo salvato ✓",
           errorMessage: "Salvataggio ricordo non riuscito"
         });
@@ -2849,9 +3182,7 @@
       const daysInMonth = new Date(gymViewYear, gymViewMonth + 1, 0, 12, 0, 0).getDate();
       const todayKey = getTodayIsoKey();
 
-      const minYear = 2026;
-      const minMonth = 10;
-      const canGoPrevMonth = !(gymViewYear === minYear && gymViewMonth === minMonth);
+      const canGoPrevMonth = !(gymViewYear === MIN_TRACK_YEAR && gymViewMonth === MIN_TRACK_MONTH);
       const monthPrefix = `${gymViewYear}-${String(gymViewMonth + 1).padStart(2, "0")}-`;
 
       let chiaraMonthCount = 0;
@@ -2936,16 +3267,16 @@
       `;
     }
 
-    function renderStudyPlayerCard(personKey) {
+    function renderStudyPlayerCard(personKey, weekStats) {
       const isOwn = currentUser === personKey;
       const pData = studyData[personKey] || createEmptyStudyPerson();
-      const totalMins = Number(pData.minutes || 0);
+      const totalMins = weekStats.totalMinutes;
       const focusStart = pData.focusStartedAt ? Number(pData.focusStartedAt) : null;
       const isPaused = Boolean(pData.focusIsPaused && !focusStart);
       const isActiveSession = hasActiveFocusSession(pData);
       const elapsedMs = getFocusSessionElapsedMs(pData);
       const isLongSession = isActiveSession && elapsedMs >= LONG_SESSION_MS;
-      const streakDays = computeQuietStudyStreak(pData.days || {});
+      const streakDays = computeQuietStudyStreak(weekStats.byDayKey);
 
       const cardStateClass = !isActiveSession ? "" : (isPaused ? "is-paused" : "is-focusing");
 
@@ -3001,9 +3332,9 @@
             </div>
 
             <div class="study-actions">
-              <button type="button" class="btn btn-secondary btn-sm" data-study-add-mins="30">+30m</button>
-              <button type="button" class="btn btn-secondary btn-sm" data-study-add-mins="60">+1h</button>
-              <button type="button" class="btn btn-secondary btn-sm" data-study-add-mins="-30">−30m</button>
+              <button type="button" class="btn btn-secondary btn-sm" data-study-add-mins="30" ${studyActionBusy ? "disabled" : ""}>+30m</button>
+              <button type="button" class="btn btn-secondary btn-sm" data-study-add-mins="60" ${studyActionBusy ? "disabled" : ""}>+1h</button>
+              <button type="button" class="btn btn-secondary btn-sm" data-study-add-mins="-30" ${studyActionBusy ? "disabled" : ""}>−30m</button>
             </div>
 
             <form id="manualStudyForm" class="manual-study-row">
@@ -3011,18 +3342,188 @@
               <span class="manual-unit">h</span>
               <input type="number" id="manualMinsInput" min="0" max="59" step="1" placeholder="30" aria-label="Minuti studiati oggi" />
               <span class="manual-unit">m</span>
-              <button type="submit" class="btn btn-sm">Aggiungi</button>
+              <button type="submit" class="btn btn-sm" ${studyActionBusy ? "disabled" : ""}>Aggiungi</button>
             </form>
           ` : ""}
         </div>
       `;
     }
 
+    function renderStudyDayEditorHtml(isoKey) {
+      const samuLog = getPersonDayLog("samuele", isoKey);
+      const chiaraLog = getPersonDayLog("chiara", isoKey);
+      const isMineSamu = currentUser === "samuele";
+      const isMineChiara = currentUser === "chiara";
+
+      return `
+        <div class="study-day-editor-card">
+          <div class="study-day-editor-head">
+            <div class="study-day-editor-title">${escapeHtml(formatIsoDateItalianLong(isoKey))}</div>
+            <button type="button" id="editSelectedStudyDayBtn" class="btn btn-secondary btn-sm">
+              ${getPersonDayLog(currentUser, isoKey).note || getPersonDayLog(currentUser, isoKey).minutes > 0 ? "Modifica il mio giorno" : "+ Aggiungi nota / ore"}
+            </button>
+          </div>
+
+          <div class="study-person-log-box">
+            <div class="study-person-log-top">
+              <strong>Chiara ${isMineChiara ? "(tu)" : ""}</strong>
+              <span style="color:var(--sage); font-weight:700;">${formatDuration(chiaraLog.minutes)}</span>
+            </div>
+            <div class="study-person-log-note ${chiaraLog.note ? "" : "empty"}">
+              ${chiaraLog.note ? escapeHtml(chiaraLog.note) : "Nessuna materia o nota segnata per questo giorno."}
+            </div>
+          </div>
+
+          <div class="study-person-log-box">
+            <div class="study-person-log-top">
+              <strong>Samuele ${isMineSamu ? "(tu)" : ""}</strong>
+              <span style="color:var(--accent); font-weight:700;">${formatDuration(samuLog.minutes)}</span>
+            </div>
+            <div class="study-person-log-note ${samuLog.note ? "" : "empty"}">
+              ${samuLog.note ? escapeHtml(samuLog.note) : "Nessuna materia o nota segnata per questo giorno."}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderStudyWeekdayOccurrencesHtml(year, monthIndex, weekdayKey) {
+      const targetIdx = WEEK_DAYS.findIndex((w) => w.key === weekdayKey);
+      const targetObj = WEEK_DAYS[targetIdx];
+      const daysInMonth = new Date(year, monthIndex + 1, 0, 12, 0, 0).getDate();
+      const matchingDays = [];
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dt = new Date(year, monthIndex, d, 12, 0, 0);
+        const jsDay = dt.getDay();
+        const idx = jsDay === 0 ? 6 : jsDay - 1;
+        if (idx === targetIdx) {
+          matchingDays.push(toDateKey(year, monthIndex, d));
+        }
+      }
+
+      return `
+        <div style="font-size:0.8rem; color:var(--ink-muted); margin-bottom:8px;">
+          Tutti i <strong>${targetObj ? targetObj.full.toLowerCase() : ""}</strong> di <strong>${escapeHtml(formatMonthTitle(year, monthIndex))}</strong>:
+        </div>
+        <div class="weekday-occurrence-list">
+          ${matchingDays.map((isoKey) => {
+            const cLog = getPersonDayLog("chiara", isoKey);
+            const sLog = getPersonDayLog("samuele", isoKey);
+            return `
+              <div class="weekday-occurrence-card">
+                <div class="weekday-occurrence-head">
+                  <span class="weekday-occurrence-date">${escapeHtml(formatIsoDateItalianLong(isoKey))}</span>
+                  <button type="button" class="btn btn-secondary btn-sm" data-open-study-day-modal="${isoKey}">Modifica</button>
+                </div>
+                <div class="weekday-occurrence-line">
+                  <strong style="color:var(--sage);">Chiara (${formatDuration(cLog.minutes)}):</strong>
+                  <span>${cLog.note ? escapeHtml(cLog.note) : `<em style="color:var(--ink-muted);">nessuna nota</em>`}</span>
+                </div>
+                <div class="weekday-occurrence-line">
+                  <strong style="color:var(--accent);">Samuele (${formatDuration(sLog.minutes)}):</strong>
+                  <span>${sLog.note ? escapeHtml(sLog.note) : `<em style="color:var(--ink-muted);">nessuna nota</em>`}</span>
+                </div>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      `;
+    }
+
+    function renderStudyCalendarDrawerHtml() {
+      const firstDayOfMonth = new Date(studyViewYear, studyViewMonth, 1, 12, 0, 0);
+      const jsDay = firstDayOfMonth.getDay();
+      const leadingBlanks = jsDay === 0 ? 6 : jsDay - 1;
+      const daysInMonth = new Date(studyViewYear, studyViewMonth + 1, 0, 12, 0, 0).getDate();
+      const todayKey = getTodayIsoKey();
+      const canGoPrevMonth = !(studyViewYear === MIN_TRACK_YEAR && studyViewMonth === MIN_TRACK_MONTH);
+      const monthPrefix = `${studyViewYear}-${String(studyViewMonth + 1).padStart(2, "0")}-`;
+
+      if (!studySelectedDateKey || !studySelectedDateKey.startsWith(monthPrefix)) {
+        studySelectedDateKey = todayKey.startsWith(monthPrefix) ? todayKey : `${monthPrefix}01`;
+      }
+
+      let chiaraMonthMins = 0;
+      let samueleMonthMins = 0;
+      const cells = [];
+
+      for (let b = 0; b < leadingBlanks; b++) {
+        cells.push(`<div class="study-cal-cell is-empty" aria-hidden="true"></div>`);
+      }
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const isoKey = toDateKey(studyViewYear, studyViewMonth, d);
+        const cLog = getPersonDayLog("chiara", isoKey);
+        const sLog = getPersonDayLog("samuele", isoKey);
+        chiaraMonthMins += cLog.minutes;
+        samueleMonthMins += sLog.minutes;
+
+        const hasNote = Boolean(cLog.note || sLog.note);
+        const isToday = isoKey === todayKey;
+        const isSelected = isoKey === studySelectedDateKey;
+
+        cells.push(`
+          <button
+            type="button"
+            class="study-cal-cell ${isToday ? "is-today" : ""} ${isSelected ? "is-selected" : ""}"
+            data-study-cal-date="${isoKey}"
+            title="Apri dettaglio studio del ${d}/${studyViewMonth + 1}"
+          >
+            <span class="study-cal-cell-top">
+              <span>${d}</span>
+              ${hasNote ? `<span class="study-note-dot" title="Nota presente"></span>` : ""}
+            </span>
+            <span class="study-cal-times">
+              ${cLog.minutes > 0 ? `<span class="study-cal-time-c">C ${formatDuration(cLog.minutes)}</span>` : ""}
+              ${sLog.minutes > 0 ? `<span class="study-cal-time-s">S ${formatDuration(sLog.minutes)}</span>` : ""}
+            </span>
+          </button>
+        `);
+      }
+
+      return `
+        <div class="study-calendar-drawer">
+          <div class="study-cal-header">
+            <div>
+              <div class="study-cal-month-title">${escapeHtml(formatMonthTitle(studyViewYear, studyViewMonth))}</div>
+              <div style="font-size:0.77rem; color:var(--ink-muted);">
+                Totale mese: <strong>Chiara ${formatDuration(chiaraMonthMins)}</strong> · <strong>Samuele ${formatDuration(samueleMonthMins)}</strong>
+              </div>
+            </div>
+            <div class="gym-nav-group">
+              <button type="button" id="studyPrevMonthBtn" class="btn btn-secondary btn-sm" ${!canGoPrevMonth ? "disabled" : ""} title="Mese precedente">←</button>
+              <button type="button" id="studyNextMonthBtn" class="btn btn-secondary btn-sm" title="Mese successivo">→</button>
+            </div>
+          </div>
+
+          <div class="weekday-filter-bar" role="group" aria-label="Filtra giorni della settimana del mese">
+            <button type="button" class="weekday-filter-btn ${studyWeekdayFilter === "all" ? "active" : ""}" data-study-weekday-filter="all">Tutto il mese</button>
+            ${WEEK_DAYS.map((wd) => `
+              <button type="button" class="weekday-filter-btn ${studyWeekdayFilter === wd.key ? "active" : ""}" data-study-weekday-filter="${wd.key}">${wd.short}</button>
+            `).join("")}
+          </div>
+
+          ${studyWeekdayFilter === "all" ? `
+            <div class="gym-weekdays">
+              ${WEEK_DAYS.map((wd) => `<div>${wd.short}</div>`).join("")}
+            </div>
+            <div class="study-cal-grid">
+              ${cells.join("")}
+            </div>
+            ${renderStudyDayEditorHtml(studySelectedDateKey)}
+          ` : renderStudyWeekdayOccurrencesHtml(studyViewYear, studyViewMonth, studyWeekdayFilter)}
+        </div>
+      `;
+    }
+
     function renderStudyInnerHtml() {
-      const sMins = Number(studyData.samuele?.minutes || 0);
-      const cMins = Number(studyData.chiara?.minutes || 0);
-      const sDays = studyData.samuele?.days || {};
-      const cDays = studyData.chiara?.days || {};
+      const samuWeek = getPersonCurrentWeekStats("samuele");
+      const chiaraWeek = getPersonCurrentWeekStats("chiara");
+      const sMins = samuWeek.totalMinutes;
+      const cMins = chiaraWeek.totalMinutes;
+      const sDays = samuWeek.byDayKey;
+      const cDays = chiaraWeek.byDayKey;
       const totalBar = sMins + cMins;
       const sPct = totalBar > 0 ? Math.round((sMins / totalBar) * 100) : 50;
       const cPct = 100 - sPct;
@@ -3038,8 +3539,8 @@
 
       return `
         <div class="study-grid">
-          ${renderStudyPlayerCard("samuele")}
-          ${renderStudyPlayerCard("chiara")}
+          ${renderStudyPlayerCard("samuele", samuWeek)}
+          ${renderStudyPlayerCard("chiara", chiaraWeek)}
         </div>
         <div class="race-box">
           <div class="race-header">
@@ -3081,6 +3582,15 @@
               <button type="button" id="closeDayDetailBtn" class="btn btn-secondary btn-sm">Chiudi</button>
             </div>
           ` : ""}
+
+          <div class="study-archive-toggle-row">
+            <span class="study-archive-hint">Mesi, materie e giorni della settimana</span>
+            <button type="button" id="toggleStudyCalendarBtn" class="link-toggle">
+              ${studyCalendarOpen ? "Chiudi calendario studio" : "Calendario studio"}
+            </button>
+          </div>
+
+          ${studyCalendarOpen ? renderStudyCalendarDrawerHtml() : ""}
         </div>
       `;
     }
@@ -3317,70 +3827,163 @@
       updateFocusFullscreenUi();
     }
 
-    async function addStudyMinutes(deltaMinutes, customActivityLabel = null) {
-      if (!currentUser || !deltaMinutes) return;
+    async function saveOwnStudyDayEntry(isoKey, nextMinutes, nextNote, customToast = null, customActivity = null) {
+      if (!currentUser || !isoKey) return false;
       const ownRef = currentUser === "chiara" ? studyChiaraDocRef : studySamuDocRef;
       const currentPersonData = studyData[currentUser] || createEmptyStudyPerson();
-      const currentVal = Number(currentPersonData.minutes || 0);
-      const nextVal = Math.max(0, Math.round(currentVal + deltaMinutes));
-      const actualDelta = nextVal - currentVal;
+      const cleanMins = Math.max(0, Math.round(Number(nextMinutes || 0)));
+      const cleanNote = typeof nextNote === "string" ? nextNote.trim() : "";
 
-      const todayKey = getTodayDayKey();
-      const prevDayVal = Number((currentPersonData.days && currentPersonData.days[todayKey]) || 0);
-      const nextDayVal = Math.max(0, Math.round(prevDayVal + actualDelta));
-      const updatedDays = {
-        ...(currentPersonData.days || {}),
-        [todayKey]: nextDayVal
-      };
+      const nextDailyLogs = { ...(currentPersonData.dailyLogs || {}) };
+      if (cleanMins > 0 || cleanNote) {
+        nextDailyLogs[isoKey] = { minutes: cleanMins, note: cleanNote };
+      } else {
+        delete nextDailyLogs[isoKey];
+      }
 
-      await setDoc(ownRef, {
-        weekKey: getCurrentWeekKey(),
-        minutes: nextVal,
-        days: updatedDays,
-        focusStartedAt: currentPersonData.focusStartedAt || null,
-        focusPausedElapsedMs: Number(currentPersonData.focusPausedElapsedMs || 0),
-        focusIsPaused: Boolean(currentPersonData.focusIsPaused)
-      });
+      studyActionBusy = true;
+      refreshStudyWidgetOnly();
 
-      if (customActivityLabel) {
-        await recordLastActivity(customActivityLabel);
-      } else if (actualDelta > 0) {
-        await recordLastActivity(`ha aggiunto ${formatDuration(actualDelta)} di studio`);
-        showToast(`+${formatDuration(actualDelta)} aggiunti ✓`);
-      } else if (actualDelta < 0) {
-        showToast("Tempo aggiornato ✓");
+      try {
+        await setDoc(ownRef, {
+          dailyLogs: nextDailyLogs,
+          focusStartedAt: currentPersonData.focusStartedAt || null,
+          focusPausedElapsedMs: Number(currentPersonData.focusPausedElapsedMs || 0),
+          focusIsPaused: Boolean(currentPersonData.focusIsPaused),
+          weekKey: deleteField(),
+          minutes: deleteField(),
+          days: deleteField()
+        }, { merge: true });
+
+        studyData[currentUser] = {
+          ...currentPersonData,
+          dailyLogs: nextDailyLogs
+        };
+
+        if (customActivity) {
+          await recordLastActivity(customActivity);
+        }
+        if (customToast) {
+          showToast(customToast);
+        }
+        return true;
+      } catch (err) {
+        console.error("saveOwnStudyDayEntry:", err);
+        showToast("Errore durante il salvataggio dello studio");
+        return false;
+      } finally {
+        studyActionBusy = false;
+        refreshStudyWidgetOnly();
       }
     }
 
+    async function addStudyMinutes(deltaMinutes) {
+      if (!currentUser || !deltaMinutes || studyActionBusy) return;
+      const todayIso = getTodayIsoKey();
+      const prevEntry = getPersonDayLog(currentUser, todayIso);
+      const nextMins = Math.max(0, Math.round(prevEntry.minutes + deltaMinutes));
+      const actualDelta = nextMins - prevEntry.minutes;
+      if (actualDelta === 0) return;
+
+      const toastMsg = actualDelta > 0
+        ? `+${formatDuration(actualDelta)} aggiunti ✓`
+        : "Tempo aggiornato ✓";
+      const activityMsg = actualDelta > 0
+        ? `ha aggiunto ${formatDuration(actualDelta)} di studio`
+        : null;
+
+      await saveOwnStudyDayEntry(todayIso, nextMins, prevEntry.note, toastMsg, activityMsg);
+    }
+
+    function openStudyDayEditModal(isoKey) {
+      if (!currentUser || !isoKey) return;
+      const existing = getPersonDayLog(currentUser, isoKey);
+      const curH = Math.floor(existing.minutes / 60);
+      const curM = existing.minutes % 60;
+
+      openModal(`
+        <h3 style="margin-bottom: 4px;">Studio · ${escapeHtml(getDisplayName(currentUser))}</h3>
+        <p style="font-size: 0.84rem; color: var(--sage); font-weight: 600; margin-bottom: 14px; text-transform: capitalize;">
+          ${escapeHtml(formatIsoDateItalianLong(isoKey))}
+        </p>
+
+        <label>Tempo studiato in questo giorno</label>
+        <div style="display:flex; align-items:center; gap:8px; margin-bottom: 14px;">
+          <input type="number" id="modalStudyHoursInput" min="0" max="24" step="1" value="${curH}" style="width:82px; text-align:center;" />
+          <span class="manual-unit">h</span>
+          <input type="number" id="modalStudyMinsInput" min="0" max="59" step="1" value="${curM}" style="width:82px; text-align:center;" />
+          <span class="manual-unit">m</span>
+        </div>
+
+        <label for="modalStudyNoteInput">Cosa hai studiato?</label>
+        <textarea id="modalStudyNoteInput" placeholder="Es. 3h di diritto penale — concezione tripartita e concorso materiale">${escapeHtml(existing.note)}</textarea>
+
+        <div class="modal-actions">
+          <button type="button" id="cancelStudyDayModalBtn" class="btn btn-secondary btn-sm">Annulla</button>
+          <button type="button" id="saveStudyDayModalBtn" class="btn btn-sm">Salva</button>
+        </div>
+      `);
+
+      document.getElementById("cancelStudyDayModalBtn").onclick = closeModal;
+      document.getElementById("saveStudyDayModalBtn").onclick = async () => {
+        const hVal = Math.max(0, Math.floor(Number(document.getElementById("modalStudyHoursInput").value || 0)));
+        const mVal = Math.max(0, Math.min(59, Math.floor(Number(document.getElementById("modalStudyMinsInput").value || 0))));
+        const totalMins = hVal * 60 + mVal;
+        const noteVal = document.getElementById("modalStudyNoteInput").value.trim();
+
+        const [, mStr, dStr] = isoKey.split("-");
+        const shortDate = `${Number(dStr)}/${Number(mStr)}`;
+        const ok = await saveOwnStudyDayEntry(
+          isoKey,
+          totalMins,
+          noteVal,
+          "Registro studio salvato ✓",
+          `ha aggiornato lo studio del ${shortDate}`
+        );
+        if (ok) closeModal();
+      };
+    }
+
     async function startFocusSession() {
-      if (!currentUser) return;
+      if (!currentUser || studyActionBusy) return;
       const nowMs = Date.now();
       const ownRef = currentUser === "chiara" ? studyChiaraDocRef : studySamuDocRef;
       const currentPersonData = studyData[currentUser] || createEmptyStudyPerson();
-      await setDoc(ownRef, {
-        weekKey: getCurrentWeekKey(),
-        minutes: Number(currentPersonData.minutes || 0),
-        days: currentPersonData.days || {},
-        focusStartedAt: nowMs,
-        focusPausedElapsedMs: 0,
-        focusIsPaused: false
-      });
-      studyData[currentUser] = {
-        ...currentPersonData,
-        focusStartedAt: nowMs,
-        focusPausedElapsedMs: 0,
-        focusIsPaused: false
-      };
-      focusFullscreenOpen = true;
-      syncFocusTicker();
-      updateFocusFullscreenUi();
-      refreshStudyWidgetOnly();
-      await recordLastActivity("ha avviato una sessione Focus");
-      showToast("Focus avviato · Schermo intero attivo");
+
+      studyActionBusy = true;
+      try {
+        await setDoc(ownRef, {
+          dailyLogs: currentPersonData.dailyLogs || {},
+          focusStartedAt: nowMs,
+          focusPausedElapsedMs: 0,
+          focusIsPaused: false,
+          weekKey: deleteField(),
+          minutes: deleteField(),
+          days: deleteField()
+        }, { merge: true });
+
+        studyData[currentUser] = {
+          ...currentPersonData,
+          focusStartedAt: nowMs,
+          focusPausedElapsedMs: 0,
+          focusIsPaused: false
+        };
+        focusFullscreenOpen = true;
+        syncFocusTicker();
+        updateFocusFullscreenUi();
+        refreshStudyWidgetOnly();
+        await recordLastActivity("ha avviato una sessione Focus");
+        showToast("Focus avviato · Schermo intero attivo");
+      } catch (err) {
+        console.error("startFocusSession:", err);
+        showToast("Errore avvio Focus");
+      } finally {
+        studyActionBusy = false;
+      }
     }
 
     async function togglePauseFocusSession() {
-      if (!currentUser) return;
+      if (!currentUser || studyActionBusy) return;
       const ownRef = currentUser === "chiara" ? studyChiaraDocRef : studySamuDocRef;
       const currentPersonData = studyData[currentUser] || createEmptyStudyPerson();
       if (!hasActiveFocusSession(currentPersonData)) return;
@@ -3388,97 +3991,112 @@
       const nowMs = Date.now();
       const isCurrentlyPaused = Boolean(currentPersonData.focusIsPaused && !currentPersonData.focusStartedAt);
 
-      if (isCurrentlyPaused) {
-        const nextPerson = {
-          ...currentPersonData,
-          focusStartedAt: nowMs,
-          focusPausedElapsedMs: Number(currentPersonData.focusPausedElapsedMs || 0),
-          focusIsPaused: false
-        };
-        await setDoc(ownRef, {
-          weekKey: getCurrentWeekKey(),
-          minutes: Number(nextPerson.minutes || 0),
-          days: nextPerson.days || {},
-          focusStartedAt: nextPerson.focusStartedAt,
-          focusPausedElapsedMs: nextPerson.focusPausedElapsedMs,
-          focusIsPaused: false
-        });
-        studyData[currentUser] = nextPerson;
-        syncFocusTicker();
-        updateFocusFullscreenUi();
-        refreshStudyWidgetOnly();
-        showToast("Sessione Focus ripresa ✓");
-      } else {
-        const accumulatedMs = getFocusSessionElapsedMs(currentPersonData, nowMs);
-        const nextPerson = {
-          ...currentPersonData,
-          focusStartedAt: null,
-          focusPausedElapsedMs: accumulatedMs,
-          focusIsPaused: true
-        };
-        await setDoc(ownRef, {
-          weekKey: getCurrentWeekKey(),
-          minutes: Number(nextPerson.minutes || 0),
-          days: nextPerson.days || {},
-          focusStartedAt: null,
-          focusPausedElapsedMs: accumulatedMs,
-          focusIsPaused: true
-        });
-        studyData[currentUser] = nextPerson;
-        syncFocusTicker();
-        updateFocusFullscreenUi();
-        refreshStudyWidgetOnly();
-        showToast("Sessione Focus in pausa");
+      studyActionBusy = true;
+      try {
+        if (isCurrentlyPaused) {
+          const nextPerson = {
+            ...currentPersonData,
+            focusStartedAt: nowMs,
+            focusPausedElapsedMs: Number(currentPersonData.focusPausedElapsedMs || 0),
+            focusIsPaused: false
+          };
+          await setDoc(ownRef, {
+            dailyLogs: nextPerson.dailyLogs || {},
+            focusStartedAt: nextPerson.focusStartedAt,
+            focusPausedElapsedMs: nextPerson.focusPausedElapsedMs,
+            focusIsPaused: false
+          }, { merge: true });
+          studyData[currentUser] = nextPerson;
+          syncFocusTicker();
+          updateFocusFullscreenUi();
+          refreshStudyWidgetOnly();
+          showToast("Sessione Focus ripresa ✓");
+        } else {
+          const accumulatedMs = getFocusSessionElapsedMs(currentPersonData, nowMs);
+          const nextPerson = {
+            ...currentPersonData,
+            focusStartedAt: null,
+            focusPausedElapsedMs: accumulatedMs,
+            focusIsPaused: true
+          };
+          await setDoc(ownRef, {
+            dailyLogs: nextPerson.dailyLogs || {},
+            focusStartedAt: null,
+            focusPausedElapsedMs: accumulatedMs,
+            focusIsPaused: true
+          }, { merge: true });
+          studyData[currentUser] = nextPerson;
+          syncFocusTicker();
+          updateFocusFullscreenUi();
+          refreshStudyWidgetOnly();
+          showToast("Sessione Focus in pausa");
+        }
+      } catch (err) {
+        console.error("togglePauseFocusSession:", err);
+        showToast("Errore aggiornamento pausa");
+      } finally {
+        studyActionBusy = false;
       }
     }
 
     async function stopFocusSession() {
-      if (!currentUser) return;
+      if (!currentUser || studyActionBusy) return;
       const ownRef = currentUser === "chiara" ? studyChiaraDocRef : studySamuDocRef;
       const currentPersonData = studyData[currentUser] || createEmptyStudyPerson();
       const nowMs = Date.now();
       const totalElapsedMs = getFocusSessionElapsedMs(currentPersonData, nowMs);
-      const elapsedMins = totalElapsedMs > 0
-        ? Math.max(1, Math.round(totalElapsedMs / 60000))
-        : 0;
 
-      const currentVal = Number(currentPersonData.minutes || 0);
-      const nextVal = currentVal + elapsedMins;
-      const todayKey = getTodayDayKey();
-      const prevDayVal = Number((currentPersonData.days && currentPersonData.days[todayKey]) || 0);
-      const updatedDays = {
-        ...(currentPersonData.days || {}),
-        [todayKey]: prevDayVal + elapsedMins
-      };
+      const isTooShort = totalElapsedMs < 60000;
+      const elapsedMins = isTooShort ? 0 : Math.round(totalElapsedMs / 60000);
+
+      const todayIso = getTodayIsoKey();
+      const prevDayEntry = getPersonDayLog(currentUser, todayIso);
+      const nextDailyLogs = { ...(currentPersonData.dailyLogs || {}) };
+
+      if (elapsedMins > 0) {
+        nextDailyLogs[todayIso] = {
+          minutes: prevDayEntry.minutes + elapsedMins,
+          note: prevDayEntry.note
+        };
+      }
 
       const resetPerson = {
         ...currentPersonData,
-        minutes: nextVal,
-        days: updatedDays,
+        dailyLogs: nextDailyLogs,
         focusStartedAt: null,
         focusPausedElapsedMs: 0,
         focusIsPaused: false
       };
 
-      await setDoc(ownRef, {
-        weekKey: getCurrentWeekKey(),
-        minutes: nextVal,
-        days: updatedDays,
-        focusStartedAt: null,
-        focusPausedElapsedMs: 0,
-        focusIsPaused: false
-      });
+      studyActionBusy = true;
+      try {
+        await setDoc(ownRef, {
+          dailyLogs: nextDailyLogs,
+          focusStartedAt: null,
+          focusPausedElapsedMs: 0,
+          focusIsPaused: false,
+          weekKey: deleteField(),
+          minutes: deleteField(),
+          days: deleteField()
+        }, { merge: true });
 
-      studyData[currentUser] = resetPerson;
-      closeFocusFullscreen();
-      syncFocusTicker();
-      refreshStudyWidgetOnly();
+        studyData[currentUser] = resetPerson;
+        closeFocusFullscreen();
+        syncFocusTicker();
+        refreshStudyWidgetOnly();
 
-      if (elapsedMins > 0) {
-        await recordLastActivity(`ha completato ${formatDuration(elapsedMins)} di studio Focus`);
-        showToast(`Focus completato: +${formatDuration(elapsedMins)} · Totale settimana: ${formatDuration(nextVal)}`);
-      } else {
-        showToast("Sessione Focus chiusa");
+        if (elapsedMins > 0) {
+          const weekTotal = getPersonCurrentWeekStats(currentUser).totalMinutes;
+          await recordLastActivity(`ha completato ${formatDuration(elapsedMins)} di studio Focus`);
+          showToast(`Focus completato: +${formatDuration(elapsedMins)} · Settimana: ${formatDuration(weekTotal)}`);
+        } else {
+          showToast("Sessione troppo breve (serve almeno 1 minuto)");
+        }
+      } catch (err) {
+        console.error("stopFocusSession:", err);
+        showToast("Errore chiusura sessione Focus");
+      } finally {
+        studyActionBusy = false;
       }
     }
 
@@ -3499,7 +4117,7 @@
       const gymPrevBtn = document.getElementById("gymPrevMonthBtn");
       if (gymPrevBtn) {
         gymPrevBtn.onclick = () => {
-          const canGoPrev = !(gymViewYear === 2026 && gymViewMonth === 10);
+          const canGoPrev = !(gymViewYear === MIN_TRACK_YEAR && gymViewMonth === MIN_TRACK_MONTH);
           if (!canGoPrev) return;
           if (gymViewMonth === 0) {
             gymViewYear -= 1;
@@ -3571,11 +4189,7 @@
 
           if (saved) {
             state.workouts = nextWorkouts;
-            if (typeof refreshWorkoutsWidgetOnly === "function") {
-              refreshWorkoutsWidgetOnly();
-            } else if (typeof renderApp === "function") {
-              renderApp();
-            }
+            refreshWorkoutsWidgetOnly();
           }
         };
       });
@@ -3644,6 +4258,72 @@
           refreshStudyWidgetOnly();
         };
       }
+
+      const toggleStudyCalendarBtn = document.getElementById("toggleStudyCalendarBtn");
+      if (toggleStudyCalendarBtn) {
+        toggleStudyCalendarBtn.onclick = () => {
+          studyCalendarOpen = !studyCalendarOpen;
+          refreshStudyWidgetOnly();
+        };
+      }
+
+      const studyPrevMonthBtn = document.getElementById("studyPrevMonthBtn");
+      if (studyPrevMonthBtn) {
+        studyPrevMonthBtn.onclick = () => {
+          const canGoPrev = !(studyViewYear === MIN_TRACK_YEAR && studyViewMonth === MIN_TRACK_MONTH);
+          if (!canGoPrev) return;
+          if (studyViewMonth === 0) {
+            studyViewYear -= 1;
+            studyViewMonth = 11;
+          } else {
+            studyViewMonth -= 1;
+          }
+          refreshStudyWidgetOnly();
+        };
+      }
+
+      const studyNextMonthBtn = document.getElementById("studyNextMonthBtn");
+      if (studyNextMonthBtn) {
+        studyNextMonthBtn.onclick = () => {
+          if (studyViewMonth === 11) {
+            studyViewYear += 1;
+            studyViewMonth = 0;
+          } else {
+            studyViewMonth += 1;
+          }
+          refreshStudyWidgetOnly();
+        };
+      }
+
+      document.querySelectorAll("[data-study-weekday-filter]").forEach((btn) => {
+        btn.onclick = () => {
+          studyWeekdayFilter = btn.dataset.studyWeekdayFilter || "all";
+          refreshStudyWidgetOnly();
+        };
+      });
+
+      document.querySelectorAll("[data-study-cal-date]").forEach((btn) => {
+        btn.onclick = () => {
+          const isoKey = btn.dataset.studyCalDate;
+          if (!isoKey) return;
+          studySelectedDateKey = isoKey;
+          refreshStudyWidgetOnly();
+        };
+      });
+
+      const editSelectedStudyDayBtn = document.getElementById("editSelectedStudyDayBtn");
+      if (editSelectedStudyDayBtn) {
+        editSelectedStudyDayBtn.onclick = () => {
+          openStudyDayEditModal(studySelectedDateKey);
+        };
+      }
+
+      document.querySelectorAll("[data-open-study-day-modal]").forEach((btn) => {
+        btn.onclick = () => {
+          const isoKey = btn.dataset.openStudyDayModal;
+          if (isoKey) openStudyDayEditModal(isoKey);
+        };
+      });
     }
 
     function bindDynamicEvents() {
@@ -3685,10 +4365,17 @@
               julyDates: document.getElementById("julyDatesInput").value.trim() || "Luglio 2027",
               julyTargetDate: document.getElementById("julyTargetInput").value.trim() || "2027-07-01"
             };
-            await setDoc(metaDocRef, { trips: updatedTrips }, { merge: true });
-            await recordLastActivity("ha aggiornato le tappe del Giro del Mondo");
-            showToast("Tappe aggiornate ✓");
-            closeModal();
+            const ok = await safeCloudSave({
+              saveFn: async () => {
+                await setDoc(metaDocRef, { trips: updatedTrips }, { merge: true });
+                await recordLastActivity("ha aggiornato le tappe del Giro del Mondo");
+              },
+              backupTag: "trips",
+              backupPayload: updatedTrips,
+              successMessage: "Tappe aggiornate ✓",
+              errorMessage: "Salvataggio tappe non riuscito"
+            });
+            if (ok) closeModal();
           };
         };
       }
@@ -3794,6 +4481,9 @@
             clearDraftForUser();
             showToast("Pagina salvata nel taccuino ✓");
             renderApp(true);
+          } catch (err) {
+            console.error("saveEntry:", err);
+            showToast("Errore durante il salvataggio della pagina");
           } finally {
             if (saveBtn) {
               saveBtn.disabled = false;
@@ -3860,7 +4550,12 @@
             const updatedGoals = (targetEntry.goals || []).map((g, i) =>
               i === gIdx ? { ...g, done: toggleInput.checked } : g
             );
-            await updateDoc(doc(db, "taccuino_entries", entryId), { goals: updatedGoals });
+            try {
+              await updateDoc(doc(db, "taccuino_entries", entryId), { goals: updatedGoals });
+            } catch (err) {
+              console.error("toggleGoal:", err);
+              showToast("Errore aggiornamento obiettivo");
+            }
             return;
           }
 
@@ -3955,9 +4650,14 @@
 
             document.getElementById("cancelDelEntryBtn").onclick = closeModal;
             document.getElementById("confirmDelEntryBtn").onclick = async () => {
-              await deleteDoc(doc(db, "taccuino_entries", entryId));
-              showToast("Pagina eliminata");
-              closeModal();
+              try {
+                await deleteDoc(doc(db, "taccuino_entries", entryId));
+                showToast("Pagina eliminata");
+                closeModal();
+              } catch (err) {
+                console.error("deleteEntry:", err);
+                showToast("Errore durante l'eliminazione");
+              }
             };
           }
         };
