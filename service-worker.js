@@ -1,8 +1,16 @@
-const CACHE_NAME = "taccuino-ventanni-v1";
+const CACHE_NAME = "taccuino-ventanni-v2";
 const CORE_ASSETS = [
   "./",
   "./index.html",
   "./manifest.json"
+];
+
+const CACHEABLE_ORIGINS = [
+  self.location.origin,
+  "https://fonts.googleapis.com",
+  "https://fonts.gstatic.com",
+  "https://unpkg.com",
+  "https://cdnjs.cloudflare.com"
 ];
 
 self.addEventListener("install", (event) => {
@@ -16,9 +24,7 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
       Promise.all(
-        keys
-          .filter((key) => key !== CACHE_NAME)
-          .map((key) => caches.delete(key))
+        keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
       )
     )
   );
@@ -30,17 +36,22 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") return;
 
   const url = new URL(req.url);
-  if (url.origin !== self.location.origin) return;
+  if (!CACHEABLE_ORIGINS.includes(url.origin)) return;
 
   if (req.mode === "navigate") {
     event.respondWith(
-      fetch(req)
-        .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put("./index.html", copy));
-          return res;
-        })
-        .catch(() => caches.match("./index.html"))
+      caches.match("./index.html").then((cached) => {
+        const networkFetch = fetch(req)
+          .then((res) => {
+            if (res && res.status === 200) {
+              const copy = res.clone();
+              caches.open(CACHE_NAME).then((cache) => cache.put("./index.html", copy));
+            }
+            return res;
+          })
+          .catch(() => cached);
+        return cached || networkFetch;
+      })
     );
     return;
   }
