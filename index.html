@@ -3365,7 +3365,13 @@
               await recordLastActivity(`ha reagito con "${rLabel}"`);
             }
             currentReactions[rLabel] = list;
-            await updateDoc(doc(db, "taccuino_entries", entryId), { reactions: currentReactions });
+        await safeCloudSave({
+          saveFn: () => updateDoc(doc(db, "taccuino", entryId), { reactions: currentReactions }),
+          backupTag: `entryReactions_${entryId}`,
+          backupPayload: currentReactions,
+          successMessage: "Reazione salvata ✓",
+          errorMessage: "Salvataggio reazione non riuscito"
+        });
             return;
           }
 
@@ -3396,13 +3402,22 @@
               const newMood = document.getElementById("editEntryMood").value;
               const newBody = document.getElementById("editEntryBody").value.trim();
               if (!newBody) return;
-              await updateDoc(doc(db, "taccuino_entries", entryId), {
-                mood: newMood,
-                body: newBody
-              });
-              await recordLastActivity("ha modificato una pagina");
-              showToast("Pagina aggiornata ✓");
-              closeModal();
+                      const saved = await safeCloudSave({
+          saveFn: async () => {
+            await updateDoc(doc(db, "taccuino", entryId), {
+              mood: newMood,
+              body: newBody
+            });
+            await recordLastActivity("ha modificato una pagina del diario");
+          },
+          backupTag: `entryEdit_${entryId}`,
+          backupPayload: { mood: newMood, body: newBody },
+          successMessage: "Pagina aggiornata ✓",
+          errorMessage: "Aggiornamento pagina non riuscito"
+        });
+        if (saved) {
+          closeModal();
+        }
             };
             return;
           }
