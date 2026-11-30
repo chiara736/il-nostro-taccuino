@@ -1763,208 +1763,249 @@
       font-size: 1.18rem;
     }
 
-    /* Pulsante discreto in basso a destra + Scheda calma respiro */
+    /* Simbolo discreto in basso a destra */
     .calm-fab {
       position: fixed;
       right: 16px;
       bottom: calc(16px + env(safe-area-inset-bottom));
       z-index: 160;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      background: rgba(251, 246, 236, 0.92);
-      color: var(--ink-muted);
+      justify-content: center;
+      background: rgba(251, 246, 236, 0.9);
+      color: var(--sage);
       border: 1px solid var(--border);
-      border-radius: 999px;
-      padding: 8px 13px;
-      font-family: inherit;
-      font-size: 0.78rem;
-      font-weight: 600;
       box-shadow: 0 6px 18px rgba(44, 35, 28, 0.1);
       cursor: pointer;
       backdrop-filter: blur(6px);
-      transition: transform 0.15s, border-color 0.2s, color 0.2s, background 0.2s;
+      transition: transform 0.16s ease, border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
     }
 
     .calm-fab:hover {
-      color: var(--sage);
-      border-color: var(--sage);
       background: #fffdf9;
+      border-color: var(--sage);
+      transform: translateY(-1px) scale(1.04);
     }
 
     .calm-fab:active {
-      transform: scale(0.97);
+      transform: scale(0.96);
     }
 
-    .calm-fab-dot {
+    /* Schermata a tutto schermo per il respiro guidato */
+    .calm-fullscreen {
+      position: fixed;
+      inset: 0;
+      z-index: 220;
+      background-color: var(--bg-desk);
+      background-image:
+        radial-gradient(circle at 22% 16%, rgba(255, 250, 240, 0.78), transparent 46%),
+        radial-gradient(circle at 78% 84%, rgba(77, 99, 82, 0.11), transparent 50%),
+        repeating-linear-gradient(0deg, rgba(44, 35, 28, 0.015) 0px, rgba(44, 35, 28, 0.015) 1px, transparent 1px, transparent 4px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: calc(20px + env(safe-area-inset-top)) 20px calc(26px + env(safe-area-inset-bottom));
+    }
+
+    .calm-fs-header {
+      width: 100%;
+      max-width: 640px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .calm-fs-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--sage);
+      background: rgba(251, 246, 236, 0.88);
+      border: 1px solid var(--border);
+      padding: 5px 12px;
+      border-radius: 999px;
+    }
+
+    .calm-fs-pill-dot {
       width: 7px;
       height: 7px;
       border-radius: 50%;
       background: var(--sage);
-      opacity: 0.85;
     }
 
-    .calm-overlay {
-      position: fixed;
-      inset: 0;
-      z-index: 220;
-      background: rgba(44, 35, 28, 0.36);
-      backdrop-filter: blur(3px);
-      display: flex;
-      align-items: flex-end;
-      justify-content: flex-end;
-      padding: calc(16px + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom));
-    }
-
-    @media (min-width: 600px) {
-      .calm-overlay {
-        align-items: center;
-        justify-content: center;
-      }
-    }
-
-    .calm-card {
+    .calm-fs-main {
       width: 100%;
-      max-width: 410px;
+      max-width: 520px;
+      margin: auto;
       background: var(--bg-paper);
       border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 22px 20px;
+      border-radius: 22px;
+      padding: 30px 24px;
       box-shadow: var(--shadow);
       text-align: center;
-      position: relative;
-    }
-
-    .calm-top-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 14px;
-    }
-
-    .calm-tag {
-      font-size: 0.75rem;
-      font-weight: 700;
-      color: var(--sage);
-      background: var(--sage-soft);
-      padding: 4px 10px;
-      border-radius: 999px;
-    }
-
-    .calm-close-x {
-      background: transparent;
-      border: 1px solid transparent;
-      border-radius: 8px;
-      color: var(--ink-muted);
-      font-size: 1.05rem;
-      line-height: 1;
-      padding: 4px 8px;
-      cursor: pointer;
-    }
-
-    .calm-close-x:hover {
-      color: var(--ink);
-      background: var(--bg-paper-alt);
-      border-color: var(--border);
     }
 
     .calm-reassurance {
       font-family: 'Cormorant Garamond', Georgia, serif;
-      font-size: 1.48rem;
+      font-size: clamp(1.5rem, 4.5vw, 1.85rem);
       font-weight: 600;
-      line-height: 1.32;
+      line-height: 1.3;
       color: var(--ink);
-      margin-bottom: 18px;
+      margin-bottom: 24px;
     }
 
     .breath-stage {
       background: var(--bg-paper-alt);
       border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 18px 14px 16px;
-      margin-bottom: 14px;
+      border-radius: 18px;
+      padding: 26px 16px 22px;
+      margin-bottom: 18px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 10px;
+      gap: 14px;
     }
 
-    .breath-circle-wrap {
-      width: 112px;
-      height: 112px;
+    .breath-arena {
+      position: relative;
+      width: 176px;
+      height: 176px;
       display: flex;
       align-items: center;
       justify-content: center;
+    }
+
+    .breath-halo {
+      position: absolute;
+      width: 132px;
+      height: 132px;
+      border-radius: 50%;
+      border: 1px dashed rgba(77, 99, 82, 0.42);
+      background: radial-gradient(circle, rgba(77, 99, 82, 0.08) 0%, rgba(77, 99, 82, 0.01) 72%);
+      transform: scale(0.95);
+      transition: transform 1.2s ease-in-out, border-color 1.2s ease-in-out, background 1.2s ease-in-out;
+      pointer-events: none;
+    }
+
+    .breath-halo.phase-inhale {
+      transform: scale(1.24);
+      border-color: rgba(77, 99, 82, 0.65);
+      background: radial-gradient(circle, rgba(77, 99, 82, 0.14) 0%, rgba(77, 99, 82, 0.02) 74%);
+      transition-duration: 4s;
+    }
+
+    .breath-halo.phase-hold {
+      transform: scale(1.24);
+      border-color: rgba(197, 155, 87, 0.72);
+      background: radial-gradient(circle, rgba(197, 155, 87, 0.14) 0%, rgba(197, 155, 87, 0.02) 74%);
+      transition-duration: 0.4s;
+    }
+
+    .breath-halo.phase-exhale {
+      transform: scale(0.9);
+      border-color: rgba(122, 73, 56, 0.42);
+      background: radial-gradient(circle, rgba(122, 73, 56, 0.07) 0%, rgba(122, 73, 56, 0.01) 72%);
+      transition-duration: 6s;
     }
 
     .breath-circle {
-      width: 84px;
-      height: 84px;
+      position: relative;
+      z-index: 2;
+      width: 112px;
+      height: 112px;
       border-radius: 50%;
-      background: var(--sage-soft);
-      border: 2px solid var(--sage);
+      background:
+        radial-gradient(circle at 35% 30%, rgba(255, 253, 249, 0.92) 0%, rgba(77, 99, 82, 0.16) 58%, rgba(77, 99, 82, 0.28) 100%);
+      border: 1.5px solid rgba(77, 99, 82, 0.6);
+      box-shadow:
+        inset 0 2px 10px rgba(255, 253, 249, 0.85),
+        0 10px 24px rgba(44, 35, 28, 0.08);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      transition: transform 0.9s ease-in-out, background 0.9s ease-in-out, border-color 0.9s ease-in-out;
+      transform: scale(0.96);
+      transition: transform 1.2s ease-in-out, background 1.2s ease-in-out, border-color 1.2s ease-in-out, box-shadow 1.2s ease-in-out;
     }
 
     .breath-circle.phase-inhale {
-      transform: scale(1.24);
-      background: rgba(77, 99, 82, 0.2);
+      transform: scale(1.22);
+      background:
+        radial-gradient(circle at 35% 28%, rgba(255, 254, 251, 0.96) 0%, rgba(77, 99, 82, 0.22) 60%, rgba(77, 99, 82, 0.34) 100%);
+      border-color: var(--sage);
+      box-shadow:
+        inset 0 3px 12px rgba(255, 254, 251, 0.9),
+        0 14px 30px rgba(77, 99, 82, 0.16);
+      transition-duration: 4s;
     }
 
     .breath-circle.phase-hold {
-      transform: scale(1.24);
-      background: rgba(197, 155, 87, 0.2);
+      transform: scale(1.22);
+      background:
+        radial-gradient(circle at 35% 28%, rgba(255, 253, 249, 0.95) 0%, rgba(197, 155, 87, 0.2) 62%, rgba(197, 155, 87, 0.32) 100%);
       border-color: var(--gold-border);
+      box-shadow:
+        inset 0 3px 12px rgba(255, 253, 249, 0.9),
+        0 14px 28px rgba(184, 138, 68, 0.16);
+      transition-duration: 0.4s;
     }
 
     .breath-circle.phase-exhale {
-      transform: scale(0.92);
-      background: var(--sage-soft);
-      border-color: var(--sage);
+      transform: scale(0.88);
+      background:
+        radial-gradient(circle at 38% 32%, rgba(255, 253, 249, 0.9) 0%, rgba(122, 73, 56, 0.12) 62%, rgba(77, 99, 82, 0.22) 100%);
+      border-color: rgba(77, 99, 82, 0.52);
+      box-shadow:
+        inset 0 2px 8px rgba(255, 253, 249, 0.8),
+        0 8px 18px rgba(44, 35, 28, 0.07);
+      transition-duration: 6s;
     }
 
     .breath-phase-label {
       font-family: 'Playfair Display', serif;
-      font-size: 0.98rem;
+      font-size: 1.06rem;
       font-weight: 700;
       color: var(--ink);
       line-height: 1.15;
     }
 
     .breath-count-label {
-      font-size: 0.78rem;
+      font-size: 0.84rem;
       font-weight: 700;
       color: var(--sage);
-      margin-top: 2px;
+      margin-top: 3px;
+      font-variant-numeric: tabular-nums;
     }
 
     .breath-pattern-hint {
-      font-size: 0.76rem;
+      font-size: 0.78rem;
       color: var(--ink-muted);
     }
 
     .calm-ground-line {
-      font-size: 0.84rem;
+      font-size: 0.88rem;
       color: var(--ink-muted);
-      margin-bottom: 16px;
+      margin-bottom: 20px;
     }
 
     .calm-actions {
       display: flex;
       flex-wrap: wrap;
       justify-content: center;
-      gap: 8px;
+      gap: 10px;
     }
 
     /* Toast feedback discreto */
     .toast-notice {
       position: fixed;
-      bottom: calc(56px + env(safe-area-inset-bottom));
+      bottom: calc(64px + env(safe-area-inset-bottom));
       left: 50%;
       transform: translateX(-50%) translateY(16px);
       background: var(--ink);
@@ -2074,24 +2115,30 @@
     <div id="widgetsContainer" class="widgets-stack"></div>
   </main>
 
-  <!-- PULSANTE DISCRETO IN BASSO A DESTRA -->
-  <button type="button" id="calmFabBtn" class="calm-fab" aria-label="Apri spazio calma e respiro guidato">
-    <span class="calm-fab-dot" aria-hidden="true"></span>
-    <span>Respiro</span>
+  <!-- SIMBOLO DISCRETO IN BASSO A DESTRA -->
+  <button type="button" id="calmFabBtn" class="calm-fab" aria-label="Apri schermo calma e respiro guidato" title="Apri schermo calma">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="7.5" />
+      <circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none" />
+    </svg>
   </button>
 
-  <!-- SCHEDA CALMA E RESPIRO GUIDATO -->
-  <section id="calmOverlay" class="calm-overlay hidden" aria-modal="true" role="dialog" aria-label="Spazio calma e respiro guidato">
-    <div class="calm-card">
-      <div class="calm-top-bar">
-        <span class="calm-tag">Spazio calma</span>
-        <button type="button" id="calmCloseXBtn" class="calm-close-x" aria-label="Chiudi">✕</button>
-      </div>
+  <!-- SCHERMATA A TUTTO SCHERMO CALMA E RESPIRO GUIDATO -->
+  <section id="calmFullscreen" class="calm-fullscreen hidden" aria-modal="true" role="dialog" aria-label="Schermata calma e respiro guidato">
+    <div class="calm-fs-header">
+      <span class="calm-fs-pill">
+        <span class="calm-fs-pill-dot"></span>
+        <span>Vent'anni</span>
+      </span>
+      <button type="button" id="calmCloseXBtn" class="btn btn-secondary btn-sm" aria-label="Chiudi">✕</button>
+    </div>
 
+    <div class="calm-fs-main">
       <p class="calm-reassurance">È panico, non un pericolo reale. Non sei solo.</p>
 
       <div class="breath-stage">
-        <div class="breath-circle-wrap">
+        <div class="breath-arena">
+          <div id="breathHalo" class="breath-halo"></div>
           <div id="breathCircle" class="breath-circle">
             <div id="breathPhaseLabel" class="breath-phase-label">Pronto</div>
             <div id="breathCountLabel" class="breath-count-label">4s · 2s · 6s</div>
@@ -2103,10 +2150,12 @@
       <p class="calm-ground-line">Senti i piedi appoggiati per terra e lascia cadere le spalle.</p>
 
       <div class="calm-actions">
-        <button type="button" id="toggleBreathBtn" class="btn btn-sage btn-sm">Avvia respiro</button>
-        <button type="button" id="calmDoneCloseBtn" class="btn btn-secondary btn-sm">Sto un po' meglio · Chiudi</button>
+        <button type="button" id="toggleBreathBtn" class="btn btn-sage">Avvia respiro</button>
+        <button type="button" id="calmDoneCloseBtn" class="btn btn-secondary">Sto un po' meglio · Chiudi</button>
       </div>
     </div>
+
+    <div style="height: 8px;"></div>
   </section>
 
   <!-- OVERLAY FOCUS A TUTTO SCHERMO -->
@@ -2393,10 +2442,11 @@
     const editDedicationBtn = document.getElementById("editDedicationBtn");
     const widgetsContainer = document.getElementById("widgetsContainer");
     const calmFabBtn = document.getElementById("calmFabBtn");
-    const calmOverlay = document.getElementById("calmOverlay");
+    const calmFullscreen = document.getElementById("calmFullscreen");
     const calmCloseXBtn = document.getElementById("calmCloseXBtn");
     const calmDoneCloseBtn = document.getElementById("calmDoneCloseBtn");
     const toggleBreathBtn = document.getElementById("toggleBreathBtn");
+    const breathHalo = document.getElementById("breathHalo");
     const breathCircle = document.getElementById("breathCircle");
     const breathPhaseLabel = document.getElementById("breathPhaseLabel");
     const breathCountLabel = document.getElementById("breathCountLabel");
@@ -2416,8 +2466,10 @@
     function renderBreathUI() {
       const phase = BREATH_PHASES[breathPhaseIdx] || BREATH_PHASES[0];
       breathCircle.classList.remove("phase-inhale", "phase-hold", "phase-exhale");
+      breathHalo.classList.remove("phase-inhale", "phase-hold", "phase-exhale");
       if (breathRunning) {
         breathCircle.classList.add(phase.cls);
+        breathHalo.classList.add(phase.cls);
         breathPhaseLabel.textContent = phase.label;
         breathCountLabel.textContent = `${breathSecLeft}s`;
         toggleBreathBtn.textContent = "Ferma respiro";
@@ -2458,23 +2510,19 @@
       }, 1000);
     }
 
-    function openCalmModal() {
-      calmOverlay.classList.remove("hidden");
+    function openCalmFullscreen() {
+      calmFullscreen.classList.remove("hidden");
       renderBreathUI();
     }
 
-    function closeCalmModal() {
+    function closeCalmFullscreen() {
       stopBreathGuide();
-      calmOverlay.classList.add("hidden");
+      calmFullscreen.classList.add("hidden");
     }
 
-    calmFabBtn.addEventListener("click", openCalmModal);
-    calmCloseXBtn.addEventListener("click", closeCalmModal);
-    calmDoneCloseBtn.addEventListener("click", closeCalmModal);
-
-    calmOverlay.addEventListener("click", (e) => {
-      if (e.target === calmOverlay) closeCalmModal();
-    });
+    calmFabBtn.addEventListener("click", openCalmFullscreen);
+    calmCloseXBtn.addEventListener("click", closeCalmFullscreen);
+    calmDoneCloseBtn.addEventListener("click", closeCalmFullscreen);
 
     toggleBreathBtn.addEventListener("click", () => {
       if (breathRunning) {
@@ -3085,7 +3133,7 @@
         enterApp();
       } else {
         stopListeners();
-        closeCalmModal();
+        closeCalmFullscreen();
         currentUser = null;
         selectedPlaceId = null;
         const freshRome = getRomeDateParts();
@@ -3171,8 +3219,8 @@
 
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
-        if (!calmOverlay.classList.contains("hidden")) {
-          closeCalmModal();
+        if (!calmFullscreen.classList.contains("hidden")) {
+          closeCalmFullscreen();
         } else if (!modalBackdrop.classList.contains("hidden")) {
           closeModal();
         }
