@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow" />
-  <title>Il Nostro Taccuino</title>
+  <title>Vent'anni — Il Nostro Taccuino</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400;1,600&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -491,6 +491,74 @@
       transition: width 0.3s ease;
     }
 
+    .days-strip {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 5px;
+      margin-top: 12px;
+    }
+
+    .day-pill {
+      background: var(--bg-paper-alt);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 6px 2px;
+      font-family: inherit;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--ink);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      transition: all 0.15s;
+    }
+
+    .day-pill:hover {
+      border-color: var(--accent);
+    }
+
+    .day-pill.is-today {
+      border-color: var(--sage);
+    }
+
+    .day-pill.active {
+      background: var(--accent);
+      color: #fffaf2;
+      border-color: var(--accent);
+    }
+
+    .day-pill-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--sage);
+      opacity: 0;
+    }
+
+    .day-pill.has-hours .day-pill-dot {
+      opacity: 1;
+    }
+
+    .day-pill.active .day-pill-dot {
+      background: #fffaf2;
+    }
+
+    .day-detail-box {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--bg-paper-alt);
+      border: 1px solid var(--border);
+      font-size: 0.85rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
     /* Scrittura pagina */
     .mood-row {
       display: flex;
@@ -803,9 +871,23 @@
       "🐺 Daje Roma"
     ];
 
+    const WEEK_DAYS = [
+      { key: "lun", short: "Lun", full: "Lunedì" },
+      { key: "mar", short: "Mar", full: "Martedì" },
+      { key: "mer", short: "Mer", full: "Mercoledì" },
+      { key: "gio", short: "Gio", full: "Giovedì" },
+      { key: "ven", short: "Ven", full: "Venerdì" },
+      { key: "sab", short: "Sab", full: "Sabato" },
+      { key: "dom", short: "Dom", full: "Domenica" }
+    ];
+
     let currentUser = null; // "samuele" o "chiara"
     let state = structuredClone(DEFAULT_STATE);
-    let studyHours = { samuele: 0, chiara: 0 };
+    let studyData = {
+      samuele: { hours: 0, days: {} },
+      chiara: { hours: 0, days: {} }
+    };
+    let selectedDayKey = null;
     let entries = [];
     let draftMood = MOODS[0].label;
     let draftGoals = [];
@@ -848,6 +930,12 @@
       const day = d.getDay() || 7;
       d.setDate(d.getDate() - day + 1);
       return d.toISOString().slice(0, 10);
+    }
+
+    function getTodayDayKey(date = new Date()) {
+      const jsDay = date.getDay(); // 0 = dom, 1 = lun ...
+      const idx = jsDay === 0 ? 6 : jsDay - 1;
+      return WEEK_DAYS[idx].key;
     }
 
     function formatItalianDate(date = new Date()) {
@@ -907,7 +995,7 @@
       const ownRef = currentUser === "chiara" ? studyChiaraDocRef : studySamuDocRef;
       const snap = await getDoc(ownRef);
       if (!snap.exists()) {
-        await setDoc(ownRef, { weekKey: getCurrentWeekKey(), hours: 0 });
+        await setDoc(ownRef, { weekKey: getCurrentWeekKey(), hours: 0, days: {} });
       }
     }
 
@@ -945,15 +1033,18 @@
         if (snap.exists()) {
           const data = snap.data();
           if (data.weekKey && data.weekKey !== currentWeek) {
-            studyHours.samuele = 0;
+            studyData.samuele = { hours: 0, days: {} };
             if (currentUser === "samuele") {
-              await setDoc(studySamuDocRef, { weekKey: currentWeek, hours: 0 });
+              await setDoc(studySamuDocRef, { weekKey: currentWeek, hours: 0, days: {} });
             }
           } else {
-            studyHours.samuele = Number(data.hours || 0);
+            studyData.samuele = {
+              hours: Number(data.hours || 0),
+              days: data.days && typeof data.days === "object" ? data.days : {}
+            };
           }
         } else {
-          studyHours.samuele = 0;
+          studyData.samuele = { hours: 0, days: {} };
         }
         renderApp();
       });
@@ -963,15 +1054,18 @@
         if (snap.exists()) {
           const data = snap.data();
           if (data.weekKey && data.weekKey !== currentWeek) {
-            studyHours.chiara = 0;
+            studyData.chiara = { hours: 0, days: {} };
             if (currentUser === "chiara") {
-              await setDoc(studyChiaraDocRef, { weekKey: currentWeek, hours: 0 });
+              await setDoc(studyChiaraDocRef, { weekKey: currentWeek, hours: 0, days: {} });
             }
           } else {
-            studyHours.chiara = Number(data.hours || 0);
+            studyData.chiara = {
+              hours: Number(data.hours || 0),
+              days: data.days && typeof data.days === "object" ? data.days : {}
+            };
           }
         } else {
-          studyHours.chiara = 0;
+          studyData.chiara = { hours: 0, days: {} };
         }
         renderApp();
       });
@@ -992,7 +1086,11 @@
       } else {
         stopListeners();
         currentUser = null;
-        studyHours = { samuele: 0, chiara: 0 };
+        studyData = {
+          samuele: { hours: 0, days: {} },
+          chiara: { hours: 0, days: {} }
+        };
+        selectedDayKey = null;
         appScreen.classList.add("hidden");
         loginScreen.classList.remove("hidden");
       }
@@ -1178,17 +1276,24 @@
     }
 
     function renderStudyWidget(index, total) {
-      const sHours = Number(studyHours.samuele || 0);
-      const cHours = Number(studyHours.chiara || 0);
+      const sHours = Number(studyData.samuele?.hours || 0);
+      const cHours = Number(studyData.chiara?.hours || 0);
+      const sDays = studyData.samuele?.days || {};
+      const cDays = studyData.chiara?.days || {};
       const isSamu = currentUser === "samuele";
       const isChiara = currentUser === "chiara";
       const totalBar = sHours + cHours;
       const sPct = totalBar > 0 ? Math.round((sHours / totalBar) * 100) : 50;
       const cPct = 100 - sPct;
+      const todayKey = getTodayDayKey();
 
       let leaderText = "Parità questa settimana";
       if (sHours > cHours) leaderText = `In vantaggio: Samuele (+${(sHours - cHours).toFixed(1)}h)`;
       if (cHours > sHours) leaderText = `In vantaggio: Chiara (+${(cHours - sHours).toFixed(1)}h)`;
+
+      const activeDayObj = selectedDayKey ? WEEK_DAYS.find((d) => d.key === selectedDayKey) : null;
+      const daySamuHours = activeDayObj ? Number(sDays[activeDayObj.key] || 0) : 0;
+      const dayChiaraHours = activeDayObj ? Number(cDays[activeDayObj.key] || 0) : 0;
 
       return `
         <section class="widget-card" data-widget="study">
@@ -1235,6 +1340,37 @@
               <div class="race-bar-samu" style="width: ${totalBar > 0 ? sPct : 50}%"></div>
               <div class="race-bar-chiara" style="width: ${totalBar > 0 ? cPct : 50}%"></div>
             </div>
+
+            <div class="days-strip" role="group" aria-label="Dettaglio ore per giorno della settimana">
+              ${WEEK_DAYS.map((d) => {
+                const dSamu = Number(sDays[d.key] || 0);
+                const dChiara = Number(cDays[d.key] || 0);
+                const hasAny = dSamu > 0 || dChiara > 0;
+                const isSelected = selectedDayKey === d.key;
+                const isToday = todayKey === d.key;
+                return `
+                  <button
+                    type="button"
+                    class="day-pill ${isSelected ? "active" : ""} ${hasAny ? "has-hours" : ""} ${isToday ? "is-today" : ""}"
+                    data-day-key="${d.key}"
+                    title="${d.full}"
+                  >
+                    <span>${d.short}</span>
+                    <span class="day-pill-dot"></span>
+                  </button>
+                `;
+              }).join("")}
+            </div>
+
+            ${activeDayObj ? `
+              <div class="day-detail-box">
+                <div>
+                  <strong>${activeDayObj.full}:</strong>
+                  Samuele <strong>${daySamuHours.toFixed(1)}h</strong> · Chiara <strong>${dayChiaraHours.toFixed(1)}h</strong>
+                </div>
+                <button type="button" id="closeDayDetailBtn" class="btn btn-secondary btn-sm">Chiudi</button>
+              </div>
+            ` : ""}
           </div>
         </section>
       `;
@@ -1449,14 +1585,42 @@
           if (!currentUser) return;
           const delta = Number(btn.dataset.studyAdd);
           const ownRef = currentUser === "chiara" ? studyChiaraDocRef : studySamuDocRef;
-          const currentVal = Number(studyHours[currentUser] || 0);
+          const currentPersonData = studyData[currentUser] || { hours: 0, days: {} };
+          const currentVal = Number(currentPersonData.hours || 0);
           const nextVal = Math.max(0, Number((currentVal + delta).toFixed(1)));
+          const actualDelta = Number((nextVal - currentVal).toFixed(1));
+
+          const todayKey = getTodayDayKey();
+          const prevDayVal = Number((currentPersonData.days && currentPersonData.days[todayKey]) || 0);
+          const nextDayVal = Math.max(0, Number((prevDayVal + actualDelta).toFixed(1)));
+          const updatedDays = {
+            ...(currentPersonData.days || {}),
+            [todayKey]: nextDayVal
+          };
+
           await setDoc(ownRef, {
             weekKey: getCurrentWeekKey(),
-            hours: nextVal
+            hours: nextVal,
+            days: updatedDays
           });
         };
       });
+
+      document.querySelectorAll("[data-day-key]").forEach((btn) => {
+        btn.onclick = () => {
+          const clickedKey = btn.dataset.dayKey;
+          selectedDayKey = selectedDayKey === clickedKey ? null : clickedKey;
+          renderApp();
+        };
+      });
+
+      const closeDayDetailBtn = document.getElementById("closeDayDetailBtn");
+      if (closeDayDetailBtn) {
+        closeDayDetailBtn.onclick = () => {
+          selectedDayKey = null;
+          renderApp();
+        };
+      }
 
       document.querySelectorAll(".mood-chip").forEach((chip) => {
         chip.onclick = () => {
