@@ -742,6 +742,7 @@
     import {
       getFirestore,
       doc,
+      getDoc,
       setDoc,
       onSnapshot,
       collection,
@@ -895,11 +896,14 @@
     const entriesColRef = collection(db, "taccuino_entries");
 
     async function ensureStateDoc() {
-      const weekKey = getCurrentWeekKey();
-      await setDoc(metaDocRef, {
-        ...DEFAULT_STATE,
-        study: { ...DEFAULT_STATE.study, weekKey }
-      }, { merge: true });
+      const snap = await getDoc(metaDocRef);
+      if (!snap.exists()) {
+        const weekKey = getCurrentWeekKey();
+        await setDoc(metaDocRef, {
+          ...DEFAULT_STATE,
+          study: { ...DEFAULT_STATE.study, weekKey }
+        });
+      }
     }
 
     function stopListeners() {
@@ -907,9 +911,9 @@
       if (unsubEntries) { unsubEntries(); unsubEntries = null; }
     }
 
-    function startListeners() {
+    async function startListeners() {
       stopListeners();
-      ensureStateDoc();
+      await ensureStateDoc();
 
       unsubMeta = onSnapshot(metaDocRef, async (snap) => {
         if (snap.exists()) {
