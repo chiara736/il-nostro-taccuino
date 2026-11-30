@@ -1,0 +1,1579 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Vent'anni — Il Nostro Taccuino</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400;1,600&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-desk: #e6dccb;
+      --bg-paper: #fbf6ec;
+      --bg-paper-alt: #f4ece0;
+      --ink: #2c231c;
+      --ink-muted: #6c5d4f;
+      --accent: #7a4938;
+      --accent-soft: rgba(122, 73, 56, 0.11);
+      --sage: #4d6352;
+      --sage-soft: rgba(77, 99, 82, 0.12);
+      --border: #d7c7b0;
+      --shadow: 0 10px 28px rgba(44, 35, 28, 0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      color: var(--ink);
+      background-color: var(--bg-desk);
+      background-image:
+        radial-gradient(circle at 18% 12%, rgba(255, 250, 240, 0.65), transparent 42%),
+        radial-gradient(circle at 82% 88%, rgba(122, 73, 56, 0.08), transparent 45%),
+        repeating-linear-gradient(0deg, rgba(44, 35, 28, 0.015) 0px, rgba(44, 35, 28, 0.015) 1px, transparent 1px, transparent 4px);
+      min-height: 100vh;
+      padding: 20px 14px 64px;
+      line-height: 1.55;
+    }
+
+    h1, h2, h3, .font-serif {
+      font-family: 'Playfair Display', Georgia, serif;
+    }
+
+    .font-editorial {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+    }
+
+    .hidden { display: none !important; }
+
+    /* Schermata d'accesso */
+    .gate-wrap {
+      max-width: 440px;
+      margin: 48px auto;
+      background: var(--bg-paper);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 32px 26px;
+      box-shadow: var(--shadow);
+      position: relative;
+    }
+
+    .washi {
+      position: absolute;
+      top: -11px;
+      left: 50%;
+      transform: translateX(-50%) rotate(-1.5deg);
+      width: 118px;
+      height: 22px;
+      background: rgba(168, 128, 102, 0.42);
+      border-left: 1px dashed rgba(255,255,255,0.6);
+      border-right: 1px dashed rgba(255,255,255,0.6);
+    }
+
+    .gate-title {
+      font-size: 1.7rem;
+      text-align: center;
+      margin-bottom: 6px;
+    }
+
+    .gate-sub {
+      text-align: center;
+      color: var(--ink-muted);
+      font-size: 0.92rem;
+      margin-bottom: 22px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--ink-muted);
+      margin-bottom: 6px;
+      letter-spacing: 0.02em;
+    }
+
+    input[type="text"],
+    input[type="email"],
+    input[type="password"],
+    input[type="number"],
+    textarea,
+    select {
+      width: 100%;
+      background: #fffdf9;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 13px;
+      font-family: inherit;
+      font-size: 0.95rem;
+      color: var(--ink);
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    input:focus, textarea:focus, select:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    textarea { min-height: 110px; resize: vertical; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: var(--accent);
+      color: #fffaf2;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-family: inherit;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: transform 0.12s, opacity 0.2s, background 0.2s;
+    }
+
+    .btn:hover { opacity: 0.94; }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .btn-secondary {
+      background: var(--bg-paper-alt);
+      color: var(--ink);
+      border: 1px solid var(--border);
+    }
+
+    .btn-sage {
+      background: var(--sage);
+      color: #fff;
+    }
+
+    .btn-sm {
+      padding: 6px 11px;
+      font-size: 0.8rem;
+      border-radius: 8px;
+    }
+
+    .btn-danger {
+      background: #9c3d34;
+      color: #fff;
+    }
+
+    .error-msg {
+      color: #9c3d34;
+      font-size: 0.85rem;
+      margin-top: 8px;
+      min-height: 20px;
+    }
+
+    /* Contenitore principale del taccuino */
+    .notebook-container {
+      max-width: 820px;
+      margin: 0 auto;
+    }
+
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--bg-paper);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 18px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .top-bar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .profile-badge {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 0.82rem;
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px solid rgba(122, 73, 56, 0.22);
+    }
+
+    .sync-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--sage);
+      background: var(--sage-soft);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .sync-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--sage);
+    }
+
+    .top-bar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .today-stamp {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: var(--ink);
+      background: var(--bg-paper-alt);
+      border: 1px solid var(--border);
+      padding: 4px 12px;
+      border-radius: 8px;
+    }
+
+    /* Frontespizio e dedica in apertura */
+    .hero-card {
+      background: var(--bg-paper);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 26px 24px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow);
+      position: relative;
+    }
+
+    .hero-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .hero-title {
+      font-size: 1.9rem;
+      line-height: 1.2;
+    }
+
+    .dedication-quote {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.32rem;
+      font-style: italic;
+      line-height: 1.5;
+      color: var(--ink);
+      background: var(--bg-paper-alt);
+      border-left: 3px solid var(--accent);
+      padding: 14px 18px;
+      border-radius: 0 10px 10px 0;
+      white-space: pre-line;
+    }
+
+    /* Widget dinamici */
+    .widgets-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .widget-card {
+      background: var(--bg-paper);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px;
+      box-shadow: var(--shadow);
+      position: relative;
+    }
+
+    .widget-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 16px;
+      padding-bottom: 10px;
+      border-bottom: 1px dashed var(--border);
+    }
+
+    .widget-title {
+      font-size: 1.28rem;
+    }
+
+    .widget-controls {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    /* Griglia compleanni */
+    .two-col {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+    }
+
+    .person-box {
+      background: var(--bg-paper-alt);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 15px;
+    }
+
+    .person-name {
+      font-weight: 700;
+      font-size: 1.02rem;
+      margin-bottom: 6px;
+    }
+
+    .year-day {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.25rem;
+      color: var(--accent);
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .countdown-line {
+      font-size: 0.88rem;
+      color: var(--ink-muted);
+    }
+
+    /* Giro del mondo */
+    .trip-box {
+      background: var(--bg-paper-alt);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 15px;
+    }
+
+    .trip-destination {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .trip-dates {
+      font-size: 0.86rem;
+      color: var(--accent);
+      font-weight: 600;
+      margin: 3px 0 6px;
+    }
+
+    .trip-countdown {
+      font-size: 0.9rem;
+      color: var(--ink-muted);
+    }
+
+    /* SOS */
+    .sos-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .sos-btn {
+      background: #fffdf9;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--ink);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .sos-btn:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .sos-btn.sos-gossip {
+      border-color: #8b3a52;
+      background: rgba(139, 58, 82, 0.08);
+      color: #6f263b;
+    }
+
+    .active-sos-banner {
+      background: rgba(122, 73, 56, 0.1);
+      border: 1px solid rgba(122, 73, 56, 0.35);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.92rem;
+    }
+
+    /* Sfida di studio */
+    .study-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .study-player {
+      background: var(--bg-paper-alt);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    .study-player-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .study-hours-big {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--sage);
+    }
+
+    .study-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .race-box {
+      background: #fffdf9;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    .race-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .race-bar-track {
+      height: 14px;
+      background: var(--bg-paper-alt);
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+      border: 1px solid var(--border);
+    }
+
+    .race-bar-samu {
+      background: var(--accent);
+      transition: width 0.3s ease;
+    }
+
+    .race-bar-chiara {
+      background: var(--sage);
+      transition: width 0.3s ease;
+    }
+
+    /* Scrittura pagina */
+    .mood-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .mood-chip {
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #fffdf9;
+      font-size: 0.86rem;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .mood-chip.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    .goals-input-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .draft-goals-list {
+      list-style: none;
+      margin-bottom: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .draft-goal-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--bg-paper-alt);
+      padding: 7px 11px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+    }
+
+    /* Feed pagine */
+    .entries-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .entry-card {
+      background: #fffdf9;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      position: relative;
+    }
+
+    .entry-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .entry-author {
+      font-weight: 700;
+      font-size: 0.96rem;
+      color: var(--accent);
+    }
+
+    .entry-meta {
+      font-size: 0.8rem;
+      color: var(--ink-muted);
+    }
+
+    .entry-body {
+      font-size: 0.96rem;
+      white-space: pre-line;
+      margin-bottom: 12px;
+    }
+
+    .entry-goals {
+      background: var(--bg-paper-alt);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+    }
+
+    .entry-goals-title {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ink-muted);
+      margin-bottom: 6px;
+    }
+
+    .goal-check-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.88rem;
+      padding: 3px 0;
+      cursor: pointer;
+    }
+
+    .goal-check-item.done span {
+      text-decoration: line-through;
+      color: var(--ink-muted);
+    }
+
+    .reactions-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .reaction-pill {
+      background: var(--bg-paper-alt);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 0.8rem;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .reaction-pill.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 28px 16px;
+      color: var(--ink-muted);
+      font-style: italic;
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.18rem;
+    }
+
+    /* Modale semplice per modifica */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(44, 35, 28, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-card {
+      background: var(--bg-paper);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      max-width: 520px;
+      width: 100%;
+      padding: 22px;
+      box-shadow: var(--shadow);
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 16px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- SCHERMATA DI ACCESSO PRIVATA -->
+  <section id="loginScreen" class="gate-wrap">
+    <div class="washi"></div>
+    <h1 class="gate-title">Vent'anni</h1>
+    <p class="gate-sub">Accesso riservato. Inserisci le tue credenziali per aprire il taccuino.</p>
+    <form id="loginForm">
+      <div style="margin-bottom: 12px;">
+        <label for="emailInput">Email</label>
+        <input type="email" id="emailInput" placeholder="nome@taccuino.it" autocomplete="email" required />
+      </div>
+      <div>
+        <label for="passInput">Password</label>
+        <input type="password" id="passInput" placeholder="La tua password..." autocomplete="current-password" required />
+      </div>
+      <div id="loginError" class="error-msg"></div>
+      <div style="margin-top: 14px;">
+        <button type="submit" id="loginSubmitBtn" class="btn" style="width: 100%;">Apri il taccuino</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- APPLICAZIONE PRINCIPALE -->
+  <main id="appScreen" class="notebook-container hidden">
+    <header class="top-bar">
+      <div class="top-bar-left">
+        <span id="currentUserBadge" class="profile-badge"></span>
+        <span class="sync-badge"><span class="sync-dot"></span> Protetto & Sincronizzato</span>
+      </div>
+      <div class="top-bar-right">
+        <span id="todayDateStamp" class="today-stamp"></span>
+        <button id="logoutBtn" type="button" class="btn btn-secondary btn-sm">Esci</button>
+      </div>
+    </header>
+
+    <!-- DEDICA IN APERTURA -->
+    <section class="hero-card">
+      <div class="hero-header">
+        <h1 class="hero-title">Vent'anni</h1>
+        <button id="editDedicationBtn" type="button" class="btn btn-secondary btn-sm hidden">Modifica dedica</button>
+      </div>
+      <div id="dedicationText" class="dedication-quote"></div>
+    </section>
+
+    <!-- WIDGET DINAMICI -->
+    <div id="widgetsContainer" class="widgets-stack"></div>
+  </main>
+
+  <!-- MODALE GENERICA -->
+  <div id="modalBackdrop" class="modal-backdrop hidden">
+    <div id="modalCard" class="modal-card"></div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+    import {
+      getAuth,
+      signInWithEmailAndPassword,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      setDoc,
+      onSnapshot,
+      collection,
+      addDoc,
+      updateDoc,
+      deleteDoc,
+      query,
+      orderBy
+    } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBHKjesvy8YFtiWsWBCyO-j2dFjxw1X6nc",
+      authDomain: "taccuino-65f0f.firebaseapp.com",
+      projectId: "taccuino-65f0f",
+      storageBucket: "taccuino-65f0f.firebasestorage.app",
+      messagingSenderId: "565868270283",
+      appId: "1:565868270283:web:a4c0e8790f2ea72e89414e",
+      measurementId: "G-GSZ65L2XYX"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const DEFAULT_STATE = {
+      dedication: "Buon 20° compleanno Samu! Ho creato questo spazio perché vorrei che ogni singolo giorno di questi tuoi vent'anni avesse un posto speciale dove restare. Che siano giornate al top o giornate no, io ci sono sempre. Scrivi qui quando vuoi!",
+      widgetOrder: ["birthdays", "worldTour", "sos", "study", "composer", "entries"],
+      sosSignal: null,
+      study: {
+        weekKey: "",
+        samuele: 0,
+        chiara: 0
+      },
+      trips: {
+        budapestTitle: "Budapest",
+        budapestDates: "4–8 Marzo 2027",
+        budapestTargetDate: "2027-03-04",
+        julyTitle: "Tappa di Luglio",
+        julyDates: "Luglio 2027 (data da definire)",
+        julyTargetDate: "2027-07-01"
+      }
+    };
+
+    const MOODS = [
+      { id: "carico", label: "⚡ Carico" },
+      { id: "sereno", label: "🌿 Sereno" },
+      { id: "stanco", label: "🪫 Stanco" },
+      { id: "pensieroso", label: "☁️ Pensieroso" },
+      { id: "gasato", label: "🔥 Gasato" }
+    ];
+
+    const SOS_OPTIONS = [
+      { id: "gossip", label: "👀 MEGA GOSSIP", isGossip: true },
+      { id: "chiamami", label: "📞 Chiamami", isGossip: false },
+      { id: "birra", label: "🍻 Stasera birra?", isGossip: false },
+      { id: "giornata_no", label: "🌧️ Giornata no", isGossip: false }
+    ];
+
+    const REACTIONS = [
+      "🔥 Spacca tutto",
+      "🤍 Ci sono",
+      "🥂 E siamo dei signori",
+      "🐺 Daje Roma"
+    ];
+
+    let currentUser = null; // "samuele" o "chiara"
+    let state = structuredClone(DEFAULT_STATE);
+    let entries = [];
+    let draftMood = MOODS[0].label;
+    let draftGoals = [];
+    let unsubMeta = null;
+    let unsubEntries = null;
+
+    const loginScreen = document.getElementById("loginScreen");
+    const appScreen = document.getElementById("appScreen");
+    const loginForm = document.getElementById("loginForm");
+    const emailInput = document.getElementById("emailInput");
+    const passInput = document.getElementById("passInput");
+    const loginSubmitBtn = document.getElementById("loginSubmitBtn");
+    const loginError = document.getElementById("loginError");
+    const currentUserBadge = document.getElementById("currentUserBadge");
+    const todayDateStamp = document.getElementById("todayDateStamp");
+    const logoutBtn = document.getElementById("logoutBtn");
+    const dedicationText = document.getElementById("dedicationText");
+    const editDedicationBtn = document.getElementById("editDedicationBtn");
+    const widgetsContainer = document.getElementById("widgetsContainer");
+    const modalBackdrop = document.getElementById("modalBackdrop");
+    const modalCard = document.getElementById("modalCard");
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function escapeAttr(str) {
+      return escapeHtml(str);
+    }
+
+    function getCurrentWeekKey(date = new Date()) {
+      const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+      const day = d.getDay() || 7;
+      d.setDate(d.getDate() - day + 1);
+      return d.toISOString().slice(0, 10);
+    }
+
+    function formatItalianDate(date = new Date()) {
+      return date.toLocaleDateString("it-IT", {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        year: "numeric"
+      });
+    }
+
+    function computeAgeStats(birthMonthDay, birthYear) {
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const [m, d] = birthMonthDay.split("-").map(Number);
+
+      let lastBday = new Date(today.getFullYear(), m - 1, d);
+      if (lastBday > today) {
+        lastBday = new Date(today.getFullYear() - 1, m - 1, d);
+      }
+
+      const currentAge = lastBday.getFullYear() - birthYear;
+      const dayOfCurrentAge = Math.floor((today - lastBday) / (1000 * 60 * 60 * 24)) + 1;
+
+      let nextBday = new Date(today.getFullYear(), m - 1, d);
+      if (nextBday <= today) {
+        nextBday = new Date(today.getFullYear() + 1, m - 1, d);
+      }
+      const daysUntilNext = Math.ceil((nextBday - today) / (1000 * 60 * 60 * 24));
+      const nextAge = nextBday.getFullYear() - birthYear;
+
+      return { currentAge, dayOfCurrentAge, daysUntilNext, nextAge };
+    }
+
+    function daysUntilDate(isoDateStr) {
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const [y, m, d] = isoDateStr.split("-").map(Number);
+      const target = new Date(y, m - 1, d);
+      return Math.ceil((target - today) / (1000 * 60 * 60 * 24));
+    }
+
+    const metaDocRef = doc(db, "taccuino_data", "main_state");
+    const entriesColRef = collection(db, "taccuino_entries");
+
+    async function ensureStateDoc() {
+      const weekKey = getCurrentWeekKey();
+      await setDoc(metaDocRef, {
+        ...DEFAULT_STATE,
+        study: { ...DEFAULT_STATE.study, weekKey }
+      }, { merge: true });
+    }
+
+    function stopListeners() {
+      if (unsubMeta) { unsubMeta(); unsubMeta = null; }
+      if (unsubEntries) { unsubEntries(); unsubEntries = null; }
+    }
+
+    function startListeners() {
+      stopListeners();
+      ensureStateDoc();
+
+      unsubMeta = onSnapshot(metaDocRef, async (snap) => {
+        if (snap.exists()) {
+          const data = snap.data();
+          const currentWeek = getCurrentWeekKey();
+          const loadedStudy = data.study || { weekKey: currentWeek, samuele: 0, chiara: 0 };
+
+          if (loadedStudy.weekKey && loadedStudy.weekKey !== currentWeek) {
+            const resetStudy = { weekKey: currentWeek, samuele: 0, chiara: 0 };
+            await setDoc(metaDocRef, { study: resetStudy }, { merge: true });
+            loadedStudy.weekKey = currentWeek;
+            loadedStudy.samuele = 0;
+            loadedStudy.chiara = 0;
+          } else if (!loadedStudy.weekKey) {
+            loadedStudy.weekKey = currentWeek;
+          }
+
+          state = {
+            ...DEFAULT_STATE,
+            ...data,
+            widgetOrder: Array.isArray(data.widgetOrder) && data.widgetOrder.length
+              ? data.widgetOrder
+              : DEFAULT_STATE.widgetOrder,
+            trips: { ...DEFAULT_STATE.trips, ...(data.trips || {}) },
+            study: loadedStudy
+          };
+          renderApp();
+        }
+      }, (err) => {
+        console.error("Errore permessi Firestore:", err);
+      });
+
+      const q = query(entriesColRef, orderBy("createdAt", "desc"));
+      unsubEntries = onSnapshot(q, (snapshot) => {
+        entries = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+        renderEntriesSection();
+      });
+    }
+
+    onAuthStateChanged(auth, (user) => {
+      if (user) {
+        const emailLower = (user.email || "").toLowerCase();
+        currentUser = emailLower.includes("chiara") ? "chiara" : "samuele";
+        loginError.textContent = "";
+        enterApp();
+      } else {
+        stopListeners();
+        currentUser = null;
+        appScreen.classList.add("hidden");
+        loginScreen.classList.remove("hidden");
+      }
+    });
+
+    loginForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = emailInput.value.trim();
+      const pwd = passInput.value;
+      loginError.textContent = "";
+      loginSubmitBtn.disabled = true;
+      loginSubmitBtn.textContent = "Accesso in corso...";
+
+      try {
+        await signInWithEmailAndPassword(auth, email, pwd);
+        passInput.value = "";
+      } catch (err) {
+        loginError.textContent = "Email o password non corretti.";
+      } finally {
+        loginSubmitBtn.disabled = false;
+        loginSubmitBtn.textContent = "Apri il taccuino";
+      }
+    });
+
+    logoutBtn.addEventListener("click", async () => {
+      await signOut(auth);
+    });
+
+    function enterApp() {
+      loginScreen.classList.add("hidden");
+      appScreen.classList.remove("hidden");
+      currentUserBadge.textContent = currentUser === "samuele" ? "Profilo: Samuele" : "Profilo: Chiara";
+      todayDateStamp.textContent = formatItalianDate();
+      editDedicationBtn.classList.toggle("hidden", currentUser !== "chiara");
+      startListeners();
+    }
+
+    function openModal(htmlContent) {
+      modalCard.innerHTML = htmlContent;
+      modalBackdrop.classList.remove("hidden");
+    }
+
+    function closeModal() {
+      modalBackdrop.classList.add("hidden");
+      modalCard.innerHTML = "";
+    }
+
+    modalBackdrop.addEventListener("click", (e) => {
+      if (e.target === modalBackdrop) closeModal();
+    });
+
+    editDedicationBtn.addEventListener("click", () => {
+      if (currentUser !== "chiara") return;
+      openModal(`
+        <h3 style="margin-bottom: 12px;">Modifica dedica</h3>
+        <textarea id="dedicationTextarea">${escapeHtml(state.dedication)}</textarea>
+        <div class="modal-actions">
+          <button type="button" id="cancelDedBtn" class="btn btn-secondary btn-sm">Annulla</button>
+          <button type="button" id="saveDedBtn" class="btn btn-sm">Salva</button>
+        </div>
+      `);
+      document.getElementById("cancelDedBtn").onclick = closeModal;
+      document.getElementById("saveDedBtn").onclick = async () => {
+        const val = document.getElementById("dedicationTextarea").value.trim();
+        if (val) {
+          await setDoc(metaDocRef, { dedication: val }, { merge: true });
+        }
+        closeModal();
+      };
+    });
+
+    async function moveWidget(widgetId, direction) {
+      if (currentUser !== "chiara") return;
+      const order = [...state.widgetOrder];
+      const idx = order.indexOf(widgetId);
+      if (idx === -1) return;
+      const newIdx = direction === "up" ? idx - 1 : idx + 1;
+      if (newIdx < 0 || newIdx >= order.length) return;
+      [order[idx], order[newIdx]] = [order[newIdx], order[idx]];
+      await setDoc(metaDocRef, { widgetOrder: order }, { merge: true });
+    }
+
+    function renderWidgetControls(widgetId, index, total) {
+      if (currentUser !== "chiara") return "";
+      return `
+        <div class="widget-controls">
+          <button type="button" class="btn btn-secondary btn-sm" data-move="up" data-wid="${widgetId}" ${index === 0 ? "disabled" : ""} title="Sposta su">↑</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-move="down" data-wid="${widgetId}" ${index === total - 1 ? "disabled" : ""} title="Sposta giù">↓</button>
+        </div>
+      `;
+    }
+
+    function renderBirthdaysWidget(index, total) {
+      const samu = computeAgeStats("12-06", 2006);
+      const chiara = computeAgeStats("04-28", 2007);
+
+      return `
+        <section class="widget-card" data-widget="birthdays">
+          <div class="widget-head">
+            <h2 class="widget-title">Conto alla rovescia compleanni</h2>
+            ${renderWidgetControls("birthdays", index, total)}
+          </div>
+          <div class="two-col">
+            <div class="person-box">
+              <div class="person-name">Samuele</div>
+              <div class="year-day">Giorno ${samu.dayOfCurrentAge} dei tuoi ${samu.currentAge} anni</div>
+              <div class="countdown-line">−${samu.daysUntilNext} giorni ai tuoi ${samu.nextAge} anni</div>
+            </div>
+            <div class="person-box">
+              <div class="person-name">Chiara</div>
+              <div class="year-day">Giorno ${chiara.dayOfCurrentAge} dei tuoi ${chiara.currentAge} anni</div>
+              <div class="countdown-line">−${chiara.daysUntilNext} giorni ai tuoi ${chiara.nextAge} anni</div>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    function renderWorldTourWidget(index, total) {
+      const budDays = daysUntilDate(state.trips.budapestTargetDate);
+      const julyDays = daysUntilDate(state.trips.julyTargetDate);
+      const budLabel = budDays > 0
+        ? `Mancano ${budDays} giorni alla partenza`
+        : budDays === 0
+          ? "Si parte oggi!"
+          : "Tappa già iniziata o completata";
+
+      const julyLabel = julyDays > 0
+        ? `Mancano ${julyDays} giorni al 1° luglio (${state.trips.julyDates})`
+        : state.trips.julyDates;
+
+      return `
+        <section class="widget-card" data-widget="worldTour">
+          <div class="widget-head">
+            <h2 class="widget-title">Giro del Mondo</h2>
+            <div style="display:flex; gap:8px; align-items:center;">
+              ${currentUser === "chiara" ? `<button type="button" id="editTripsBtn" class="btn btn-secondary btn-sm">Modifica tappe</button>` : ""}
+              ${renderWidgetControls("worldTour", index, total)}
+            </div>
+          </div>
+          <div class="two-col">
+            <div class="trip-box">
+              <div class="trip-destination">${escapeHtml(state.trips.budapestTitle)}</div>
+              <div class="trip-dates">${escapeHtml(state.trips.budapestDates)}</div>
+              <div class="trip-countdown">${escapeHtml(budLabel)}</div>
+            </div>
+            <div class="trip-box">
+              <div class="trip-destination">${escapeHtml(state.trips.julyTitle)}</div>
+              <div class="trip-dates">${escapeHtml(state.trips.julyDates)}</div>
+              <div class="trip-countdown">${escapeHtml(julyLabel)}</div>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    function renderSosWidget(index, total) {
+      const signal = state.sosSignal;
+      return `
+        <section class="widget-card" data-widget="sos">
+          <div class="widget-head">
+            <h2 class="widget-title">Segnali rapidi / SOS</h2>
+            ${renderWidgetControls("sos", index, total)}
+          </div>
+          <div class="sos-grid">
+            ${SOS_OPTIONS.map((opt) => `
+              <button type="button" class="sos-btn ${opt.isGossip ? "sos-gossip" : ""}" data-sos="${opt.id}">
+                ${opt.label}
+              </button>
+            `).join("")}
+          </div>
+          ${signal ? `
+            <div class="active-sos-banner">
+              <div>
+                <strong>${escapeHtml(signal.label)}</strong> inviato da <strong>${signal.from === "samuele" ? "Samuele" : "Chiara"}</strong>
+                <div style="font-size:0.78rem; color:var(--ink-muted);">${escapeHtml(signal.timeLabel)}</div>
+              </div>
+              <button type="button" id="clearSosBtn" class="btn btn-secondary btn-sm">Chiudi</button>
+            </div>
+          ` : `<div style="font-size:0.86rem; color:var(--ink-muted);">Nessun segnale attivo al momento.</div>`}
+        </section>
+      `;
+    }
+
+    function renderStudyWidget(index, total) {
+      const sHours = Number(state.study.samuele || 0);
+      const cHours = Number(state.study.chiara || 0);
+      const totalBar = sHours + cHours;
+      const sPct = totalBar > 0 ? Math.round((sHours / totalBar) * 100) : 50;
+      const cPct = 100 - sPct;
+
+      let leaderText = "Parità questa settimana";
+      if (sHours > cHours) leaderText = `In vantaggio: Samuele (+${(sHours - cHours).toFixed(1)}h)`;
+      if (cHours > sHours) leaderText = `In vantaggio: Chiara (+${(cHours - sHours).toFixed(1)}h)`;
+
+      return `
+        <section class="widget-card" data-widget="study">
+          <div class="widget-head">
+            <h2 class="widget-title">Sfida di studio settimanale</h2>
+            ${renderWidgetControls("study", index, total)}
+          </div>
+          <div class="study-grid">
+            <div class="study-player">
+              <div class="study-player-top">
+                <strong>Samuele</strong>
+                <span class="study-hours-big">${sHours.toFixed(1)}h</span>
+              </div>
+              <div style="font-size:0.8rem; color:var(--ink-muted);">Totale settimana corrente</div>
+              <div class="study-actions">
+                <button type="button" class="btn btn-secondary btn-sm" data-study-who="samuele" data-add="0.5">+0.5h</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-study-who="samuele" data-add="1">+1h</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-study-who="samuele" data-add="-0.5">−0.5h</button>
+              </div>
+            </div>
+            <div class="study-player">
+              <div class="study-player-top">
+                <strong>Chiara</strong>
+                <span class="study-hours-big">${cHours.toFixed(1)}h</span>
+              </div>
+              <div style="font-size:0.8rem; color:var(--ink-muted);">Totale settimana corrente</div>
+              <div class="study-actions">
+                <button type="button" class="btn btn-sage btn-sm" data-study-who="chiara" data-add="0.5">+0.5h</button>
+                <button type="button" class="btn btn-sage btn-sm" data-study-who="chiara" data-add="1">+1h</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-study-who="chiara" data-add="-0.5">−0.5h</button>
+              </div>
+            </div>
+          </div>
+          <div class="race-box">
+            <div class="race-header">
+              <span>${escapeHtml(leaderText)}</span>
+              <span style="color:var(--ink-muted); font-size:0.82rem;">Samuele ${sHours.toFixed(1)}h · Chiara ${cHours.toFixed(1)}h</span>
+            </div>
+            <div class="race-bar-track" aria-label="Confronto ore di studio settimanali">
+              <div class="race-bar-samu" style="width: ${totalBar > 0 ? sPct : 50}%"></div>
+              <div class="race-bar-chiara" style="width: ${totalBar > 0 ? cPct : 50}%"></div>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    function renderComposerWidget(index, total) {
+      return `
+        <section class="widget-card" data-widget="composer">
+          <div class="widget-head">
+            <h2 class="widget-title">Scrivi una pagina</h2>
+            ${renderWidgetControls("composer", index, total)}
+          </div>
+          <form id="entryForm">
+            <label>Umore del giorno</label>
+            <div class="mood-row">
+              ${MOODS.map((m) => `
+                <button type="button" class="mood-chip ${draftMood === m.label ? "active" : ""}" data-mood="${escapeAttr(m.label)}">
+                  ${escapeHtml(m.label)}
+                </button>
+              `).join("")}
+            </div>
+
+            <label for="entryBody">Appunti del giorno</label>
+            <textarea id="entryBody" placeholder="Scrivi qui i tuoi pensieri per oggi..." required></textarea>
+
+            <div style="margin-top: 14px;">
+              <label for="goalInput">Obiettivi per domani</label>
+              <div class="goals-input-row">
+                <input type="text" id="goalInput" placeholder="Aggiungi un obiettivo per domani..." />
+                <button type="button" id="addGoalBtn" class="btn btn-secondary">Aggiungi</button>
+              </div>
+              <ul id="draftGoalsList" class="draft-goals-list">
+                ${draftGoals.map((g, i) => `
+                  <li class="draft-goal-item">
+                    <span>${escapeHtml(g.text)}</span>
+                    <button type="button" class="btn btn-secondary btn-sm" data-remove-goal="${i}">✕</button>
+                  </li>
+                `).join("")}
+              </ul>
+            </div>
+
+            <button type="submit" class="btn">Salva pagina nel taccuino</button>
+          </form>
+        </section>
+      `;
+    }
+
+    function renderEntriesWidget(index, total) {
+      return `
+        <section class="widget-card" data-widget="entries">
+          <div class="widget-head">
+            <h2 class="widget-title">Pagine del taccuino</h2>
+            ${renderWidgetControls("entries", index, total)}
+          </div>
+          <div id="entriesFeed" class="entries-list"></div>
+        </section>
+      `;
+    }
+
+    function renderEntriesSection() {
+      const feed = document.getElementById("entriesFeed");
+      if (!feed) return;
+
+      if (!entries.length) {
+        feed.innerHTML = `<div class="empty-state">Il taccuino è pronto: nessuna pagina scritta finora.</div>`;
+        return;
+      }
+
+      feed.innerHTML = entries.map((entry) => {
+        const isAuthor = entry.author === currentUser;
+        const authorLabel = entry.author === "samuele" ? "Samuele" : "Chiara";
+        const goals = Array.isArray(entry.goals) ? entry.goals : [];
+        const reactions = entry.reactions || {};
+
+        return `
+          <article class="entry-card" data-entry-id="${entry.id}">
+            <div class="entry-top">
+              <div>
+                <span class="entry-author">${authorLabel}</span>
+                <span class="entry-meta"> · ${escapeHtml(entry.dateLabel || "")} · ${escapeHtml(entry.mood || "")}</span>
+              </div>
+              ${isAuthor ? `
+                <div style="display:flex; gap:6px;">
+                  <button type="button" class="btn btn-secondary btn-sm" data-edit-entry="${entry.id}">Modifica</button>
+                  <button type="button" class="btn btn-danger btn-sm" data-delete-entry="${entry.id}">Elimina</button>
+                </div>
+              ` : ""}
+            </div>
+
+            <div class="entry-body">${escapeHtml(entry.body || "")}</div>
+
+            ${goals.length ? `
+              <div class="entry-goals">
+                <div class="entry-goals-title">Obiettivi per domani</div>
+                ${goals.map((g, gIdx) => `
+                  <label class="goal-check-item ${g.done ? "done" : ""}">
+                    <input type="checkbox" data-toggle-goal="${entry.id}" data-goal-idx="${gIdx}" ${g.done ? "checked" : ""} />
+                    <span>${escapeHtml(g.text)}</span>
+                  </label>
+                `).join("")}
+              </div>
+            ` : ""}
+
+            <div class="reactions-bar">
+              ${REACTIONS.map((rLabel) => {
+                const users = Array.isArray(reactions[rLabel]) ? reactions[rLabel] : [];
+                const active = users.includes(currentUser);
+                const count = users.length;
+                return `
+                  <button type="button" class="reaction-pill ${active ? "active" : ""}" data-react-entry="${entry.id}" data-react-label="${escapeAttr(rLabel)}">
+                    ${escapeHtml(rLabel)}${count > 0 ? ` (${count})` : ""}
+                  </button>
+                `;
+              }).join("")}
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    function renderApp() {
+      if (!currentUser) return;
+      dedicationText.textContent = state.dedication;
+      todayDateStamp.textContent = formatItalianDate();
+
+      const total = state.widgetOrder.length;
+      widgetsContainer.innerHTML = state.widgetOrder.map((wId, idx) => {
+        if (wId === "birthdays") return renderBirthdaysWidget(idx, total);
+        if (wId === "worldTour") return renderWorldTourWidget(idx, total);
+        if (wId === "sos") return renderSosWidget(idx, total);
+        if (wId === "study") return renderStudyWidget(idx, total);
+        if (wId === "composer") return renderComposerWidget(idx, total);
+        if (wId === "entries") return renderEntriesWidget(idx, total);
+        return "";
+      }).join("");
+
+      bindDynamicEvents();
+      renderEntriesSection();
+    }
+
+    function bindDynamicEvents() {
+      document.querySelectorAll("[data-move]").forEach((btn) => {
+        btn.onclick = () => moveWidget(btn.dataset.wid, btn.dataset.move);
+      });
+
+      const editTripsBtn = document.getElementById("editTripsBtn");
+      if (editTripsBtn) {
+        editTripsBtn.onclick = () => {
+          openModal(`
+            <h3 style="margin-bottom: 12px;">Modifica tappe — Giro del Mondo</h3>
+            <label>Prima tappa</label>
+            <input type="text" id="budTitleInput" value="${escapeAttr(state.trips.budapestTitle)}" style="margin-bottom:10px;" />
+            <label>Date / note prima tappa</label>
+            <input type="text" id="budDatesInput" value="${escapeAttr(state.trips.budapestDates)}" style="margin-bottom:10px;" />
+            <label>Data conto alla rovescia prima tappa (AAAA-MM-GG)</label>
+            <input type="text" id="budTargetInput" value="${escapeAttr(state.trips.budapestTargetDate)}" style="margin-bottom:14px;" />
+
+            <label>Seconda tappa (luglio)</label>
+            <input type="text" id="julyTitleInput" value="${escapeAttr(state.trips.julyTitle)}" style="margin-bottom:10px;" />
+            <label>Date / note seconda tappa</label>
+            <input type="text" id="julyDatesInput" value="${escapeAttr(state.trips.julyDates)}" style="margin-bottom:10px;" />
+            <label>Data riferimento seconda tappa (AAAA-MM-GG)</label>
+            <input type="text" id="julyTargetInput" value="${escapeAttr(state.trips.julyTargetDate)}" />
+
+            <div class="modal-actions">
+              <button type="button" id="cancelTripsBtn" class="btn btn-secondary btn-sm">Annulla</button>
+              <button type="button" id="saveTripsBtn" class="btn btn-sm">Salva tappe</button>
+            </div>
+          `);
+          document.getElementById("cancelTripsBtn").onclick = closeModal;
+          document.getElementById("saveTripsBtn").onclick = async () => {
+            const updatedTrips = {
+              budapestTitle: document.getElementById("budTitleInput").value.trim() || "Budapest",
+              budapestDates: document.getElementById("budDatesInput").value.trim() || "4–8 Marzo 2027",
+              budapestTargetDate: document.getElementById("budTargetInput").value.trim() || "2027-03-04",
+              julyTitle: document.getElementById("julyTitleInput").value.trim() || "Tappa di Luglio",
+              julyDates: document.getElementById("julyDatesInput").value.trim() || "Luglio 2027",
+              julyTargetDate: document.getElementById("julyTargetInput").value.trim() || "2027-07-01"
+            };
+            await setDoc(metaDocRef, { trips: updatedTrips }, { merge: true });
+            closeModal();
+          };
+        };
+      }
+
+      document.querySelectorAll("[data-sos]").forEach((btn) => {
+        btn.onclick = async () => {
+          const opt = SOS_OPTIONS.find((o) => o.id === btn.dataset.sos);
+          if (!opt) return;
+          const now = new Date();
+          const timeLabel = now.toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
+          await setDoc(metaDocRef, {
+            sosSignal: {
+              id: opt.id,
+              label: opt.label,
+              from: currentUser,
+              timeLabel
+            }
+          }, { merge: true });
+        };
+      });
+
+      const clearSosBtn = document.getElementById("clearSosBtn");
+      if (clearSosBtn) {
+        clearSosBtn.onclick = async () => {
+          await setDoc(metaDocRef, { sosSignal: null }, { merge: true });
+        };
+      }
+
+      document.querySelectorAll("[data-study-who]").forEach((btn) => {
+        btn.onclick = async () => {
+          const who = btn.dataset.studyWho;
+          const delta = Number(btn.dataset.add);
+          const currentVal = Number(state.study[who] || 0);
+          const nextVal = Math.max(0, Number((currentVal + delta).toFixed(1)));
+          const weekKey = getCurrentWeekKey();
+          await setDoc(metaDocRef, {
+            study: {
+              ...state.study,
+              weekKey,
+              [who]: nextVal
+            }
+          }, { merge: true });
+        };
+      });
+
+      document.querySelectorAll(".mood-chip").forEach((chip) => {
+        chip.onclick = () => {
+          draftMood = chip.dataset.mood;
+          document.querySelectorAll(".mood-chip").forEach((c) => c.classList.remove("active"));
+          chip.classList.add("active");
+        };
+      });
+
+      const addGoalBtn = document.getElementById("addGoalBtn");
+      const goalInput = document.getElementById("goalInput");
+      if (addGoalBtn && goalInput) {
+        addGoalBtn.onclick = () => {
+          const txt = goalInput.value.trim();
+          if (!txt) return;
+          draftGoals.push({ text: txt, done: false });
+          goalInput.value = "";
+          renderApp();
+        };
+        goalInput.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            addGoalBtn.click();
+          }
+        });
+      }
+
+      document.querySelectorAll("[data-remove-goal]").forEach((btn) => {
+        btn.onclick = () => {
+          const idx = Number(btn.dataset.removeGoal);
+          draftGoals.splice(idx, 1);
+          renderApp();
+        };
+      });
+
+      const entryForm = document.getElementById("entryForm");
+      if (entryForm) {
+        entryForm.onsubmit = async (e) => {
+          e.preventDefault();
+          const bodyInput = document.getElementById("entryBody");
+          const bodyVal = bodyInput.value.trim();
+          if (!bodyVal) return;
+
+          await addDoc(entriesColRef, {
+            author: currentUser,
+            dateLabel: formatItalianDate(),
+            mood: draftMood,
+            body: bodyVal,
+            goals: draftGoals,
+            reactions: {},
+            createdAt: Date.now()
+          });
+
+          bodyInput.value = "";
+          draftGoals = [];
+          renderApp();
+        };
+      }
+
+      const feed = document.getElementById("entriesFeed");
+      if (feed) {
+        feed.onclick = async (e) => {
+          const toggleInput = e.target.closest("[data-toggle-goal]");
+          if (toggleInput) {
+            const entryId = toggleInput.dataset.toggleGoal;
+            const gIdx = Number(toggleInput.dataset.goalIdx);
+            const targetEntry = entries.find((x) => x.id === entryId);
+            if (!targetEntry) return;
+            const updatedGoals = (targetEntry.goals || []).map((g, i) =>
+              i === gIdx ? { ...g, done: toggleInput.checked } : g
+            );
+            await updateDoc(doc(db, "taccuino_entries", entryId), { goals: updatedGoals });
+            return;
+          }
+
+          const reactBtn = e.target.closest("[data-react-entry]");
+          if (reactBtn) {
+            const entryId = reactBtn.dataset.reactEntry;
+            const rLabel = reactBtn.dataset.reactLabel;
+            const targetEntry = entries.find((x) => x.id === entryId);
+            if (!targetEntry || !currentUser) return;
+
+            const currentReactions = { ...(targetEntry.reactions || {}) };
+            const list = Array.isArray(currentReactions[rLabel]) ? [...currentReactions[rLabel]] : [];
+            const existsIdx = list.indexOf(currentUser);
+            if (existsIdx >= 0) {
+              list.splice(existsIdx, 1);
+            } else {
+              list.push(currentUser);
+            }
+            currentReactions[rLabel] = list;
+            await updateDoc(doc(db, "taccuino_entries", entryId), { reactions: currentReactions });
+            return;
+          }
+
+          const editBtn = e.target.closest("[data-edit-entry]");
+          if (editBtn) {
+            const entryId = editBtn.dataset.editEntry;
+            const targetEntry = entries.find((x) => x.id === entryId);
+            if (!targetEntry || targetEntry.author !== currentUser) return;
+
+            openModal(`
+              <h3 style="margin-bottom: 12px;">Modifica pagina</h3>
+              <label for="editEntryMood">Umore</label>
+              <select id="editEntryMood" style="margin-bottom: 10px;">
+                ${MOODS.map((m) => `
+                  <option value="${escapeAttr(m.label)}" ${targetEntry.mood === m.label ? "selected" : ""}>${escapeHtml(m.label)}</option>
+                `).join("")}
+              </select>
+              <label for="editEntryBody">Appunti</label>
+              <textarea id="editEntryBody">${escapeHtml(targetEntry.body || "")}</textarea>
+              <div class="modal-actions">
+                <button type="button" id="cancelEditEntryBtn" class="btn btn-secondary btn-sm">Annulla</button>
+                <button type="button" id="saveEditEntryBtn" class="btn btn-sm">Salva modifiche</button>
+              </div>
+            `);
+
+            document.getElementById("cancelEditEntryBtn").onclick = closeModal;
+            document.getElementById("saveEditEntryBtn").onclick = async () => {
+              const newMood = document.getElementById("editEntryMood").value;
+              const newBody = document.getElementById("editEntryBody").value.trim();
+              if (!newBody) return;
+              await updateDoc(doc(db, "taccuino_entries", entryId), {
+                mood: newMood,
+                body: newBody
+              });
+              closeModal();
+            };
+            return;
+          }
+
+          const deleteBtn = e.target.closest("[data-delete-entry]");
+          if (deleteBtn) {
+            const entryId = deleteBtn.dataset.deleteEntry;
+            const targetEntry = entries.find((x) => x.id === entryId);
+            if (!targetEntry || targetEntry.author !== currentUser) return;
+
+            openModal(`
+              <h3 style="margin-bottom: 10px;">Elimina pagina</h3>
+              <p style="font-size: 0.92rem; color: var(--ink-muted);">Vuoi eliminare davvero questa pagina dal taccuino?</p>
+              <div class="modal-actions">
+                <button type="button" id="cancelDelEntryBtn" class="btn btn-secondary btn-sm">Annulla</button>
+                <button type="button" id="confirmDelEntryBtn" class="btn btn-danger btn-sm">Elimina</button>
+              </div>
+            `);
+
+            document.getElementById("cancelDelEntryBtn").onclick = closeModal;
+            document.getElementById("confirmDelEntryBtn").onclick = async () => {
+              await deleteDoc(doc(db, "taccuino_entries", entryId));
+              closeModal();
+            };
+          }
+        };
+      }
+    }
+  </script>
+</body>
+</html>
