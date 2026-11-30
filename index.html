@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-title" content="Vent'anni" />
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" sizes="192x192" href="icon-192.PNG?v=2" />
-  <title>Il Nostro Taccuino</title>
+  <title>Vent'anni — Il Nostro Taccuino</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
@@ -1578,12 +1578,6 @@
     const INITIAL_MONTH_INDEX = INITIAL_ROME.month - 1;
 
     let currentUser = null;
-    const HAS_SESSION_KEY = "taccuino_has_session";
-    if (localStorage.getItem(HAS_SESSION_KEY) === "1") {
-      loginScreen.classList.add("hidden");
-      appScreen.classList.remove("hidden");
-    }
-
     let state = structuredClone(DEFAULT_STATE);
     let dedicationExpanded = false;
     let selectedPlaceId = null;
@@ -2055,13 +2049,11 @@
       if (user) {
         const emailLower = (user.email || "").toLowerCase();
         currentUser = emailLower.includes("chiara") ? "chiara" : "samuele";
-        localStorage.setItem(HAS_SESSION_KEY, "1");
         loadDraftForUser(currentUser);
         setLoginMessage("");
         enterApp();
       } else {
         stopListeners();
-        localStorage.removeItem(HAS_SESSION_KEY);
         currentUser = null;
         selectedPlaceId = null;
         const freshRome = getRomeDateParts();
@@ -2093,6 +2085,14 @@
       loginSubmitBtn.textContent = "Accesso in corso...";
 
       try {
+        if (auth.currentUser && (auth.currentUser.email || "").toLowerCase() === email) {
+          currentUser = email.includes("chiara") ? "chiara" : "samuele";
+          loadDraftForUser(currentUser);
+          passInput.value = "";
+          setLoginMessage("");
+          enterApp();
+          return;
+        }
         await signInWithEmailAndPassword(auth, email, pwd);
         passInput.value = "";
         setLoginMessage("Accesso effettuato, apertura taccuino...", true);
@@ -2119,7 +2119,6 @@
     });
 
     logoutBtn.addEventListener("click", async () => {
-      localStorage.removeItem(HAS_SESSION_KEY);
       await signOut(auth);
     });
 
@@ -3079,7 +3078,7 @@
 
           const saved = await safeCloudSave({
             saveFn: async () => {
-                            await setDoc(metaDocRef, {
+              await setDoc(metaDocRef, {
                 workouts: {
                   [currentUser]: {
                     [dateKey]: wasTrained ? deleteField() : true
@@ -3094,7 +3093,7 @@
             errorMessage: "Salvataggio allenamento non riuscito"
           });
 
-                    if (saved) {
+          if (saved) {
             state.workouts = nextWorkouts;
             if (typeof refreshWorkoutsWidgetOnly === "function") {
               refreshWorkoutsWidgetOnly();
