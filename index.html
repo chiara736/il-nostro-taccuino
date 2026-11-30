@@ -19,6 +19,7 @@
       --accent-soft: rgba(122, 73, 56, 0.11);
       --sage: #4d6352;
       --sage-soft: rgba(77, 99, 82, 0.12);
+      --highlight: #f5d78e;
       --border: #d7c7b0;
       --shadow: 0 10px 28px rgba(44, 35, 28, 0.08);
     }
@@ -98,6 +99,7 @@
     input[type="email"],
     input[type="password"],
     input[type="number"],
+    input[type="search"],
     textarea,
     select {
       width: 100%;
@@ -850,6 +852,21 @@
     }
 
     /* Scrittura pagina */
+    .composer-head-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+      flex-wrap: wrap;
+    }
+
+    .draft-status-note {
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--sage);
+    }
+
     .mood-row {
       display: flex;
       flex-wrap: wrap;
@@ -897,14 +914,26 @@
       font-size: 0.88rem;
     }
 
-    /* Feed pagine */
+    /* Feed pagine & Ricerca */
     .feed-toolbar {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .search-box-row {
+      display: flex;
+      align-items: center;
       gap: 8px;
       margin-bottom: 14px;
+    }
+
+    .search-box-row input[type="search"] {
+      padding: 9px 12px;
+      font-size: 0.9rem;
     }
 
     .filter-chips {
@@ -976,6 +1005,14 @@
       -webkit-line-clamp: 3;
       -webkit-box-orient: vertical;
       overflow: hidden;
+    }
+
+    mark.search-hit {
+      background: var(--highlight);
+      color: var(--ink);
+      padding: 1px 3px;
+      border-radius: 4px;
+      font-weight: 600;
     }
 
     .entry-expand-row {
@@ -1243,9 +1280,12 @@
     let selectedDayKey = null;
     let entries = [];
     let authorFilter = "all"; // "all" | "samuele" | "chiara"
+    let searchQuery = "";
     let expandedEntryIds = new Set();
     let draftMood = MOODS[0].label;
+    let draftBody = "";
     let draftGoals = [];
+    let draftSavedNotice = false;
     let unsubMeta = null;
     let unsubStudySamu = null;
     let unsubStudyChiara = null;
@@ -1281,6 +1321,84 @@
 
     function escapeAttr(str) {
       return escapeHtml(str);
+    }
+
+    function escapeRegExp(str) {
+      return String(str).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    }
+
+    function formatHighlightedText(rawText, queryStr) {
+      const text = String(rawText ?? "");
+      const q = String(queryStr ?? "").trim();
+      if (!q) return escapeHtml(text);
+
+      const regex = new RegExp(`(${escapeRegExp(q)})`, "gi");
+      const parts = text.split(regex);
+      return parts.map((part) => {
+        if (!part) return "";
+        if (part.toLowerCase() === q.toLowerCase()) {
+          return `<mark class="search-hit">${escapeHtml(part)}</mark>`;
+        }
+        return escapeHtml(part);
+      }).join("");
+    }
+
+    function getDraftStorageKey(userKey) {
+      return `taccuino_draft_${userKey || "guest"}`;
+    }
+
+    function loadDraftForUser(userKey) {
+      try {
+        const raw = localStorage.getItem(getDraftStorageKey(userKey));
+        if (!raw) {
+          draftMood = MOODS[0].label;
+          draftBody = "";
+          draftGoals = [];
+          draftSavedNotice = false;
+          return;
+        }
+        const parsed = JSON.parse(raw);
+        draftMood = typeof parsed.mood === "string" && parsed.mood ? parsed.mood : MOODS[0].label;
+        draftBody = typeof parsed.body === "string" ? parsed.body : "";
+        draftGoals = Array.isArray(parsed.goals)
+          ? parsed.goals.filter((g) => g && typeof g.text === "string").map((g) => ({ text: g.text, done: Boolean(g.done) }))
+          : [];
+        draftSavedNotice = Boolean(draftBody.trim() || draftGoals.length > 0);
+      } catch (_) {
+        draftMood = MOODS[0].label;
+        draftBody = "";
+        draftGoals = [];
+        draftSavedNotice = false;
+      }
+    }
+
+    function persistDraftForUser() {
+      if (!currentUser) return;
+      try {
+        const hasContent = Boolean(draftBody.trim() || draftGoals.length > 0);
+        if (!hasContent) {
+          localStorage.removeItem(getDraftStorageKey(currentUser));
+          draftSavedNotice = false;
+          return;
+        }
+        localStorage.setItem(getDraftStorageKey(currentUser), JSON.stringify({
+          mood: draftMood,
+          body: draftBody,
+          goals: draftGoals,
+          updatedAt: Date.now()
+        }));
+        draftSavedNotice = true;
+      } catch (_) {}
+    }
+
+    function clearDraftForUser() {
+      draftBody = "";
+      draftGoals = [];
+      draftSavedNotice = false;
+      if (!currentUser) return;
+      try {
+        localStorage.removeItem(getDraftStorageKey(currentUser));
+      } catch (_) {}
     }
 
     function getDisplayName(userKey) {
@@ -1582,6 +1700,7 @@
       if (user) {
         const emailLower = (user.email || "").toLowerCase();
         currentUser = emailLower.includes("chiara") ? "chiara" : "samuele";
+        loadDraftForUser(currentUser);
         loginError.textContent = "";
         enterApp();
       } else {
@@ -1594,6 +1713,7 @@
           chiara: { minutes: 0, days: {}, focusStartedAt: null }
         };
         selectedDayKey = null;
+        searchQuery = "";
         appScreen.classList.add("hidden");
         loginScreen.classList.remove("hidden");
       }
@@ -2024,8 +2144,11 @@
               `).join("")}
             </div>
 
-            <label for="entryBody">Appunti del giorno</label>
-            <textarea id="entryBody" placeholder="Scrivi qui i tuoi pensieri per oggi..." required></textarea>
+            <div class="composer-head-meta">
+              <label for="entryBody" style="margin-bottom:0;">Appunti del giorno</label>
+              <span id="draftStatusLabel" class="draft-status-note">${draftSavedNotice ? "Bozza salvata in automatico" : ""}</span>
+            </div>
+            <textarea id="entryBody" placeholder="Scrivi qui i tuoi pensieri per oggi..." required>${escapeHtml(draftBody)}</textarea>
 
             <div style="margin-top: 14px;">
               <label for="goalInput">Obiettivi per domani</label>
@@ -2056,6 +2179,16 @@
             <h2 class="widget-title">Pagine del taccuino</h2>
             ${renderWidgetControls("entries", index, total)}
           </div>
+          <div class="search-box-row">
+            <input
+              type="search"
+              id="entrySearchInput"
+              value="${escapeAttr(searchQuery)}"
+              placeholder="Cerca una parola tra le pagine..."
+              aria-label="Cerca una parola tra le pagine"
+            />
+            ${searchQuery ? `<button type="button" id="clearSearchBtn" class="btn btn-secondary btn-sm">Pulisci</button>` : ""}
+          </div>
           <div class="feed-toolbar">
             <div class="filter-chips" role="group" aria-label="Filtra pagine per autore">
               <button type="button" class="filter-chip ${authorFilter === "all" ? "active" : ""}" data-filter-author="all">Tutte</button>
@@ -2072,12 +2205,22 @@
       const feed = document.getElementById("entriesFeed");
       if (!feed) return;
 
-      const filtered = authorFilter === "all"
-        ? entries
-        : entries.filter((e) => e.author === authorFilter);
+      const trimmedQuery = searchQuery.trim().toLowerCase();
+
+      const filtered = entries.filter((e) => {
+        const matchesAuthor = authorFilter === "all" || e.author === authorFilter;
+        if (!matchesAuthor) return false;
+        if (!trimmedQuery) return true;
+
+        const bodyMatch = String(e.body || "").toLowerCase().includes(trimmedQuery);
+        const moodMatch = String(e.mood || "").toLowerCase().includes(trimmedQuery);
+        const dateMatch = String(e.dateLabel || "").toLowerCase().includes(trimmedQuery);
+        const goalsMatch = Array.isArray(e.goals) && e.goals.some((g) => String(g.text || "").toLowerCase().includes(trimmedQuery));
+        return bodyMatch || moodMatch || dateMatch || goalsMatch;
+      });
 
       if (!filtered.length) {
-        feed.innerHTML = `<div class="empty-state">Nessuna pagina trovata con questo filtro.</div>`;
+        feed.innerHTML = `<div class="empty-state">${trimmedQuery ? "Nessuna pagina corrisponde alla ricerca." : "Nessuna pagina trovata con questo filtro."}</div>`;
         return;
       }
 
@@ -2086,15 +2229,17 @@
         const authorLabel = getDisplayName(entry.author);
         const goals = Array.isArray(entry.goals) ? entry.goals : [];
         const reactions = entry.reactions || {};
-        const longText = isLongEntry(entry.body);
-        const isExpanded = expandedEntryIds.has(entry.id);
+        const rawBody = entry.body || "";
+        const longText = isLongEntry(rawBody);
+        const matchesBodyHit = trimmedQuery && rawBody.toLowerCase().includes(trimmedQuery);
+        const isExpanded = expandedEntryIds.has(entry.id) || Boolean(matchesBodyHit && longText);
 
         return `
           <article class="entry-card" data-entry-id="${entry.id}">
             <div class="entry-top">
               <div>
                 <span class="entry-author">${authorLabel}</span>
-                <span class="entry-meta"> · ${escapeHtml(entry.dateLabel || "")} · ${escapeHtml(entry.mood || "")}</span>
+                <span class="entry-meta"> · ${formatHighlightedText(entry.dateLabel || "", searchQuery)} · ${formatHighlightedText(entry.mood || "", searchQuery)}</span>
               </div>
               ${isAuthor ? `
                 <div style="display:flex; gap:6px;">
@@ -2104,7 +2249,7 @@
               ` : ""}
             </div>
 
-            <div class="entry-body ${longText && !isExpanded ? "compact" : ""}">${escapeHtml(entry.body || "")}</div>
+            <div class="entry-body ${longText && !isExpanded ? "compact" : ""}">${formatHighlightedText(rawBody, searchQuery)}</div>
             ${longText ? `
               <div class="entry-expand-row">
                 <button type="button" class="link-toggle" data-toggle-entry="${entry.id}">
@@ -2119,7 +2264,7 @@
                 ${goals.map((g, gIdx) => `
                   <label class="goal-check-item ${g.done ? "done" : ""}">
                     <input type="checkbox" data-toggle-goal="${entry.id}" data-goal-idx="${gIdx}" ${g.done ? "checked" : ""} />
-                    <span>${escapeHtml(g.text)}</span>
+                    <span>${formatHighlightedText(g.text, searchQuery)}</span>
                   </label>
                 `).join("")}
               </div>
@@ -2432,8 +2577,21 @@
           draftMood = chip.dataset.mood;
           document.querySelectorAll(".mood-chip").forEach((c) => c.classList.remove("active"));
           chip.classList.add("active");
+          persistDraftForUser();
         };
       });
+
+      const bodyInput = document.getElementById("entryBody");
+      const draftStatusLabel = document.getElementById("draftStatusLabel");
+      if (bodyInput) {
+        bodyInput.oninput = () => {
+          draftBody = bodyInput.value;
+          persistDraftForUser();
+          if (draftStatusLabel) {
+            draftStatusLabel.textContent = draftSavedNotice ? "Bozza salvata in automatico" : "";
+          }
+        };
+      }
 
       const addGoalBtn = document.getElementById("addGoalBtn");
       const goalInput = document.getElementById("goalInput");
@@ -2443,6 +2601,7 @@
           if (!txt) return;
           draftGoals.push({ text: txt, done: false });
           goalInput.value = "";
+          persistDraftForUser();
           renderApp();
         };
         goalInput.addEventListener("keydown", (e) => {
@@ -2457,6 +2616,7 @@
         btn.onclick = () => {
           const idx = Number(btn.dataset.removeGoal);
           draftGoals.splice(idx, 1);
+          persistDraftForUser();
           renderApp();
         };
       });
@@ -2465,8 +2625,8 @@
       if (entryForm) {
         entryForm.onsubmit = async (e) => {
           e.preventDefault();
-          const bodyInput = document.getElementById("entryBody");
-          const bodyVal = bodyInput.value.trim();
+          const currentBodyInput = document.getElementById("entryBody");
+          const bodyVal = (currentBodyInput ? currentBodyInput.value : draftBody).trim();
           if (!bodyVal) return;
 
           await addDoc(entriesColRef, {
@@ -2481,8 +2641,27 @@
 
           await recordLastActivity("ha scritto una nuova pagina");
 
-          bodyInput.value = "";
-          draftGoals = [];
+          clearDraftForUser();
+          renderApp();
+        };
+      }
+
+      const searchInput = document.getElementById("entrySearchInput");
+      if (searchInput) {
+        searchInput.oninput = () => {
+          searchQuery = searchInput.value;
+          renderEntriesSection();
+          const clearBtn = document.getElementById("clearSearchBtn");
+          if (clearBtn) {
+            clearBtn.classList.toggle("hidden", !searchQuery);
+          }
+        };
+      }
+
+      const clearSearchBtn = document.getElementById("clearSearchBtn");
+      if (clearSearchBtn) {
+        clearSearchBtn.onclick = () => {
+          searchQuery = "";
           renderApp();
         };
       }
