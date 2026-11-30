@@ -138,7 +138,7 @@
 
     .btn:hover { opacity: 0.94; }
     .btn:active { transform: scale(0.98); }
-    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
     .btn-secondary {
       background: var(--bg-paper-alt);
@@ -421,37 +421,74 @@
       font-size: 0.92rem;
     }
 
-    /* Ore studio personali */
-    .personal-study-box {
-      background: var(--bg-paper-alt);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 18px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
+    /* Sfida di studio */
+    .study-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
       gap: 14px;
+      margin-bottom: 18px;
     }
 
-    .personal-study-meta {
-      font-size: 0.84rem;
-      color: var(--ink-muted);
-      margin-top: 2px;
+    .study-player {
+      background: var(--bg-paper-alt);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    .study-player-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
     }
 
     .study-hours-big {
       font-family: 'Playfair Display', serif;
-      font-size: 1.85rem;
+      font-size: 1.5rem;
       font-weight: 700;
       color: var(--sage);
-      line-height: 1.1;
     }
 
     .study-actions {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .race-box {
+      background: #fffdf9;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    .race-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .race-bar-track {
+      height: 14px;
+      background: var(--bg-paper-alt);
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+      border: 1px solid var(--border);
+    }
+
+    .race-bar-samu {
+      background: var(--accent);
+      transition: width 0.3s ease;
+    }
+
+    .race-bar-chiara {
+      background: var(--sage);
+      transition: width 0.3s ease;
     }
 
     /* Scrittura pagina */
@@ -766,15 +803,15 @@
       "🐺 Daje Roma"
     ];
 
-    let currentAuthUser = null;
     let currentUser = null; // "samuele" o "chiara"
     let state = structuredClone(DEFAULT_STATE);
-    let personalStudy = { weekKey: "", hours: 0 };
+    let studyHours = { samuele: 0, chiara: 0 };
     let entries = [];
     let draftMood = MOODS[0].label;
     let draftGoals = [];
     let unsubMeta = null;
-    let unsubStudy = null;
+    let unsubStudySamu = null;
+    let unsubStudyChiara = null;
     let unsubEntries = null;
 
     const loginScreen = document.getElementById("loginScreen");
@@ -854,11 +891,9 @@
     }
 
     const metaDocRef = doc(db, "taccuino_data", "main_state");
+    const studySamuDocRef = doc(db, "taccuino_study", "samuele");
+    const studyChiaraDocRef = doc(db, "taccuino_study", "chiara");
     const entriesColRef = collection(db, "taccuino_entries");
-
-    function getPersonalStudyDocRef() {
-      return doc(db, "taccuino_study", currentAuthUser.uid);
-    }
 
     async function ensureStateDoc() {
       const snap = await getDoc(metaDocRef);
@@ -867,26 +902,26 @@
       }
     }
 
-    async function ensurePersonalStudyDoc() {
-      if (!currentAuthUser) return;
-      const ref = getPersonalStudyDocRef();
-      const snap = await getDoc(ref);
-      const currentWeek = getCurrentWeekKey();
+    async function ensureOwnStudyDoc() {
+      if (!currentUser) return;
+      const ownRef = currentUser === "chiara" ? studyChiaraDocRef : studySamuDocRef;
+      const snap = await getDoc(ownRef);
       if (!snap.exists()) {
-        await setDoc(ref, { weekKey: currentWeek, hours: 0 });
+        await setDoc(ownRef, { weekKey: getCurrentWeekKey(), hours: 0 });
       }
     }
 
     function stopListeners() {
       if (unsubMeta) { unsubMeta(); unsubMeta = null; }
-      if (unsubStudy) { unsubStudy(); unsubStudy = null; }
+      if (unsubStudySamu) { unsubStudySamu(); unsubStudySamu = null; }
+      if (unsubStudyChiara) { unsubStudyChiara(); unsubStudyChiara = null; }
       if (unsubEntries) { unsubEntries(); unsubEntries = null; }
     }
 
     async function startListeners() {
       stopListeners();
       await ensureStateDoc();
-      await ensurePersonalStudyDoc();
+      await ensureOwnStudyDoc();
 
       unsubMeta = onSnapshot(metaDocRef, (snap) => {
         if (snap.exists()) {
@@ -905,24 +940,40 @@
         console.error("Errore permessi Firestore:", err);
       });
 
-      unsubStudy = onSnapshot(getPersonalStudyDocRef(), async (snap) => {
+      unsubStudySamu = onSnapshot(studySamuDocRef, async (snap) => {
         const currentWeek = getCurrentWeekKey();
         if (snap.exists()) {
           const data = snap.data();
           if (data.weekKey && data.weekKey !== currentWeek) {
-            const resetData = { weekKey: currentWeek, hours: 0 };
-            await setDoc(getPersonalStudyDocRef(), resetData);
-            personalStudy = resetData;
+            studyHours.samuele = 0;
+            if (currentUser === "samuele") {
+              await setDoc(studySamuDocRef, { weekKey: currentWeek, hours: 0 });
+            }
           } else {
-            personalStudy = {
-              weekKey: data.weekKey || currentWeek,
-              hours: Number(data.hours || 0)
-            };
+            studyHours.samuele = Number(data.hours || 0);
           }
-          renderApp();
+        } else {
+          studyHours.samuele = 0;
         }
-      }, (err) => {
-        console.error("Errore lettura ore studio personali:", err);
+        renderApp();
+      });
+
+      unsubStudyChiara = onSnapshot(studyChiaraDocRef, async (snap) => {
+        const currentWeek = getCurrentWeekKey();
+        if (snap.exists()) {
+          const data = snap.data();
+          if (data.weekKey && data.weekKey !== currentWeek) {
+            studyHours.chiara = 0;
+            if (currentUser === "chiara") {
+              await setDoc(studyChiaraDocRef, { weekKey: currentWeek, hours: 0 });
+            }
+          } else {
+            studyHours.chiara = Number(data.hours || 0);
+          }
+        } else {
+          studyHours.chiara = 0;
+        }
+        renderApp();
       });
 
       const q = query(entriesColRef, orderBy("createdAt", "desc"));
@@ -934,16 +985,14 @@
 
     onAuthStateChanged(auth, (user) => {
       if (user) {
-        currentAuthUser = user;
         const emailLower = (user.email || "").toLowerCase();
         currentUser = emailLower.includes("chiara") ? "chiara" : "samuele";
         loginError.textContent = "";
         enterApp();
       } else {
         stopListeners();
-        currentAuthUser = null;
         currentUser = null;
-        personalStudy = { weekKey: "", hours: 0 };
+        studyHours = { samuele: 0, chiara: 0 };
         appScreen.classList.add("hidden");
         loginScreen.classList.remove("hidden");
       }
@@ -1129,29 +1178,63 @@
     }
 
     function renderStudyWidget(index, total) {
-      const hours = Number(personalStudy.hours || 0);
-      const profileLabel = currentUser === "samuele" ? "Le tue ore di studio (Samuele)" : "Le tue ore di studio (Chiara)";
-      const btnClass = currentUser === "chiara" ? "btn-sage" : "btn-secondary";
+      const sHours = Number(studyHours.samuele || 0);
+      const cHours = Number(studyHours.chiara || 0);
+      const isSamu = currentUser === "samuele";
+      const isChiara = currentUser === "chiara";
+      const totalBar = sHours + cHours;
+      const sPct = totalBar > 0 ? Math.round((sHours / totalBar) * 100) : 50;
+      const cPct = 100 - sPct;
+
+      let leaderText = "Parità questa settimana";
+      if (sHours > cHours) leaderText = `In vantaggio: Samuele (+${(sHours - cHours).toFixed(1)}h)`;
+      if (cHours > sHours) leaderText = `In vantaggio: Chiara (+${(cHours - sHours).toFixed(1)}h)`;
 
       return `
         <section class="widget-card" data-widget="study">
           <div class="widget-head">
-            <h2 class="widget-title">Ore di studio personali</h2>
+            <h2 class="widget-title">Sfida di studio settimanale</h2>
             ${renderWidgetControls("study", index, total)}
           </div>
-          <div class="personal-study-box">
-            <div>
-              <strong>${escapeHtml(profileLabel)}</strong>
-              <div class="personal-study-meta">Spazio privato della settimana corrente · Visibile solo a te</div>
+          <div class="study-grid">
+            <div class="study-player">
+              <div class="study-player-top">
+                <strong>Samuele</strong>
+                <span class="study-hours-big">${sHours.toFixed(1)}h</span>
+              </div>
+              <div style="font-size:0.8rem; color:var(--ink-muted);">${isSamu ? "Le tue ore della settimana" : "Totale settimana corrente"}</div>
+              ${isSamu ? `
+                <div class="study-actions">
+                  <button type="button" class="btn btn-secondary btn-sm" data-study-add="0.5">+0.5h</button>
+                  <button type="button" class="btn btn-secondary btn-sm" data-study-add="1">+1h</button>
+                  <button type="button" class="btn btn-secondary btn-sm" data-study-add="-0.5">−0.5h</button>
+                </div>
+              ` : ""}
             </div>
-            <div style="text-align:right;">
-              <div class="study-hours-big">${hours.toFixed(1)}h</div>
+            <div class="study-player">
+              <div class="study-player-top">
+                <strong>Chiara</strong>
+                <span class="study-hours-big">${cHours.toFixed(1)}h</span>
+              </div>
+              <div style="font-size:0.8rem; color:var(--ink-muted);">${isChiara ? "Le tue ore della settimana" : "Totale settimana corrente"}</div>
+              ${isChiara ? `
+                <div class="study-actions">
+                  <button type="button" class="btn btn-sage btn-sm" data-study-add="0.5">+0.5h</button>
+                  <button type="button" class="btn btn-sage btn-sm" data-study-add="1">+1h</button>
+                  <button type="button" class="btn btn-secondary btn-sm" data-study-add="-0.5">−0.5h</button>
+                </div>
+              ` : ""}
             </div>
           </div>
-          <div class="study-actions" style="margin-top: 12px;">
-            <button type="button" class="btn ${btnClass} btn-sm" data-study-add="0.5">+0.5h</button>
-            <button type="button" class="btn ${btnClass} btn-sm" data-study-add="1">+1h</button>
-            <button type="button" class="btn btn-secondary btn-sm" data-study-add="-0.5">−0.5h</button>
+          <div class="race-box">
+            <div class="race-header">
+              <span>${escapeHtml(leaderText)}</span>
+              <span style="color:var(--ink-muted); font-size:0.82rem;">Samuele ${sHours.toFixed(1)}h · Chiara ${cHours.toFixed(1)}h</span>
+            </div>
+            <div class="race-bar-track" aria-label="Confronto ore di studio settimanali">
+              <div class="race-bar-samu" style="width: ${totalBar > 0 ? sPct : 50}%"></div>
+              <div class="race-bar-chiara" style="width: ${totalBar > 0 ? cPct : 50}%"></div>
+            </div>
           </div>
         </section>
       `;
@@ -1363,13 +1446,13 @@
 
       document.querySelectorAll("[data-study-add]").forEach((btn) => {
         btn.onclick = async () => {
-          if (!currentAuthUser) return;
+          if (!currentUser) return;
           const delta = Number(btn.dataset.studyAdd);
-          const currentVal = Number(personalStudy.hours || 0);
+          const ownRef = currentUser === "chiara" ? studyChiaraDocRef : studySamuDocRef;
+          const currentVal = Number(studyHours[currentUser] || 0);
           const nextVal = Math.max(0, Number((currentVal + delta).toFixed(1)));
-          const weekKey = getCurrentWeekKey();
-          await setDoc(getPersonalStudyDocRef(), {
-            weekKey,
+          await setDoc(ownRef, {
+            weekKey: getCurrentWeekKey(),
             hours: nextVal
           });
         };
