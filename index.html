@@ -13,8 +13,8 @@
   <title>Vent'anni — Il Nostro Taccuino</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
-  <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin />
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://firestore.googleapis" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400;1,600&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
   <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
@@ -182,6 +182,10 @@
       font-size: 0.85rem;
       margin-top: 8px;
       min-height: 20px;
+    }
+
+    .info-msg {
+      color: var(--sage);
     }
 
     /* Contenitore principale del taccuino */
@@ -1436,6 +1440,7 @@
       doc,
       getDoc,
       setDoc,
+      deleteField,
       onSnapshot,
       collection,
       addDoc,
@@ -1518,7 +1523,6 @@
       { key: "dom", short: "Dom", full: "Domenica" }
     ];
 
-    /* Helper fuso orario locale italiano per evitare qualsiasi sfasamento dopo mezzanotte */
     function getRomeDateParts(date = new Date()) {
       const formatter = new Intl.DateTimeFormat("en-CA", {
         timeZone: APP_TIMEZONE,
@@ -1574,11 +1578,12 @@
     const INITIAL_MONTH_INDEX = INITIAL_ROME.month - 1;
 
     let currentUser = null;
-        const HAS_SESSION_KEY = "taccuino_has_session";
+    const HAS_SESSION_KEY = "taccuino_has_session";
     if (localStorage.getItem(HAS_SESSION_KEY) === "1") {
       loginScreen.classList.add("hidden");
       appScreen.classList.remove("hidden");
     }
+
     let state = structuredClone(DEFAULT_STATE);
     let dedicationExpanded = false;
     let selectedPlaceId = null;
@@ -1606,6 +1611,7 @@
     let unsubEntries = null;
     let focusTickInterval = null;
     let toastTimeout = null;
+    let authInitialized = false;
 
     const loginScreen = document.getElementById("loginScreen");
     const appScreen = document.getElementById("appScreen");
@@ -1625,6 +1631,11 @@
     const toastNotice = document.getElementById("toastNotice");
     const modalBackdrop = document.getElementById("modalBackdrop");
     const modalCard = document.getElementById("modalCard");
+
+    function setLoginMessage(msg, isInfo = false) {
+      loginError.textContent = msg || "";
+      loginError.classList.toggle("info-msg", Boolean(isInfo && msg));
+    }
 
     function showToast(msg) {
       if (!toastNotice || !msg) return;
@@ -1776,7 +1787,6 @@
       return out;
     }
 
-    /* Calcolo discreto giorni consecutivi di studio nella settimana corrente */
     function computeQuietStudyStreak(daysMap) {
       const todayKey = getTodayDayKey();
       const todayIdx = WEEK_DAYS.findIndex((d) => d.key === todayKey);
@@ -1862,23 +1872,31 @@
     }
 
     async function ensureStateDoc() {
-      const snap = await getDoc(metaDocRef);
-      if (!snap.exists()) {
-        await setDoc(metaDocRef, DEFAULT_STATE);
+      try {
+        const snap = await getDoc(metaDocRef);
+        if (!snap.exists()) {
+          await setDoc(metaDocRef, DEFAULT_STATE);
+        }
+      } catch (err) {
+        console.warn("ensureStateDoc:", err);
       }
     }
 
     async function ensureOwnStudyDoc() {
       if (!currentUser) return;
-      const ownRef = currentUser === "chiara" ? studyChiaraDocRef : studySamuDocRef;
-      const snap = await getDoc(ownRef);
-      if (!snap.exists()) {
-        await setDoc(ownRef, {
-          weekKey: getCurrentWeekKey(),
-          minutes: 0,
-          days: {},
-          focusStartedAt: null
-        });
+      try {
+        const ownRef = currentUser === "chiara" ? studyChiaraDocRef : studySamuDocRef;
+        const snap = await getDoc(ownRef);
+        if (!snap.exists()) {
+          await setDoc(ownRef, {
+            weekKey: getCurrentWeekKey(),
+            minutes: 0,
+            days: {},
+            focusStartedAt: null
+          });
+        }
+      } catch (err) {
+        console.warn("ensureOwnStudyDoc:", err);
       }
     }
 
@@ -1923,10 +1941,8 @@
       if (unsubEntries) { unsubEntries(); unsubEntries = null; }
     }
 
-    async function startListeners() {
+    function startListeners() {
       stopListeners();
-      await ensureStateDoc();
-      await ensureOwnStudyDoc();
 
       unsubMeta = onSnapshot(metaDocRef, (snap) => {
         if (snap.exists()) {
@@ -1949,8 +1965,8 @@
             widgetOrder: normalizedOrder,
             placeMemories: (data.placeMemories && typeof data.placeMemories === "object") ? data.placeMemories : {},
             workouts: {
-              chiara: (data.workouts && typeof data.workouts.chiara === "object") ? data.workouts.chiara : {},
-              samuele: (data.workouts && typeof data.workouts.samuele === "object") ? data.workouts.samuele : {}
+              chiara: (data.workouts && typeof data.workouts.chiara === "object") ? { ...data.workouts.chiara } : {},
+              samuele: (data.workouts && typeof data.workouts.samuele === "object") ? { ...data.workouts.samuele } : {}
             },
             trips: { ...DEFAULT_STATE.trips, ...(data.trips || {}) }
           };
@@ -2029,19 +2045,23 @@
         entries = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
         renderEntriesSection();
       });
+
+      ensureStateDoc();
+      ensureOwnStudyDoc();
     }
 
     onAuthStateChanged(auth, (user) => {
+      authInitialized = true;
       if (user) {
         const emailLower = (user.email || "").toLowerCase();
         currentUser = emailLower.includes("chiara") ? "chiara" : "samuele";
-           localStorage.setItem(HAS_SESSION_KEY, "1");
+        localStorage.setItem(HAS_SESSION_KEY, "1");
         loadDraftForUser(currentUser);
-        loginError.textContent = "";
+        setLoginMessage("");
         enterApp();
       } else {
         stopListeners();
-             localStorage.removeItem(HAS_SESSION_KEY);
+        localStorage.removeItem(HAS_SESSION_KEY);
         currentUser = null;
         selectedPlaceId = null;
         const freshRome = getRomeDateParts();
@@ -2058,47 +2078,48 @@
       }
     });
 
-      loginForm.addEventListener("submit", async (e) => {
-        e.preventDefault();
-        const email = emailInput.value.trim().toLowerCase();
-        const pwd = passInput.value.trim();
+    loginForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = emailInput.value.trim().toLowerCase();
+      const pwd = passInput.value.trim();
 
-        if (!email || !pwd) {
-          loginError.textContent = "Inserisci sia email che password.";
-          return;
+      if (!email || !pwd) {
+        setLoginMessage("Inserisci sia email che password.");
+        return;
+      }
+
+      setLoginMessage("");
+      loginSubmitBtn.disabled = true;
+      loginSubmitBtn.textContent = "Accesso in corso...";
+
+      try {
+        await signInWithEmailAndPassword(auth, email, pwd);
+        passInput.value = "";
+        setLoginMessage("Accesso effettuato, apertura taccuino...", true);
+      } catch (err) {
+        const code = err && err.code ? err.code : "";
+        if (code === "auth/network-request-failed") {
+          setLoginMessage("Connessione assente o instabile: riprova tra poco.");
+        } else if (code === "auth/too-many-requests") {
+          setLoginMessage("Troppi tentativi: attendi qualche istante e riprova.");
+        } else if (
+          code === "auth/invalid-credential" ||
+          code === "auth/wrong-password" ||
+          code === "auth/user-not-found" ||
+          code === "auth/invalid-email"
+        ) {
+          setLoginMessage("Email o password non corretti.");
+        } else {
+          setLoginMessage(`Errore durante l'accesso${code ? ` (${code})` : ""}. Riprova.`);
         }
-
-        loginError.textContent = "";
-        loginSubmitBtn.disabled = true;
-        loginSubmitBtn.textContent = "Accesso in corso...";
-
-        try {
-          await signInWithEmailAndPassword(auth, email, pwd);
-          passInput.value = "";
-          loginError.textContent = "Accesso effettuato, apertura taccuino...";
-        } catch (err) {
-          const code = err && err.code ? err.code : "";
-          if (code === "auth/network-request-failed") {
-            loginError.textContent = "Connessione assente o instabile: riprova tra poco.";
-          } else if (code === "auth/too-many-requests") {
-            loginError.textContent = "Troppi tentativi: attendi qualche istante e riprova.";
-          } else if (
-            code === "auth/invalid-credential" ||
-            code === "auth/wrong-password" ||
-            code === "auth/user-not-found" ||
-            code === "auth/invalid-email"
-          ) {
-            loginError.textContent = "Email o password non corretti.";
-          } else {
-            loginError.textContent = `Errore durante l'accesso${code ? ` (${code})` : ""}. Riprova.`;
-          }
-        } finally {
-          loginSubmitBtn.disabled = false;
-          loginSubmitBtn.textContent = "Apri il taccuino";
-        }
-      });
+      } finally {
+        loginSubmitBtn.disabled = false;
+        loginSubmitBtn.textContent = "Apri il taccuino";
+      }
+    });
 
     logoutBtn.addEventListener("click", async () => {
+      localStorage.removeItem(HAS_SESSION_KEY);
       await signOut(auth);
     });
 
@@ -2157,6 +2178,7 @@
         closeModal();
       };
     });
+
     let pendingCloudSaves = 0;
     const SAFE_BACKUP_KEY = "taccuino_safe_backup";
 
@@ -2200,6 +2222,7 @@
         e.returnValue = "";
       }
     });
+
     async function moveWidget(widgetId, direction) {
       if (currentUser !== "chiara") return;
       const order = [...state.widgetOrder];
@@ -2209,13 +2232,12 @@
       if (newIdx < 0 || newIdx >= order.length) return;
       [order[idx], order[newIdx]] = [order[newIdx], order[idx]];
       await safeCloudSave({
-        saveFn: () => setDoc(metaDocRef, { widgetOrder: order }),
+        saveFn: () => setDoc(metaDocRef, { widgetOrder: order }, { merge: true }),
         backupTag: "widgetOrder",
         backupPayload: order,
         successMessage: "Ordine salvato ✓",
         errorMessage: "Salvataggio ordine non riuscito"
       });
-
     }
 
     function renderWidgetControls(widgetId, index, total) {
@@ -2428,19 +2450,19 @@
           }
         };
 
-              const saved = await safeCloudSave({
-        saveFn: async () => {
-          await setDoc(metaDocRef, { placeMemories: nextMemories });
-          await recordLastActivity(`ha aggiornato il ricordo di ${place.city}`);
-        },
-        backupTag: `placeMemory_${place.id}`,
-        backupPayload: nextMemories[place.id],
-        successMessage: "Ricordo salvato ✓",
-        errorMessage: "Salvataggio ricordo non riuscito"
-      });
-      if (saved) {
-        closeModal();
-      }
+        const saved = await safeCloudSave({
+          saveFn: async () => {
+            await setDoc(metaDocRef, { placeMemories: nextMemories }, { merge: true });
+            await recordLastActivity(`ha aggiornato il ricordo di ${place.city}`);
+          },
+          backupTag: `placeMemory_${place.id}`,
+          backupPayload: nextMemories[place.id],
+          successMessage: "Ricordo salvato ✓",
+          errorMessage: "Salvataggio ricordo non riuscito"
+        });
+        if (saved) {
+          closeModal();
+        }
       };
     }
 
@@ -2457,7 +2479,7 @@
       }
     }
 
-        function initVisitedMap() {
+    function initVisitedMap() {
       const mapEl = document.getElementById("visitedWorldMap");
       if (!mapEl || typeof L === "undefined") return;
 
@@ -3027,58 +3049,60 @@
         };
       }
 
-              document.querySelectorAll("[data-gym-day]").forEach((btn) => {
-          btn.onclick = async () => {
-            if (!currentUser) return;
-            const dateKey = btn.dataset.gymDay;
-            if (!dateKey) return;
+      document.querySelectorAll("[data-gym-day]").forEach((btn) => {
+        btn.onclick = async () => {
+          if (!currentUser) return;
+          const dateKey = btn.dataset.gymDay;
+          if (!dateKey) return;
 
-            const currentPersonMap = {
-              ...((state.workouts && state.workouts[currentUser]) || {})
-            };
-            const wasTrained = Boolean(currentPersonMap[dateKey]);
-
-            if (wasTrained) {
-              delete currentPersonMap[dateKey];
-            } else {
-              currentPersonMap[dateKey] = true;
-            }
-
-            const nextWorkouts = {
-              ...(state.workouts || {}),
-              [currentUser]: currentPersonMap
-            };
-
-            const [, mStr, dStr] = dateKey.split("-");
-            const shortDate = `${Number(dStr)}/${Number(mStr)}`;
-            const activityText = wasTrained
-              ? `ha tolto l'allenamento del ${shortDate}`
-              : `ha segnato l'allenamento del ${shortDate}`;
-
-            const saved = await safeCloudSave({
-              saveFn: async () => {
-                await setDoc(metaDocRef, {
-                  workouts: nextWorkouts
-                }, { merge: true });
-                await recordLastActivity(activityText);
-              },
-              backupTag: `workout_${currentUser}_${dateKey}`,
-              backupPayload: { dateKey, trained: !wasTrained },
-              successMessage: wasTrained ? "Allenamento rimosso" : "Allenamento segnato ✓",
-              errorMessage: "Salvataggio allenamento non riuscito"
-            });
-
-            if (saved) {
-              state.workouts = nextWorkouts;
-              if (typeof refreshWorkoutsWidgetOnly === "function") {
-                refreshWorkoutsWidgetOnly();
-              } else if (typeof renderApp === "function") {
-                renderApp();
-              }
-            }
+          const currentPersonMap = {
+            ...((state.workouts && state.workouts[currentUser]) || {})
           };
-        });
+          const wasTrained = Boolean(currentPersonMap[dateKey]);
 
+          if (wasTrained) {
+            delete currentPersonMap[dateKey];
+          } else {
+            currentPersonMap[dateKey] = true;
+          }
+
+          const nextWorkouts = {
+            chiara: currentUser === "chiara" ? currentPersonMap : { ...((state.workouts && state.workouts.chiara) || {}) },
+            samuele: currentUser === "samuele" ? currentPersonMap : { ...((state.workouts && state.workouts.samuele) || {}) }
+          };
+
+          const [, mStr, dStr] = dateKey.split("-");
+          const shortDate = `${Number(dStr)}/${Number(mStr)}`;
+          const activityText = wasTrained
+            ? `ha tolto l'allenamento del ${shortDate}`
+            : `ha segnato l'allenamento del ${shortDate}`;
+
+          const saved = await safeCloudSave({
+            saveFn: async () => {
+              const payload = wasTrained
+                ? { [`workouts.${currentUser}.${dateKey}`]: deleteField() }
+                : { workouts: nextWorkouts };
+              await updateDoc(metaDocRef, payload).catch(async () => {
+                await setDoc(metaDocRef, payload, { merge: true });
+              });
+              await recordLastActivity(activityText);
+            },
+            backupTag: `workout_${currentUser}_${dateKey}`,
+            backupPayload: { dateKey, trained: !wasTrained },
+            successMessage: wasTrained ? "Allenamento rimosso" : "Allenamento segnato ✓",
+            errorMessage: "Salvataggio allenamento non riuscito"
+          });
+
+                    if (saved) {
+            state.workouts = nextWorkouts;
+            if (typeof refreshWorkoutsWidgetOnly === "function") {
+              refreshWorkoutsWidgetOnly();
+            } else if (typeof renderApp === "function") {
+              renderApp();
+            }
+          }
+        };
+      });
     }
 
     function bindStudyEvents() {
@@ -3404,13 +3428,13 @@
               await recordLastActivity(`ha reagito con "${rLabel}"`);
             }
             currentReactions[rLabel] = list;
-        await safeCloudSave({
-          saveFn: () => updateDoc(doc(db, "taccuino", entryId), { reactions: currentReactions }),
-          backupTag: `entryReactions_${entryId}`,
-          backupPayload: currentReactions,
-          successMessage: "Reazione salvata ✓",
-          errorMessage: "Salvataggio reazione non riuscito"
-        });
+            await safeCloudSave({
+              saveFn: () => updateDoc(doc(db, "taccuino_entries", entryId), { reactions: currentReactions }),
+              backupTag: `entryReactions_${entryId}`,
+              backupPayload: currentReactions,
+              successMessage: "Reazione salvata ✓",
+              errorMessage: "Salvataggio reazione non riuscito"
+            });
             return;
           }
 
@@ -3441,22 +3465,22 @@
               const newMood = document.getElementById("editEntryMood").value;
               const newBody = document.getElementById("editEntryBody").value.trim();
               if (!newBody) return;
-                      const saved = await safeCloudSave({
-          saveFn: async () => {
-            await updateDoc(doc(db, "taccuino", entryId), {
-              mood: newMood,
-              body: newBody
-            });
-            await recordLastActivity("ha modificato una pagina del diario");
-          },
-          backupTag: `entryEdit_${entryId}`,
-          backupPayload: { mood: newMood, body: newBody },
-          successMessage: "Pagina aggiornata ✓",
-          errorMessage: "Aggiornamento pagina non riuscito"
-        });
-        if (saved) {
-          closeModal();
-        }
+              const saved = await safeCloudSave({
+                saveFn: async () => {
+                  await updateDoc(doc(db, "taccuino_entries", entryId), {
+                    mood: newMood,
+                    body: newBody
+                  });
+                  await recordLastActivity("ha modificato una pagina del diario");
+                },
+                backupTag: `entryEdit_${entryId}`,
+                backupPayload: { mood: newMood, body: newBody },
+                successMessage: "Pagina aggiornata ✓",
+                errorMessage: "Aggiornamento pagina non riuscito"
+              });
+              if (saved) {
+                closeModal();
+              }
             };
             return;
           }
@@ -3486,11 +3510,12 @@
         };
       }
     }
+
     if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./service-worker.js").catch(() => {});
-  });
-}
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./service-worker.js").catch(() => {});
+      });
+    }
   </script>
 </body>
 </html>
