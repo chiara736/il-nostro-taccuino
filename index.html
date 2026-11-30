@@ -471,9 +471,9 @@
       background: #e9dec9;
     }
 
-    /* Filtro tonalità carta antica sulle tile Carto Positron */
+    /* Filtro tonalità carta antica sulle tessere OpenStreetMap */
     #visitedWorldMap .leaflet-tile-pane {
-      filter: sepia(0.32) saturate(0.82) brightness(0.97) contrast(0.96);
+      filter: sepia(0.35) saturate(0.76) brightness(0.98) contrast(0.95);
     }
 
     #visitedWorldMap .leaflet-control-attribution {
@@ -2123,15 +2123,9 @@
         attributionControl: true
       });
 
-      L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager_nolabels/{z}/{x}/{y}{r}.png", {
-        subdomains: "abcd",
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
         maxZoom: 18,
-        attribution: '&copy; OpenStreetMap &copy; CARTO'
-      }).addTo(leafletMapInstance);
-
-      L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager_only_labels/{z}/{x}/{y}{r}.png", {
-        subdomains: "abcd",
-        maxZoom: 18
+        attribution: '&copy; OpenStreetMap contributors'
       }).addTo(leafletMapInstance);
 
       leafletMapInstance.fitBounds(bounds, { padding: [26, 26] });
