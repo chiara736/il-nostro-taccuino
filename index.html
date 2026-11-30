@@ -2136,7 +2136,49 @@
         closeModal();
       };
     });
+    let pendingCloudSaves = 0;
+    const SAFE_BACKUP_KEY = "taccuino_safe_backup";
 
+    function writeLocalBackup(tag, payload) {
+      try {
+        const currentBackup = JSON.parse(localStorage.getItem(SAFE_BACKUP_KEY) || "{}");
+        currentBackup[tag] = {
+          updatedAt: new Date().toISOString(),
+          user: currentUser || null,
+          data: payload
+        };
+        localStorage.setItem(SAFE_BACKUP_KEY, JSON.stringify(currentBackup));
+      } catch (e) {}
+    }
+
+    async function safeCloudSave({ saveFn, backupTag, backupPayload, successMessage, errorMessage = "Errore durante il salvataggio" }) {
+      if (backupTag) {
+        writeLocalBackup(backupTag, backupPayload);
+      }
+      pendingCloudSaves += 1;
+      try {
+        await saveFn();
+        if (successMessage && typeof showToast === "function") {
+          showToast(successMessage);
+        }
+        return true;
+      } catch (err) {
+        console.error(errorMessage, err);
+        if (typeof showToast === "function") {
+          showToast(`${errorMessage} (copia locale tenuta)`);
+        }
+        return false;
+      } finally {
+        pendingCloudSaves = Math.max(0, pendingCloudSaves - 1);
+      }
+    }
+
+    window.addEventListener("beforeunload", (e) => {
+      if (pendingCloudSaves > 0) {
+        e.preventDefault();
+        e.returnValue = "";
+      }
+    });
     async function moveWidget(widgetId, direction) {
       if (currentUser !== "chiara") return;
       const order = [...state.widgetOrder];
@@ -2145,7 +2187,14 @@
       const newIdx = direction === "up" ? idx - 1 : idx + 1;
       if (newIdx < 0 || newIdx >= order.length) return;
       [order[idx], order[newIdx]] = [order[newIdx], order[idx]];
-      await setDoc(metaDocRef, { widgetOrder: order }, { merge: true });
+      await safeCloudSave({
+        saveFn: () => setDoc(metaDocRef, { widgetOrder: order }),
+        backupTag: "widgetOrder",
+        backupPayload: order,
+        successMessage: "Ordine salvato ✓",
+        errorMessage: "Salvataggio ordine non riuscito"
+      });
+
     }
 
     function renderWidgetControls(widgetId, index, total) {
@@ -2358,10 +2407,19 @@
           }
         };
 
-        await setDoc(metaDocRef, { placeMemories: nextMemories }, { merge: true });
-        await recordLastActivity(`ha aggiornato il ricordo di ${place.city}`);
-        showToast("Ricordo salvato ✓");
+              const saved = await safeCloudSave({
+        saveFn: async () => {
+          await setDoc(metaDocRef, { placeMemories: nextMemories });
+          await recordLastActivity(`ha aggiornato il ricordo di ${place.city}`);
+        },
+        backupTag: `placeMemory_${place.id}`,
+        backupPayload: nextMemories[place.id],
+        successMessage: "Ricordo salvato ✓",
+        errorMessage: "Salvataggio ricordo non riuscito"
+      });
+      if (saved) {
         closeModal();
+      }
       };
     }
 
