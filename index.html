@@ -1791,13 +1791,15 @@
       font-size: 1.18rem;
     }
 
-    /* Icona sigillo ondulato in basso a destra con respiro a riposo */
-    @keyframes sealRestBreath {
+    /* Pillola "Respiro" equilibrata in basso a destra con respiro a riposo lento (7.5s) */
+    @keyframes pillRestBreath {
       0%, 100% {
         transform: scale(1);
+        box-shadow: 0 6px 18px rgba(44, 35, 28, 0.09);
       }
       50% {
-        transform: scale(1.045);
+        transform: scale(1.035);
+        box-shadow: 0 8px 22px rgba(77, 99, 82, 0.16);
       }
     }
 
@@ -1806,73 +1808,43 @@
       right: 16px;
       bottom: calc(16px + env(safe-area-inset-bottom));
       z-index: 160;
-      width: 60px;
-      height: 60px;
-      padding: 0;
-      background: transparent;
-      border: none;
-      box-shadow: none;
+      padding: 9px 15px;
+      border-radius: 999px;
+      background: var(--bg-paper-alt);
+      border: 1.5px solid rgba(77, 99, 82, 0.48);
+      color: var(--ink);
       display: inline-flex;
       align-items: center;
-      justify-content: center;
+      gap: 8px;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 0.82rem;
+      font-weight: 600;
+      letter-spacing: 0.01em;
       cursor: pointer;
-      animation: sealRestBreath 7.5s ease-in-out infinite;
-      transition: transform 0.22s ease, filter 0.22s ease;
+      animation: pillRestBreath 7.5s ease-in-out infinite;
+      transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;
     }
 
     .calm-fab.is-quiet {
       animation: none;
     }
 
-    .calm-fab svg {
-      width: 60px;
-      height: 60px;
-      overflow: visible;
-      filter: drop-shadow(0 6px 14px rgba(44, 35, 28, 0.14));
-      transition: transform 0.25s ease;
-    }
-
     .calm-fab:hover {
-      animation-play-state: paused;
-      transform: translateY(-2px) scale(1.06);
-    }
-
-    .calm-fab:hover svg {
-      transform: rotate(6deg);
+      background: var(--bg-paper);
+      border-color: var(--sage);
+      transform: translateY(-2px);
     }
 
     .calm-fab:active {
       transform: scale(0.96);
     }
 
-    .fab-wave-outer {
-      fill: #ded8cb;
-      stroke: #7a7367;
-      stroke-width: 2.2;
-      stroke-linejoin: round;
-    }
-
-    .fab-wave-inner {
-      fill: #fbf8f2;
-      stroke: #7a7367;
-      stroke-width: 2;
-      stroke-linejoin: round;
-    }
-
-    .fab-bang-stem {
-      fill: none;
-      stroke: #7a4938;
-      stroke-width: 3.1;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-    }
-
-    .fab-bang-dot {
-      fill: none;
-      stroke: #7a4938;
-      stroke-width: 2.8;
-      stroke-linecap: round;
-      stroke-linejoin: round;
+    .calm-pill-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--sage);
+      flex-shrink: 0;
     }
 
     /* Schermata a tutto schermo per il respiro guidato */
@@ -2279,14 +2251,10 @@
     <div id="widgetsContainer" class="widgets-stack"></div>
   </main>
 
-  <!-- ICONA ONDULATA A DOPPIO BORDO CON PUNTO ESCLAMATIVO CENTRALE -->
-  <button type="button" id="calmFabBtn" class="calm-fab" aria-label="Apri schermo calma e respiro guidato" title="Apri schermo calma">
-    <svg id="calmFabSvg" viewBox="0 0 100 100" aria-hidden="true">
-      <path id="fabOuterPath" class="fab-wave-outer"></path>
-      <path id="fabInnerPath" class="fab-wave-inner"></path>
-      <path class="fab-bang-stem" d="M47.2,35.5 L53.4,35.8 L51.4,60.2 L48.8,59.9 Z"></path>
-      <path class="fab-bang-dot" d="M48.5,67.2 L52.2,67.5 L51.9,71.6 L48.2,71.3 Z"></path>
-    </svg>
+  <!-- PILLOLA "RESPIRO" IN BASSO A DESTRA CON PUNTINO SALVIA -->
+  <button type="button" id="calmFabBtn" class="calm-fab" aria-label="Apri schermo calma e respiro guidato" title="Respiro">
+    <span class="calm-pill-dot" aria-hidden="true"></span>
+    <span>Respiro</span>
   </button>
 
   <!-- SCHERMATA A TUTTO SCHERMO CALMA E RESPIRO GUIDATO -->
@@ -2458,7 +2426,7 @@
       { id: "sereno", label: "🌿 Sereno" },
       { id: "stanco", label: "🪫 Stanco" },
       { id: "pensieroso", label: "☁️ Pensieroso" },
-      { id: "incazzato", label: "🗯️ Incazzato" }
+      { id: "arrabbiato", label: "🗯️ Arrabbiato" }
     ];
 
     const REACTIONS = [
@@ -2503,13 +2471,6 @@
       }
       pts.push("Z");
       return pts.join(" ");
-    }
-
-    const fabOuterPathEl = document.getElementById("fabOuterPath");
-    const fabInnerPathEl = document.getElementById("fabInnerPath");
-    if (fabOuterPathEl && fabInnerPathEl) {
-      fabOuterPathEl.setAttribute("d", buildWavyCirclePath(50, 51, 41, 3.2, 8));
-      fabInnerPathEl.setAttribute("d", buildWavyCirclePath(50, 51, 32, 2.5, 8));
     }
 
     const breathOuterPathEl = document.getElementById("breathOuterPath");
@@ -4290,7 +4251,7 @@
             `}
 
             <form id="manualStudyForm" class="manual-study-row">
-              <input type="number" id="manualMinsInput" min="1" max="1440" step="1" placeholder="Minuti" aria-label="Minuti studiati oggi" />
+              <input type="number" id="manualMinsInput" min="1" max="1440" step="1" placeholder="0" aria-label="Minuti studiati oggi" />
               <span class="manual-unit">min</span>
               <button type="submit" class="btn btn-sm" ${studyActionBusy ? "disabled" : ""}>Aggiungi</button>
             </form>
