@@ -784,6 +784,12 @@
       box-shadow: inset 0 0 0 1px var(--sage);
     }
 
+    .gym-day-cell.is-selected {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-soft);
+    }
+
     .gym-day-cell.mine-active {
       background: #fffdf9;
       border-color: var(--accent);
@@ -827,6 +833,86 @@
 
     .gym-dot.samuele {
       background: var(--accent);
+    }
+
+    .gym-note-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--gold-border);
+      display: inline-block;
+    }
+
+    .gym-day-detail-card {
+      margin-top: 12px;
+      background: #fffdf9;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    .gym-day-detail-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px dashed var(--border);
+    }
+
+    .gym-day-detail-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.02rem;
+      font-weight: 700;
+      text-transform: capitalize;
+    }
+
+    .gym-person-card {
+      background: var(--bg-paper-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+    }
+
+    .gym-person-card:last-child {
+      margin-bottom: 0;
+    }
+
+    .gym-person-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+      font-size: 0.88rem;
+    }
+
+    .gym-person-status {
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .gym-person-status.trained {
+      color: var(--sage);
+    }
+
+    .gym-person-status.rest {
+      color: var(--ink-muted);
+    }
+
+    .gym-person-focus {
+      font-size: 0.88rem;
+      color: var(--ink);
+      white-space: pre-line;
+    }
+
+    .gym-person-focus.empty {
+      color: var(--ink-muted);
+      font-style: italic;
+      font-size: 0.84rem;
     }
 
     .gym-summary-footer {
@@ -2016,6 +2102,7 @@
     let renderedStructureSignature = "";
     let gymViewYear = INITIAL_YEAR;
     let gymViewMonth = INITIAL_MONTH_INDEX;
+    let gymSelectedDateKey = getTodayIsoKey();
     let studyData = {
       samuele: createEmptyStudyPerson(),
       chiara: createEmptyStudyPerson()
@@ -2181,6 +2268,23 @@
 
     function getDisplayName(userKey) {
       return userKey === "samuele" ? "Samuele" : "Chiara";
+    }
+
+    function normalizeWorkoutRecord(rawVal) {
+      if (!rawVal) {
+        return { trained: false, focus: "" };
+      }
+      if (typeof rawVal === "object") {
+        const focusText = typeof rawVal.focus === "string" ? rawVal.focus.trim() : "";
+        const trained = rawVal.trained !== undefined ? Boolean(rawVal.trained) : Boolean(focusText);
+        return { trained, focus: focusText };
+      }
+      return { trained: Boolean(rawVal), focus: "" };
+    }
+
+    function getWorkoutDayRecord(personKey, dateKey) {
+      const personMap = (state.workouts && state.workouts[personKey]) || {};
+      return normalizeWorkoutRecord(personMap[dateKey]);
     }
 
     function formatDuration(totalMinutes) {
@@ -2662,6 +2766,7 @@
         const freshRome = getRomeDateParts();
         gymViewYear = freshRome.year;
         gymViewMonth = freshRome.month - 1;
+        gymSelectedDateKey = getTodayIsoKey();
         studyViewYear = freshRome.year;
         studyViewMonth = freshRome.month - 1;
         studySelectedDateKey = getTodayIsoKey();
@@ -3173,9 +3278,145 @@
       }, 120);
     }
 
+    function openWorkoutDayModal(dateKey) {
+      if (!currentUser || !dateKey) return;
+      const ownRec = getWorkoutDayRecord(currentUser, dateKey);
+      let isTrainedChecked = ownRec.trained;
+      const initialFocus = ownRec.focus || "";
+
+      openModal(`
+        <h3 style="margin-bottom: 4px;">Allenamento · ${escapeHtml(getDisplayName(currentUser))}</h3>
+        <p style="font-size: 0.84rem; color: var(--sage); font-weight: 600; margin-bottom: 14px; text-transform: capitalize;">
+          ${escapeHtml(formatIsoDateItalianLong(dateKey))}
+        </p>
+
+        <label class="goal-check-item" style="margin-bottom: 12px; font-weight: 600; color: var(--ink);">
+          <input type="checkbox" id="modalWorkoutTrainedCheckbox" ${isTrainedChecked ? "checked" : ""} />
+          <span>Mi sono allenato/a in questo giorno</span>
+        </label>
+
+        <label for="modalWorkoutFocusInput">Cosa hai allenato?</label>
+        <input
+          type="text"
+          id="modalWorkoutFocusInput"
+          placeholder="Es. Gambe e glutei, Dorso + bicipiti, Corsa 6 km..."
+          value="${escapeAttr(initialFocus)}"
+          style="margin-bottom: 8px;"
+        />
+        <div style="font-size: 0.76rem; color: var(--ink-muted);">
+          Se scrivi cosa hai allenato, il giorno verrà segnato automaticamente come allenamento svolto.
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" id="cancelWorkoutModalBtn" class="btn btn-secondary btn-sm">Annulla</button>
+          <button type="button" id="saveWorkoutModalBtn" class="btn btn-sm">Salva</button>
+        </div>
+      `);
+
+      const checkboxEl = document.getElementById("modalWorkoutTrainedCheckbox");
+      const focusInputEl = document.getElementById("modalWorkoutFocusInput");
+
+      focusInputEl.addEventListener("input", () => {
+        if (focusInputEl.value.trim().length > 0 && !checkboxEl.checked) {
+          checkboxEl.checked = true;
+        }
+      });
+
+      document.getElementById("cancelWorkoutModalBtn").onclick = closeModal;
+      document.getElementById("saveWorkoutModalBtn").onclick = async () => {
+        const focusText = focusInputEl.value.trim();
+        isTrainedChecked = checkboxEl.checked || Boolean(focusText);
+
+        const nextRecord = isTrainedChecked
+          ? { trained: true, focus: focusText }
+          : null;
+
+        const [, mStr, dStr] = dateKey.split("-");
+        const shortDate = `${Number(dStr)}/${Number(mStr)}`;
+        const activityText = isTrainedChecked
+          ? (focusText
+            ? `ha segnato l'allenamento del ${shortDate} (${focusText})`
+            : `ha segnato l'allenamento del ${shortDate}`)
+          : `ha tolto l'allenamento del ${shortDate}`;
+
+        const saved = await safeCloudSave({
+          saveFn: async () => {
+            await setDoc(metaDocRef, {
+              workouts: {
+                [currentUser]: {
+                  [dateKey]: nextRecord ? nextRecord : deleteField()
+                }
+              }
+            }, { merge: true });
+            await recordLastActivity(activityText);
+          },
+          backupTag: `workout_${currentUser}_${dateKey}`,
+          backupPayload: { dateKey, record: nextRecord },
+          successMessage: isTrainedChecked ? "Allenamento salvato ✓" : "Allenamento rimosso",
+          errorMessage: "Salvataggio allenamento non riuscito"
+        });
+
+        if (saved) {
+          state.workouts = {
+            chiara: currentUser === "chiara"
+              ? { ...((state.workouts && state.workouts.chiara) || {}), ...(nextRecord ? { [dateKey]: nextRecord } : {}) }
+              : { ...((state.workouts && state.workouts.chiara) || {}) },
+            samuele: currentUser === "samuele"
+              ? { ...((state.workouts && state.workouts.samuele) || {}), ...(nextRecord ? { [dateKey]: nextRecord } : {}) }
+              : { ...((state.workouts && state.workouts.samuele) || {}) }
+          };
+          if (!nextRecord && state.workouts[currentUser]) {
+            delete state.workouts[currentUser][dateKey];
+          }
+          gymSelectedDateKey = dateKey;
+          refreshWorkoutsWidgetOnly();
+          closeModal();
+        }
+      };
+    }
+
+    function renderWorkoutDayDetailHtml(dateKey) {
+      const chiaraRec = getWorkoutDayRecord("chiara", dateKey);
+      const samueleRec = getWorkoutDayRecord("samuele", dateKey);
+      const ownRec = getWorkoutDayRecord(currentUser, dateKey);
+
+      return `
+        <div class="gym-day-detail-card">
+          <div class="gym-day-detail-head">
+            <div class="gym-day-detail-title">${escapeHtml(formatIsoDateItalianLong(dateKey))}</div>
+            <button type="button" id="editWorkoutDayBtn" class="btn btn-secondary btn-sm">
+              ${(ownRec.trained || ownRec.focus) ? "Modifica il mio allenamento" : "+ Aggiungi il mio allenamento"}
+            </button>
+          </div>
+
+          <div class="gym-person-card">
+            <div class="gym-person-top">
+              <strong>Chiara ${currentUser === "chiara" ? "(tu)" : ""}</strong>
+              <span class="gym-person-status ${chiaraRec.trained ? "trained" : "rest"}">
+                ${chiaraRec.trained ? "✓ Allenata" : "Riposo / non segnato"}
+              </span>
+            </div>
+            <div class="gym-person-focus ${chiaraRec.focus ? "" : "empty"}">
+              ${chiaraRec.focus ? escapeHtml(chiaraRec.focus) : (chiaraRec.trained ? "Presenza segnata senza dettaglio" : "Nessun allenamento segnato.")}
+            </div>
+          </div>
+
+          <div class="gym-person-card">
+            <div class="gym-person-top">
+              <strong>Samuele ${currentUser === "samuele" ? "(tu)" : ""}</strong>
+              <span class="gym-person-status ${samueleRec.trained ? "trained" : "rest"}">
+                ${samueleRec.trained ? "✓ Allenato" : "Riposo / non segnato"}
+              </span>
+            </div>
+            <div class="gym-person-focus ${samueleRec.focus ? "" : "empty"}">
+              ${samueleRec.focus ? escapeHtml(samueleRec.focus) : (samueleRec.trained ? "Presenza segnata senza dettaglio" : "Nessun allenamento segnato.")}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
     function renderWorkoutsInnerHtml() {
-      const chiaraMap = (state.workouts && state.workouts.chiara) || {};
-      const samueleMap = (state.workouts && state.workouts.samuele) || {};
       const firstDayOfMonth = new Date(gymViewYear, gymViewMonth, 1, 12, 0, 0);
       const jsDay = firstDayOfMonth.getDay();
       const leadingBlanks = jsDay === 0 ? 6 : jsDay - 1;
@@ -3184,6 +3425,10 @@
 
       const canGoPrevMonth = !(gymViewYear === MIN_TRACK_YEAR && gymViewMonth === MIN_TRACK_MONTH);
       const monthPrefix = `${gymViewYear}-${String(gymViewMonth + 1).padStart(2, "0")}-`;
+
+      if (!gymSelectedDateKey || !gymSelectedDateKey.startsWith(monthPrefix)) {
+        gymSelectedDateKey = todayKey.startsWith(monthPrefix) ? todayKey : `${monthPrefix}01`;
+      }
 
       let chiaraMonthCount = 0;
       let samueleMonthCount = 0;
@@ -3196,9 +3441,12 @@
 
       for (let d = 1; d <= daysInMonth; d++) {
         const key = toDateKey(gymViewYear, gymViewMonth, d);
-        const hasChiara = Boolean(chiaraMap[key]);
-        const hasSamuele = Boolean(samueleMap[key]);
+        const cRec = getWorkoutDayRecord("chiara", key);
+        const sRec = getWorkoutDayRecord("samuele", key);
+        const hasChiara = cRec.trained;
+        const hasSamuele = sRec.trained;
         const bothTrained = hasChiara && hasSamuele;
+        const hasAnyFocus = Boolean(cRec.focus || sRec.focus);
 
         if (hasChiara && key.startsWith(monthPrefix)) chiaraMonthCount++;
         if (hasSamuele && key.startsWith(monthPrefix)) samueleMonthCount++;
@@ -3206,15 +3454,16 @@
 
         const isMine = currentUser === "chiara" ? hasChiara : hasSamuele;
         const isToday = key === todayKey;
+        const isSelected = key === gymSelectedDateKey;
 
         cells.push(`
           <button
             type="button"
-            class="gym-day-cell ${isToday ? "is-today" : ""} ${isMine ? "mine-active" : ""} ${bothTrained ? "both-active" : ""}"
+            class="gym-day-cell ${isToday ? "is-today" : ""} ${isMine ? "mine-active" : ""} ${bothTrained ? "both-active" : ""} ${isSelected ? "is-selected" : ""}"
             data-gym-day="${key}"
-            title="Tocca per segnare o togliere il tuo allenamento (${d}/${gymViewMonth + 1})"
+            title="Tocca per vedere o scrivere l'allenamento del ${d}/${gymViewMonth + 1}"
           >
-            <span class="gym-day-num">${d}${bothTrained ? ` <span class="gym-together-spark">✦</span>` : ""}</span>
+            <span class="gym-day-num">${d}${bothTrained ? ` <span class="gym-together-spark">✦</span>` : ""}${hasAnyFocus ? ` <span class="gym-note-dot" title="Dettaglio allenamento presente"></span>` : ""}</span>
             <span class="gym-dots-row">
               ${hasChiara ? `<span class="gym-dot chiara" title="Chiara"></span>` : ""}
               ${hasSamuele ? `<span class="gym-dot samuele" title="Samuele"></span>` : ""}
@@ -3246,9 +3495,11 @@
           ${cells.join("")}
         </div>
 
+        ${renderWorkoutDayDetailHtml(gymSelectedDateKey)}
+
         <div class="gym-summary-footer">
           <span>Nel mese: <strong>Chiara ${chiaraMonthCount}</strong> · <strong>Samuele ${samueleMonthCount}</strong></span>
-          <span>${togetherMonthCount > 0 ? `✦ Insieme ${togetherMonthCount} ${togetherMonthCount === 1 ? "giorno" : "giorni"}` : "Tocca un giorno per segnare"}</span>
+          <span>${togetherMonthCount > 0 ? `✦ Insieme ${togetherMonthCount} ${togetherMonthCount === 1 ? "giorno" : "giorni"}` : "Tocca un giorno per segnare o scrivere cosa hai allenato"}</span>
         </div>
       `;
     }
@@ -4143,56 +4394,20 @@
       }
 
       document.querySelectorAll("[data-gym-day]").forEach((btn) => {
-        btn.onclick = async () => {
-          if (!currentUser) return;
+        btn.onclick = () => {
           const dateKey = btn.dataset.gymDay;
           if (!dateKey) return;
-
-          const currentPersonMap = {
-            ...((state.workouts && state.workouts[currentUser]) || {})
-          };
-          const wasTrained = Boolean(currentPersonMap[dateKey]);
-
-          if (wasTrained) {
-            delete currentPersonMap[dateKey];
-          } else {
-            currentPersonMap[dateKey] = true;
-          }
-
-          const nextWorkouts = {
-            chiara: currentUser === "chiara" ? currentPersonMap : { ...((state.workouts && state.workouts.chiara) || {}) },
-            samuele: currentUser === "samuele" ? currentPersonMap : { ...((state.workouts && state.workouts.samuele) || {}) }
-          };
-
-          const [, mStr, dStr] = dateKey.split("-");
-          const shortDate = `${Number(dStr)}/${Number(mStr)}`;
-          const activityText = wasTrained
-            ? `ha tolto l'allenamento del ${shortDate}`
-            : `ha segnato l'allenamento del ${shortDate}`;
-
-          const saved = await safeCloudSave({
-            saveFn: async () => {
-              await setDoc(metaDocRef, {
-                workouts: {
-                  [currentUser]: {
-                    [dateKey]: wasTrained ? deleteField() : true
-                  }
-                }
-              }, { merge: true });
-              await recordLastActivity(activityText);
-            },
-            backupTag: `workout_${currentUser}_${dateKey}`,
-            backupPayload: { dateKey, trained: !wasTrained },
-            successMessage: wasTrained ? "Allenamento rimosso" : "Allenamento segnato ✓",
-            errorMessage: "Salvataggio allenamento non riuscito"
-          });
-
-          if (saved) {
-            state.workouts = nextWorkouts;
-            refreshWorkoutsWidgetOnly();
-          }
+          gymSelectedDateKey = dateKey;
+          refreshWorkoutsWidgetOnly();
         };
       });
+
+      const editWorkoutDayBtn = document.getElementById("editWorkoutDayBtn");
+      if (editWorkoutDayBtn) {
+        editWorkoutDayBtn.onclick = () => {
+          openWorkoutDayModal(gymSelectedDateKey);
+        };
+      }
     }
 
     function bindStudyEvents() {
