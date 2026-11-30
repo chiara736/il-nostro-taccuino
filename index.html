@@ -261,7 +261,7 @@
       background: var(--bg-paper);
       border: 1px solid var(--border);
       border-radius: 16px;
-      padding: 26px 24px;
+      padding: 22px 24px;
       margin-bottom: 18px;
       box-shadow: var(--shadow);
       position: relative;
@@ -270,27 +270,61 @@
     .hero-header {
       display: flex;
       justify-content: space-between;
-      align-items: flex-start;
+      align-items: center;
       gap: 12px;
       margin-bottom: 12px;
+      flex-wrap: wrap;
     }
 
     .hero-title {
-      font-size: 1.9rem;
+      font-size: 1.85rem;
       line-height: 1.2;
+    }
+
+    .dedication-wrapper {
+      position: relative;
+      background: var(--bg-paper-alt);
+      border-left: 3px solid var(--accent);
+      padding: 13px 16px;
+      border-radius: 0 10px 10px 0;
     }
 
     .dedication-quote {
       font-family: 'Cormorant Garamond', serif;
-      font-size: 1.32rem;
+      font-size: 1.25rem;
       font-style: italic;
-      line-height: 1.5;
+      line-height: 1.45;
       color: var(--ink);
-      background: var(--bg-paper-alt);
-      border-left: 3px solid var(--accent);
-      padding: 14px 18px;
-      border-radius: 0 10px 10px 0;
       white-space: pre-line;
+      overflow: hidden;
+    }
+
+    .dedication-quote.clamped {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      max-height: 3.65rem;
+    }
+
+    .dedication-footer {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 8px;
+    }
+
+    .link-toggle {
+      background: none;
+      border: none;
+      color: var(--accent);
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 2px 4px;
+    }
+
+    .link-toggle:hover {
+      text-decoration: underline;
     }
 
     /* Widget dinamici */
@@ -390,12 +424,169 @@
       color: var(--ink-muted);
     }
 
+    /* Allenamenti mensili */
+    .gym-top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .gym-month-label {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.12rem;
+      font-weight: 700;
+      text-transform: capitalize;
+      color: var(--ink);
+    }
+
+    .gym-nav-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .gym-legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+      font-size: 0.8rem;
+      color: var(--ink-muted);
+      margin-bottom: 12px;
+    }
+
+    .gym-legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 600;
+    }
+
+    .gym-dot-chiara {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--sage);
+      display: inline-block;
+    }
+
+    .gym-dot-samu {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      display: inline-block;
+    }
+
+    .gym-weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 6px;
+      margin-bottom: 6px;
+      text-align: center;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--ink-muted);
+    }
+
+    .gym-calendar-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .gym-day-cell {
+      background: var(--bg-paper-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      min-height: 54px;
+      padding: 6px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      font-family: inherit;
+      color: var(--ink);
+      cursor: pointer;
+      transition: border-color 0.15s, transform 0.1s, background 0.15s;
+    }
+
+    .gym-day-cell:hover:not(:disabled) {
+      border-color: var(--accent);
+      background: #fffdf9;
+    }
+
+    .gym-day-cell:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .gym-day-cell.is-empty {
+      background: transparent;
+      border-color: transparent;
+      cursor: default;
+      pointer-events: none;
+    }
+
+    .gym-day-cell.is-today {
+      border-color: var(--sage);
+      box-shadow: inset 0 0 0 1px var(--sage);
+    }
+
+    .gym-day-cell.mine-active {
+      background: #fffdf9;
+      border-color: var(--accent);
+    }
+
+    .gym-day-num {
+      font-size: 0.84rem;
+      font-weight: 700;
+      line-height: 1.1;
+    }
+
+    .gym-dots-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      min-height: 10px;
+      margin-top: 2px;
+    }
+
+    .gym-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+    }
+
+    .gym-dot.chiara {
+      background: var(--sage);
+    }
+
+    .gym-dot.samuele {
+      background: var(--accent);
+    }
+
+    .gym-summary-footer {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.82rem;
+      color: var(--ink-muted);
+    }
+
     /* SOS */
     .sos-grid {
       display: flex;
       flex-wrap: wrap;
       gap: 10px;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
 
     .sos-btn {
@@ -420,6 +611,15 @@
       border-color: #8b3a52;
       background: rgba(139, 58, 82, 0.08);
       color: #6f263b;
+    }
+
+    .sos-note-row {
+      margin-bottom: 12px;
+    }
+
+    .sos-note-row input[type="text"] {
+      padding: 8px 12px;
+      font-size: 0.86rem;
     }
 
     .active-sos-banner {
@@ -698,6 +898,39 @@
     }
 
     /* Feed pagine */
+    .feed-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .filter-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .filter-chip {
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #fffdf9;
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--ink-muted);
+      cursor: pointer;
+    }
+
+    .filter-chip.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
     .entries-list {
       display: flex;
       flex-direction: column;
@@ -735,7 +968,18 @@
     .entry-body {
       font-size: 0.96rem;
       white-space: pre-line;
-      margin-bottom: 12px;
+      margin-bottom: 6px;
+    }
+
+    .entry-body.compact {
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .entry-expand-row {
+      margin-bottom: 10px;
     }
 
     .entry-goals {
@@ -872,13 +1116,18 @@
       </div>
     </header>
 
-    <!-- DEDICA IN APERTURA -->
+    <!-- DEDICA IN APERTURA (RICHIUDIBILE) -->
     <section class="hero-card">
       <div class="hero-header">
         <h1 class="hero-title">Vent'anni</h1>
         <button id="editDedicationBtn" type="button" class="btn btn-secondary btn-sm hidden">Modifica dedica</button>
       </div>
-      <div id="dedicationText" class="dedication-quote"></div>
+      <div class="dedication-wrapper">
+        <div id="dedicationText" class="dedication-quote clamped"></div>
+        <div class="dedication-footer">
+          <button id="toggleDedicationBtn" type="button" class="link-toggle">Leggi tutta</button>
+        </div>
+      </div>
     </section>
 
     <!-- WIDGET DINAMICI -->
@@ -928,9 +1177,13 @@
 
     const DEFAULT_STATE = {
       dedication: "Buon 20° compleanno Samu! Ho creato questo spazio perché vorrei che ogni singolo giorno di questi tuoi vent'anni avesse un posto speciale dove restare. Che siano giornate al top o giornate no, io ci sono sempre. Scrivi qui quando vuoi!",
-      widgetOrder: ["birthdays", "worldTour", "sos", "study", "composer", "entries"],
+      widgetOrder: ["birthdays", "worldTour", "workouts", "sos", "study", "composer", "entries"],
       sosSignal: null,
       lastActivity: null,
+      workouts: {
+        chiara: {},
+        samuele: {}
+      },
       trips: {
         budapestTitle: "Budapest",
         budapestDates: "4–8 Marzo 2027",
@@ -973,14 +1226,24 @@
       { key: "dom", short: "Dom", full: "Domenica" }
     ];
 
+    // Mese iniziale: Novembre 2026 (mese 10 in base 0)
+    const INITIAL_YEAR = 2026;
+    const INITIAL_MONTH_INDEX = 10;
+
     let currentUser = null; // "samuele" o "chiara"
     let state = structuredClone(DEFAULT_STATE);
+    let dedicationExpanded = false;
+    let draftSosNote = "";
+    let gymViewYear = INITIAL_YEAR;
+    let gymViewMonth = INITIAL_MONTH_INDEX;
     let studyData = {
       samuele: { minutes: 0, days: {}, focusStartedAt: null },
       chiara: { minutes: 0, days: {}, focusStartedAt: null }
     };
     let selectedDayKey = null;
     let entries = [];
+    let authorFilter = "all"; // "all" | "samuele" | "chiara"
+    let expandedEntryIds = new Set();
     let draftMood = MOODS[0].label;
     let draftGoals = [];
     let unsubMeta = null;
@@ -1001,6 +1264,7 @@
     const todayDateStamp = document.getElementById("todayDateStamp");
     const logoutBtn = document.getElementById("logoutBtn");
     const dedicationText = document.getElementById("dedicationText");
+    const toggleDedicationBtn = document.getElementById("toggleDedicationBtn");
     const editDedicationBtn = document.getElementById("editDedicationBtn");
     const widgetsContainer = document.getElementById("widgetsContainer");
     const modalBackdrop = document.getElementById("modalBackdrop");
@@ -1023,7 +1287,6 @@
       return userKey === "samuele" ? "Samuele" : "Chiara";
     }
 
-    // Converte i minuti totali nel formato "1h 30m", "2h", "45m" oppure "0h"
     function formatDuration(totalMinutes) {
       const mins = Math.max(0, Math.round(Number(totalMinutes || 0)));
       const h = Math.floor(mins / 60);
@@ -1046,7 +1309,6 @@
       return `${hh}:${mm}:${ss}`;
     }
 
-    // Compatibilità retroattiva con eventuali record salvati con campo "hours"
     function parseStudyDocMinutes(data) {
       if (typeof data.minutes === "number") return Math.max(0, Math.round(data.minutes));
       if (typeof data.hours === "number") return Math.max(0, Math.round(data.hours * 60));
@@ -1088,6 +1350,22 @@
       });
     }
 
+    function formatMonthTitle(year, monthIndex) {
+      const d = new Date(year, monthIndex, 1);
+      return d.toLocaleDateString("it-IT", { month: "long", year: "numeric" });
+    }
+
+    function toDateKey(year, monthIndex, day) {
+      const m = String(monthIndex + 1).padStart(2, "0");
+      const d = String(day).padStart(2, "0");
+      return `${year}-${m}-${d}`;
+    }
+
+    function getTodayIsoKey() {
+      const now = new Date();
+      return toDateKey(now.getFullYear(), now.getMonth(), now.getDate());
+    }
+
     function computeAgeStats(birthMonthDay, birthYear) {
       const now = new Date();
       const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -1117,6 +1395,12 @@
       const [y, m, d] = isoDateStr.split("-").map(Number);
       const target = new Date(y, m - 1, d);
       return Math.ceil((target - today) / (1000 * 60 * 60 * 24));
+    }
+
+    function isLongEntry(bodyText) {
+      const text = String(bodyText || "");
+      const lineCount = text.split("\n").length;
+      return text.length > 165 || lineCount > 3;
     }
 
     const metaDocRef = doc(db, "taccuino_data", "main_state");
@@ -1196,12 +1480,25 @@
       unsubMeta = onSnapshot(metaDocRef, (snap) => {
         if (snap.exists()) {
           const data = snap.data();
+          const normalizedOrder = Array.isArray(data.widgetOrder) && data.widgetOrder.length
+            ? [...data.widgetOrder]
+            : [...DEFAULT_STATE.widgetOrder];
+          if (!normalizedOrder.includes("workouts")) {
+            const sosIdx = normalizedOrder.indexOf("sos");
+            if (sosIdx >= 0) {
+              normalizedOrder.splice(sosIdx, 0, "workouts");
+            } else {
+              normalizedOrder.push("workouts");
+            }
+          }
           state = {
             ...DEFAULT_STATE,
             ...data,
-            widgetOrder: Array.isArray(data.widgetOrder) && data.widgetOrder.length
-              ? data.widgetOrder
-              : DEFAULT_STATE.widgetOrder,
+            widgetOrder: normalizedOrder,
+            workouts: {
+              chiara: (data.workouts && typeof data.workouts.chiara === "object") ? data.workouts.chiara : {},
+              samuele: (data.workouts && typeof data.workouts.samuele === "object") ? data.workouts.samuele : {}
+            },
             trips: { ...DEFAULT_STATE.trips, ...(data.trips || {}) }
           };
           renderApp();
@@ -1290,6 +1587,8 @@
       } else {
         stopListeners();
         currentUser = null;
+        gymViewYear = INITIAL_YEAR;
+        gymViewMonth = INITIAL_MONTH_INDEX;
         studyData = {
           samuele: { minutes: 0, days: {}, focusStartedAt: null },
           chiara: { minutes: 0, days: {}, focusStartedAt: null }
@@ -1322,6 +1621,17 @@
     logoutBtn.addEventListener("click", async () => {
       await signOut(auth);
     });
+
+    toggleDedicationBtn.addEventListener("click", () => {
+      dedicationExpanded = !dedicationExpanded;
+      renderDedication();
+    });
+
+    function renderDedication() {
+      dedicationText.textContent = state.dedication;
+      dedicationText.classList.toggle("clamped", !dedicationExpanded);
+      toggleDedicationBtn.textContent = dedicationExpanded ? "Riduci" : "Leggi tutta";
+    }
 
     function enterApp() {
       loginScreen.classList.add("hidden");
@@ -1452,6 +1762,89 @@
       `;
     }
 
+    function renderWorkoutsWidget(index, total) {
+      const chiaraMap = (state.workouts && state.workouts.chiara) || {};
+      const samueleMap = (state.workouts && state.workouts.samuele) || {};
+      const firstDayOfMonth = new Date(gymViewYear, gymViewMonth, 1);
+      const jsDay = firstDayOfMonth.getDay();
+      const leadingBlanks = jsDay === 0 ? 6 : jsDay - 1;
+      const daysInMonth = new Date(gymViewYear, gymViewMonth + 1, 0).getDate();
+      const todayKey = getTodayIsoKey();
+
+      const canGoPrevMonth = !(gymViewYear === INITIAL_YEAR && gymViewMonth === INITIAL_MONTH_INDEX);
+      const monthPrefix = `${gymViewYear}-${String(gymViewMonth + 1).padStart(2, "0")}-`;
+
+      let chiaraMonthCount = 0;
+      let samueleMonthCount = 0;
+      const cells = [];
+
+      for (let b = 0; b < leadingBlanks; b++) {
+        cells.push(`<div class="gym-day-cell is-empty" aria-hidden="true"></div>`);
+      }
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const key = toDateKey(gymViewYear, gymViewMonth, d);
+        const hasChiara = Boolean(chiaraMap[key]);
+        const hasSamuele = Boolean(samueleMap[key]);
+        if (hasChiara && key.startsWith(monthPrefix)) chiaraMonthCount++;
+        if (hasSamuele && key.startsWith(monthPrefix)) samueleMonthCount++;
+
+        const isMine = currentUser === "chiara" ? hasChiara : hasSamuele;
+        const isToday = key === todayKey;
+
+        cells.push(`
+          <button
+            type="button"
+            class="gym-day-cell ${isToday ? "is-today" : ""} ${isMine ? "mine-active" : ""}"
+            data-gym-day="${key}"
+            title="Tocca per segnare o togliere il tuo allenamento (${d}/${gymViewMonth + 1})"
+          >
+            <span class="gym-day-num">${d}</span>
+            <span class="gym-dots-row">
+              ${hasChiara ? `<span class="gym-dot chiara" title="Chiara"></span>` : ""}
+              ${hasSamuele ? `<span class="gym-dot samuele" title="Samuele"></span>` : ""}
+            </span>
+          </button>
+        `);
+      }
+
+      return `
+        <section class="widget-card" data-widget="workouts">
+          <div class="widget-head">
+            <h2 class="widget-title">Allenamenti</h2>
+            ${renderWidgetControls("workouts", index, total)}
+          </div>
+
+          <div class="gym-top-bar">
+            <span class="gym-month-label">${escapeHtml(formatMonthTitle(gymViewYear, gymViewMonth))}</span>
+            <div class="gym-nav-group">
+              <button type="button" id="gymPrevMonthBtn" class="btn btn-secondary btn-sm" ${!canGoPrevMonth ? "disabled" : ""} title="Mese precedente">←</button>
+              <button type="button" id="gymNextMonthBtn" class="btn btn-secondary btn-sm" title="Mese successivo">→</button>
+            </div>
+          </div>
+
+          <div class="gym-legend">
+            <span class="gym-legend-item"><span class="gym-dot-chiara"></span> Chiara</span>
+            <span class="gym-legend-item"><span class="gym-dot-samu"></span> Samuele</span>
+            <span>· Tocca un giorno per segnare il tuo allenamento</span>
+          </div>
+
+          <div class="gym-weekdays">
+            ${WEEK_DAYS.map((wd) => `<div>${wd.short}</div>`).join("")}
+          </div>
+
+          <div class="gym-calendar-grid">
+            ${cells.join("")}
+          </div>
+
+          <div class="gym-summary-footer">
+            <span>Nel mese: <strong>Chiara ${chiaraMonthCount}</strong> · <strong>Samuele ${samueleMonthCount}</strong></span>
+            <span>Dal vivo per entrambi</span>
+          </div>
+        </section>
+      `;
+    }
+
     function renderSosWidget(index, total) {
       const signal = state.sosSignal;
       return `
@@ -1459,6 +1852,10 @@
           <div class="widget-head">
             <h2 class="widget-title">Segnali rapidi / SOS</h2>
             ${renderWidgetControls("sos", index, total)}
+          </div>
+          <div class="sos-note-row">
+            <label for="sosNoteInput">La tua nota per il segnale (es. Che fai?)</label>
+            <input type="text" id="sosNoteInput" value="${escapeAttr(draftSosNote)}" placeholder="Scrivi qui il tuo messaggio..." maxlength="140" />
           </div>
           <div class="sos-grid">
             ${SOS_OPTIONS.map((opt) => `
@@ -1471,6 +1868,7 @@
             <div class="active-sos-banner">
               <div>
                 <strong>${escapeHtml(signal.label)}</strong> inviato da <strong>${getDisplayName(signal.from)}</strong>
+                ${signal.note ? `<div style="font-size:0.9rem; margin-top:3px;">“${escapeHtml(signal.note)}”</div>` : ""}
                 <div style="font-size:0.78rem; color:var(--ink-muted);">${escapeHtml(signal.timeLabel)}</div>
               </div>
               <button type="button" id="clearSosBtn" class="btn btn-secondary btn-sm">Chiudi</button>
@@ -1658,6 +2056,13 @@
             <h2 class="widget-title">Pagine del taccuino</h2>
             ${renderWidgetControls("entries", index, total)}
           </div>
+          <div class="feed-toolbar">
+            <div class="filter-chips" role="group" aria-label="Filtra pagine per autore">
+              <button type="button" class="filter-chip ${authorFilter === "all" ? "active" : ""}" data-filter-author="all">Tutte</button>
+              <button type="button" class="filter-chip ${authorFilter === "samuele" ? "active" : ""}" data-filter-author="samuele">Samuele</button>
+              <button type="button" class="filter-chip ${authorFilter === "chiara" ? "active" : ""}" data-filter-author="chiara">Chiara</button>
+            </div>
+          </div>
           <div id="entriesFeed" class="entries-list"></div>
         </section>
       `;
@@ -1667,16 +2072,22 @@
       const feed = document.getElementById("entriesFeed");
       if (!feed) return;
 
-      if (!entries.length) {
-        feed.innerHTML = `<div class="empty-state">Il taccuino è pronto: nessuna pagina scritta finora.</div>`;
+      const filtered = authorFilter === "all"
+        ? entries
+        : entries.filter((e) => e.author === authorFilter);
+
+      if (!filtered.length) {
+        feed.innerHTML = `<div class="empty-state">Nessuna pagina trovata con questo filtro.</div>`;
         return;
       }
 
-      feed.innerHTML = entries.map((entry) => {
+      feed.innerHTML = filtered.map((entry) => {
         const isAuthor = entry.author === currentUser;
         const authorLabel = getDisplayName(entry.author);
         const goals = Array.isArray(entry.goals) ? entry.goals : [];
         const reactions = entry.reactions || {};
+        const longText = isLongEntry(entry.body);
+        const isExpanded = expandedEntryIds.has(entry.id);
 
         return `
           <article class="entry-card" data-entry-id="${entry.id}">
@@ -1693,7 +2104,14 @@
               ` : ""}
             </div>
 
-            <div class="entry-body">${escapeHtml(entry.body || "")}</div>
+            <div class="entry-body ${longText && !isExpanded ? "compact" : ""}">${escapeHtml(entry.body || "")}</div>
+            ${longText ? `
+              <div class="entry-expand-row">
+                <button type="button" class="link-toggle" data-toggle-entry="${entry.id}">
+                  ${isExpanded ? "Mostra meno" : "Leggi di più"}
+                </button>
+              </div>
+            ` : ""}
 
             ${goals.length ? `
               <div class="entry-goals">
@@ -1726,7 +2144,7 @@
 
     function renderApp() {
       if (!currentUser) return;
-      dedicationText.textContent = state.dedication;
+      renderDedication();
       todayDateStamp.textContent = formatItalianDate();
 
       if (state.lastActivity && state.lastActivity.text) {
@@ -1740,6 +2158,7 @@
       widgetsContainer.innerHTML = state.widgetOrder.map((wId, idx) => {
         if (wId === "birthdays") return renderBirthdaysWidget(idx, total);
         if (wId === "worldTour") return renderWorldTourWidget(idx, total);
+        if (wId === "workouts") return renderWorkoutsWidget(idx, total);
         if (wId === "sos") return renderSosWidget(idx, total);
         if (wId === "study") return renderStudyWidget(idx, total);
         if (wId === "composer") return renderComposerWidget(idx, total);
@@ -1827,19 +2246,92 @@
         };
       }
 
+      const gymPrevBtn = document.getElementById("gymPrevMonthBtn");
+      if (gymPrevBtn) {
+        gymPrevBtn.onclick = () => {
+          const canGoPrev = !(gymViewYear === INITIAL_YEAR && gymViewMonth === INITIAL_MONTH_INDEX);
+          if (!canGoPrev) return;
+          if (gymViewMonth === 0) {
+            gymViewYear -= 1;
+            gymViewMonth = 11;
+          } else {
+            gymViewMonth -= 1;
+          }
+          renderApp();
+        };
+      }
+
+      const gymNextBtn = document.getElementById("gymNextMonthBtn");
+      if (gymNextBtn) {
+        gymNextBtn.onclick = () => {
+          if (gymViewMonth === 11) {
+            gymViewYear += 1;
+            gymViewMonth = 0;
+          } else {
+            gymViewMonth += 1;
+          }
+          renderApp();
+        };
+      }
+
+      document.querySelectorAll("[data-gym-day]").forEach((btn) => {
+        btn.onclick = async () => {
+          if (!currentUser) return;
+          const dateKey = btn.dataset.gymDay;
+          if (!dateKey) return;
+
+          const currentPersonMap = {
+            ...((state.workouts && state.workouts[currentUser]) || {})
+          };
+          const wasTrained = Boolean(currentPersonMap[dateKey]);
+
+          if (wasTrained) {
+            delete currentPersonMap[dateKey];
+          } else {
+            currentPersonMap[dateKey] = true;
+          }
+
+          await setDoc(metaDocRef, {
+            workouts: {
+              chiara: currentUser === "chiara" ? currentPersonMap : ((state.workouts && state.workouts.chiara) || {}),
+              samuele: currentUser === "samuele" ? currentPersonMap : ((state.workouts && state.workouts.samuele) || {})
+            }
+          }, { merge: true });
+
+          const [, mStr, dStr] = dateKey.split("-");
+          const shortDate = `${Number(dStr)}/${Number(mStr)}`;
+          await recordLastActivity(
+            wasTrained
+              ? `ha tolto l'allenamento del ${shortDate}`
+              : `ha segnato l'allenamento del ${shortDate}`
+          );
+        };
+      });
+
+      const sosNoteInput = document.getElementById("sosNoteInput");
+      if (sosNoteInput) {
+        sosNoteInput.oninput = () => {
+          draftSosNote = sosNoteInput.value;
+        };
+      }
+
       document.querySelectorAll("[data-sos]").forEach((btn) => {
         btn.onclick = async () => {
           const opt = SOS_OPTIONS.find((o) => o.id === btn.dataset.sos);
           if (!opt) return;
+          const noteEl = document.getElementById("sosNoteInput");
+          const noteVal = noteEl ? noteEl.value.trim() : draftSosNote.trim();
           const timeLabel = formatClockTime(Date.now());
           await setDoc(metaDocRef, {
             sosSignal: {
               id: opt.id,
               label: opt.label,
+              note: noteVal,
               from: currentUser,
               timeLabel
             }
           }, { merge: true });
+          draftSosNote = "";
           await recordLastActivity(`ha inviato "${opt.label}"`);
         };
       });
@@ -1995,9 +2487,28 @@
         };
       }
 
+      document.querySelectorAll("[data-filter-author]").forEach((btn) => {
+        btn.onclick = () => {
+          authorFilter = btn.dataset.filterAuthor;
+          renderApp();
+        };
+      });
+
       const feed = document.getElementById("entriesFeed");
       if (feed) {
         feed.onclick = async (e) => {
+          const expandBtn = e.target.closest("[data-toggle-entry]");
+          if (expandBtn) {
+            const entryId = expandBtn.dataset.toggleEntry;
+            if (expandedEntryIds.has(entryId)) {
+              expandedEntryIds.delete(entryId);
+            } else {
+              expandedEntryIds.add(entryId);
+            }
+            renderEntriesSection();
+            return;
+          }
+
           const toggleInput = e.target.closest("[data-toggle-goal]");
           if (toggleInput) {
             const entryId = toggleInput.dataset.toggleGoal;
