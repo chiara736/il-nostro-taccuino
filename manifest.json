@@ -1,5 +1,5 @@
 {
-  "name": "Il Nostro Taccuino",
+  "name": "Vent'anni — Il Nostro Taccuino",
   "short_name": "Vent'anni",
   "description": "Il nostro taccuino privato",
   "start_url": "./",
@@ -9,7 +9,7 @@
   "orientation": "portrait",
   "icons": [
     {
-      "src": "icon-192.PNG",
+      "src": "icon-192.PNG?v=2",
       "sizes": "192x192",
       "type": "image/png"
     }
