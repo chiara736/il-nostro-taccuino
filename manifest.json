@@ -1,0 +1,10 @@
+{
+  "name": "Vent'anni — Il Nostro Taccuino",
+  "short_name": "Vent'anni",
+  "description": "Il nostro taccuino privato",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#e6dccb",
+  "theme_color": "#e6dccb",
+  "orientation": "portrait"
+}
