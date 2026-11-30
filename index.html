@@ -3006,40 +3006,58 @@
         };
       }
 
-      document.querySelectorAll("[data-gym-day]").forEach((btn) => {
-        btn.onclick = async () => {
-          if (!currentUser) return;
-          const dateKey = btn.dataset.gymDay;
-          if (!dateKey) return;
+              document.querySelectorAll("[data-gym-day]").forEach((btn) => {
+          btn.onclick = async () => {
+            if (!currentUser) return;
+            const dateKey = btn.dataset.gymDay;
+            if (!dateKey) return;
 
-          const currentPersonMap = {
-            ...((state.workouts && state.workouts[currentUser]) || {})
-          };
-          const wasTrained = Boolean(currentPersonMap[dateKey]);
+            const currentPersonMap = {
+              ...((state.workouts && state.workouts[currentUser]) || {})
+            };
+            const wasTrained = Boolean(currentPersonMap[dateKey]);
 
-          if (wasTrained) {
-            delete currentPersonMap[dateKey];
-          } else {
-            currentPersonMap[dateKey] = true;
-          }
-
-          await setDoc(metaDocRef, {
-            workouts: {
-              chiara: currentUser === "chiara" ? currentPersonMap : ((state.workouts && state.workouts.chiara) || {}),
-              samuele: currentUser === "samuele" ? currentPersonMap : ((state.workouts && state.workouts.samuele) || {})
+            if (wasTrained) {
+              delete currentPersonMap[dateKey];
+            } else {
+              currentPersonMap[dateKey] = true;
             }
-          }, { merge: true });
 
-          const [, mStr, dStr] = dateKey.split("-");
-          const shortDate = `${Number(dStr)}/${Number(mStr)}`;
-          await recordLastActivity(
-            wasTrained
+            const nextWorkouts = {
+              ...(state.workouts || {}),
+              [currentUser]: currentPersonMap
+            };
+
+            const [, mStr, dStr] = dateKey.split("-");
+            const shortDate = `${Number(dStr)}/${Number(mStr)}`;
+            const activityText = wasTrained
               ? `ha tolto l'allenamento del ${shortDate}`
-              : `ha segnato l'allenamento del ${shortDate}`
-          );
-          showToast(wasTrained ? "Allenamento rimosso" : "Allenamento segnato ✓");
-        };
-      });
+              : `ha segnato l'allenamento del ${shortDate}`;
+
+            const saved = await safeCloudSave({
+              saveFn: async () => {
+                await setDoc(metaDocRef, {
+                  workouts: nextWorkouts
+                }, { merge: true });
+                await recordLastActivity(activityText);
+              },
+              backupTag: `workout_${currentUser}_${dateKey}`,
+              backupPayload: { dateKey, trained: !wasTrained },
+              successMessage: wasTrained ? "Allenamento rimosso" : "Allenamento segnato ✓",
+              errorMessage: "Salvataggio allenamento non riuscito"
+            });
+
+            if (saved) {
+              state.workouts = nextWorkouts;
+              if (typeof refreshWorkoutsWidgetOnly === "function") {
+                refreshWorkoutsWidgetOnly();
+              } else if (typeof renderApp === "function") {
+                renderApp();
+              }
+            }
+          };
+        });
+
     }
 
     function bindStudyEvents() {
