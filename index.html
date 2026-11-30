@@ -2,8 +2,14 @@
 <html lang="it">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#e6dccb" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Vent'anni" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
   <title>Vent'anni — Il Nostro Taccuino</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -21,6 +27,8 @@
       --accent-soft: rgba(122, 73, 56, 0.11);
       --sage: #4d6352;
       --sage-soft: rgba(77, 99, 82, 0.12);
+      --gold-soft: rgba(184, 138, 68, 0.16);
+      --gold-border: #c59b57;
       --highlight: #f5d78e;
       --border: #d7c7b0;
       --shadow: 0 10px 28px rgba(44, 35, 28, 0.08);
@@ -37,8 +45,9 @@
         radial-gradient(circle at 82% 88%, rgba(122, 73, 56, 0.08), transparent 45%),
         repeating-linear-gradient(0deg, rgba(44, 35, 28, 0.015) 0px, rgba(44, 35, 28, 0.015) 1px, transparent 1px, transparent 4px);
       min-height: 100vh;
-      padding: 20px 14px 64px;
+      padding: calc(20px + env(safe-area-inset-top)) 14px calc(64px + env(safe-area-inset-bottom));
       line-height: 1.55;
+      -webkit-tap-highlight-color: transparent;
     }
 
     h1, h2, h3, .font-serif {
@@ -471,7 +480,6 @@
       background: #e9dec9;
     }
 
-    /* Filtro tonalità carta antica sulle tessere OpenStreetMap */
     #visitedWorldMap .leaflet-tile-pane {
       filter: sepia(0.35) saturate(0.76) brightness(0.98) contrast(0.95);
     }
@@ -513,6 +521,11 @@
       cursor: pointer;
     }
 
+    .pin-marker.has-memory {
+      background: #8f563e;
+      box-shadow: 0 0 0 2px var(--gold-border), 0 3px 8px rgba(44, 35, 28, 0.35);
+    }
+
     .pin-marker:hover,
     .pin-marker.active {
       background: var(--sage);
@@ -549,30 +562,64 @@
     }
 
     .selected-place-card {
-      margin-top: 10px;
-      background: var(--bg-paper-alt);
+      margin-top: 12px;
+      background: #fffdf9;
       border: 1px solid var(--border);
-      border-left: 3px solid var(--sage);
-      border-radius: 0 10px 10px 0;
-      padding: 10px 14px;
+      border-left: 4px solid var(--sage);
+      border-radius: 0 12px 12px 0;
+      padding: 14px 16px;
+      box-shadow: 0 4px 14px rgba(44, 35, 28, 0.05);
+    }
+
+    .selected-place-top {
       display: flex;
       flex-wrap: wrap;
-      align-items: center;
+      align-items: flex-start;
       justify-content: space-between;
-      gap: 8px;
+      gap: 10px;
     }
 
     .selected-place-name {
       font-family: 'Playfair Display', serif;
-      font-size: 1.08rem;
+      font-size: 1.18rem;
       font-weight: 700;
       color: var(--ink);
     }
 
     .selected-place-period {
-      font-size: 0.85rem;
+      font-size: 0.84rem;
       font-weight: 600;
       color: var(--sage);
+      margin-top: 2px;
+    }
+
+    .selected-place-memory {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.15rem;
+      line-height: 1.45;
+      color: var(--ink);
+      white-space: pre-line;
+    }
+
+    .selected-place-memory.is-empty {
+      color: var(--ink-muted);
+      font-style: italic;
+      font-size: 1.05rem;
+    }
+
+    .selected-place-highlight {
+      margin-top: 8px;
+      display: inline-block;
+      background: var(--bg-paper-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--accent);
     }
 
     .visited-chips-row {
@@ -663,6 +710,19 @@
       display: inline-block;
     }
 
+    .gym-together-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: #8c6628;
+      background: var(--gold-soft);
+      border: 1px solid rgba(197, 155, 87, 0.45);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
     .gym-weekdays {
       display: grid;
       grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -694,6 +754,7 @@
       color: var(--ink);
       cursor: pointer;
       transition: border-color 0.15s, transform 0.1s, background 0.15s;
+      position: relative;
     }
 
     .gym-day-cell:hover:not(:disabled) {
@@ -722,10 +783,21 @@
       border-color: var(--accent);
     }
 
+    .gym-day-cell.both-active {
+      background: linear-gradient(180deg, #fffdf9 0%, rgba(184, 138, 68, 0.11) 100%);
+      border-color: var(--gold-border);
+    }
+
     .gym-day-num {
       font-size: 0.84rem;
       font-weight: 700;
       line-height: 1.1;
+    }
+
+    .gym-together-spark {
+      font-size: 0.65rem;
+      color: #9e732c;
+      line-height: 1;
     }
 
     .gym-dots-row {
@@ -758,6 +830,7 @@
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
+      align-items: center;
       gap: 8px;
       font-size: 0.82rem;
       color: var(--ink-muted);
@@ -789,6 +862,24 @@
       align-items: center;
       margin-bottom: 6px;
       gap: 8px;
+    }
+
+    .study-name-group {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .quiet-streak-tag {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 0.92rem;
+      font-style: italic;
+      font-weight: 600;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 1px 8px;
+      border-radius: 999px;
     }
 
     .study-hours-big {
@@ -1211,6 +1302,30 @@
       font-size: 1.18rem;
     }
 
+    /* Toast feedback discreto */
+    .toast-notice {
+      position: fixed;
+      bottom: calc(18px + env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      background: var(--ink);
+      color: #fffaf2;
+      font-size: 0.83rem;
+      font-weight: 600;
+      padding: 8px 16px;
+      border-radius: 999px;
+      box-shadow: 0 8px 20px rgba(44, 35, 28, 0.25);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+      z-index: 150;
+    }
+
+    .toast-notice.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
     /* Modale semplice per modifica */
     .modal-backdrop {
       position: fixed;
@@ -1298,6 +1413,9 @@
     <div id="widgetsContainer" class="widgets-stack"></div>
   </main>
 
+  <!-- TOAST DISCRETO -->
+  <div id="toastNotice" class="toast-notice" role="status" aria-live="polite"></div>
+
   <!-- MODALE GENERICA -->
   <div id="modalBackdrop" class="modal-backdrop hidden">
     <div id="modalCard" class="modal-card"></div>
@@ -1339,6 +1457,8 @@
     const auth = getAuth(app);
     const db = getFirestore(app);
 
+    const APP_TIMEZONE = "Europe/Rome";
+
     const VISITED_PLACES = [
       { id: "praga", city: "Praga", period: "13–19 aprile 2023", lat: 50.0755, lng: 14.4378 },
       { id: "canterbury", city: "Canterbury", period: "16–30 luglio 2024", lat: 51.2802, lng: 1.0789 },
@@ -1356,6 +1476,7 @@
       dedication: "Buon 20° compleanno Samu! Ho creato questo spazio perché vorrei che ogni singolo giorno di questi tuoi vent'anni avesse un posto speciale dove restare. Che siano giornate al top o giornate no, io ci sono sempre. Scrivi qui quando vuoi!",
       widgetOrder: ["birthdays", "worldTour", "workouts", "study", "composer", "entries"],
       lastActivity: null,
+      placeMemories: {},
       workouts: {
         chiara: {},
         samuele: {}
@@ -1395,16 +1516,68 @@
       { key: "dom", short: "Dom", full: "Domenica" }
     ];
 
-    // Mese iniziale: Novembre 2026 (mese 10 in base 0)
-    const INITIAL_YEAR = 2026;
-    const INITIAL_MONTH_INDEX = 10;
+    /* Helper fuso orario locale italiano per evitare qualsiasi sfasamento dopo mezzanotte */
+    function getRomeDateParts(date = new Date()) {
+      const formatter = new Intl.DateTimeFormat("en-CA", {
+        timeZone: APP_TIMEZONE,
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        weekday: "short"
+      });
+      const parts = formatter.formatToParts(date);
+      const map = {};
+      parts.forEach((p) => { map[p.type] = p.value; });
+      return {
+        year: Number(map.year),
+        month: Number(map.month),
+        day: Number(map.day),
+        weekdayShort: map.weekday
+      };
+    }
 
-    let currentUser = null; // "samuele" o "chiara"
+    function getRomeMidnightDate(date = new Date()) {
+      const { year, month, day } = getRomeDateParts(date);
+      return new Date(year, month - 1, day, 12, 0, 0, 0);
+    }
+
+    function toDateKey(year, monthIndex, day) {
+      const m = String(monthIndex + 1).padStart(2, "0");
+      const d = String(day).padStart(2, "0");
+      return `${year}-${m}-${d}`;
+    }
+
+    function getTodayIsoKey(date = new Date()) {
+      const { year, month, day } = getRomeDateParts(date);
+      return toDateKey(year, month - 1, day);
+    }
+
+    function getCurrentWeekKey(date = new Date()) {
+      const d = getRomeMidnightDate(date);
+      const jsDay = d.getDay();
+      const diffToMonday = jsDay === 0 ? 6 : jsDay - 1;
+      d.setDate(d.getDate() - diffToMonday);
+      return toDateKey(d.getFullYear(), d.getMonth(), d.getDate());
+    }
+
+    function getTodayDayKey(date = new Date()) {
+      const d = getRomeMidnightDate(date);
+      const jsDay = d.getDay();
+      const idx = jsDay === 0 ? 6 : jsDay - 1;
+      return WEEK_DAYS[idx].key;
+    }
+
+    const INITIAL_ROME = getRomeDateParts();
+    const INITIAL_YEAR = INITIAL_ROME.year;
+    const INITIAL_MONTH_INDEX = INITIAL_ROME.month - 1;
+
+    let currentUser = null;
     let state = structuredClone(DEFAULT_STATE);
     let dedicationExpanded = false;
     let selectedPlaceId = null;
     let leafletMapInstance = null;
     let leafletMarkersById = {};
+    let renderedStructureSignature = "";
     let gymViewYear = INITIAL_YEAR;
     let gymViewMonth = INITIAL_MONTH_INDEX;
     let studyData = {
@@ -1413,7 +1586,7 @@
     };
     let selectedDayKey = null;
     let entries = [];
-    let authorFilter = "all"; // "all" | "samuele" | "chiara"
+    let authorFilter = "all";
     let searchQuery = "";
     let expandedEntryIds = new Set();
     let draftMood = MOODS[0].label;
@@ -1425,6 +1598,7 @@
     let unsubStudyChiara = null;
     let unsubEntries = null;
     let focusTickInterval = null;
+    let toastTimeout = null;
 
     const loginScreen = document.getElementById("loginScreen");
     const appScreen = document.getElementById("appScreen");
@@ -1441,8 +1615,19 @@
     const toggleDedicationBtn = document.getElementById("toggleDedicationBtn");
     const editDedicationBtn = document.getElementById("editDedicationBtn");
     const widgetsContainer = document.getElementById("widgetsContainer");
+    const toastNotice = document.getElementById("toastNotice");
     const modalBackdrop = document.getElementById("modalBackdrop");
     const modalCard = document.getElementById("modalCard");
+
+    function showToast(msg) {
+      if (!toastNotice || !msg) return;
+      toastNotice.textContent = msg;
+      toastNotice.classList.add("visible");
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toastNotice.classList.remove("visible");
+      }, 2200);
+    }
 
     function escapeHtml(str) {
       return String(str ?? "")
@@ -1550,7 +1735,11 @@
     }
 
     function formatClockTime(ts) {
-      return new Date(ts).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
+      return new Date(ts).toLocaleTimeString("it-IT", {
+        timeZone: APP_TIMEZONE,
+        hour: "2-digit",
+        minute: "2-digit"
+      });
     }
 
     function formatElapsedTimer(startedAtMs) {
@@ -1580,21 +1769,27 @@
       return out;
     }
 
-    function getCurrentWeekKey(date = new Date()) {
-      const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-      const day = d.getDay() || 7;
-      d.setDate(d.getDate() - day + 1);
-      return d.toISOString().slice(0, 10);
-    }
+    /* Calcolo discreto giorni consecutivi di studio nella settimana corrente */
+    function computeQuietStudyStreak(daysMap) {
+      const todayKey = getTodayDayKey();
+      const todayIdx = WEEK_DAYS.findIndex((d) => d.key === todayKey);
+      if (todayIdx < 0) return 0;
 
-    function getTodayDayKey(date = new Date()) {
-      const jsDay = date.getDay();
-      const idx = jsDay === 0 ? 6 : jsDay - 1;
-      return WEEK_DAYS[idx].key;
+      let streak = 0;
+      let idx = todayIdx;
+      if (Number(daysMap[WEEK_DAYS[idx].key] || 0) === 0 && idx > 0) {
+        idx -= 1;
+      }
+      while (idx >= 0 && Number(daysMap[WEEK_DAYS[idx].key] || 0) > 0) {
+        streak += 1;
+        idx -= 1;
+      }
+      return streak;
     }
 
     function formatItalianDate(date = new Date()) {
       return date.toLocaleDateString("it-IT", {
+        timeZone: APP_TIMEZONE,
         weekday: "long",
         day: "numeric",
         month: "long",
@@ -1603,50 +1798,37 @@
     }
 
     function formatMonthTitle(year, monthIndex) {
-      const d = new Date(year, monthIndex, 1);
+      const d = new Date(year, monthIndex, 15, 12, 0, 0);
       return d.toLocaleDateString("it-IT", { month: "long", year: "numeric" });
     }
 
-    function toDateKey(year, monthIndex, day) {
-      const m = String(monthIndex + 1).padStart(2, "0");
-      const d = String(day).padStart(2, "0");
-      return `${year}-${m}-${d}`;
-    }
-
-    function getTodayIsoKey() {
-      const now = new Date();
-      return toDateKey(now.getFullYear(), now.getMonth(), now.getDate());
-    }
-
     function computeAgeStats(birthMonthDay, birthYear) {
-      const now = new Date();
-      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const today = getRomeMidnightDate();
       const [m, d] = birthMonthDay.split("-").map(Number);
 
-      let lastBday = new Date(today.getFullYear(), m - 1, d);
+      let lastBday = new Date(today.getFullYear(), m - 1, d, 12, 0, 0);
       if (lastBday > today) {
-        lastBday = new Date(today.getFullYear() - 1, m - 1, d);
+        lastBday = new Date(today.getFullYear() - 1, m - 1, d, 12, 0, 0);
       }
 
       const currentAge = lastBday.getFullYear() - birthYear;
-      const dayOfCurrentAge = Math.floor((today - lastBday) / (1000 * 60 * 60 * 24)) + 1;
+      const dayOfCurrentAge = Math.round((today - lastBday) / (1000 * 60 * 60 * 24)) + 1;
 
-      let nextBday = new Date(today.getFullYear(), m - 1, d);
+      let nextBday = new Date(today.getFullYear(), m - 1, d, 12, 0, 0);
       if (nextBday <= today) {
-        nextBday = new Date(today.getFullYear() + 1, m - 1, d);
+        nextBday = new Date(today.getFullYear() + 1, m - 1, d, 12, 0, 0);
       }
-      const daysUntilNext = Math.ceil((nextBday - today) / (1000 * 60 * 60 * 24));
+      const daysUntilNext = Math.round((nextBday - today) / (1000 * 60 * 60 * 24));
       const nextAge = nextBday.getFullYear() - birthYear;
 
       return { currentAge, dayOfCurrentAge, daysUntilNext, nextAge };
     }
 
     function daysUntilDate(isoDateStr) {
-      const now = new Date();
-      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const today = getRomeMidnightDate();
       const [y, m, d] = isoDateStr.split("-").map(Number);
-      const target = new Date(y, m - 1, d);
-      return Math.ceil((target - today) / (1000 * 60 * 60 * 24));
+      const target = new Date(y, m - 1, d, 12, 0, 0);
+      return Math.round((target - today) / (1000 * 60 * 60 * 24));
     }
 
     function isLongEntry(bodyText) {
@@ -1727,6 +1909,7 @@
     function stopListeners() {
       stopFocusTicker();
       destroyVisitedMap();
+      renderedStructureSignature = "";
       if (unsubMeta) { unsubMeta(); unsubMeta = null; }
       if (unsubStudySamu) { unsubStudySamu(); unsubStudySamu = null; }
       if (unsubStudyChiara) { unsubStudyChiara(); unsubStudyChiara = null; }
@@ -1757,6 +1940,7 @@
             ...DEFAULT_STATE,
             ...data,
             widgetOrder: normalizedOrder,
+            placeMemories: (data.placeMemories && typeof data.placeMemories === "object") ? data.placeMemories : {},
             workouts: {
               chiara: (data.workouts && typeof data.workouts.chiara === "object") ? data.workouts.chiara : {},
               samuele: (data.workouts && typeof data.workouts.samuele === "object") ? data.workouts.samuele : {}
@@ -1798,7 +1982,7 @@
           studyData.samuele = { minutes: 0, days: {}, focusStartedAt: null };
         }
         syncFocusTicker();
-        renderApp();
+        refreshStudyWidgetOnly();
       });
 
       unsubStudyChiara = onSnapshot(studyChiaraDocRef, async (snap) => {
@@ -1830,7 +2014,7 @@
           studyData.chiara = { minutes: 0, days: {}, focusStartedAt: null };
         }
         syncFocusTicker();
-        renderApp();
+        refreshStudyWidgetOnly();
       });
 
       const q = query(entriesColRef, orderBy("createdAt", "desc"));
@@ -1851,8 +2035,9 @@
         stopListeners();
         currentUser = null;
         selectedPlaceId = null;
-        gymViewYear = INITIAL_YEAR;
-        gymViewMonth = INITIAL_MONTH_INDEX;
+        const freshRome = getRomeDateParts();
+        gymViewYear = freshRome.year;
+        gymViewMonth = freshRome.month - 1;
         studyData = {
           samuele: { minutes: 0, days: {}, focusStartedAt: null },
           chiara: { minutes: 0, days: {}, focusStartedAt: null }
@@ -1937,6 +2122,7 @@
         if (val) {
           await setDoc(metaDocRef, { dedication: val }, { merge: true });
           await recordLastActivity("ha aggiornato la dedica");
+          showToast("Dedica salvata ✓");
         }
         closeModal();
       };
@@ -1989,7 +2175,7 @@
       `;
     }
 
-    function renderWorldTourWidget(index, total) {
+    function renderTripsBoxesInnerHtml() {
       const budDays = daysUntilDate(state.trips.budapestTargetDate);
       const julyDays = daysUntilDate(state.trips.julyTargetDate);
       const budLabel = budDays > 0
@@ -2002,10 +2188,21 @@
         ? `Mancano ${julyDays} giorni al 1° luglio (${state.trips.julyDates})`
         : state.trips.julyDates;
 
-      const selectedPlace = selectedPlaceId
-        ? VISITED_PLACES.find((p) => p.id === selectedPlaceId)
-        : null;
+      return `
+        <div class="trip-box">
+          <div class="trip-destination">${escapeHtml(state.trips.budapestTitle)}</div>
+          <div class="trip-dates">${escapeHtml(state.trips.budapestDates)}</div>
+          <div class="trip-countdown">${escapeHtml(budLabel)}</div>
+        </div>
+        <div class="trip-box">
+          <div class="trip-destination">${escapeHtml(state.trips.julyTitle)}</div>
+          <div class="trip-dates">${escapeHtml(state.trips.julyDates)}</div>
+          <div class="trip-countdown">${escapeHtml(julyLabel)}</div>
+        </div>
+      `;
+    }
 
+    function renderWorldTourWidget(index, total) {
       return `
         <section class="widget-card" data-widget="worldTour">
           <div class="widget-head">
@@ -2016,24 +2213,15 @@
             </div>
           </div>
 
-          <div class="two-col">
-            <div class="trip-box">
-              <div class="trip-destination">${escapeHtml(state.trips.budapestTitle)}</div>
-              <div class="trip-dates">${escapeHtml(state.trips.budapestDates)}</div>
-              <div class="trip-countdown">${escapeHtml(budLabel)}</div>
-            </div>
-            <div class="trip-box">
-              <div class="trip-destination">${escapeHtml(state.trips.julyTitle)}</div>
-              <div class="trip-dates">${escapeHtml(state.trips.julyDates)}</div>
-              <div class="trip-countdown">${escapeHtml(julyLabel)}</div>
-            </div>
+          <div id="worldTripsGrid" class="two-col">
+            ${renderTripsBoxesInnerHtml()}
           </div>
 
           <div class="visited-map-section">
             <div class="visited-map-header">
               <div>
                 <div class="visited-map-title">Posti già visitati insieme (${VISITED_PLACES.length})</div>
-                <div class="visited-map-sub">Tocca una puntina sulla cartina per vedere città e periodo</div>
+                <div class="visited-map-sub">Tocca una puntina per aprire la scheda del viaggio e i vostri ricordi</div>
               </div>
               <button type="button" id="resetMapViewBtn" class="btn btn-secondary btn-sm">Vista completa</button>
             </div>
@@ -2042,13 +2230,7 @@
               <div id="visitedWorldMap" aria-label="Cartina geografica dei posti visitati insieme"></div>
             </div>
 
-            <div id="selectedPlaceBanner" class="selected-place-card ${selectedPlace ? "" : "hidden"}">
-              <div>
-                <div id="selectedPlaceName" class="selected-place-name">${selectedPlace ? escapeHtml(selectedPlace.city) : ""}</div>
-                <div id="selectedPlacePeriod" class="selected-place-period">${selectedPlace ? escapeHtml(selectedPlace.period) : ""}</div>
-              </div>
-              <button type="button" id="closePlaceBannerBtn" class="btn btn-secondary btn-sm">Chiudi</button>
-            </div>
+            <div id="selectedPlaceBanner" class="selected-place-card hidden"></div>
 
             <div class="visited-chips-row">
               ${VISITED_PLACES.map((p) => `
@@ -2072,16 +2254,46 @@
         : null;
 
       const banner = document.getElementById("selectedPlaceBanner");
-      const nameEl = document.getElementById("selectedPlaceName");
-      const periodEl = document.getElementById("selectedPlacePeriod");
-
-      if (banner && nameEl && periodEl) {
+      if (banner) {
         if (selectedPlace) {
-          nameEl.textContent = selectedPlace.city;
-          periodEl.textContent = selectedPlace.period;
+          const mem = (state.placeMemories && state.placeMemories[selectedPlace.id]) || {};
+          const noteText = (mem.note || "").trim();
+          const highlightText = (mem.highlight || "").trim();
+
+          banner.innerHTML = `
+            <div class="selected-place-top">
+              <div>
+                <div class="selected-place-name">${escapeHtml(selectedPlace.city)}</div>
+                <div class="selected-place-period">${escapeHtml(selectedPlace.period)}</div>
+              </div>
+              <div style="display:flex; gap:6px; align-items:center;">
+                <button type="button" id="editPlaceMemoryBtn" class="btn btn-secondary btn-sm">${noteText ? "Modifica ricordo" : "+ Aggiungi ricordo"}</button>
+                <button type="button" id="closePlaceBannerBtn" class="btn btn-secondary btn-sm">Chiudi</button>
+              </div>
+            </div>
+            <div class="selected-place-memory ${noteText ? "" : "is-empty"}">
+              ${noteText ? escapeHtml(noteText) : "Nessun ricordo scritto ancora per questa tappa. Aggiungi un aneddoto o un momento speciale!"}
+            </div>
+            ${highlightText ? `<div class="selected-place-highlight">✦ ${escapeHtml(highlightText)}</div>` : ""}
+          `;
           banner.classList.remove("hidden");
+
+          const closeBtn = document.getElementById("closePlaceBannerBtn");
+          if (closeBtn) {
+            closeBtn.onclick = () => {
+              selectedPlaceId = null;
+              updateSelectedPlaceUI();
+              if (leafletMapInstance) leafletMapInstance.closePopup();
+            };
+          }
+
+          const editMemBtn = document.getElementById("editPlaceMemoryBtn");
+          if (editMemBtn) {
+            editMemBtn.onclick = () => openPlaceMemoryModal(selectedPlace);
+          }
         } else {
           banner.classList.add("hidden");
+          banner.innerHTML = "";
         }
       }
 
@@ -2093,9 +2305,55 @@
         const el = marker.getElement();
         if (el) {
           const dot = el.querySelector(".pin-marker");
-          if (dot) dot.classList.toggle("active", id === selectedPlaceId);
+          const hasMem = Boolean(state.placeMemories && state.placeMemories[id] && (state.placeMemories[id].note || "").trim());
+          if (dot) {
+            dot.classList.toggle("active", id === selectedPlaceId);
+            dot.classList.toggle("has-memory", hasMem);
+          }
         }
       });
+    }
+
+    function openPlaceMemoryModal(place) {
+      if (!place) return;
+      const existing = (state.placeMemories && state.placeMemories[place.id]) || {};
+      openModal(`
+        <h3 style="margin-bottom: 4px;">${escapeHtml(place.city)}</h3>
+        <p style="font-size: 0.84rem; color: var(--sage); font-weight: 600; margin-bottom: 14px;">${escapeHtml(place.period)}</p>
+
+        <label for="placeNoteInput">Il vostro ricordo di questo viaggio</label>
+        <textarea id="placeNoteInput" placeholder="Cosa vi è rimasto nel cuore di questa tappa?">${escapeHtml(existing.note || "")}</textarea>
+
+        <div style="margin-top: 12px;">
+          <label for="placeHighlightInput">Dettaglio simbolo (opzionale)</label>
+          <input type="text" id="placeHighlightInput" placeholder="Es. Il tramonto sul ponte, la cena sul porto..." value="${escapeAttr(existing.highlight || "")}" />
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" id="cancelPlaceMemBtn" class="btn btn-secondary btn-sm">Annulla</button>
+          <button type="button" id="savePlaceMemBtn" class="btn btn-sm">Salva ricordo</button>
+        </div>
+      `);
+
+      document.getElementById("cancelPlaceMemBtn").onclick = closeModal;
+      document.getElementById("savePlaceMemBtn").onclick = async () => {
+        const noteVal = document.getElementById("placeNoteInput").value.trim();
+        const highlightVal = document.getElementById("placeHighlightInput").value.trim();
+
+        const nextMemories = {
+          ...(state.placeMemories || {}),
+          [place.id]: {
+            note: noteVal,
+            highlight: highlightVal,
+            updatedAt: Date.now()
+          }
+        };
+
+        await setDoc(metaDocRef, { placeMemories: nextMemories }, { merge: true });
+        await recordLastActivity(`ha aggiornato il ricordo di ${place.city}`);
+        showToast("Ricordo salvato ✓");
+        closeModal();
+      };
     }
 
     function selectVisitedPlace(placeId, flyToMarker = true) {
@@ -2131,9 +2389,10 @@
       leafletMapInstance.fitBounds(bounds, { padding: [26, 26] });
 
       VISITED_PLACES.forEach((place) => {
+        const hasMem = Boolean(state.placeMemories && state.placeMemories[place.id] && (state.placeMemories[place.id].note || "").trim());
         const icon = L.divIcon({
           className: "taccuino-pin-icon",
-          html: `<div class="pin-marker ${selectedPlaceId === place.id ? "active" : ""}" title="${escapeAttr(place.city)}"></div>`,
+          html: `<div class="pin-marker ${selectedPlaceId === place.id ? "active" : ""} ${hasMem ? "has-memory" : ""}" title="${escapeAttr(place.city)}"></div>`,
           iconSize: [18, 18],
           iconAnchor: [9, 9],
           popupAnchor: [0, -10]
@@ -2154,25 +2413,29 @@
         leafletMarkersById[place.id] = marker;
       });
 
+      updateSelectedPlaceUI();
       if (selectedPlaceId && leafletMarkersById[selectedPlaceId]) {
         leafletMarkersById[selectedPlaceId].openPopup();
       }
     }
 
-    function renderWorkoutsWidget(index, total) {
+    function renderWorkoutsInnerHtml() {
       const chiaraMap = (state.workouts && state.workouts.chiara) || {};
       const samueleMap = (state.workouts && state.workouts.samuele) || {};
-      const firstDayOfMonth = new Date(gymViewYear, gymViewMonth, 1);
+      const firstDayOfMonth = new Date(gymViewYear, gymViewMonth, 1, 12, 0, 0);
       const jsDay = firstDayOfMonth.getDay();
       const leadingBlanks = jsDay === 0 ? 6 : jsDay - 1;
-      const daysInMonth = new Date(gymViewYear, gymViewMonth + 1, 0).getDate();
+      const daysInMonth = new Date(gymViewYear, gymViewMonth + 1, 0, 12, 0, 0).getDate();
       const todayKey = getTodayIsoKey();
 
-      const canGoPrevMonth = !(gymViewYear === INITIAL_YEAR && gymViewMonth === INITIAL_MONTH_INDEX);
+      const minYear = 2026;
+      const minMonth = 10;
+      const canGoPrevMonth = !(gymViewYear === minYear && gymViewMonth === minMonth);
       const monthPrefix = `${gymViewYear}-${String(gymViewMonth + 1).padStart(2, "0")}-`;
 
       let chiaraMonthCount = 0;
       let samueleMonthCount = 0;
+      let togetherMonthCount = 0;
       const cells = [];
 
       for (let b = 0; b < leadingBlanks; b++) {
@@ -2183,8 +2446,11 @@
         const key = toDateKey(gymViewYear, gymViewMonth, d);
         const hasChiara = Boolean(chiaraMap[key]);
         const hasSamuele = Boolean(samueleMap[key]);
+        const bothTrained = hasChiara && hasSamuele;
+
         if (hasChiara && key.startsWith(monthPrefix)) chiaraMonthCount++;
         if (hasSamuele && key.startsWith(monthPrefix)) samueleMonthCount++;
+        if (bothTrained && key.startsWith(monthPrefix)) togetherMonthCount++;
 
         const isMine = currentUser === "chiara" ? hasChiara : hasSamuele;
         const isToday = key === todayKey;
@@ -2192,11 +2458,11 @@
         cells.push(`
           <button
             type="button"
-            class="gym-day-cell ${isToday ? "is-today" : ""} ${isMine ? "mine-active" : ""}"
+            class="gym-day-cell ${isToday ? "is-today" : ""} ${isMine ? "mine-active" : ""} ${bothTrained ? "both-active" : ""}"
             data-gym-day="${key}"
             title="Tocca per segnare o togliere il tuo allenamento (${d}/${gymViewMonth + 1})"
           >
-            <span class="gym-day-num">${d}</span>
+            <span class="gym-day-num">${d}${bothTrained ? ` <span class="gym-together-spark">✦</span>` : ""}</span>
             <span class="gym-dots-row">
               ${hasChiara ? `<span class="gym-dot chiara" title="Chiara"></span>` : ""}
               ${hasSamuele ? `<span class="gym-dot samuele" title="Samuele"></span>` : ""}
@@ -2206,37 +2472,44 @@
       }
 
       return `
+        <div class="gym-top-bar">
+          <span class="gym-month-label">${escapeHtml(formatMonthTitle(gymViewYear, gymViewMonth))}</span>
+          <div class="gym-nav-group">
+            <button type="button" id="gymPrevMonthBtn" class="btn btn-secondary btn-sm" ${!canGoPrevMonth ? "disabled" : ""} title="Mese precedente">←</button>
+            <button type="button" id="gymNextMonthBtn" class="btn btn-secondary btn-sm" title="Mese successivo">→</button>
+          </div>
+        </div>
+
+        <div class="gym-legend">
+          <span class="gym-legend-item"><span class="gym-dot-chiara"></span> Chiara</span>
+          <span class="gym-legend-item"><span class="gym-dot-samu"></span> Samuele</span>
+          <span class="gym-together-badge">✦ Entrambi lo stesso giorno</span>
+        </div>
+
+        <div class="gym-weekdays">
+          ${WEEK_DAYS.map((wd) => `<div>${wd.short}</div>`).join("")}
+        </div>
+
+        <div class="gym-calendar-grid">
+          ${cells.join("")}
+        </div>
+
+        <div class="gym-summary-footer">
+          <span>Nel mese: <strong>Chiara ${chiaraMonthCount}</strong> · <strong>Samuele ${samueleMonthCount}</strong></span>
+          <span>${togetherMonthCount > 0 ? `✦ Insieme ${togetherMonthCount} ${togetherMonthCount === 1 ? "giorno" : "giorni"}` : "Tocca un giorno per segnare"}</span>
+        </div>
+      `;
+    }
+
+    function renderWorkoutsWidget(index, total) {
+      return `
         <section class="widget-card" data-widget="workouts">
           <div class="widget-head">
             <h2 class="widget-title">Allenamenti</h2>
             ${renderWidgetControls("workouts", index, total)}
           </div>
-
-          <div class="gym-top-bar">
-            <span class="gym-month-label">${escapeHtml(formatMonthTitle(gymViewYear, gymViewMonth))}</span>
-            <div class="gym-nav-group">
-              <button type="button" id="gymPrevMonthBtn" class="btn btn-secondary btn-sm" ${!canGoPrevMonth ? "disabled" : ""} title="Mese precedente">←</button>
-              <button type="button" id="gymNextMonthBtn" class="btn btn-secondary btn-sm" title="Mese successivo">→</button>
-            </div>
-          </div>
-
-          <div class="gym-legend">
-            <span class="gym-legend-item"><span class="gym-dot-chiara"></span> Chiara</span>
-            <span class="gym-legend-item"><span class="gym-dot-samu"></span> Samuele</span>
-            <span>· Tocca un giorno per segnare il tuo allenamento</span>
-          </div>
-
-          <div class="gym-weekdays">
-            ${WEEK_DAYS.map((wd) => `<div>${wd.short}</div>`).join("")}
-          </div>
-
-          <div class="gym-calendar-grid">
-            ${cells.join("")}
-          </div>
-
-          <div class="gym-summary-footer">
-            <span>Nel mese: <strong>Chiara ${chiaraMonthCount}</strong> · <strong>Samuele ${samueleMonthCount}</strong></span>
-            <span>Dal vivo per entrambi</span>
+          <div id="workoutsWidgetBody">
+            ${renderWorkoutsInnerHtml()}
           </div>
         </section>
       `;
@@ -2248,11 +2521,15 @@
       const totalMins = Number(pData.minutes || 0);
       const focusStart = pData.focusStartedAt ? Number(pData.focusStartedAt) : null;
       const isFocusing = Boolean(focusStart);
+      const streakDays = computeQuietStudyStreak(pData.days || {});
 
       return `
         <div class="study-player ${isFocusing ? "is-focusing" : ""}">
           <div class="study-player-top">
-            <strong>${getDisplayName(personKey)}</strong>
+            <div class="study-name-group">
+              <strong>${getDisplayName(personKey)}</strong>
+              ${streakDays >= 2 ? `<span class="quiet-streak-tag">${streakDays} gg di fila</span>` : ""}
+            </div>
             <span class="study-hours-big">${formatDuration(totalMins)}</span>
           </div>
           <div style="font-size:0.8rem; color:var(--ink-muted);">
@@ -2298,7 +2575,7 @@
       `;
     }
 
-    function renderStudyWidget(index, total) {
+    function renderStudyInnerHtml() {
       const sMins = Number(studyData.samuele?.minutes || 0);
       const cMins = Number(studyData.chiara?.minutes || 0);
       const sDays = studyData.samuele?.days || {};
@@ -2317,58 +2594,80 @@
       const dayChiaraMins = activeDayObj ? Number(cDays[activeDayObj.key] || 0) : 0;
 
       return `
+        <div class="study-grid">
+          ${renderStudyPlayerCard("samuele")}
+          ${renderStudyPlayerCard("chiara")}
+        </div>
+        <div class="race-box">
+          <div class="race-header">
+            <span>${escapeHtml(leaderText)}</span>
+            <span style="color:var(--ink-muted); font-size:0.82rem;">Samuele ${formatDuration(sMins)} · Chiara ${formatDuration(cMins)}</span>
+          </div>
+          <div class="race-bar-track" aria-label="Confronto ore di studio settimanali">
+            <div class="race-bar-samu" style="width: ${totalBar > 0 ? sPct : 50}%"></div>
+            <div class="race-bar-chiara" style="width: ${totalBar > 0 ? cPct : 50}%"></div>
+          </div>
+
+          <div class="days-strip" role="group" aria-label="Dettaglio ore per giorno della settimana">
+            ${WEEK_DAYS.map((d) => {
+              const dSamu = Number(sDays[d.key] || 0);
+              const dChiara = Number(cDays[d.key] || 0);
+              const hasAny = dSamu > 0 || dChiara > 0;
+              const isSelected = selectedDayKey === d.key;
+              const isToday = todayKey === d.key;
+              return `
+                <button
+                  type="button"
+                  class="day-pill ${isSelected ? "active" : ""} ${hasAny ? "has-hours" : ""} ${isToday ? "is-today" : ""}"
+                  data-day-key="${d.key}"
+                  title="${d.full}"
+                >
+                  <span>${d.short}</span>
+                  <span class="day-pill-dot"></span>
+                </button>
+              `;
+            }).join("")}
+          </div>
+
+          ${activeDayObj ? `
+            <div class="day-detail-box">
+              <div>
+                <strong>${activeDayObj.full}:</strong>
+                Samuele <strong>${formatDuration(daySamuMins)}</strong> · Chiara <strong>${formatDuration(dayChiaraMins)}</strong>
+              </div>
+              <button type="button" id="closeDayDetailBtn" class="btn btn-secondary btn-sm">Chiudi</button>
+            </div>
+          ` : ""}
+        </div>
+      `;
+    }
+
+    function renderStudyWidget(index, total) {
+      return `
         <section class="widget-card" data-widget="study">
           <div class="widget-head">
             <h2 class="widget-title">Sfida di studio settimanale</h2>
             ${renderWidgetControls("study", index, total)}
           </div>
-          <div class="study-grid">
-            ${renderStudyPlayerCard("samuele")}
-            ${renderStudyPlayerCard("chiara")}
-          </div>
-          <div class="race-box">
-            <div class="race-header">
-              <span>${escapeHtml(leaderText)}</span>
-              <span style="color:var(--ink-muted); font-size:0.82rem;">Samuele ${formatDuration(sMins)} · Chiara ${formatDuration(cMins)}</span>
-            </div>
-            <div class="race-bar-track" aria-label="Confronto ore di studio settimanali">
-              <div class="race-bar-samu" style="width: ${totalBar > 0 ? sPct : 50}%"></div>
-              <div class="race-bar-chiara" style="width: ${totalBar > 0 ? cPct : 50}%"></div>
-            </div>
-
-            <div class="days-strip" role="group" aria-label="Dettaglio ore per giorno della settimana">
-              ${WEEK_DAYS.map((d) => {
-                const dSamu = Number(sDays[d.key] || 0);
-                const dChiara = Number(cDays[d.key] || 0);
-                const hasAny = dSamu > 0 || dChiara > 0;
-                const isSelected = selectedDayKey === d.key;
-                const isToday = todayKey === d.key;
-                return `
-                  <button
-                    type="button"
-                    class="day-pill ${isSelected ? "active" : ""} ${hasAny ? "has-hours" : ""} ${isToday ? "is-today" : ""}"
-                    data-day-key="${d.key}"
-                    title="${d.full}"
-                  >
-                    <span>${d.short}</span>
-                    <span class="day-pill-dot"></span>
-                  </button>
-                `;
-              }).join("")}
-            </div>
-
-            ${activeDayObj ? `
-              <div class="day-detail-box">
-                <div>
-                  <strong>${activeDayObj.full}:</strong>
-                  Samuele <strong>${formatDuration(daySamuMins)}</strong> · Chiara <strong>${formatDuration(dayChiaraMins)}</strong>
-                </div>
-                <button type="button" id="closeDayDetailBtn" class="btn btn-secondary btn-sm">Chiudi</button>
-              </div>
-            ` : ""}
+          <div id="studyWidgetBody">
+            ${renderStudyInnerHtml()}
           </div>
         </section>
       `;
+    }
+
+    function refreshStudyWidgetOnly() {
+      const container = document.getElementById("studyWidgetBody");
+      if (!container) return;
+      container.innerHTML = renderStudyInnerHtml();
+      bindStudyEvents();
+    }
+
+    function refreshWorkoutsWidgetOnly() {
+      const container = document.getElementById("workoutsWidgetBody");
+      if (!container) return;
+      container.innerHTML = renderWorkoutsInnerHtml();
+      bindWorkoutsEvents();
     }
 
     function renderComposerWidget(index, total) {
@@ -2410,7 +2709,7 @@
               </ul>
             </div>
 
-            <button type="submit" class="btn">Salva pagina nel taccuino</button>
+            <button type="submit" id="saveEntryBtn" class="btn">Salva pagina nel taccuino</button>
           </form>
         </section>
       `;
@@ -2531,7 +2830,7 @@
       }).join("");
     }
 
-    function renderApp() {
+    function renderApp(forceFullRebuild = false) {
       if (!currentUser) return;
       renderDedication();
       todayDateStamp.textContent = formatItalianDate();
@@ -2543,6 +2842,20 @@
         lastActivityBadge.classList.add("hidden");
       }
 
+      const nextSignature = `${currentUser}|${state.widgetOrder.join(",")}`;
+      const canPatchInPlace = !forceFullRebuild && renderedStructureSignature === nextSignature && Boolean(leafletMapInstance);
+
+      if (canPatchInPlace) {
+        const tripsGrid = document.getElementById("worldTripsGrid");
+        if (tripsGrid) tripsGrid.innerHTML = renderTripsBoxesInnerHtml();
+        updateSelectedPlaceUI();
+        refreshWorkoutsWidgetOnly();
+        refreshStudyWidgetOnly();
+        renderEntriesSection();
+        return;
+      }
+
+      renderedStructureSignature = nextSignature;
       const total = state.widgetOrder.length;
       widgetsContainer.innerHTML = state.widgetOrder.map((wId, idx) => {
         if (wId === "birthdays") return renderBirthdaysWidget(idx, total);
@@ -2586,6 +2899,162 @@
         await recordLastActivity(customActivityLabel);
       } else if (actualDelta > 0) {
         await recordLastActivity(`ha aggiunto ${formatDuration(actualDelta)} di studio`);
+        showToast(`+${formatDuration(actualDelta)} aggiunti ✓`);
+      } else if (actualDelta < 0) {
+        showToast("Tempo aggiornato ✓");
+      }
+    }
+
+    function bindWorkoutsEvents() {
+      const gymPrevBtn = document.getElementById("gymPrevMonthBtn");
+      if (gymPrevBtn) {
+        gymPrevBtn.onclick = () => {
+          const canGoPrev = !(gymViewYear === 2026 && gymViewMonth === 10);
+          if (!canGoPrev) return;
+          if (gymViewMonth === 0) {
+            gymViewYear -= 1;
+            gymViewMonth = 11;
+          } else {
+            gymViewMonth -= 1;
+          }
+          refreshWorkoutsWidgetOnly();
+        };
+      }
+
+      const gymNextBtn = document.getElementById("gymNextMonthBtn");
+      if (gymNextBtn) {
+        gymNextBtn.onclick = () => {
+          if (gymViewMonth === 11) {
+            gymViewYear += 1;
+            gymViewMonth = 0;
+          } else {
+            gymViewMonth += 1;
+          }
+          refreshWorkoutsWidgetOnly();
+        };
+      }
+
+      document.querySelectorAll("[data-gym-day]").forEach((btn) => {
+        btn.onclick = async () => {
+          if (!currentUser) return;
+          const dateKey = btn.dataset.gymDay;
+          if (!dateKey) return;
+
+          const currentPersonMap = {
+            ...((state.workouts && state.workouts[currentUser]) || {})
+          };
+          const wasTrained = Boolean(currentPersonMap[dateKey]);
+
+          if (wasTrained) {
+            delete currentPersonMap[dateKey];
+          } else {
+            currentPersonMap[dateKey] = true;
+          }
+
+          await setDoc(metaDocRef, {
+            workouts: {
+              chiara: currentUser === "chiara" ? currentPersonMap : ((state.workouts && state.workouts.chiara) || {}),
+              samuele: currentUser === "samuele" ? currentPersonMap : ((state.workouts && state.workouts.samuele) || {})
+            }
+          }, { merge: true });
+
+          const [, mStr, dStr] = dateKey.split("-");
+          const shortDate = `${Number(dStr)}/${Number(mStr)}`;
+          await recordLastActivity(
+            wasTrained
+              ? `ha tolto l'allenamento del ${shortDate}`
+              : `ha segnato l'allenamento del ${shortDate}`
+          );
+          showToast(wasTrained ? "Allenamento rimosso" : "Allenamento segnato ✓");
+        };
+      });
+    }
+
+    function bindStudyEvents() {
+      const startFocusBtn = document.getElementById("startFocusBtn");
+      if (startFocusBtn) {
+        startFocusBtn.onclick = async () => {
+          if (!currentUser) return;
+          const ownRef = currentUser === "chiara" ? studyChiaraDocRef : studySamuDocRef;
+          const currentPersonData = studyData[currentUser] || { minutes: 0, days: {} };
+          await setDoc(ownRef, {
+            weekKey: getCurrentWeekKey(),
+            minutes: Number(currentPersonData.minutes || 0),
+            days: currentPersonData.days || {},
+            focusStartedAt: Date.now()
+          });
+          await recordLastActivity("ha avviato una sessione Focus");
+          showToast("Focus avviato ✓");
+        };
+      }
+
+      const stopFocusBtn = document.getElementById("stopFocusBtn");
+      if (stopFocusBtn) {
+        stopFocusBtn.onclick = async () => {
+          if (!currentUser) return;
+          const ownRef = currentUser === "chiara" ? studyChiaraDocRef : studySamuDocRef;
+          const currentPersonData = studyData[currentUser] || { minutes: 0, days: {}, focusStartedAt: null };
+          const startedAt = Number(currentPersonData.focusStartedAt || 0);
+          const elapsedMins = startedAt > 0
+            ? Math.max(1, Math.round((Date.now() - startedAt) / 60000))
+            : 0;
+
+          const currentVal = Number(currentPersonData.minutes || 0);
+          const nextVal = currentVal + elapsedMins;
+          const todayKey = getTodayDayKey();
+          const prevDayVal = Number((currentPersonData.days && currentPersonData.days[todayKey]) || 0);
+          const updatedDays = {
+            ...(currentPersonData.days || {}),
+            [todayKey]: prevDayVal + elapsedMins
+          };
+
+          await setDoc(ownRef, {
+            weekKey: getCurrentWeekKey(),
+            minutes: nextVal,
+            days: updatedDays,
+            focusStartedAt: null
+          });
+
+          if (elapsedMins > 0) {
+            await recordLastActivity(`ha completato ${formatDuration(elapsedMins)} di studio Focus`);
+            showToast(`Sessione salvata: +${formatDuration(elapsedMins)} ✓`);
+          }
+        };
+      }
+
+      document.querySelectorAll("[data-study-add-mins]").forEach((btn) => {
+        btn.onclick = async () => {
+          const deltaMins = Number(btn.dataset.studyAddMins);
+          await addStudyMinutes(deltaMins);
+        };
+      });
+
+      const manualStudyForm = document.getElementById("manualStudyForm");
+      if (manualStudyForm) {
+        manualStudyForm.onsubmit = async (e) => {
+          e.preventDefault();
+          const hVal = Math.max(0, Math.floor(Number(document.getElementById("manualHoursInput").value || 0)));
+          const mVal = Math.max(0, Math.floor(Number(document.getElementById("manualMinsInput").value || 0)));
+          const totalToAdd = hVal * 60 + mVal;
+          if (totalToAdd <= 0) return;
+          await addStudyMinutes(totalToAdd);
+        };
+      }
+
+      document.querySelectorAll("[data-day-key]").forEach((btn) => {
+        btn.onclick = () => {
+          const clickedKey = btn.dataset.dayKey;
+          selectedDayKey = selectedDayKey === clickedKey ? null : clickedKey;
+          refreshStudyWidgetOnly();
+        };
+      });
+
+      const closeDayDetailBtn = document.getElementById("closeDayDetailBtn");
+      if (closeDayDetailBtn) {
+        closeDayDetailBtn.onclick = () => {
+          selectedDayKey = null;
+          refreshStudyWidgetOnly();
+        };
       }
     }
 
@@ -2630,6 +3099,7 @@
             };
             await setDoc(metaDocRef, { trips: updatedTrips }, { merge: true });
             await recordLastActivity("ha aggiornato le tappe del Giro del Mondo");
+            showToast("Tappe aggiornate ✓");
             closeModal();
           };
         };
@@ -2655,162 +3125,8 @@
         };
       }
 
-      const closePlaceBannerBtn = document.getElementById("closePlaceBannerBtn");
-      if (closePlaceBannerBtn) {
-        closePlaceBannerBtn.onclick = () => {
-          selectedPlaceId = null;
-          updateSelectedPlaceUI();
-          if (leafletMapInstance) {
-            leafletMapInstance.closePopup();
-          }
-        };
-      }
-
-      const gymPrevBtn = document.getElementById("gymPrevMonthBtn");
-      if (gymPrevBtn) {
-        gymPrevBtn.onclick = () => {
-          const canGoPrev = !(gymViewYear === INITIAL_YEAR && gymViewMonth === INITIAL_MONTH_INDEX);
-          if (!canGoPrev) return;
-          if (gymViewMonth === 0) {
-            gymViewYear -= 1;
-            gymViewMonth = 11;
-          } else {
-            gymViewMonth -= 1;
-          }
-          renderApp();
-        };
-      }
-
-      const gymNextBtn = document.getElementById("gymNextMonthBtn");
-      if (gymNextBtn) {
-        gymNextBtn.onclick = () => {
-          if (gymViewMonth === 11) {
-            gymViewYear += 1;
-            gymViewMonth = 0;
-          } else {
-            gymViewMonth += 1;
-          }
-          renderApp();
-        };
-      }
-
-      document.querySelectorAll("[data-gym-day]").forEach((btn) => {
-        btn.onclick = async () => {
-          if (!currentUser) return;
-          const dateKey = btn.dataset.gymDay;
-          if (!dateKey) return;
-
-          const currentPersonMap = {
-            ...((state.workouts && state.workouts[currentUser]) || {})
-          };
-          const wasTrained = Boolean(currentPersonMap[dateKey]);
-
-          if (wasTrained) {
-            delete currentPersonMap[dateKey];
-          } else {
-            currentPersonMap[dateKey] = true;
-          }
-
-          await setDoc(metaDocRef, {
-            workouts: {
-              chiara: currentUser === "chiara" ? currentPersonMap : ((state.workouts && state.workouts.chiara) || {}),
-              samuele: currentUser === "samuele" ? currentPersonMap : ((state.workouts && state.workouts.samuele) || {})
-            }
-          }, { merge: true });
-
-          const [, mStr, dStr] = dateKey.split("-");
-          const shortDate = `${Number(dStr)}/${Number(mStr)}`;
-          await recordLastActivity(
-            wasTrained
-              ? `ha tolto l'allenamento del ${shortDate}`
-              : `ha segnato l'allenamento del ${shortDate}`
-          );
-        };
-      });
-
-      const startFocusBtn = document.getElementById("startFocusBtn");
-      if (startFocusBtn) {
-        startFocusBtn.onclick = async () => {
-          if (!currentUser) return;
-          const ownRef = currentUser === "chiara" ? studyChiaraDocRef : studySamuDocRef;
-          const currentPersonData = studyData[currentUser] || { minutes: 0, days: {} };
-          await setDoc(ownRef, {
-            weekKey: getCurrentWeekKey(),
-            minutes: Number(currentPersonData.minutes || 0),
-            days: currentPersonData.days || {},
-            focusStartedAt: Date.now()
-          });
-          await recordLastActivity("ha avviato una sessione Focus");
-        };
-      }
-
-      const stopFocusBtn = document.getElementById("stopFocusBtn");
-      if (stopFocusBtn) {
-        stopFocusBtn.onclick = async () => {
-          if (!currentUser) return;
-          const ownRef = currentUser === "chiara" ? studyChiaraDocRef : studySamuDocRef;
-          const currentPersonData = studyData[currentUser] || { minutes: 0, days: {}, focusStartedAt: null };
-          const startedAt = Number(currentPersonData.focusStartedAt || 0);
-          const elapsedMins = startedAt > 0
-            ? Math.max(1, Math.round((Date.now() - startedAt) / 60000))
-            : 0;
-
-          const currentVal = Number(currentPersonData.minutes || 0);
-          const nextVal = currentVal + elapsedMins;
-          const todayKey = getTodayDayKey();
-          const prevDayVal = Number((currentPersonData.days && currentPersonData.days[todayKey]) || 0);
-          const updatedDays = {
-            ...(currentPersonData.days || {}),
-            [todayKey]: prevDayVal + elapsedMins
-          };
-
-          await setDoc(ownRef, {
-            weekKey: getCurrentWeekKey(),
-            minutes: nextVal,
-            days: updatedDays,
-            focusStartedAt: null
-          });
-
-          if (elapsedMins > 0) {
-            await recordLastActivity(`ha completato ${formatDuration(elapsedMins)} di studio Focus`);
-          }
-        };
-      }
-
-      document.querySelectorAll("[data-study-add-mins]").forEach((btn) => {
-        btn.onclick = async () => {
-          const deltaMins = Number(btn.dataset.studyAddMins);
-          await addStudyMinutes(deltaMins);
-        };
-      });
-
-      const manualStudyForm = document.getElementById("manualStudyForm");
-      if (manualStudyForm) {
-        manualStudyForm.onsubmit = async (e) => {
-          e.preventDefault();
-          const hVal = Math.max(0, Math.floor(Number(document.getElementById("manualHoursInput").value || 0)));
-          const mVal = Math.max(0, Math.floor(Number(document.getElementById("manualMinsInput").value || 0)));
-          const totalToAdd = hVal * 60 + mVal;
-          if (totalToAdd <= 0) return;
-          await addStudyMinutes(totalToAdd);
-        };
-      }
-
-      document.querySelectorAll("[data-day-key]").forEach((btn) => {
-        btn.onclick = () => {
-          const clickedKey = btn.dataset.dayKey;
-          selectedDayKey = selectedDayKey === clickedKey ? null : clickedKey;
-          renderApp();
-        };
-      });
-
-      const closeDayDetailBtn = document.getElementById("closeDayDetailBtn");
-      if (closeDayDetailBtn) {
-        closeDayDetailBtn.onclick = () => {
-          selectedDayKey = null;
-          renderApp();
-        };
-      }
+      bindWorkoutsEvents();
+      bindStudyEvents();
 
       document.querySelectorAll(".mood-chip").forEach((chip) => {
         chip.onclick = () => {
@@ -2842,7 +3158,7 @@
           draftGoals.push({ text: txt, done: false });
           goalInput.value = "";
           persistDraftForUser();
-          renderApp();
+          renderApp(true);
         };
         goalInput.addEventListener("keydown", (e) => {
           if (e.key === "Enter") {
@@ -2857,7 +3173,7 @@
           const idx = Number(btn.dataset.removeGoal);
           draftGoals.splice(idx, 1);
           persistDraftForUser();
-          renderApp();
+          renderApp(true);
         };
       });
 
@@ -2865,24 +3181,37 @@
       if (entryForm) {
         entryForm.onsubmit = async (e) => {
           e.preventDefault();
+          const saveBtn = document.getElementById("saveEntryBtn");
           const currentBodyInput = document.getElementById("entryBody");
           const bodyVal = (currentBodyInput ? currentBodyInput.value : draftBody).trim();
           if (!bodyVal) return;
 
-          await addDoc(entriesColRef, {
-            author: currentUser,
-            dateLabel: formatItalianDate(),
-            mood: draftMood,
-            body: bodyVal,
-            goals: draftGoals,
-            reactions: {},
-            createdAt: Date.now()
-          });
+          if (saveBtn) {
+            saveBtn.disabled = true;
+            saveBtn.textContent = "Salvataggio...";
+          }
 
-          await recordLastActivity("ha scritto una nuova pagina");
+          try {
+            await addDoc(entriesColRef, {
+              author: currentUser,
+              dateLabel: formatItalianDate(),
+              mood: draftMood,
+              body: bodyVal,
+              goals: draftGoals,
+              reactions: {},
+              createdAt: Date.now()
+            });
 
-          clearDraftForUser();
-          renderApp();
+            await recordLastActivity("ha scritto una nuova pagina");
+            clearDraftForUser();
+            showToast("Pagina salvata nel taccuino ✓");
+            renderApp(true);
+          } finally {
+            if (saveBtn) {
+              saveBtn.disabled = false;
+              saveBtn.textContent = "Salva pagina nel taccuino";
+            }
+          }
         };
       }
 
@@ -2902,14 +3231,20 @@
       if (clearSearchBtn) {
         clearSearchBtn.onclick = () => {
           searchQuery = "";
-          renderApp();
+          const sIn = document.getElementById("entrySearchInput");
+          if (sIn) sIn.value = "";
+          renderEntriesSection();
+          clearSearchBtn.classList.add("hidden");
         };
       }
 
       document.querySelectorAll("[data-filter-author]").forEach((btn) => {
         btn.onclick = () => {
           authorFilter = btn.dataset.filterAuthor;
-          renderApp();
+          document.querySelectorAll("[data-filter-author]").forEach((b) => {
+            b.classList.toggle("active", b.dataset.filterAuthor === authorFilter);
+          });
+          renderEntriesSection();
         };
       });
 
@@ -2994,6 +3329,7 @@
                 body: newBody
               });
               await recordLastActivity("ha modificato una pagina");
+              showToast("Pagina aggiornata ✓");
               closeModal();
             };
             return;
@@ -3017,6 +3353,7 @@
             document.getElementById("cancelDelEntryBtn").onclick = closeModal;
             document.getElementById("confirmDelEntryBtn").onclick = async () => {
               await deleteDoc(doc(db, "taccuino_entries", entryId));
+              showToast("Pagina eliminata");
               closeModal();
             };
           }
