@@ -1,10 +1,17 @@
 {
-  "name": "Vent'anni — Il Nostro Taccuino",
+  "name": "Il Nostro Taccuino",
   "short_name": "Vent'anni",
   "description": "Il nostro taccuino privato",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#e6dccb",
   "theme_color": "#e6dccb",
-  "orientation": "portrait"
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    }
+  ]
 }
