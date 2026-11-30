@@ -180,7 +180,7 @@
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
       background: var(--bg-paper);
       border: 1px solid var(--border);
       border-radius: 14px;
@@ -192,7 +192,7 @@
     .top-bar-left {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       flex-wrap: wrap;
     }
 
@@ -223,6 +223,19 @@
       height: 8px;
       border-radius: 50%;
       background: var(--sage);
+    }
+
+    .activity-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--ink);
+      background: #fffdf9;
+      border: 1px solid var(--border);
+      padding: 4px 11px;
+      border-radius: 999px;
     }
 
     .top-bar-right {
@@ -424,7 +437,7 @@
     /* Sfida di studio */
     .study-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
       gap: 14px;
       margin-bottom: 18px;
     }
@@ -436,17 +449,71 @@
       padding: 14px;
     }
 
+    .study-player.is-focusing {
+      border-color: var(--sage);
+      box-shadow: 0 0 0 2px var(--sage-soft);
+    }
+
     .study-player-top {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 8px;
+      margin-bottom: 6px;
+      gap: 8px;
     }
 
     .study-hours-big {
       font-family: 'Playfair Display', serif;
-      font-size: 1.5rem;
+      font-size: 1.42rem;
       font-weight: 700;
+      color: var(--sage);
+      white-space: nowrap;
+    }
+
+    .focus-live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 8px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.79rem;
+      font-weight: 600;
+      color: var(--sage);
+      background: var(--sage-soft);
+      border: 1px solid rgba(77, 99, 82, 0.25);
+    }
+
+    .focus-pulse {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--sage);
+      animation: pulseDot 1.4s infinite ease-in-out;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.45); opacity: 0.45; }
+    }
+
+    .focus-box {
+      margin-top: 10px;
+      padding: 10px;
+      border-radius: 10px;
+      background: #fffdf9;
+      border: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .focus-timer-text {
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      font-size: 1.05rem;
       color: var(--sage);
     }
 
@@ -455,6 +522,27 @@
       flex-wrap: wrap;
       gap: 6px;
       margin-top: 10px;
+    }
+
+    .manual-study-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 9px;
+    }
+
+    .manual-study-row input[type="number"] {
+      width: 68px;
+      padding: 6px 8px;
+      font-size: 0.84rem;
+      border-radius: 8px;
+      text-align: center;
+    }
+
+    .manual-unit {
+      font-size: 0.78rem;
+      color: var(--ink-muted);
+      font-weight: 600;
     }
 
     .race-box {
@@ -466,7 +554,9 @@
 
     .race-header {
       display: flex;
+      flex-wrap: wrap;
       justify-content: space-between;
+      gap: 6px;
       font-size: 0.9rem;
       font-weight: 600;
       margin-bottom: 8px;
@@ -774,6 +864,7 @@
       <div class="top-bar-left">
         <span id="currentUserBadge" class="profile-badge"></span>
         <span class="sync-badge"><span class="sync-dot"></span> Protetto & Sincronizzato</span>
+        <span id="lastActivityBadge" class="activity-badge hidden"></span>
       </div>
       <div class="top-bar-right">
         <span id="todayDateStamp" class="today-stamp"></span>
@@ -839,6 +930,7 @@
       dedication: "Buon 20° compleanno Samu! Ho creato questo spazio perché vorrei che ogni singolo giorno di questi tuoi vent'anni avesse un posto speciale dove restare. Che siano giornate al top o giornate no, io ci sono sempre. Scrivi qui quando vuoi!",
       widgetOrder: ["birthdays", "worldTour", "sos", "study", "composer", "entries"],
       sosSignal: null,
+      lastActivity: null,
       trips: {
         budapestTitle: "Budapest",
         budapestDates: "4–8 Marzo 2027",
@@ -884,8 +976,8 @@
     let currentUser = null; // "samuele" o "chiara"
     let state = structuredClone(DEFAULT_STATE);
     let studyData = {
-      samuele: { hours: 0, days: {} },
-      chiara: { hours: 0, days: {} }
+      samuele: { minutes: 0, days: {}, focusStartedAt: null },
+      chiara: { minutes: 0, days: {}, focusStartedAt: null }
     };
     let selectedDayKey = null;
     let entries = [];
@@ -895,6 +987,7 @@
     let unsubStudySamu = null;
     let unsubStudyChiara = null;
     let unsubEntries = null;
+    let focusTickInterval = null;
 
     const loginScreen = document.getElementById("loginScreen");
     const appScreen = document.getElementById("appScreen");
@@ -904,6 +997,7 @@
     const loginSubmitBtn = document.getElementById("loginSubmitBtn");
     const loginError = document.getElementById("loginError");
     const currentUserBadge = document.getElementById("currentUserBadge");
+    const lastActivityBadge = document.getElementById("lastActivityBadge");
     const todayDateStamp = document.getElementById("todayDateStamp");
     const logoutBtn = document.getElementById("logoutBtn");
     const dedicationText = document.getElementById("dedicationText");
@@ -925,6 +1019,53 @@
       return escapeHtml(str);
     }
 
+    function getDisplayName(userKey) {
+      return userKey === "samuele" ? "Samuele" : "Chiara";
+    }
+
+    // Converte i minuti totali nel formato "1h 30m", "2h", "45m" oppure "0h"
+    function formatDuration(totalMinutes) {
+      const mins = Math.max(0, Math.round(Number(totalMinutes || 0)));
+      const h = Math.floor(mins / 60);
+      const m = mins % 60;
+      if (h === 0 && m === 0) return "0h";
+      if (h === 0) return `${m}m`;
+      if (m === 0) return `${h}h`;
+      return `${h}h ${m}m`;
+    }
+
+    function formatClockTime(ts) {
+      return new Date(ts).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
+    }
+
+    function formatElapsedTimer(startedAtMs) {
+      const diffSec = Math.max(0, Math.floor((Date.now() - startedAtMs) / 1000));
+      const hh = String(Math.floor(diffSec / 3600)).padStart(2, "0");
+      const mm = String(Math.floor((diffSec % 3600) / 60)).padStart(2, "0");
+      const ss = String(diffSec % 60).padStart(2, "0");
+      return `${hh}:${mm}:${ss}`;
+    }
+
+    // Compatibilità retroattiva con eventuali record salvati con campo "hours"
+    function parseStudyDocMinutes(data) {
+      if (typeof data.minutes === "number") return Math.max(0, Math.round(data.minutes));
+      if (typeof data.hours === "number") return Math.max(0, Math.round(data.hours * 60));
+      return 0;
+    }
+
+    function parseStudyDaysMinutes(data) {
+      const rawDays = data.days && typeof data.days === "object" ? data.days : {};
+      const out = {};
+      for (const [k, v] of Object.entries(rawDays)) {
+        if (typeof data.minutes === "number") {
+          out[k] = Math.max(0, Math.round(Number(v || 0)));
+        } else {
+          out[k] = Math.max(0, Math.round(Number(v || 0) * 60));
+        }
+      }
+      return out;
+    }
+
     function getCurrentWeekKey(date = new Date()) {
       const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
       const day = d.getDay() || 7;
@@ -933,7 +1074,7 @@
     }
 
     function getTodayDayKey(date = new Date()) {
-      const jsDay = date.getDay(); // 0 = dom, 1 = lun ...
+      const jsDay = date.getDay();
       const idx = jsDay === 0 ? 6 : jsDay - 1;
       return WEEK_DAYS[idx].key;
     }
@@ -983,6 +1124,18 @@
     const studyChiaraDocRef = doc(db, "taccuino_study", "chiara");
     const entriesColRef = collection(db, "taccuino_entries");
 
+    async function recordLastActivity(text) {
+      if (!currentUser) return;
+      const timeLabel = formatClockTime(Date.now());
+      await setDoc(metaDocRef, {
+        lastActivity: {
+          actor: currentUser,
+          text: `${getDisplayName(currentUser)} ${text} · ${timeLabel}`,
+          timestamp: Date.now()
+        }
+      }, { merge: true });
+    }
+
     async function ensureStateDoc() {
       const snap = await getDoc(metaDocRef);
       if (!snap.exists()) {
@@ -995,11 +1148,40 @@
       const ownRef = currentUser === "chiara" ? studyChiaraDocRef : studySamuDocRef;
       const snap = await getDoc(ownRef);
       if (!snap.exists()) {
-        await setDoc(ownRef, { weekKey: getCurrentWeekKey(), hours: 0, days: {} });
+        await setDoc(ownRef, {
+          weekKey: getCurrentWeekKey(),
+          minutes: 0,
+          days: {},
+          focusStartedAt: null
+        });
+      }
+    }
+
+    function stopFocusTicker() {
+      if (focusTickInterval) {
+        clearInterval(focusTickInterval);
+        focusTickInterval = null;
+      }
+    }
+
+    function syncFocusTicker() {
+      const hasAnyFocus = Boolean(studyData.samuele?.focusStartedAt || studyData.chiara?.focusStartedAt);
+      if (hasAnyFocus && !focusTickInterval) {
+        focusTickInterval = setInterval(() => {
+          document.querySelectorAll("[data-focus-started]").forEach((el) => {
+            const startedAt = Number(el.dataset.focusStarted || 0);
+            if (startedAt > 0) {
+              el.textContent = formatElapsedTimer(startedAt);
+            }
+          });
+        }, 1000);
+      } else if (!hasAnyFocus && focusTickInterval) {
+        stopFocusTicker();
       }
     }
 
     function stopListeners() {
+      stopFocusTicker();
       if (unsubMeta) { unsubMeta(); unsubMeta = null; }
       if (unsubStudySamu) { unsubStudySamu(); unsubStudySamu = null; }
       if (unsubStudyChiara) { unsubStudyChiara(); unsubStudyChiara = null; }
@@ -1033,19 +1215,30 @@
         if (snap.exists()) {
           const data = snap.data();
           if (data.weekKey && data.weekKey !== currentWeek) {
-            studyData.samuele = { hours: 0, days: {} };
+            studyData.samuele = {
+              minutes: 0,
+              days: {},
+              focusStartedAt: data.focusStartedAt || null
+            };
             if (currentUser === "samuele") {
-              await setDoc(studySamuDocRef, { weekKey: currentWeek, hours: 0, days: {} });
+              await setDoc(studySamuDocRef, {
+                weekKey: currentWeek,
+                minutes: 0,
+                days: {},
+                focusStartedAt: data.focusStartedAt || null
+              });
             }
           } else {
             studyData.samuele = {
-              hours: Number(data.hours || 0),
-              days: data.days && typeof data.days === "object" ? data.days : {}
+              minutes: parseStudyDocMinutes(data),
+              days: parseStudyDaysMinutes(data),
+              focusStartedAt: data.focusStartedAt || null
             };
           }
         } else {
-          studyData.samuele = { hours: 0, days: {} };
+          studyData.samuele = { minutes: 0, days: {}, focusStartedAt: null };
         }
+        syncFocusTicker();
         renderApp();
       });
 
@@ -1054,19 +1247,30 @@
         if (snap.exists()) {
           const data = snap.data();
           if (data.weekKey && data.weekKey !== currentWeek) {
-            studyData.chiara = { hours: 0, days: {} };
+            studyData.chiara = {
+              minutes: 0,
+              days: {},
+              focusStartedAt: data.focusStartedAt || null
+            };
             if (currentUser === "chiara") {
-              await setDoc(studyChiaraDocRef, { weekKey: currentWeek, hours: 0, days: {} });
+              await setDoc(studyChiaraDocRef, {
+                weekKey: currentWeek,
+                minutes: 0,
+                days: {},
+                focusStartedAt: data.focusStartedAt || null
+              });
             }
           } else {
             studyData.chiara = {
-              hours: Number(data.hours || 0),
-              days: data.days && typeof data.days === "object" ? data.days : {}
+              minutes: parseStudyDocMinutes(data),
+              days: parseStudyDaysMinutes(data),
+              focusStartedAt: data.focusStartedAt || null
             };
           }
         } else {
-          studyData.chiara = { hours: 0, days: {} };
+          studyData.chiara = { minutes: 0, days: {}, focusStartedAt: null };
         }
+        syncFocusTicker();
         renderApp();
       });
 
@@ -1087,8 +1291,8 @@
         stopListeners();
         currentUser = null;
         studyData = {
-          samuele: { hours: 0, days: {} },
-          chiara: { hours: 0, days: {} }
+          samuele: { minutes: 0, days: {}, focusStartedAt: null },
+          chiara: { minutes: 0, days: {}, focusStartedAt: null }
         };
         selectedDayKey = null;
         appScreen.classList.add("hidden");
@@ -1122,7 +1326,7 @@
     function enterApp() {
       loginScreen.classList.add("hidden");
       appScreen.classList.remove("hidden");
-      currentUserBadge.textContent = currentUser === "samuele" ? "Profilo: Samuele" : "Profilo: Chiara";
+      currentUserBadge.textContent = `Profilo: ${getDisplayName(currentUser)}`;
       todayDateStamp.textContent = formatItalianDate();
       editDedicationBtn.classList.toggle("hidden", currentUser !== "chiara");
       startListeners();
@@ -1157,6 +1361,7 @@
         const val = document.getElementById("dedicationTextarea").value.trim();
         if (val) {
           await setDoc(metaDocRef, { dedication: val }, { merge: true });
+          await recordLastActivity("ha aggiornato la dedica");
         }
         closeModal();
       };
@@ -1265,7 +1470,7 @@
           ${signal ? `
             <div class="active-sos-banner">
               <div>
-                <strong>${escapeHtml(signal.label)}</strong> inviato da <strong>${signal.from === "samuele" ? "Samuele" : "Chiara"}</strong>
+                <strong>${escapeHtml(signal.label)}</strong> inviato da <strong>${getDisplayName(signal.from)}</strong>
                 <div style="font-size:0.78rem; color:var(--ink-muted);">${escapeHtml(signal.timeLabel)}</div>
               </div>
               <button type="button" id="clearSosBtn" class="btn btn-secondary btn-sm">Chiudi</button>
@@ -1275,25 +1480,79 @@
       `;
     }
 
+    function renderStudyPlayerCard(personKey) {
+      const isOwn = currentUser === personKey;
+      const pData = studyData[personKey] || { minutes: 0, days: {}, focusStartedAt: null };
+      const totalMins = Number(pData.minutes || 0);
+      const focusStart = pData.focusStartedAt ? Number(pData.focusStartedAt) : null;
+      const isFocusing = Boolean(focusStart);
+
+      return `
+        <div class="study-player ${isFocusing ? "is-focusing" : ""}">
+          <div class="study-player-top">
+            <strong>${getDisplayName(personKey)}</strong>
+            <span class="study-hours-big">${formatDuration(totalMins)}</span>
+          </div>
+          <div style="font-size:0.8rem; color:var(--ink-muted);">
+            ${isOwn ? "Le tue ore di questa settimana" : `Aggiornato da ${getDisplayName(personKey)}`}
+          </div>
+
+          ${!isOwn && isFocusing ? `
+            <div class="focus-live-pill">
+              <span class="focus-pulse"></span>
+              <span>Sta studiando ora · dalle ${formatClockTime(focusStart)}</span>
+            </div>
+          ` : ""}
+
+          ${isOwn ? `
+            <div class="focus-box">
+              ${isFocusing ? `
+                <div>
+                  <div style="font-size:0.74rem; color:var(--ink-muted); font-weight:600;">Modalità Focus attiva</div>
+                  <div class="focus-timer-text" data-focus-started="${focusStart}">${formatElapsedTimer(focusStart)}</div>
+                </div>
+                <button type="button" id="stopFocusBtn" class="btn btn-sage btn-sm">Termina sessione</button>
+              ` : `
+                <span style="font-size:0.8rem; color:var(--ink-muted);">Sessione dal vivo</span>
+                <button type="button" id="startFocusBtn" class="btn btn-sage btn-sm">Avvia Focus</button>
+              `}
+            </div>
+
+            <div class="study-actions">
+              <button type="button" class="btn btn-secondary btn-sm" data-study-add-mins="30">+30m</button>
+              <button type="button" class="btn btn-secondary btn-sm" data-study-add-mins="60">+1h</button>
+              <button type="button" class="btn btn-secondary btn-sm" data-study-add-mins="-30">−30m</button>
+            </div>
+
+            <form id="manualStudyForm" class="manual-study-row">
+              <input type="number" id="manualHoursInput" min="0" max="24" step="1" placeholder="0" aria-label="Ore studiate oggi" />
+              <span class="manual-unit">h</span>
+              <input type="number" id="manualMinsInput" min="0" max="59" step="1" placeholder="30" aria-label="Minuti studiati oggi" />
+              <span class="manual-unit">m</span>
+              <button type="submit" class="btn btn-sm">Aggiungi</button>
+            </form>
+          ` : ""}
+        </div>
+      `;
+    }
+
     function renderStudyWidget(index, total) {
-      const sHours = Number(studyData.samuele?.hours || 0);
-      const cHours = Number(studyData.chiara?.hours || 0);
+      const sMins = Number(studyData.samuele?.minutes || 0);
+      const cMins = Number(studyData.chiara?.minutes || 0);
       const sDays = studyData.samuele?.days || {};
       const cDays = studyData.chiara?.days || {};
-      const isSamu = currentUser === "samuele";
-      const isChiara = currentUser === "chiara";
-      const totalBar = sHours + cHours;
-      const sPct = totalBar > 0 ? Math.round((sHours / totalBar) * 100) : 50;
+      const totalBar = sMins + cMins;
+      const sPct = totalBar > 0 ? Math.round((sMins / totalBar) * 100) : 50;
       const cPct = 100 - sPct;
       const todayKey = getTodayDayKey();
 
       let leaderText = "Parità questa settimana";
-      if (sHours > cHours) leaderText = `In vantaggio: Samuele (+${(sHours - cHours).toFixed(1)}h)`;
-      if (cHours > sHours) leaderText = `In vantaggio: Chiara (+${(cHours - sHours).toFixed(1)}h)`;
+      if (sMins > cMins) leaderText = `In vantaggio: Samuele (+${formatDuration(sMins - cMins)})`;
+      if (cMins > sMins) leaderText = `In vantaggio: Chiara (+${formatDuration(cMins - sMins)})`;
 
       const activeDayObj = selectedDayKey ? WEEK_DAYS.find((d) => d.key === selectedDayKey) : null;
-      const daySamuHours = activeDayObj ? Number(sDays[activeDayObj.key] || 0) : 0;
-      const dayChiaraHours = activeDayObj ? Number(cDays[activeDayObj.key] || 0) : 0;
+      const daySamuMins = activeDayObj ? Number(sDays[activeDayObj.key] || 0) : 0;
+      const dayChiaraMins = activeDayObj ? Number(cDays[activeDayObj.key] || 0) : 0;
 
       return `
         <section class="widget-card" data-widget="study">
@@ -1302,39 +1561,13 @@
             ${renderWidgetControls("study", index, total)}
           </div>
           <div class="study-grid">
-            <div class="study-player">
-              <div class="study-player-top">
-                <strong>Samuele</strong>
-                <span class="study-hours-big">${sHours.toFixed(1)}h</span>
-              </div>
-              <div style="font-size:0.8rem; color:var(--ink-muted);">${isSamu ? "Le tue ore di questa settimana" : "Aggiornato da Samuele"}</div>
-              ${isSamu ? `
-                <div class="study-actions">
-                  <button type="button" class="btn btn-secondary btn-sm" data-study-add="0.5">+0.5h</button>
-                  <button type="button" class="btn btn-secondary btn-sm" data-study-add="1">+1h</button>
-                  <button type="button" class="btn btn-secondary btn-sm" data-study-add="-0.5">−0.5h</button>
-                </div>
-              ` : ""}
-            </div>
-            <div class="study-player">
-              <div class="study-player-top">
-                <strong>Chiara</strong>
-                <span class="study-hours-big">${cHours.toFixed(1)}h</span>
-              </div>
-              <div style="font-size:0.8rem; color:var(--ink-muted);">${isChiara ? "Le tue ore di questa settimana" : "Aggiornato da Chiara"}</div>
-              ${isChiara ? `
-                <div class="study-actions">
-                  <button type="button" class="btn btn-sage btn-sm" data-study-add="0.5">+0.5h</button>
-                  <button type="button" class="btn btn-sage btn-sm" data-study-add="1">+1h</button>
-                  <button type="button" class="btn btn-secondary btn-sm" data-study-add="-0.5">−0.5h</button>
-                </div>
-              ` : ""}
-            </div>
+            ${renderStudyPlayerCard("samuele")}
+            ${renderStudyPlayerCard("chiara")}
           </div>
           <div class="race-box">
             <div class="race-header">
               <span>${escapeHtml(leaderText)}</span>
-              <span style="color:var(--ink-muted); font-size:0.82rem;">Samuele ${sHours.toFixed(1)}h · Chiara ${cHours.toFixed(1)}h</span>
+              <span style="color:var(--ink-muted); font-size:0.82rem;">Samuele ${formatDuration(sMins)} · Chiara ${formatDuration(cMins)}</span>
             </div>
             <div class="race-bar-track" aria-label="Confronto ore di studio settimanali">
               <div class="race-bar-samu" style="width: ${totalBar > 0 ? sPct : 50}%"></div>
@@ -1366,7 +1599,7 @@
               <div class="day-detail-box">
                 <div>
                   <strong>${activeDayObj.full}:</strong>
-                  Samuele <strong>${daySamuHours.toFixed(1)}h</strong> · Chiara <strong>${dayChiaraHours.toFixed(1)}h</strong>
+                  Samuele <strong>${formatDuration(daySamuMins)}</strong> · Chiara <strong>${formatDuration(dayChiaraMins)}</strong>
                 </div>
                 <button type="button" id="closeDayDetailBtn" class="btn btn-secondary btn-sm">Chiudi</button>
               </div>
@@ -1441,7 +1674,7 @@
 
       feed.innerHTML = entries.map((entry) => {
         const isAuthor = entry.author === currentUser;
-        const authorLabel = entry.author === "samuele" ? "Samuele" : "Chiara";
+        const authorLabel = getDisplayName(entry.author);
         const goals = Array.isArray(entry.goals) ? entry.goals : [];
         const reactions = entry.reactions || {};
 
@@ -1496,6 +1729,13 @@
       dedicationText.textContent = state.dedication;
       todayDateStamp.textContent = formatItalianDate();
 
+      if (state.lastActivity && state.lastActivity.text) {
+        lastActivityBadge.textContent = state.lastActivity.text;
+        lastActivityBadge.classList.remove("hidden");
+      } else {
+        lastActivityBadge.classList.add("hidden");
+      }
+
       const total = state.widgetOrder.length;
       widgetsContainer.innerHTML = state.widgetOrder.map((wId, idx) => {
         if (wId === "birthdays") return renderBirthdaysWidget(idx, total);
@@ -1509,6 +1749,36 @@
 
       bindDynamicEvents();
       renderEntriesSection();
+    }
+
+    async function addStudyMinutes(deltaMinutes, customActivityLabel = null) {
+      if (!currentUser || !deltaMinutes) return;
+      const ownRef = currentUser === "chiara" ? studyChiaraDocRef : studySamuDocRef;
+      const currentPersonData = studyData[currentUser] || { minutes: 0, days: {}, focusStartedAt: null };
+      const currentVal = Number(currentPersonData.minutes || 0);
+      const nextVal = Math.max(0, Math.round(currentVal + deltaMinutes));
+      const actualDelta = nextVal - currentVal;
+
+      const todayKey = getTodayDayKey();
+      const prevDayVal = Number((currentPersonData.days && currentPersonData.days[todayKey]) || 0);
+      const nextDayVal = Math.max(0, Math.round(prevDayVal + actualDelta));
+      const updatedDays = {
+        ...(currentPersonData.days || {}),
+        [todayKey]: nextDayVal
+      };
+
+      await setDoc(ownRef, {
+        weekKey: getCurrentWeekKey(),
+        minutes: nextVal,
+        days: updatedDays,
+        focusStartedAt: currentPersonData.focusStartedAt || null
+      });
+
+      if (customActivityLabel) {
+        await recordLastActivity(customActivityLabel);
+      } else if (actualDelta > 0) {
+        await recordLastActivity(`ha aggiunto ${formatDuration(actualDelta)} di studio`);
+      }
     }
 
     function bindDynamicEvents() {
@@ -1551,6 +1821,7 @@
               julyTargetDate: document.getElementById("julyTargetInput").value.trim() || "2027-07-01"
             };
             await setDoc(metaDocRef, { trips: updatedTrips }, { merge: true });
+            await recordLastActivity("ha aggiornato le tappe del Giro del Mondo");
             closeModal();
           };
         };
@@ -1560,8 +1831,7 @@
         btn.onclick = async () => {
           const opt = SOS_OPTIONS.find((o) => o.id === btn.dataset.sos);
           if (!opt) return;
-          const now = new Date();
-          const timeLabel = now.toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
+          const timeLabel = formatClockTime(Date.now());
           await setDoc(metaDocRef, {
             sosSignal: {
               id: opt.id,
@@ -1570,6 +1840,7 @@
               timeLabel
             }
           }, { merge: true });
+          await recordLastActivity(`ha inviato "${opt.label}"`);
         };
       });
 
@@ -1580,31 +1851,73 @@
         };
       }
 
-      document.querySelectorAll("[data-study-add]").forEach((btn) => {
-        btn.onclick = async () => {
+      const startFocusBtn = document.getElementById("startFocusBtn");
+      if (startFocusBtn) {
+        startFocusBtn.onclick = async () => {
           if (!currentUser) return;
-          const delta = Number(btn.dataset.studyAdd);
           const ownRef = currentUser === "chiara" ? studyChiaraDocRef : studySamuDocRef;
-          const currentPersonData = studyData[currentUser] || { hours: 0, days: {} };
-          const currentVal = Number(currentPersonData.hours || 0);
-          const nextVal = Math.max(0, Number((currentVal + delta).toFixed(1)));
-          const actualDelta = Number((nextVal - currentVal).toFixed(1));
+          const currentPersonData = studyData[currentUser] || { minutes: 0, days: {} };
+          await setDoc(ownRef, {
+            weekKey: getCurrentWeekKey(),
+            minutes: Number(currentPersonData.minutes || 0),
+            days: currentPersonData.days || {},
+            focusStartedAt: Date.now()
+          });
+          await recordLastActivity("ha avviato una sessione Focus");
+        };
+      }
 
+      const stopFocusBtn = document.getElementById("stopFocusBtn");
+      if (stopFocusBtn) {
+        stopFocusBtn.onclick = async () => {
+          if (!currentUser) return;
+          const ownRef = currentUser === "chiara" ? studyChiaraDocRef : studySamuDocRef;
+          const currentPersonData = studyData[currentUser] || { minutes: 0, days: {}, focusStartedAt: null };
+          const startedAt = Number(currentPersonData.focusStartedAt || 0);
+          const elapsedMins = startedAt > 0
+            ? Math.max(1, Math.round((Date.now() - startedAt) / 60000))
+            : 0;
+
+          const currentVal = Number(currentPersonData.minutes || 0);
+          const nextVal = currentVal + elapsedMins;
           const todayKey = getTodayDayKey();
           const prevDayVal = Number((currentPersonData.days && currentPersonData.days[todayKey]) || 0);
-          const nextDayVal = Math.max(0, Number((prevDayVal + actualDelta).toFixed(1)));
           const updatedDays = {
             ...(currentPersonData.days || {}),
-            [todayKey]: nextDayVal
+            [todayKey]: prevDayVal + elapsedMins
           };
 
           await setDoc(ownRef, {
             weekKey: getCurrentWeekKey(),
-            hours: nextVal,
-            days: updatedDays
+            minutes: nextVal,
+            days: updatedDays,
+            focusStartedAt: null
           });
+
+          if (elapsedMins > 0) {
+            await recordLastActivity(`ha completato ${formatDuration(elapsedMins)} di studio Focus`);
+          }
+        };
+      }
+
+      document.querySelectorAll("[data-study-add-mins]").forEach((btn) => {
+        btn.onclick = async () => {
+          const deltaMins = Number(btn.dataset.studyAddMins);
+          await addStudyMinutes(deltaMins);
         };
       });
+
+      const manualStudyForm = document.getElementById("manualStudyForm");
+      if (manualStudyForm) {
+        manualStudyForm.onsubmit = async (e) => {
+          e.preventDefault();
+          const hVal = Math.max(0, Math.floor(Number(document.getElementById("manualHoursInput").value || 0)));
+          const mVal = Math.max(0, Math.floor(Number(document.getElementById("manualMinsInput").value || 0)));
+          const totalToAdd = hVal * 60 + mVal;
+          if (totalToAdd <= 0) return;
+          await addStudyMinutes(totalToAdd);
+        };
+      }
 
       document.querySelectorAll("[data-day-key]").forEach((btn) => {
         btn.onclick = () => {
@@ -1674,6 +1987,8 @@
             createdAt: Date.now()
           });
 
+          await recordLastActivity("ha scritto una nuova pagina");
+
           bodyInput.value = "";
           draftGoals = [];
           renderApp();
@@ -1710,6 +2025,7 @@
               list.splice(existsIdx, 1);
             } else {
               list.push(currentUser);
+              await recordLastActivity(`ha reagito con "${rLabel}"`);
             }
             currentReactions[rLabel] = list;
             await updateDoc(doc(db, "taccuino_entries", entryId), { reactions: currentReactions });
@@ -1747,6 +2063,7 @@
                 mood: newMood,
                 body: newBody
               });
+              await recordLastActivity("ha modificato una pagina");
               closeModal();
             };
             return;
