@@ -4150,7 +4150,9 @@
       }
     }
 
-    function openCalmFullscreen() {
+  function openCalmFullscreen() {
+      document.documentElement.style.overflow = "hidden";
+      document.body.style.overflow = "hidden";
       calmFabBtn.classList.add("is-quiet");
       groundingStepIdx = 0;
       renderGroundingStepUI();
@@ -4161,7 +4163,9 @@
       renderBreathUI();
     }
 
-    function closeCalmFullscreen() {
+   function closeCalmFullscreen() {
+      document.documentElement.style.overflow = "";
+      document.body.style.overflow = "";
       stopBreathGuide();
       completedCycles = 0;
       groundingStepIdx = 0;
@@ -4172,7 +4176,6 @@
       releaseCalmWakeLock();
       calmFabBtn.classList.remove("is-quiet");
     }
-
     calmFabBtn.addEventListener("click", openCalmFullscreen);
     calmCloseXBtn.addEventListener("click", closeCalmFullscreen);
     calmDoneCloseBtn.addEventListener("click", closeCalmFullscreen);
