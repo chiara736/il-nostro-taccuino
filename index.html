@@ -35,7 +35,6 @@
       --border: #d7c7b0;
       --shadow: 0 10px 28px rgba(44, 35, 28, 0.08);
 
-      /* Colori umore giornaliero condiviso (stile pixel/casella divisa) */
       --mood-felice: #e7c65a;
       --mood-pensieroso: #6b8ea8;
       --mood-arrabbiato: #c95648;
@@ -69,7 +68,6 @@
 
     .hidden { display: none !important; }
 
-    /* Schermata d'accesso */
     .gate-wrap {
       max-width: 440px;
       margin: 48px auto;
@@ -120,6 +118,7 @@
     input[type="password"],
     input[type="number"],
     input[type="search"],
+    input[type="date"],
     textarea,
     select {
       width: 100%;
@@ -195,7 +194,6 @@
       color: var(--sage);
     }
 
-    /* Contenitore principale del taccuino */
     .notebook-container {
       max-width: 820px;
       margin: 0 auto;
@@ -282,7 +280,6 @@
       border-radius: 8px;
     }
 
-    /* Frontespizio e dedica in apertura */
     .hero-card {
       background: var(--bg-paper);
       border: 1px solid var(--border);
@@ -357,7 +354,6 @@
       text-decoration: underline;
     }
 
-    /* Widget dinamici */
     .widgets-stack {
       display: flex;
       flex-direction: column;
@@ -379,7 +375,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
       padding-bottom: 10px;
       border-bottom: 1px dashed var(--border);
     }
@@ -394,7 +390,6 @@
       align-items: center;
     }
 
-    /* Griglia compleanni */
     .two-col {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
@@ -427,30 +422,103 @@
       color: var(--ink-muted);
     }
 
-    /* Giro del mondo & Cartina geografica */
+    .trips-section-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .trips-nav-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .trips-nav-hint {
+      font-size: 0.78rem;
+      color: var(--ink-muted);
+    }
+
+    .trips-nav-arrows {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-left: auto;
+    }
+
+    .trips-arrow-btn {
+      width: 30px;
+      height: 28px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-paper-alt);
+      color: var(--ink);
+      font-size: 0.95rem;
+      font-weight: 700;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .trips-arrow-btn:hover {
+      border-color: var(--accent);
+      background: #fffdf9;
+    }
+
+    .trips-carousel-track {
+      display: flex;
+      flex-direction: row;
+      flex-wrap: nowrap;
+      gap: 12px;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+      padding-bottom: 2px;
+    }
+
+    .trips-carousel-track::-webkit-scrollbar {
+      display: none;
+    }
+
     .trip-box {
+      flex: 0 0 calc(50% - 6px);
+      min-width: 220px;
+      scroll-snap-align: start;
       background: var(--bg-paper-alt);
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 15px;
     }
 
+    @media (max-width: 520px) {
+      .trip-box {
+        flex: 0 0 82%;
+        min-width: 210px;
+      }
+    }
+
     .trip-destination {
       font-family: 'Playfair Display', serif;
-      font-size: 1.2rem;
+      font-size: 1.18rem;
       font-weight: 700;
       color: var(--ink);
+      text-transform: capitalize;
     }
 
     .trip-dates {
-      font-size: 0.86rem;
+      font-size: 0.85rem;
       color: var(--accent);
       font-weight: 600;
       margin: 3px 0 6px;
     }
 
     .trip-countdown {
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       color: var(--ink-muted);
     }
 
@@ -670,7 +738,6 @@
       color: var(--sage);
     }
 
-    /* Allenamenti */
     .gym-legend {
       display: flex;
       flex-wrap: wrap;
@@ -973,7 +1040,6 @@
       font-weight: 700;
     }
 
-    /* Sfida di studio */
     .study-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
@@ -1119,7 +1185,6 @@
       padding: 7px 10px;
     }
 
-    /* Overlay a tutto schermo Focus */
     .focus-fullscreen-overlay {
       position: fixed;
       inset: 0;
@@ -1202,7 +1267,6 @@
       margin-top: 14px;
     }
 
-    /* Input minuti studio ridotto circa alla metà */
     .manual-study-row {
       display: flex;
       align-items: center;
@@ -1328,7 +1392,6 @@
       gap: 8px;
     }
 
-    /* Sezione discreta: Calendario mensile dello studio */
     .study-archive-toggle-row {
       margin-top: 12px;
       padding-top: 10px;
@@ -1570,7 +1633,6 @@
       line-height: 1.4;
     }
 
-    /* Scrittura pagina */
     .composer-head-meta {
       display: flex;
       align-items: center;
@@ -1610,7 +1672,6 @@
       font-size: 0.88rem;
     }
 
-    /* Griglia condivisa "Andamento della settimana" (casella divisa Chiara | Samuele) + legenda discreta espandibile */
     .day-mood-legend-bar {
       display: flex;
       flex-wrap: wrap;
@@ -1905,7 +1966,6 @@
       box-shadow: 0 0 0 2px var(--accent-soft);
     }
 
-    /* Feed pagine & Ricerca */
     .feed-toolbar {
       display: flex;
       flex-wrap: wrap;
@@ -2075,7 +2135,6 @@
       font-size: 1.18rem;
     }
 
-    /* Pillola "Respiro" equilibrata in basso a destra con respiro a riposo lento (7.5s) */
     @keyframes pillRestBreath {
       0%, 100% {
         transform: scale(1);
@@ -2131,7 +2190,6 @@
       flex-shrink: 0;
     }
 
-    /* Schermata a tutto schermo per il respiro guidato */
     .calm-fullscreen {
       position: fixed;
       inset: 0;
@@ -2426,11 +2484,6 @@
       gap: 7px;
     }
 
-    /* ============================================================
-       CELEBRAZIONI AUTOMATICHE (3 SECONDI):
-       1. Compleanno: coriandoli di carta + candela che si accende
-       2. Partenza viaggio: biglietto aereo con timbro
-    ============================================================ */
     .celebration-overlay {
       position: fixed;
       inset: 0;
@@ -2622,14 +2675,6 @@
       margin-bottom: 6px;
     }
 
-    .celeb-sub {
-      font-family: 'Cormorant Garamond', Georgia, serif;
-      font-size: 1.18rem;
-      font-style: italic;
-      color: var(--ink-muted);
-    }
-
-    /* Biglietto aereo con timbro (Partenza) */
     .boarding-pass-card {
       position: relative;
       z-index: 2;
@@ -2778,7 +2823,6 @@
       }
     }
 
-    /* Toast feedback discreto */
     .toast-notice {
       position: fixed;
       bottom: calc(84px + env(safe-area-inset-bottom));
@@ -2804,7 +2848,6 @@
       transform: translateX(-50%) translateY(0);
     }
 
-    /* Modale semplice per modifica */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -2834,11 +2877,23 @@
       gap: 8px;
       margin-top: 16px;
     }
+
+    .extra-trip-manage-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--bg-paper-alt);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 7px 10px;
+      margin-bottom: 6px;
+      font-size: 0.83rem;
+    }
   </style>
 </head>
 <body>
 
-  <!-- SCHERMATA DI ACCESSO PRIVATA -->
   <section id="loginScreen" class="gate-wrap">
     <div class="washi"></div>
     <h1 class="gate-title">Vent'anni</h1>
@@ -2859,7 +2914,6 @@
     </form>
   </section>
 
-  <!-- APPLICAZIONE PRINCIPALE -->
   <main id="appScreen" class="notebook-container hidden">
     <header class="top-bar">
       <div class="top-bar-left">
@@ -2873,7 +2927,6 @@
       </div>
     </header>
 
-    <!-- DEDICA IN APERTURA -->
     <section class="hero-card">
       <div class="hero-header">
         <h1 class="hero-title">Vent'anni</h1>
@@ -2890,17 +2943,14 @@
       </div>
     </section>
 
-    <!-- WIDGET DINAMICI -->
     <div id="widgetsContainer" class="widgets-stack"></div>
   </main>
 
-  <!-- PILLOLA "RESPIRO" IN BASSO A DESTRA CON PUNTINO SALVIA -->
   <button type="button" id="calmFabBtn" class="calm-fab" aria-label="Apri schermo calma e respiro guidato" title="Respiro">
     <span class="calm-pill-dot" aria-hidden="true"></span>
     <span>Respiro</span>
   </button>
 
-  <!-- SCHERMATA A TUTTO SCHERMO CALMA E RESPIRO GUIDATO -->
   <section id="calmFullscreen" class="calm-fullscreen hidden" aria-modal="true" role="dialog" aria-label="Schermata calma e respiro guidato">
     <div class="calm-fs-header">
       <span class="calm-fs-pill">
@@ -2959,7 +3009,6 @@
     </div>
   </section>
 
-  <!-- OVERLAY FOCUS A TUTTO SCHERMO -->
   <section id="focusFullscreenOverlay" class="focus-fullscreen-overlay hidden" aria-modal="true" role="dialog" aria-label="Cronometro Focus a schermo intero">
     <div class="focus-fullscreen-card">
       <div id="fsStatusBadge" class="focus-fs-badge">
@@ -2980,13 +3029,9 @@
     </div>
   </section>
 
-  <!-- OVERLAY CELEBRAZIONE (3 SECONDI) -->
   <div id="celebrationOverlay" class="celebration-overlay hidden" role="status" aria-live="polite"></div>
-
-  <!-- TOAST DISCRETO -->
   <div id="toastNotice" class="toast-notice" role="status" aria-live="polite"></div>
 
-  <!-- MODALE GENERICA -->
   <div id="modalBackdrop" class="modal-backdrop hidden">
     <div id="modalCard" class="modal-card"></div>
   </div>
@@ -3028,20 +3073,13 @@
     const auth = getAuth(app);
     const db = getFirestore(app);
 
-    /* ============================================================
-       INTERRUTTORE PROVA ANIMAZIONI:
-       - "birthday"  -> Prova oggi l'animazione compleanno (3 secondi)
-       - "departure" -> Prova oggi il biglietto aereo timbrato (3 secondi)
-       - "auto"      -> Modalità normale automatica nei giorni reali
-    ============================================================ */
     const CELEBRATION_PREVIEW_MODE = "auto";
-
     const APP_TIMEZONE = "Europe/Rome";
     const LONG_SESSION_MS = 8 * 60 * 60 * 1000;
     const MIN_TRACK_YEAR = 2026;
-    const MIN_TRACK_MONTH = 10; // Novembre 2026 (0-based)
+    const MIN_TRACK_MONTH = 10;
 
-    const VISITED_PLACES = [
+    const BASE_VISITED_PLACES = [
       { id: "praga", city: "Praga", period: "13–19 aprile 2023", lat: 50.0755, lng: 14.4378 },
       { id: "canterbury", city: "Canterbury", period: "16–30 luglio 2024", lat: 51.2802, lng: 1.0789 },
       { id: "malta", city: "Malta", period: "26 marzo 2025", lat: 35.8989, lng: 14.5146 },
@@ -3053,6 +3091,241 @@
       { id: "oslo", city: "Oslo", period: "20–22 luglio 2026", lat: 59.9139, lng: 10.7522 },
       { id: "bergen", city: "Bergen", period: "23–25 luglio 2026", lat: 60.3913, lng: 5.3221 }
     ];
+
+    const KNOWN_CITY_COORDS = {
+      "budapest": { lat: 47.4979, lng: 19.0402 },
+      "parigi": { lat: 48.8566, lng: 2.3522 },
+      "paris": { lat: 48.8566, lng: 2.3522 },
+      "londra": { lat: 51.5072, lng: -0.1276 },
+      "london": { lat: 51.5072, lng: -0.1276 },
+      "madrid": { lat: 40.4168, lng: -3.7038 },
+      "lisbona": { lat: 38.7223, lng: -9.1393 },
+      "lisbon": { lat: 38.7223, lng: -9.1393 },
+      "amsterdam": { lat: 52.3676, lng: 4.9041 },
+      "berlino": { lat: 52.5200, lng: 13.4050 },
+      "berlin": { lat: 52.5200, lng: 13.4050 },
+      "vienna": { lat: 48.2082, lng: 16.3738 },
+      "atene": { lat: 37.9838, lng: 23.7275 },
+      "athens": { lat: 37.9838, lng: 23.7275 },
+      "dublino": { lat: 53.3498, lng: -6.2603 },
+      "dublin": { lat: 53.3498, lng: -6.2603 },
+      "edimburgo": { lat: 55.9533, lng: -3.1883 },
+      "edinburgh": { lat: 55.9533, lng: -3.1883 },
+      "bruxelles": { lat: 50.8503, lng: 4.3517 },
+      "zurigo": { lat: 47.3769, lng: 8.5417 },
+      "ginevra": { lat: 46.2044, lng: 6.1432 },
+      "roma": { lat: 41.9028, lng: 12.4964 },
+      "milano": { lat: 45.4642, lng: 9.1900 },
+      "firenze": { lat: 43.7696, lng: 11.2558 },
+      "venezia": { lat: 45.4408, lng: 12.3155 },
+      "napoli": { lat: 40.8518, lng: 14.2681 },
+      "palermo": { lat: 38.1157, lng: 13.3615 },
+      "catania": { lat: 37.5079, lng: 15.0830 },
+      "messina": { lat: 38.1938, lng: 15.5540 },
+      "torino": { lat: 45.0703, lng: 7.6869 },
+      "bologna": { lat: 44.4949, lng: 11.3426 },
+      "istanbul": { lat: 41.0082, lng: 28.9784 },
+      "tokyo": { lat: 35.6762, lng: 139.6503 },
+      "kyoto": { lat: 35.0116, lng: 135.7681 },
+      "seoul": { lat: 37.5665, lng: 126.9780 },
+      "bangkok": { lat: 13.7563, lng: 100.5018 },
+      "singapore": { lat: 1.3521, lng: 103.8198 },
+      "dubai": { lat: 25.2048, lng: 55.2708 },
+      "marrakech": { lat: 31.6295, lng: -7.9811 },
+      "il cairo": { lat: 30.0444, lng: 31.2357 },
+      "cairo": { lat: 30.0444, lng: 31.2357 },
+      "los angeles": { lat: 34.0522, lng: -118.2437 },
+      "san francisco": { lat: 37.7749, lng: -122.4194 },
+      "miami": { lat: 25.7617, lng: -80.1918 },
+      "toronto": { lat: 43.6532, lng: -79.3832 },
+      "montreal": { lat: 45.5017, lng: -73.5673 },
+      "rio de janeiro": { lat: -22.9068, lng: -43.1729 },
+      "buenos aires": { lat: -34.6037, lng: -58.3816 },
+      "sydney": { lat: -33.8688, lng: 151.2093 },
+      "siviglia": { lat: 37.3891, lng: -5.9845 },
+      "valencia": { lat: 39.4699, lng: -0.3763 },
+      "porto": { lat: 41.1579, lng: -8.6291 },
+      "cracovia": { lat: 50.0647, lng: 19.9450 },
+      "varsavia": { lat: 52.2297, lng: 21.0122 },
+      "monaco": { lat: 48.1351, lng: 11.5820 },
+      "nizza": { lat: 43.7102, lng: 7.2620 },
+      "reykjavik": { lat: 64.1466, lng: -21.9426 },
+      "santorini": { lat: 36.3932, lng: 25.4615 },
+      "mykonos": { lat: 37.4467, lng: 25.3289 },
+      "ibiza": { lat: 38.9067, lng: 1.4206 },
+      "tenerife": { lat: 28.2916, lng: -16.6291 }
+    };
+
+    const geocodedCityCache = {};
+
+    function slugifyPlaceId(str) {
+      return String(str || "")
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "") || "tappa";
+    }
+
+    function formatDisplayCityName(title) {
+      const clean = String(title || "").trim();
+      if (!clean) return "";
+      return clean.charAt(0).toUpperCase() + clean.slice(1);
+    }
+
+    function resolveCityCoordinates(cityName, savedLat = null, savedLng = null) {
+      if (typeof savedLat === "number" && typeof savedLng === "number" && !Number.isNaN(savedLat) && !Number.isNaN(savedLng)) {
+        return { lat: savedLat, lng: savedLng };
+      }
+      const norm = String(cityName || "")
+        .toLowerCase()
+        .trim()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "");
+      if (KNOWN_CITY_COORDS[norm]) {
+        return KNOWN_CITY_COORDS[norm];
+      }
+      if (geocodedCityCache[norm]) {
+        return geocodedCityCache[norm];
+      }
+      for (const [k, coords] of Object.entries(KNOWN_CITY_COORDS)) {
+        if (norm.includes(k) || k.includes(norm)) {
+          return coords;
+        }
+      }
+      return null;
+    }
+
+    async function geocodeCityAsync(cityName) {
+      const norm = String(cityName || "")
+        .toLowerCase()
+        .trim()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "");
+      if (!norm) return null;
+      const existing = resolveCityCoordinates(cityName);
+      if (existing) return existing;
+
+      try {
+        const res = await fetch(
+          `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(cityName)}`,
+          { headers: { "Accept-Language": "it" } }
+        );
+        if (!res.ok) return null;
+        const arr = await res.json();
+        if (Array.isArray(arr) && arr[0]) {
+          const coords = {
+            lat: Number(arr[0].lat),
+            lng: Number(arr[0].lon)
+          };
+          if (!Number.isNaN(coords.lat) && !Number.isNaN(coords.lng)) {
+            geocodedCityCache[norm] = coords;
+            return coords;
+          }
+        }
+      } catch (_) {}
+      return null;
+    }
+
+    function formatTripPeriodLabel(datesStr, targetDateStr) {
+      const cleanDates = String(datesStr || "").trim();
+      if (cleanDates && !/^\d{4}-\d{2}-\d{2}$/.test(cleanDates)) {
+        return cleanDates;
+      }
+      const iso = /^\d{4}-\d{2}-\d{2}$/.test(cleanDates) ? cleanDates : String(targetDateStr || "").trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) {
+        const [y, m, d] = iso.split("-").map(Number);
+        const dt = new Date(y, m - 1, d, 12, 0, 0);
+        return dt.toLocaleDateString("it-IT", { day: "numeric", month: "long", year: "numeric" });
+      }
+      return cleanDates || "";
+    }
+
+    function getAllConfiguredTripEntries() {
+      const trips = state.trips || {};
+      const list = [];
+
+      if (trips.budapestTitle || trips.budapestDates || trips.budapestTargetDate) {
+        list.push({
+          key: "budapest",
+          title: trips.budapestTitle || "Budapest",
+          dates: trips.budapestDates || "",
+          targetDate: trips.budapestTargetDate || "",
+          lat: trips.budapestLat ?? null,
+          lng: trips.budapestLng ?? null
+        });
+      }
+
+      if (trips.julyTitle || trips.julyDates || trips.julyTargetDate) {
+        list.push({
+          key: "july",
+          title: trips.julyTitle || "Tappa di Luglio",
+          dates: trips.julyDates || "",
+          targetDate: trips.julyTargetDate || "",
+          lat: trips.julyLat ?? null,
+          lng: trips.julyLng ?? null
+        });
+      }
+
+      const extras = Array.isArray(trips.extraDepartures) ? trips.extraDepartures : [];
+      extras.forEach((dep, idx) => {
+        if (!dep) return;
+        list.push({
+          key: `extra_${idx}_${slugifyPlaceId(dep.title || "tappa")}`,
+          title: dep.title || "Nuova tappa",
+          dates: dep.dates || dep.targetDate || "",
+          targetDate: dep.targetDate || "",
+          lat: dep.lat ?? null,
+          lng: dep.lng ?? null
+        });
+      });
+
+      return list;
+    }
+
+    function getActiveUpcomingTrips() {
+      return getAllConfiguredTripEntries().filter((item) => {
+        const isTentative = /definire/i.test(String(item.dates || ""));
+        if (isTentative) return true;
+        const diff = daysUntilDate(item.targetDate);
+        if (diff === null) return true;
+        return diff >= 0;
+      });
+    }
+
+    function getAllVisitedPlacesCombined() {
+      const combined = [...BASE_VISITED_PLACES];
+      const existingCityKeys = new Set(
+        combined.map((p) => slugifyPlaceId(p.city))
+      );
+
+      const allTrips = getAllConfiguredTripEntries();
+      for (const item of allTrips) {
+        const isTentative = /definire/i.test(String(item.dates || ""));
+        if (isTentative) continue;
+        const diff = daysUntilDate(item.targetDate);
+        if (diff === null || diff >= 0) continue;
+
+        const cityLabel = formatDisplayCityName(item.title);
+        const citySlug = slugifyPlaceId(cityLabel);
+        if (!cityLabel || existingCityKeys.has(citySlug)) continue;
+
+        const coords = resolveCityCoordinates(cityLabel, item.lat, item.lng);
+        if (!coords) continue;
+
+        existingCityKeys.add(citySlug);
+        combined.push({
+          id: `trip_${citySlug}_${item.targetDate || "past"}`,
+          city: cityLabel,
+          period: formatTripPeriodLabel(item.dates, item.targetDate),
+          lat: coords.lat,
+          lng: coords.lng,
+          fromCompletedTrip: true
+        });
+      }
+
+      return combined;
+    }
 
     const DAY_MOOD_OPTIONS = [
       { id: "felice", label: "Felice", swatchClass: "felice" },
@@ -3075,15 +3348,15 @@
         chiara: {},
         samuele: {}
       },
-     trips: {
-  budapestTitle: "Budapest",
-  budapestDates: "4–8 Marzo 2027",
-  budapestTargetDate: "2027-03-04",
-  julyTitle: "Tappa di Luglio",
-  julyDates: "Luglio 2027 (data da definire)",
-  julyTargetDate: "2027-07-01",
-  extraDepartures: []
-}
+      trips: {
+        budapestTitle: "Budapest",
+        budapestDates: "4–8 Marzo 2027",
+        budapestTargetDate: "2027-03-04",
+        julyTitle: "Tappa di Luglio",
+        julyDates: "Luglio 2027 (data da definire)",
+        julyTargetDate: "2027-07-01",
+        extraDepartures: []
+      }
     };
 
     const REACTIONS = [
@@ -3321,9 +3594,6 @@
     const modalBackdrop = document.getElementById("modalBackdrop");
     const modalCard = document.getElementById("modalCard");
 
-    /* ============================================================
-       LOGICA CELEBRAZIONI (COMPLEANNO E PARTENZA)
-    ============================================================ */
     function closeCelebrationOverlay() {
       if (celebrationTimer) {
         clearTimeout(celebrationTimer);
@@ -3352,34 +3622,34 @@
       return pieces.join("");
     }
 
-function triggerBirthdayCelebration(personName, ageNumber) {
-  if (!celebrationOverlay) return;
-  closeCelebrationOverlay();
+    function triggerBirthdayCelebration(personName, ageNumber) {
+      if (!celebrationOverlay) return;
+      closeCelebrationOverlay();
 
-  const yearsLine = ageNumber
-    ? `Oggi compi ${escapeHtml(ageNumber)} anni`
-    : "Oggi è un giorno speciale";
+      const yearsLine = ageNumber
+        ? `Oggi compi ${escapeHtml(ageNumber)} anni`
+        : "Oggi è un giorno speciale";
 
-  celebrationOverlay.innerHTML = `
-    <div class="confetti-layer" aria-hidden="true">
-      ${buildConfettiPiecesHtml()}
-    </div>
-    <div class="birthday-card-stage">
-      <div class="candle-scene" aria-hidden="true">
-        <div class="candle-halo"></div>
-        <div class="candle-flame"></div>
-        <div class="candle-wick"></div>
-        <div class="candle-body"></div>
-        <div class="candle-holder"></div>
-      </div>
-      <div class="celeb-kicker">${yearsLine}</div>
-      <div class="celeb-heading">Buon compleanno ${escapeHtml(personName)}!</div>
-    </div>
-  `;
+      celebrationOverlay.innerHTML = `
+        <div class="confetti-layer" aria-hidden="true">
+          ${buildConfettiPiecesHtml()}
+        </div>
+        <div class="birthday-card-stage">
+          <div class="candle-scene" aria-hidden="true">
+            <div class="candle-halo"></div>
+            <div class="candle-flame"></div>
+            <div class="candle-wick"></div>
+            <div class="candle-body"></div>
+            <div class="candle-holder"></div>
+          </div>
+          <div class="celeb-kicker">${yearsLine}</div>
+          <div class="celeb-heading">Buon compleanno ${escapeHtml(personName)}!</div>
+        </div>
+      `;
 
-  celebrationOverlay.classList.remove("hidden");
-  celebrationTimer = setTimeout(closeCelebrationOverlay, 4000);
-}
+      celebrationOverlay.classList.remove("hidden");
+      celebrationTimer = setTimeout(closeCelebrationOverlay, 4000);
+    }
 
     function triggerDepartureCelebration(destinationTitle, tripDatesLabel) {
       if (!celebrationOverlay) return;
@@ -3436,7 +3706,6 @@ function triggerBirthdayCelebration(personName, ageNumber) {
       const { year, month, day } = getRomeDateParts();
       const mmdd = `${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 
-      // Modalità prova manuale
       if (CELEBRATION_PREVIEW_MODE === "birthday") {
         const who = currentUser === "chiara" ? "Chiara" : "Samuele";
         const age = currentUser === "chiara" ? (year - 2007) : (year - 2006);
@@ -3452,7 +3721,6 @@ function triggerBirthdayCelebration(personName, ageNumber) {
         return;
       }
 
-      // Modalità automatica ("auto"): mostra una volta al giorno nei giorni precisi
       const storageKey = `taccuino_celeb_seen_${todayIso}`;
       try {
         if (localStorage.getItem(storageKey)) return;
@@ -3460,7 +3728,6 @@ function triggerBirthdayCelebration(personName, ageNumber) {
 
       let triggered = false;
 
-      // 1. Controllo compleanni (Samuele: 12-06, Chiara: 04-28)
       if (mmdd === "12-06") {
         triggerBirthdayCelebration("Samuele", year - 2006);
         triggered = true;
@@ -3469,7 +3736,6 @@ function triggerBirthdayCelebration(personName, ageNumber) {
         triggered = true;
       }
 
-      // 2. Controllo partenze viaggio (qualsiasi tappa con targetDate uguale a oggi)
       if (!triggered && state.trips) {
         if (state.trips.budapestTargetDate === todayIso) {
           triggerDepartureCelebration(state.trips.budapestTitle, state.trips.budapestDates);
@@ -3482,19 +3748,19 @@ function triggerBirthdayCelebration(personName, ageNumber) {
           triggered = true;
         }
         const extraDepartures = Array.isArray(state.trips?.extraDepartures)
-        ? state.trips.extraDepartures
-        : [];
+          ? state.trips.extraDepartures
+          : [];
 
-      for (const dep of extraDepartures) {
-        if (!triggered && dep && dep.targetDate === todayIso) {
-          triggerDepartureCelebration(
-            dep.title || "Nuova destinazione",
-            dep.dates || todayIso
-          );
-          triggered = true;
-          break;
+        for (const dep of extraDepartures) {
+          if (!triggered && dep && dep.targetDate === todayIso) {
+            triggerDepartureCelebration(
+              dep.title || "Nuova destinazione",
+              dep.dates || todayIso
+            );
+            triggered = true;
+            break;
+          }
         }
-      }
       }
 
       if (triggered) {
@@ -3939,14 +4205,94 @@ function triggerBirthdayCelebration(personName, ageNumber) {
       }, { merge: true });
     }
 
+    async function resolveMissingTripCoordinatesInBackground() {
+      const allTrips = getAllConfiguredTripEntries();
+      let updated = false;
+      const nextTrips = {
+        ...DEFAULT_STATE.trips,
+        ...(state.trips || {}),
+        extraDepartures: Array.isArray(state.trips?.extraDepartures)
+          ? state.trips.extraDepartures.map((d) => ({ ...d }))
+          : []
+      };
+
+      for (const item of allTrips) {
+        const isTentative = /definire/i.test(String(item.dates || ""));
+        if (isTentative) continue;
+        const diff = daysUntilDate(item.targetDate);
+        if (diff === null || diff >= 0) continue;
+
+        const cityLabel = formatDisplayCityName(item.title);
+        if (!cityLabel) continue;
+
+        const alreadyKnown = resolveCityCoordinates(cityLabel, item.lat, item.lng);
+        if (alreadyKnown) continue;
+
+        const fetched = await geocodeCityAsync(cityLabel);
+        if (!fetched) continue;
+
+        if (item.key === "budapest") {
+          nextTrips.budapestLat = fetched.lat;
+          nextTrips.budapestLng = fetched.lng;
+          updated = true;
+        } else if (item.key === "july") {
+          nextTrips.julyLat = fetched.lat;
+          nextTrips.julyLng = fetched.lng;
+          updated = true;
+        } else if (item.key.startsWith("extra_")) {
+          const idx = Number(item.key.split("_")[1]);
+          if (nextTrips.extraDepartures[idx]) {
+            nextTrips.extraDepartures[idx].lat = fetched.lat;
+            nextTrips.extraDepartures[idx].lng = fetched.lng;
+            updated = true;
+          }
+        }
+      }
+
+      if (updated) {
+        state.trips = nextTrips;
+        setDoc(metaDocRef, { trips: nextTrips }, { merge: true }).catch(() => {});
+        refreshWorldTourSectionOnly();
+      }
+    }
+
     async function ensureStateDoc() {
       try {
         const snap = await getDoc(metaDocRef);
         if (!snap.exists()) {
           await setDoc(metaDocRef, DEFAULT_STATE);
+        } else {
+          const data = snap.data();
+          const rawOrder = Array.isArray(data.widgetOrder) && data.widgetOrder.length
+            ? [...data.widgetOrder]
+            : [...DEFAULT_STATE.widgetOrder];
+          const normalizedOrder = rawOrder.filter((id) => id !== "sos");
+          if (!normalizedOrder.includes("workouts")) {
+            const studyIdx = normalizedOrder.indexOf("study");
+            if (studyIdx >= 0) normalizedOrder.splice(studyIdx, 0, "workouts");
+            else normalizedOrder.push("workouts");
+          }
+          state = {
+            ...DEFAULT_STATE,
+            ...data,
+            widgetOrder: normalizedOrder,
+            placeMemories: (data.placeMemories && typeof data.placeMemories === "object") ? data.placeMemories : {},
+            workouts: {
+              chiara: (data.workouts && typeof data.workouts.chiara === "object") ? { ...data.workouts.chiara } : {},
+              samuele: (data.workouts && typeof data.workouts.samuele === "object") ? { ...data.workouts.samuele } : {}
+            },
+            dayMoods: {
+              chiara: (data.dayMoods && typeof data.dayMoods.chiara === "object") ? { ...data.dayMoods.chiara } : {},
+              samuele: (data.dayMoods && typeof data.dayMoods.samuele === "object") ? { ...data.dayMoods.samuele } : {}
+            },
+            trips: { ...DEFAULT_STATE.trips, ...(data.trips || {}) }
+          };
+          renderApp();
+          resolveMissingTripCoordinatesInBackground();
         }
       } catch (err) {
         console.warn("ensureStateDoc:", err);
+        renderApp();
       }
     }
 
@@ -4173,6 +4519,7 @@ function triggerBirthdayCelebration(personName, ageNumber) {
 
     function startListeners() {
       stopListeners();
+      renderApp();
 
       unsubMeta = onSnapshot(metaDocRef, (snap) => {
         if (snap.exists()) {
@@ -4205,10 +4552,12 @@ function triggerBirthdayCelebration(personName, ageNumber) {
             trips: { ...DEFAULT_STATE.trips, ...(data.trips || {}) }
           };
           renderApp();
+          resolveMissingTripCoordinatesInBackground();
           evaluateDailyCelebration();
         }
       }, (err) => {
         console.error("Errore permessi Firestore:", err);
+        showToast("Avviso sincronizzazione: controllo permessi Firestore");
       });
 
       unsubStudySamu = onSnapshot(studySamuDocRef, (snap) => {
@@ -4506,104 +4855,136 @@ function triggerBirthdayCelebration(personName, ageNumber) {
       `;
     }
 
-function renderTripsBoxesInnerHtml() {
-  const trips = state.trips || {};
-  const items = [];
+    function renderTripsBoxesInnerHtml() {
+      const upcoming = getActiveUpcomingTrips();
 
-  const budDays = daysUntilDate(trips.budapestTargetDate);
-  const budLabel = budDays === null
-    ? trips.budapestDates
-    : budDays > 0
-      ? `Mancano ${budDays} giorni alla partenza`
-      : budDays === 0
-        ? "Si parte oggi!"
-        : "Tappa già iniziata o completata";
+      if (!upcoming.length) {
+        return `
+          <div class="empty-state" style="padding:16px 10px;">
+            Tutte le tappe programmate sono già sulla mappa qui sotto! Aggiungine una nuova da "Modifica tappe".
+          </div>
+        `;
+      }
 
-  items.push({
-    title: trips.budapestTitle || "Budapest",
-    dates: trips.budapestDates || "",
-    countdown: budLabel
-  });
+      const boxesHtml = upcoming.map((item) => {
+        const diff = daysUntilDate(item.targetDate);
+        const isTentative = /definire/i.test(String(item.dates || ""));
+        const countdownLabel = isTentative
+          ? "Data da definire"
+          : diff === null
+            ? (item.dates || "")
+            : diff > 0
+              ? `Mancano ${diff} giorni alla partenza`
+              : "Si parte oggi!";
 
-  const julyDays = daysUntilDate(trips.julyTargetDate);
-  const julyIsTentative = /definire/i.test(String(trips.julyDates || ""));
-  const julyLabel = julyIsTentative
-    ? "Data da definire"
-    : julyDays === null
-      ? trips.julyDates
-      : julyDays > 0
-        ? `Mancano ${julyDays} giorni alla partenza`
-        : julyDays === 0
-          ? "Si parte oggi!"
-          : "Tappa già iniziata o completata";
+        return `
+          <div class="trip-box">
+            <div class="trip-destination">${escapeHtml(formatDisplayCityName(item.title))}</div>
+            <div class="trip-dates">${escapeHtml(item.dates || item.targetDate || "")}</div>
+            <div class="trip-countdown">${escapeHtml(countdownLabel)}</div>
+          </div>
+        `;
+      }).join("");
 
-  items.push({
-    title: trips.julyTitle || "Tappa di Luglio",
-    dates: trips.julyDates || "",
-    countdown: julyLabel
-  });
+      return `
+        <div class="trips-section-wrap">
+          <div class="trips-nav-bar">
+            <span class="trips-nav-hint">Prossime partenze (${upcoming.length})</span>
+            <div class="trips-nav-arrows">
+              <button type="button" id="tripsPrevBtn" class="trips-arrow-btn" aria-label="Scorri a sinistra" title="Scorri a sinistra">←</button>
+              <button type="button" id="tripsNextBtn" class="trips-arrow-btn" aria-label="Scorri a destra" title="Scorri a destra">→</button>
+            </div>
+          </div>
+          <div id="tripsCarouselTrack" class="trips-carousel-track">
+            ${boxesHtml}
+          </div>
+        </div>
+      `;
+    }
 
-  const extras = Array.isArray(trips.extraDepartures) ? trips.extraDepartures : [];
-  for (const dep of extras) {
-    if (!dep) continue;
-    const depDays = daysUntilDate(dep.targetDate);
-    const depIsTentative = /definire/i.test(String(dep.dates || ""));
-    const depLabel = depIsTentative
-      ? "Data da definire"
-      : depDays === null
-        ? (dep.dates || dep.targetDate || "")
-        : depDays > 0
-          ? `Mancano ${depDays} giorni alla partenza`
-          : depDays === 0
-            ? "Si parte oggi!"
-            : "Tappa già iniziata o completata";
+    function bindTripsCarouselArrows() {
+      const tripsTrack = document.getElementById("tripsCarouselTrack");
+      const tripsPrev = document.getElementById("tripsPrevBtn");
+      const tripsNext = document.getElementById("tripsNextBtn");
+      if (tripsTrack && tripsPrev && tripsNext) {
+        const getStep = () => {
+          const firstCard = tripsTrack.querySelector(".trip-box");
+          return firstCard ? firstCard.getBoundingClientRect().width + 12 : 240;
+        };
+        tripsPrev.onclick = () => tripsTrack.scrollBy({ left: -getStep(), behavior: "smooth" });
+        tripsNext.onclick = () => tripsTrack.scrollBy({ left: getStep(), behavior: "smooth" });
+      }
+    }
 
-    items.push({
-      title: dep.title || "Nuova tappa",
-      dates: dep.dates || dep.targetDate || "",
-      countdown: depLabel
-    });
-  }
+    function renderVisitedPlacesChipsHtml() {
+      const places = getAllVisitedPlacesCombined();
+      return places.map((p) => `
+        <button
+          type="button"
+          class="place-chip ${selectedPlaceId === p.id ? "active" : ""}"
+          data-select-place="${escapeAttr(p.id)}"
+        >
+          ${escapeHtml(p.city)}
+        </button>
+      `).join("");
+    }
 
-  const boxesHtml = items.map((item) => `
-    <div class="trip-box">
-      <div class="trip-destination">${escapeHtml(item.title)}</div>
-      <div class="trip-dates">${escapeHtml(item.dates)}</div>
-      <div class="trip-countdown">${escapeHtml(item.countdown)}</div>
-    </div>
-  `).join("");
+    function bindVisitedPlaceChipEvents() {
+      document.querySelectorAll("[data-select-place]").forEach((chip) => {
+        chip.onclick = () => {
+          const placeId = chip.dataset.selectPlace;
+          if (!placeId) return;
+          if (selectedPlaceId === placeId) {
+            selectedPlaceId = null;
+            updateSelectedPlaceUI();
+            if (leafletMapInstance) leafletMapInstance.closePopup();
+          } else {
+            selectVisitedPlace(placeId, true);
+          }
+        };
+      });
+    }
 
-  return `
-    <div class="trips-carousel-wrap" style="grid-column: 1 / -1;">
-      <button type="button" id="tripsPrevBtn" class="trips-arrow-btn" aria-label="Tappe precedenti">‹</button>
-      <div id="tripsCarouselTrack" class="trips-carousel-track">
-        ${boxesHtml}
-      </div>
-      <button type="button" id="tripsNextBtn" class="trips-arrow-btn" aria-label="Tappe successive">›</button>
-    </div>
-  `;
-}
+    function refreshWorldTourSectionOnly() {
+      const tripsGrid = document.getElementById("worldTripsGrid");
+      if (tripsGrid) {
+        tripsGrid.innerHTML = renderTripsBoxesInnerHtml();
+        bindTripsCarouselArrows();
+      }
+      const places = getAllVisitedPlacesCombined();
+      const titleEl = document.getElementById("visitedMapCountTitle");
+      if (titleEl) {
+        titleEl.textContent = `Posti già visitati insieme (${places.length})`;
+      }
+      const chipsRow = document.getElementById("visitedChipsRow");
+      if (chipsRow) {
+        chipsRow.innerHTML = renderVisitedPlacesChipsHtml();
+        bindVisitedPlaceChipEvents();
+      }
+      initVisitedMap();
+    }
 
     function renderWorldTourWidget(index, total) {
+      const places = getAllVisitedPlacesCombined();
       return `
         <section class="widget-card" data-widget="worldTour">
           <div class="widget-head">
             <h2 class="widget-title">Giro del Mondo</h2>
             <div style="display:flex; gap:8px; align-items:center;">
-         <button type="button" id="editTripsBtn" class="btn btn-secondary btn-sm">Modifica tappe</button>
+              <button type="button" id="editTripsBtn" class="btn btn-secondary btn-sm">Modifica tappe</button>
               ${renderWidgetControls("worldTour", index, total)}
             </div>
           </div>
 
-          <div id="worldTripsGrid" class="two-col">
+          <div id="worldTripsGrid">
             ${renderTripsBoxesInnerHtml()}
           </div>
 
           <div class="visited-map-section">
             <div class="visited-map-header">
               <div>
-                <div class="visited-map-title">Posti già visitati insieme (${VISITED_PLACES.length})</div>
-                <div class="visited-map-sub">Tocca una puntina per aprire la scheda del viaggio e i vostri ricordi</div>
+                <div id="visitedMapCountTitle" class="visited-map-title">Posti già visitati insieme (${places.length})</div>
+                <div class="visited-map-sub">Tocca una puntina o una città qui sotto per aprire la scheda del viaggio</div>
               </div>
               <button type="button" id="resetMapViewBtn" class="btn btn-secondary btn-sm">Vista completa</button>
             </div>
@@ -4614,16 +4995,8 @@ function renderTripsBoxesInnerHtml() {
 
             <div id="selectedPlaceBanner" class="selected-place-card hidden"></div>
 
-            <div class="visited-chips-row">
-              ${VISITED_PLACES.map((p) => `
-                <button
-                  type="button"
-                  class="place-chip ${selectedPlaceId === p.id ? "active" : ""}"
-                  data-select-place="${p.id}"
-                >
-                  ${escapeHtml(p.city)}
-                </button>
-              `).join("")}
+            <div id="visitedChipsRow" class="visited-chips-row">
+              ${renderVisitedPlacesChipsHtml()}
             </div>
           </div>
         </section>
@@ -4631,8 +5004,9 @@ function renderTripsBoxesInnerHtml() {
     }
 
     function updateSelectedPlaceUI() {
+      const places = getAllVisitedPlacesCombined();
       const selectedPlace = selectedPlaceId
-        ? VISITED_PLACES.find((p) => p.id === selectedPlaceId)
+        ? places.find((p) => p.id === selectedPlaceId)
         : null;
 
       const banner = document.getElementById("selectedPlaceBanner");
@@ -4751,7 +5125,8 @@ function renderTripsBoxesInnerHtml() {
       selectedPlaceId = placeId;
       updateSelectedPlaceUI();
 
-      const place = VISITED_PLACES.find((p) => p.id === placeId);
+      const places = getAllVisitedPlacesCombined();
+      const place = places.find((p) => p.id === placeId);
       if (place && leafletMapInstance && leafletMarkersById[placeId]) {
         if (flyToMarker) {
           leafletMapInstance.flyTo([place.lat, place.lng], 5, { duration: 0.75 });
@@ -4762,55 +5137,65 @@ function renderTripsBoxesInnerHtml() {
 
     function initVisitedMap() {
       const mapEl = document.getElementById("visitedWorldMap");
-      if (!mapEl || typeof L === "undefined") return;
+      if (!mapEl) return;
 
       setTimeout(() => {
         const targetEl = document.getElementById("visitedWorldMap");
-        if (!targetEl || typeof L === "undefined") return;
+        if (!targetEl) return;
 
-        destroyVisitedMap();
+        if (typeof L === "undefined") {
+          targetEl.innerHTML = `<div style="padding:18px; font-size:0.85rem; color:var(--ink-muted);">Mappa in caricamento o non disponibile: usa i pulsanti delle città qui sotto per aprire i ricordi.</div>`;
+          return;
+        }
 
-        const bounds = L.latLngBounds(VISITED_PLACES.map((p) => [p.lat, p.lng]));
-        leafletMapInstance = L.map(targetEl, {
-          scrollWheelZoom: false,
-          attributionControl: true
-        });
+        try {
+          destroyVisitedMap();
 
-        L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-          maxZoom: 18,
-          attribution: '&copy; OpenStreetMap contributors'
-        }).addTo(leafletMapInstance);
-
-        leafletMapInstance.fitBounds(bounds, { padding: [26, 26] });
-
-        VISITED_PLACES.forEach((place) => {
-          const hasMem = Boolean(state.placeMemories && state.placeMemories[place.id] && (state.placeMemories[place.id].note || "").trim());
-          const icon = L.divIcon({
-            className: "taccuino-pin-icon",
-            html: `<div class="pin-marker ${selectedPlaceId === place.id ? "active" : ""} ${hasMem ? "has-memory" : ""}" title="${escapeAttr(place.city)}"></div>`,
-            iconSize: [18, 18],
-            iconAnchor: [9, 9],
-            popupAnchor: [0, -10]
+          const places = getAllVisitedPlacesCombined();
+          const bounds = L.latLngBounds(places.map((p) => [p.lat, p.lng]));
+          leafletMapInstance = L.map(targetEl, {
+            scrollWheelZoom: false,
+            attributionControl: true
           });
 
-          const marker = L.marker([place.lat, place.lng], { icon }).addTo(leafletMapInstance);
-          marker.bindPopup(`
-            <div>
-              <div class="map-popup-city">${escapeHtml(place.city)}</div>
-              <div class="map-popup-period">${escapeHtml(place.period)}</div>
-            </div>
-          `);
+          L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+            maxZoom: 18,
+            attribution: '&copy; OpenStreetMap contributors'
+          }).addTo(leafletMapInstance);
 
-          marker.on("click", () => {
-            selectVisitedPlace(place.id, false);
+          leafletMapInstance.fitBounds(bounds, { padding: [26, 26] });
+
+          places.forEach((place) => {
+            const hasMem = Boolean(state.placeMemories && state.placeMemories[place.id] && (state.placeMemories[place.id].note || "").trim());
+            const icon = L.divIcon({
+              className: "taccuino-pin-icon",
+              html: `<div class="pin-marker ${selectedPlaceId === place.id ? "active" : ""} ${hasMem ? "has-memory" : ""}" title="${escapeAttr(place.city)}"></div>`,
+              iconSize: [18, 18],
+              iconAnchor: [9, 9],
+              popupAnchor: [0, -10]
+            });
+
+            const marker = L.marker([place.lat, place.lng], { icon }).addTo(leafletMapInstance);
+            marker.bindPopup(`
+              <div>
+                <div class="map-popup-city">${escapeHtml(place.city)}</div>
+                <div class="map-popup-period">${escapeHtml(place.period)}</div>
+              </div>
+            `);
+
+            marker.on("click", () => {
+              selectVisitedPlace(place.id, false);
+            });
+
+            leafletMarkersById[place.id] = marker;
           });
 
-          leafletMarkersById[place.id] = marker;
-        });
-
-        updateSelectedPlaceUI();
-        if (selectedPlaceId && leafletMarkersById[selectedPlaceId]) {
-          leafletMarkersById[selectedPlaceId].openPopup();
+          updateSelectedPlaceUI();
+          if (selectedPlaceId && leafletMarkersById[selectedPlaceId]) {
+            leafletMarkersById[selectedPlaceId].openPopup();
+          }
+        } catch (err) {
+          console.warn("initVisitedMap:", err);
         }
       }, 120);
     }
@@ -5923,9 +6308,7 @@ function renderTripsBoxesInnerHtml() {
       const canPatchInPlace = !forceFullRebuild && renderedStructureSignature === nextSignature && Boolean(leafletMapInstance);
 
       if (canPatchInPlace) {
-        const tripsGrid = document.getElementById("worldTripsGrid");
-        if (tripsGrid) tripsGrid.innerHTML = renderTripsBoxesInnerHtml();
-        updateSelectedPlaceUI();
+        refreshWorldTourSectionOnly();
         refreshWorkoutsWidgetOnly();
         refreshStudyWidgetOnly();
         refreshComposerWidgetOnly();
@@ -5936,7 +6319,7 @@ function renderTripsBoxesInnerHtml() {
 
       renderedStructureSignature = nextSignature;
       const total = state.widgetOrder.length;
-      widgetsContainer.innerHTML = state.widgetOrder.map((wId, idx) => {
+      const html = state.widgetOrder.map((wId, idx) => {
         if (wId === "birthdays") return renderBirthdaysWidget(idx, total);
         if (wId === "worldTour") return renderWorldTourWidget(idx, total);
         if (wId === "workouts") return renderWorkoutsWidget(idx, total);
@@ -5946,22 +6329,14 @@ function renderTripsBoxesInnerHtml() {
         return "";
       }).join("");
 
+      widgetsContainer.innerHTML = html || `<div class="widget-card"><div class="empty-state">Nessun widget configurato.</div></div>`;
+
       initVisitedMap();
       bindDynamicEvents();
       renderEntriesSection();
       updateFocusFullscreenUi();
-      const tripsTrack = document.getElementById("tripsCarouselTrack");
-const tripsPrev = document.getElementById("tripsPrevBtn");
-const tripsNext = document.getElementById("tripsNextBtn");
-if (tripsTrack && tripsPrev && tripsNext) {
-  const getStep = () => {
-    const firstCard = tripsTrack.querySelector(".trip-box");
-    return firstCard ? firstCard.getBoundingClientRect().width + 10 : 200;
-  };
-  tripsPrev.onclick = () => tripsTrack.scrollBy({ left: -getStep(), behavior: "smooth" });
-  tripsNext.onclick = () => tripsTrack.scrollBy({ left: getStep(), behavior: "smooth" });
-}
     }
+
     async function saveOwnStudyDayEntry(isoKey, nextMinutes, nextNote, customToast = null, customActivity = null) {
       if (!currentUser || !isoKey) return false;
       const ownRef = currentUser === "chiara" ? studyChiaraDocRef : studySamuDocRef;
@@ -5982,9 +6357,6 @@ if (tripsTrack && tripsPrev && tripsNext) {
       try {
         await setDoc(ownRef, {
           dailyLogs: nextDailyLogs,
-          focusStartedAt: currentPersonData.focusStartedAt || null,
-          focusPausedElapsedMs: Number(currentPersonData.focusPausedElapsedMs || 0),
-          focusIsPaused: Boolean(currentPersonData.focusIsPaused),
           weekKey: deleteField(),
           minutes: deleteField(),
           days: deleteField()
@@ -6004,7 +6376,7 @@ if (tripsTrack && tripsPrev && tripsNext) {
         return true;
       } catch (err) {
         console.error("saveOwnStudyDayEntry:", err);
-        showToast("Errore durante il salvataggio dello studio");
+        showToast("Errore salvataggio studio");
         return false;
       } finally {
         studyActionBusy = false;
@@ -6012,27 +6384,11 @@ if (tripsTrack && tripsPrev && tripsNext) {
       }
     }
 
-    async function addStudyMinutes(deltaMinutes) {
-      if (!currentUser || !deltaMinutes || studyActionBusy) return;
-      const todayIso = getTodayIsoKey();
-      const prevEntry = getPersonDayLog(currentUser, todayIso);
-      const nextMins = Math.max(0, Math.round(prevEntry.minutes + deltaMinutes));
-      const actualDelta = nextMins - prevEntry.minutes;
-      if (actualDelta === 0) return;
-
-      const toastMsg = actualDelta > 0
-        ? `+${formatDuration(actualDelta)} aggiunti ✓`
-        : "Tempo aggiornato ✓";
-      const activityMsg = actualDelta > 0
-        ? `ha aggiunto ${formatDuration(actualDelta)} di studio`
-        : null;
-
-      await saveOwnStudyDayEntry(todayIso, nextMins, prevEntry.note, toastMsg, activityMsg);
-    }
-
-    function openStudyDayEditModal(isoKey) {
+    function openStudyDayModal(isoKey) {
       if (!currentUser || !isoKey) return;
       const existing = getPersonDayLog(currentUser, isoKey);
+      const initH = Math.floor(existing.minutes / 60);
+      const initM = existing.minutes % 60;
 
       openModal(`
         <h3 style="margin-bottom: 4px;">Studio · ${escapeHtml(getDisplayName(currentUser))}</h3>
@@ -6040,55 +6396,67 @@ if (tripsTrack && tripsPrev && tripsNext) {
           ${escapeHtml(formatIsoDateItalianLong(isoKey))}
         </p>
 
-        <label for="modalStudyTotalMinsInput">Minuti studiati in questo giorno</label>
-        <div style="display:flex; align-items:center; gap:8px; margin-bottom: 14px;">
-          <input type="number" id="modalStudyTotalMinsInput" min="0" max="1440" step="1" value="${existing.minutes}" style="width:110px; text-align:center;" />
-          <span class="manual-unit">min</span>
+        <label>Tempo studiato in questo giorno</label>
+        <div style="display:flex; gap:10px; align-items:center; margin-bottom:12px;">
+          <div style="flex:1;">
+            <label for="studyDayHoursInput" style="font-size:0.75rem;">Ore</label>
+            <input type="number" id="studyDayHoursInput" min="0" max="24" step="1" value="${initH}" />
+          </div>
+          <div style="flex:1;">
+            <label for="studyDayMinsInput" style="font-size:0.75rem;">Minuti</label>
+            <input type="number" id="studyDayMinsInput" min="0" max="59" step="1" value="${initM}" />
+          </div>
         </div>
 
-        <label for="modalStudyNoteInput">Cosa hai studiato?</label>
-        <textarea id="modalStudyNoteInput" placeholder="Es. Diritto penale — concezione tripartita e concorso materiale">${escapeHtml(existing.note)}</textarea>
+        <label for="studyDayNoteInput">Cosa hai studiato? (materia, capitoli, appunti)</label>
+        <textarea
+          id="studyDayNoteInput"
+          placeholder="Es. Diritto penale (parte generale), ripetizione schemi, esercizi..."
+          style="min-height:95px;"
+        >${escapeHtml(existing.note)}</textarea>
 
         <div class="modal-actions">
           <button type="button" id="cancelStudyDayModalBtn" class="btn btn-secondary btn-sm">Annulla</button>
-          <button type="button" id="saveStudyDayModalBtn" class="btn btn-sm">Salva</button>
+          <button type="button" id="saveStudyDayModalBtn" class="btn btn-sm">Salva giornata</button>
         </div>
       `);
 
       document.getElementById("cancelStudyDayModalBtn").onclick = closeModal;
       document.getElementById("saveStudyDayModalBtn").onclick = async () => {
-        const totalMins = Math.max(0, Math.floor(Number(document.getElementById("modalStudyTotalMinsInput").value || 0)));
-        const noteVal = document.getElementById("modalStudyNoteInput").value.trim();
+        const hVal = Math.max(0, Math.floor(Number(document.getElementById("studyDayHoursInput").value || 0)));
+        const mVal = Math.max(0, Math.min(59, Math.floor(Number(document.getElementById("studyDayMinsInput").value || 0))));
+        const totalMins = hVal * 60 + mVal;
+        const noteVal = document.getElementById("studyDayNoteInput").value.trim();
 
         const [, mStr, dStr] = isoKey.split("-");
         const shortDate = `${Number(dStr)}/${Number(mStr)}`;
-        const ok = await saveOwnStudyDayEntry(
-          isoKey,
-          totalMins,
-          noteVal,
-          "Registro studio salvato ✓",
-          `ha aggiornato lo studio del ${shortDate}`
-        );
-        if (ok) closeModal();
+        const actText = totalMins > 0
+          ? `ha aggiornato lo studio del ${shortDate} (${formatDuration(totalMins)})`
+          : `ha aggiornato le note studio del ${shortDate}`;
+
+        const ok = await saveOwnStudyDayEntry(isoKey, totalMins, noteVal, "Giornata studio salvata ✓", actText);
+        if (ok) {
+          studySelectedDateKey = isoKey;
+          refreshStudyWidgetOnly();
+          closeModal();
+        }
       };
     }
 
-    async function startFocusSession() {
+    async function handleStartFocus() {
       if (!currentUser || studyActionBusy) return;
-      const nowMs = Date.now();
       const ownRef = currentUser === "chiara" ? studyChiaraDocRef : studySamuDocRef;
       const currentPersonData = studyData[currentUser] || createEmptyStudyPerson();
+      if (hasActiveFocusSession(currentPersonData)) return;
 
+      const nowMs = Date.now();
       studyActionBusy = true;
+
       try {
         await setDoc(ownRef, {
-          dailyLogs: currentPersonData.dailyLogs || {},
           focusStartedAt: nowMs,
           focusPausedElapsedMs: 0,
-          focusIsPaused: false,
-          weekKey: deleteField(),
-          minutes: deleteField(),
-          days: deleteField()
+          focusIsPaused: false
         }, { merge: true });
 
         studyData[currentUser] = {
@@ -6101,103 +6469,97 @@ if (tripsTrack && tripsPrev && tripsNext) {
         syncFocusTicker();
         updateFocusFullscreenUi();
         refreshStudyWidgetOnly();
-        await recordLastActivity("ha avviato il cronometro di studio");
-        showToast("Cronometro avviato · Schermo intero attivo");
+        await recordLastActivity("ha avviato una sessione Focus");
       } catch (err) {
-        console.error("startFocusSession:", err);
-        showToast("Errore avvio cronometro");
+        console.error("handleStartFocus:", err);
+        showToast("Errore avvio sessione Focus");
       } finally {
         studyActionBusy = false;
       }
     }
 
-    async function togglePauseFocusSession() {
+    async function handleTogglePauseFocus() {
       if (!currentUser || studyActionBusy) return;
       const ownRef = currentUser === "chiara" ? studyChiaraDocRef : studySamuDocRef;
       const currentPersonData = studyData[currentUser] || createEmptyStudyPerson();
       if (!hasActiveFocusSession(currentPersonData)) return;
 
       const nowMs = Date.now();
-      const isCurrentlyPaused = Boolean(currentPersonData.focusIsPaused && !currentPersonData.focusStartedAt);
-
+      const currentlyPaused = Boolean(currentPersonData.focusIsPaused && !currentPersonData.focusStartedAt);
       studyActionBusy = true;
+
       try {
-        if (isCurrentlyPaused) {
-          const nextPerson = {
+        if (!currentlyPaused) {
+          const accumulatedMs = getFocusSessionElapsedMs(currentPersonData, nowMs);
+          await setDoc(ownRef, {
+            focusStartedAt: null,
+            focusPausedElapsedMs: accumulatedMs,
+            focusIsPaused: true
+          }, { merge: true });
+
+          studyData[currentUser] = {
+            ...currentPersonData,
+            focusStartedAt: null,
+            focusPausedElapsedMs: accumulatedMs,
+            focusIsPaused: true
+          };
+          showToast("Cronometro in pausa");
+        } else {
+          await setDoc(ownRef, {
+            focusStartedAt: nowMs,
+            focusIsPaused: false
+          }, { merge: true });
+
+          studyData[currentUser] = {
             ...currentPersonData,
             focusStartedAt: nowMs,
-            focusPausedElapsedMs: Number(currentPersonData.focusPausedElapsedMs || 0),
             focusIsPaused: false
           };
-          await setDoc(ownRef, {
-            dailyLogs: nextPerson.dailyLogs || {},
-            focusStartedAt: nextPerson.focusStartedAt,
-            focusPausedElapsedMs: nextPerson.focusPausedElapsedMs,
-            focusIsPaused: false
-          }, { merge: true });
-          studyData[currentUser] = nextPerson;
-          syncFocusTicker();
-          updateFocusFullscreenUi();
-          refreshStudyWidgetOnly();
-          showToast("Sessione ripresa ✓");
-        } else {
-          const accumulatedMs = getFocusSessionElapsedMs(currentPersonData, nowMs);
-          const nextPerson = {
-            ...currentPersonData,
-            focusStartedAt: null,
-            focusPausedElapsedMs: accumulatedMs,
-            focusIsPaused: true
-          };
-          await setDoc(ownRef, {
-            dailyLogs: nextPerson.dailyLogs || {},
-            focusStartedAt: null,
-            focusPausedElapsedMs: accumulatedMs,
-            focusIsPaused: true
-          }, { merge: true });
-          studyData[currentUser] = nextPerson;
-          syncFocusTicker();
-          updateFocusFullscreenUi();
-          refreshStudyWidgetOnly();
-          showToast("Sessione in pausa");
+          showToast("Sessione Focus ripresa");
         }
+
+        syncFocusTicker();
+        updateFocusFullscreenUi();
+        refreshStudyWidgetOnly();
       } catch (err) {
-        console.error("togglePauseFocusSession:", err);
-        showToast("Errore aggiornamento pausa");
+        console.error("handleTogglePauseFocus:", err);
+        showToast("Errore aggiornamento pausa Focus");
       } finally {
         studyActionBusy = false;
       }
     }
 
-    async function stopFocusSession() {
+    async function handleStopFocus() {
       if (!currentUser || studyActionBusy) return;
       const ownRef = currentUser === "chiara" ? studyChiaraDocRef : studySamuDocRef;
       const currentPersonData = studyData[currentUser] || createEmptyStudyPerson();
-      const nowMs = Date.now();
-      const totalElapsedMs = getFocusSessionElapsedMs(currentPersonData, nowMs);
+      if (!hasActiveFocusSession(currentPersonData)) return;
 
-      const isTooShort = totalElapsedMs < 60000;
-      const elapsedMins = isTooShort ? 0 : Math.round(totalElapsedMs / 60000);
+      const nowMs = Date.now();
+      const elapsedMs = getFocusSessionElapsedMs(currentPersonData, nowMs);
+      const elapsedMinutes = Math.max(0, Math.round(elapsedMs / 60000));
+
+      if (elapsedMs >= LONG_SESSION_MS) {
+        const proceed = window.confirm(
+          `La sessione dura ${formatDuration(elapsedMinutes)}. Vuoi davvero aggiungere tutto questo tempo al totale della settimana?`
+        );
+        if (!proceed) return;
+      }
 
       const todayIso = getTodayIsoKey();
-      const prevDayEntry = getPersonDayLog(currentUser, todayIso);
+      const prevTodayLog = getPersonDayLog(currentUser, todayIso);
+      const nextTodayMins = prevTodayLog.minutes + elapsedMinutes;
       const nextDailyLogs = { ...(currentPersonData.dailyLogs || {}) };
 
-      if (elapsedMins > 0) {
+      if (nextTodayMins > 0 || prevTodayLog.note) {
         nextDailyLogs[todayIso] = {
-          minutes: prevDayEntry.minutes + elapsedMins,
-          note: prevDayEntry.note
+          minutes: nextTodayMins,
+          note: prevTodayLog.note
         };
       }
 
-      const resetPerson = {
-        ...currentPersonData,
-        dailyLogs: nextDailyLogs,
-        focusStartedAt: null,
-        focusPausedElapsedMs: 0,
-        focusIsPaused: false
-      };
-
       studyActionBusy = true;
+
       try {
         await setDoc(ownRef, {
           dailyLogs: nextDailyLogs,
@@ -6209,71 +6571,70 @@ if (tripsTrack && tripsPrev && tripsNext) {
           days: deleteField()
         }, { merge: true });
 
-        studyData[currentUser] = resetPerson;
+        studyData[currentUser] = {
+          ...currentPersonData,
+          dailyLogs: nextDailyLogs,
+          focusStartedAt: null,
+          focusPausedElapsedMs: 0,
+          focusIsPaused: false
+        };
+
         closeFocusFullscreen();
         syncFocusTicker();
         refreshStudyWidgetOnly();
 
-        if (elapsedMins > 0) {
-          const weekTotal = getPersonCurrentWeekStats(currentUser).totalMinutes;
-          await recordLastActivity(`ha completato ${formatDuration(elapsedMins)} di studio`);
-          showToast(`Sessione salvata: +${formatDuration(elapsedMins)} · Settimana: ${formatDuration(weekTotal)}`);
+        if (elapsedMinutes > 0) {
+          showToast(`Sessione salvata: +${formatDuration(elapsedMinutes)}`);
+          await recordLastActivity(`ha completato ${formatDuration(elapsedMinutes)} di Focus`);
         } else {
-          showToast("Sessione troppo breve (serve almeno 1 minuto)");
+          showToast("Sessione Focus chiusa (< 1 min)");
         }
       } catch (err) {
-        console.error("stopFocusSession:", err);
-        showToast("Errore chiusura sessione");
+        console.error("handleStopFocus:", err);
+        showToast("Errore salvataggio sessione Focus");
       } finally {
         studyActionBusy = false;
       }
     }
 
-    fsPauseResumeBtn.addEventListener("click", async () => {
-      await togglePauseFocusSession();
-    });
-
-    fsMinimizeBtn.addEventListener("click", () => {
-      closeFocusFullscreen();
-      refreshStudyWidgetOnly();
-    });
-
-    fsStopBtn.addEventListener("click", async () => {
-      await stopFocusSession();
-    });
+    fsPauseResumeBtn.addEventListener("click", handleTogglePauseFocus);
+    fsMinimizeBtn.addEventListener("click", closeFocusFullscreen);
+    fsStopBtn.addEventListener("click", handleStopFocus);
 
     function bindWorkoutsEvents() {
       document.querySelectorAll("[data-gym-day]").forEach((btn) => {
         btn.onclick = () => {
           const dateKey = btn.dataset.gymDay;
           if (!dateKey) return;
-          gymSelectedDateKey = gymSelectedDateKey === dateKey ? null : dateKey;
+          if (gymSelectedDateKey === dateKey) {
+            gymSelectedDateKey = null;
+          } else {
+            gymSelectedDateKey = dateKey;
+          }
           refreshWorkoutsWidgetOnly();
         };
       });
 
-      const closeDetailBtn = document.getElementById("closeWorkoutDetailBtn");
-      if (closeDetailBtn) {
-        closeDetailBtn.onclick = () => {
+      const editWorkoutDayBtn = document.getElementById("editWorkoutDayBtn");
+      if (editWorkoutDayBtn && gymSelectedDateKey) {
+        editWorkoutDayBtn.onclick = () => openWorkoutDayModal(gymSelectedDateKey);
+      }
+
+      const closeWorkoutDetailBtn = document.getElementById("closeWorkoutDetailBtn");
+      if (closeWorkoutDetailBtn) {
+        closeWorkoutDetailBtn.onclick = () => {
           gymSelectedDateKey = null;
           refreshWorkoutsWidgetOnly();
         };
       }
 
-      const editWorkoutDayBtn = document.getElementById("editWorkoutDayBtn");
-      if (editWorkoutDayBtn && gymSelectedDateKey) {
-        editWorkoutDayBtn.onclick = () => {
-          openWorkoutDayModal(gymSelectedDateKey);
-        };
-      }
-
-      const quickTodayBtn = document.getElementById("quickLogTodayWorkoutBtn");
-      if (quickTodayBtn) {
-        quickTodayBtn.onclick = () => {
-          const todayIso = getTodayIsoKey();
-          gymSelectedDateKey = todayIso;
+      const quickLogTodayBtn = document.getElementById("quickLogTodayWorkoutBtn");
+      if (quickLogTodayBtn) {
+        quickLogTodayBtn.onclick = () => {
+          const todayKey = getTodayIsoKey();
+          gymSelectedDateKey = todayKey;
           refreshWorkoutsWidgetOnly();
-          openWorkoutDayModal(todayIso);
+          openWorkoutDayModal(todayKey);
         };
       }
 
@@ -6285,14 +6646,13 @@ if (tripsTrack && tripsPrev && tripsNext) {
         };
       }
 
-      const gymPrevBtn = document.getElementById("gymPrevMonthBtn");
-      if (gymPrevBtn) {
-        gymPrevBtn.onclick = () => {
-          const canGoPrev = !(gymViewYear === MIN_TRACK_YEAR && gymViewMonth === MIN_TRACK_MONTH);
-          if (!canGoPrev) return;
+      const gymPrevMonthBtn = document.getElementById("gymPrevMonthBtn");
+      if (gymPrevMonthBtn) {
+        gymPrevMonthBtn.onclick = () => {
+          if (gymViewYear === MIN_TRACK_YEAR && gymViewMonth === MIN_TRACK_MONTH) return;
           if (gymViewMonth === 0) {
-            gymViewYear -= 1;
             gymViewMonth = 11;
+            gymViewYear -= 1;
           } else {
             gymViewMonth -= 1;
           }
@@ -6300,12 +6660,12 @@ if (tripsTrack && tripsPrev && tripsNext) {
         };
       }
 
-      const gymNextBtn = document.getElementById("gymNextMonthBtn");
-      if (gymNextBtn) {
-        gymNextBtn.onclick = () => {
+      const gymNextMonthBtn = document.getElementById("gymNextMonthBtn");
+      if (gymNextMonthBtn) {
+        gymNextMonthBtn.onclick = () => {
           if (gymViewMonth === 11) {
-            gymViewYear += 1;
             gymViewMonth = 0;
+            gymViewYear += 1;
           } else {
             gymViewMonth += 1;
           }
@@ -6316,54 +6676,57 @@ if (tripsTrack && tripsPrev && tripsNext) {
 
     function bindStudyEvents() {
       const startFocusBtn = document.getElementById("startFocusBtn");
-      if (startFocusBtn) {
-        startFocusBtn.onclick = async () => {
-          await startFocusSession();
-        };
-      }
-
-      const openFocusFullscreenBtn = document.getElementById("openFocusFullscreenBtn");
-      if (openFocusFullscreenBtn) {
-        openFocusFullscreenBtn.onclick = () => {
-          openFocusFullscreen();
-        };
-      }
+      if (startFocusBtn) startFocusBtn.onclick = handleStartFocus;
 
       const togglePauseFocusBtn = document.getElementById("togglePauseFocusBtn");
-      if (togglePauseFocusBtn) {
-        togglePauseFocusBtn.onclick = async () => {
-          await togglePauseFocusSession();
-        };
-      }
+      if (togglePauseFocusBtn) togglePauseFocusBtn.onclick = handleTogglePauseFocus;
+
+      const openFocusFullscreenBtn = document.getElementById("openFocusFullscreenBtn");
+      if (openFocusFullscreenBtn) openFocusFullscreenBtn.onclick = openFocusFullscreen;
 
       const stopFocusBtn = document.getElementById("stopFocusBtn");
-      if (stopFocusBtn) {
-        stopFocusBtn.onclick = async () => {
-          await stopFocusSession();
-        };
-      }
+      if (stopFocusBtn) stopFocusBtn.onclick = handleStopFocus;
 
       const manualStudyForm = document.getElementById("manualStudyForm");
       if (manualStudyForm) {
         manualStudyForm.onsubmit = async (e) => {
           e.preventDefault();
-          const minsVal = Math.max(0, Math.floor(Number(document.getElementById("manualMinsInput").value || 0)));
-          if (minsVal <= 0) return;
-          await addStudyMinutes(minsVal);
+          if (studyActionBusy) return;
+          const input = document.getElementById("manualMinsInput");
+          const addedMins = Math.round(Number(input.value));
+          if (!Number.isFinite(addedMins) || addedMins <= 0 || addedMins > 1440) {
+            showToast("Inserisci un numero valido di minuti (1–1440)");
+            return;
+          }
+
+          const todayIso = getTodayIsoKey();
+          const prevTodayLog = getPersonDayLog(currentUser, todayIso);
+          const nextTodayMins = prevTodayLog.minutes + addedMins;
+
+          const ok = await saveOwnStudyDayEntry(
+            todayIso,
+            nextTodayMins,
+            prevTodayLog.note,
+            `Aggiunti +${formatDuration(addedMins)}`,
+            `ha registrato +${formatDuration(addedMins)} di studio`
+          );
+          if (ok) {
+            input.value = "";
+          }
         };
       }
 
       document.querySelectorAll("[data-day-key]").forEach((btn) => {
         btn.onclick = () => {
-          const clickedKey = btn.dataset.dayKey;
-          selectedDayKey = selectedDayKey === clickedKey ? null : clickedKey;
+          const k = btn.dataset.dayKey;
+          selectedDayKey = selectedDayKey === k ? null : k;
           refreshStudyWidgetOnly();
         };
       });
 
-      const closeDayDetailBtn = document.getElementById("closeDayDetailBtn");
-      if (closeDayDetailBtn) {
-        closeDayDetailBtn.onclick = () => {
+      const closeDayBtn = document.getElementById("closeDayDetailBtn");
+      if (closeDayBtn) {
+        closeDayBtn.onclick = () => {
           selectedDayKey = null;
           refreshStudyWidgetOnly();
         };
@@ -6380,11 +6743,10 @@ if (tripsTrack && tripsPrev && tripsNext) {
       const studyPrevMonthBtn = document.getElementById("studyPrevMonthBtn");
       if (studyPrevMonthBtn) {
         studyPrevMonthBtn.onclick = () => {
-          const canGoPrev = !(studyViewYear === MIN_TRACK_YEAR && studyViewMonth === MIN_TRACK_MONTH);
-          if (!canGoPrev) return;
+          if (studyViewYear === MIN_TRACK_YEAR && studyViewMonth === MIN_TRACK_MONTH) return;
           if (studyViewMonth === 0) {
-            studyViewYear -= 1;
             studyViewMonth = 11;
+            studyViewYear -= 1;
           } else {
             studyViewMonth -= 1;
           }
@@ -6396,8 +6758,8 @@ if (tripsTrack && tripsPrev && tripsNext) {
       if (studyNextMonthBtn) {
         studyNextMonthBtn.onclick = () => {
           if (studyViewMonth === 11) {
-            studyViewYear += 1;
             studyViewMonth = 0;
+            studyViewYear += 1;
           } else {
             studyViewMonth += 1;
           }
@@ -6422,102 +6784,19 @@ if (tripsTrack && tripsPrev && tripsNext) {
       });
 
       const editSelectedStudyDayBtn = document.getElementById("editSelectedStudyDayBtn");
-      if (editSelectedStudyDayBtn) {
-        editSelectedStudyDayBtn.onclick = () => {
-          openStudyDayEditModal(studySelectedDateKey);
-        };
+      if (editSelectedStudyDayBtn && studySelectedDateKey) {
+        editSelectedStudyDayBtn.onclick = () => openStudyDayModal(studySelectedDateKey);
       }
 
       document.querySelectorAll("[data-open-study-day-modal]").forEach((btn) => {
         btn.onclick = () => {
           const isoKey = btn.dataset.openStudyDayModal;
-          if (isoKey) openStudyDayEditModal(isoKey);
+          if (isoKey) openStudyDayModal(isoKey);
         };
       });
     }
 
-    function bindComposerEvents() {
-      const bodyInput = document.getElementById("entryBody");
-      const draftStatusLabel = document.getElementById("draftStatusLabel");
-      if (bodyInput) {
-        bodyInput.oninput = () => {
-          draftBody = bodyInput.value;
-          persistDraftForUser();
-          if (draftStatusLabel) {
-            draftStatusLabel.textContent = draftSavedNotice ? "Bozza salvata in automatico" : "";
-          }
-        };
-      }
-
-      const addGoalBtn = document.getElementById("addGoalBtn");
-      const goalInput = document.getElementById("goalInput");
-      if (addGoalBtn && goalInput) {
-        addGoalBtn.onclick = () => {
-          const txt = goalInput.value.trim();
-          if (!txt) return;
-          draftGoals.push({ text: txt, done: false });
-          goalInput.value = "";
-          persistDraftForUser();
-          refreshComposerWidgetOnly();
-        };
-        goalInput.addEventListener("keydown", (e) => {
-          if (e.key === "Enter") {
-            e.preventDefault();
-            addGoalBtn.click();
-          }
-        });
-      }
-
-      document.querySelectorAll("[data-remove-goal]").forEach((btn) => {
-        btn.onclick = () => {
-          const idx = Number(btn.dataset.removeGoal);
-          draftGoals.splice(idx, 1);
-          persistDraftForUser();
-          refreshComposerWidgetOnly();
-        };
-      });
-
-      const entryForm = document.getElementById("entryForm");
-      if (entryForm) {
-        entryForm.onsubmit = async (e) => {
-          e.preventDefault();
-          const saveBtn = document.getElementById("saveEntryBtn");
-          const currentBodyInput = document.getElementById("entryBody");
-          const bodyVal = (currentBodyInput ? currentBodyInput.value : draftBody).trim();
-          if (!bodyVal) return;
-
-          if (saveBtn) {
-            saveBtn.disabled = true;
-            saveBtn.textContent = "Salvataggio...";
-          }
-
-          try {
-            await addDoc(entriesColRef, {
-              author: currentUser,
-              dateLabel: formatItalianDate(),
-              mood: "",
-              body: bodyVal,
-              goals: draftGoals,
-              reactions: {},
-              createdAt: Date.now()
-            });
-
-            await recordLastActivity("ha scritto una nuova pagina");
-            clearDraftForUser();
-            showToast("Pagina salvata nel taccuino ✓");
-            refreshComposerWidgetOnly();
-          } catch (err) {
-            console.error("saveEntry:", err);
-            showToast("Errore durante il salvataggio della pagina");
-          } finally {
-            if (saveBtn) {
-              saveBtn.disabled = false;
-              saveBtn.textContent = "Salva pagina nel taccuino";
-            }
-          }
-        };
-      }
-
+    function bindDayMoodEvents() {
       const toggleLegendBtn = document.getElementById("toggleDayMoodLegendBtn");
       if (toggleLegendBtn) {
         toggleLegendBtn.onclick = () => {
@@ -6535,28 +6814,26 @@ if (tripsTrack && tripsPrev && tripsNext) {
         };
       });
 
-      const closeDayMoodBtn = document.getElementById("closeDayMoodDetailBtn");
-      if (closeDayMoodBtn) {
-        closeDayMoodBtn.onclick = () => {
-          dayMoodSelectedDateKey = null;
-          refreshComposerWidgetOnly();
-        };
-      }
-
       const editDayMoodBtn = document.getElementById("editDayMoodBtn");
       if (editDayMoodBtn && dayMoodSelectedDateKey) {
-        editDayMoodBtn.onclick = () => {
-          openDayMoodEditModal(dayMoodSelectedDateKey);
+        editDayMoodBtn.onclick = () => openDayMoodEditModal(dayMoodSelectedDateKey);
+      }
+
+      const closeDayMoodDetailBtn = document.getElementById("closeDayMoodDetailBtn");
+      if (closeDayMoodDetailBtn) {
+        closeDayMoodDetailBtn.onclick = () => {
+          dayMoodSelectedDateKey = null;
+          refreshComposerWidgetOnly();
         };
       }
 
       const quickSetTodayMoodBtn = document.getElementById("quickSetTodayMoodBtn");
       if (quickSetTodayMoodBtn) {
         quickSetTodayMoodBtn.onclick = () => {
-          const todayIso = getTodayIsoKey();
-          dayMoodSelectedDateKey = todayIso;
+          const todayKey = getTodayIsoKey();
+          dayMoodSelectedDateKey = todayKey;
           refreshComposerWidgetOnly();
-          openDayMoodEditModal(todayIso);
+          openDayMoodEditModal(todayKey);
         };
       }
 
@@ -6568,14 +6845,13 @@ if (tripsTrack && tripsPrev && tripsNext) {
         };
       }
 
-      const dayMoodPrevBtn = document.getElementById("dayMoodPrevMonthBtn");
-      if (dayMoodPrevBtn) {
-        dayMoodPrevBtn.onclick = () => {
-          const canGoPrev = !(dayMoodViewYear === MIN_TRACK_YEAR && dayMoodViewMonth === MIN_TRACK_MONTH);
-          if (!canGoPrev) return;
+      const dayMoodPrevMonthBtn = document.getElementById("dayMoodPrevMonthBtn");
+      if (dayMoodPrevMonthBtn) {
+        dayMoodPrevMonthBtn.onclick = () => {
+          if (dayMoodViewYear === MIN_TRACK_YEAR && dayMoodViewMonth === MIN_TRACK_MONTH) return;
           if (dayMoodViewMonth === 0) {
-            dayMoodViewYear -= 1;
             dayMoodViewMonth = 11;
+            dayMoodViewYear -= 1;
           } else {
             dayMoodViewMonth -= 1;
           }
@@ -6583,12 +6859,12 @@ if (tripsTrack && tripsPrev && tripsNext) {
         };
       }
 
-      const dayMoodNextBtn = document.getElementById("dayMoodNextMonthBtn");
-      if (dayMoodNextBtn) {
-        dayMoodNextBtn.onclick = () => {
+      const dayMoodNextMonthBtn = document.getElementById("dayMoodNextMonthBtn");
+      if (dayMoodNextMonthBtn) {
+        dayMoodNextMonthBtn.onclick = () => {
           if (dayMoodViewMonth === 11) {
-            dayMoodViewYear += 1;
             dayMoodViewMonth = 0;
+            dayMoodViewYear += 1;
           } else {
             dayMoodViewMonth += 1;
           }
@@ -6597,127 +6873,245 @@ if (tripsTrack && tripsPrev && tripsNext) {
       }
     }
 
+    function bindComposerEvents() {
+      const entryBodyInput = document.getElementById("entryBody");
+      const draftStatusLabel = document.getElementById("draftStatusLabel");
+      if (entryBodyInput) {
+        entryBodyInput.addEventListener("input", () => {
+          draftBody = entryBodyInput.value;
+          persistDraftForUser();
+          if (draftStatusLabel) {
+            draftStatusLabel.textContent = draftSavedNotice ? "Bozza salvata in automatico" : "";
+          }
+        });
+      }
+
+      const addGoalBtn = document.getElementById("addGoalBtn");
+      const goalInput = document.getElementById("goalInput");
+      if (addGoalBtn && goalInput) {
+        const pushGoal = () => {
+          const txt = goalInput.value.trim();
+          if (!txt) return;
+          draftGoals.push({ text: txt, done: false });
+          goalInput.value = "";
+          persistDraftForUser();
+          refreshComposerWidgetOnly();
+        };
+        addGoalBtn.onclick = pushGoal;
+        goalInput.onkeydown = (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            pushGoal();
+          }
+        };
+      }
+
+      document.querySelectorAll("[data-remove-goal]").forEach((btn) => {
+        btn.onclick = () => {
+          const idx = Number(btn.dataset.removeGoal);
+          draftGoals.splice(idx, 1);
+          persistDraftForUser();
+          refreshComposerWidgetOnly();
+        };
+      });
+
+      const entryForm = document.getElementById("entryForm");
+      if (entryForm) {
+        entryForm.onsubmit = async (e) => {
+          e.preventDefault();
+          const bodyVal = document.getElementById("entryBody").value.trim();
+          if (!bodyVal) return;
+
+          const saveBtn = document.getElementById("saveEntryBtn");
+          saveBtn.disabled = true;
+          saveBtn.textContent = "Salvataggio...";
+
+          const goalsToSave = draftGoals.map((g) => ({ ...g }));
+          const saved = await safeCloudSave({
+            saveFn: async () => {
+              await addDoc(entriesColRef, {
+                author: currentUser,
+                body: bodyVal,
+                goals: goalsToSave,
+                reactions: {},
+                dateLabel: formatItalianDate(),
+                createdAt: Date.now()
+              });
+              await recordLastActivity("ha scritto una nuova pagina");
+            },
+            backupTag: "lastSubmittedEntry",
+            backupPayload: { body: bodyVal, goals: goalsToSave },
+            successMessage: "Pagina salvata nel taccuino ✓",
+            errorMessage: "Salvataggio pagina non riuscito"
+          });
+
+          if (saved) {
+            clearDraftForUser();
+            refreshComposerWidgetOnly();
+          } else {
+            saveBtn.disabled = false;
+            saveBtn.textContent = "Salva pagina nel taccuino";
+          }
+        };
+      }
+
+      bindDayMoodEvents();
+    }
+
     function bindDynamicEvents() {
       document.querySelectorAll("[data-move]").forEach((btn) => {
         btn.onclick = () => moveWidget(btn.dataset.wid, btn.dataset.move);
       });
 
-      document.querySelectorAll("[data-select-place]").forEach((btn) => {
-        btn.onclick = () => selectVisitedPlace(btn.dataset.selectPlace, true);
-      });
+      bindTripsCarouselArrows();
 
-      const resetMapViewBtn = document.getElementById("resetMapViewBtn");
-      if (resetMapViewBtn) {
-        resetMapViewBtn.onclick = () => {
+      const resetMapBtn = document.getElementById("resetMapViewBtn");
+      if (resetMapBtn) {
+        resetMapBtn.onclick = () => {
           selectedPlaceId = null;
           updateSelectedPlaceUI();
           if (leafletMapInstance) {
             leafletMapInstance.closePopup();
-            const bounds = L.latLngBounds(VISITED_PLACES.map((p) => [p.lat, p.lng]));
+            const places = getAllVisitedPlacesCombined();
+            const bounds = L.latLngBounds(places.map((p) => [p.lat, p.lng]));
             leafletMapInstance.fitBounds(bounds, { padding: [26, 26] });
           }
         };
       }
 
+      bindVisitedPlaceChipEvents();
+
       const editTripsBtn = document.getElementById("editTripsBtn");
       if (editTripsBtn) {
         editTripsBtn.onclick = () => {
+          const extras = Array.isArray(state.trips.extraDepartures) ? state.trips.extraDepartures : [];
           openModal(`
             <h3 style="margin-bottom: 12px;">Modifica tappe Giro del Mondo</h3>
-            <label>Destinazione 1</label>
-            <input type="text" id="t1Title" value="${escapeAttr(state.trips.budapestTitle)}" style="margin-bottom:8px;" />
-            <label>Testo date 1</label>
-            <input type="text" id="t1Dates" value="${escapeAttr(state.trips.budapestDates)}" style="margin-bottom:8px;" />
-            <label>Data conto alla rovescia 1 (AAAA-MM-GG)</label>
-            <input type="text" id="t1Target" value="${escapeAttr(state.trips.budapestTargetDate)}" style="margin-bottom:14px;" />
+            <div style="margin-bottom: 10px;">
+              <label>Tappa 1 - Destinazione</label>
+              <input type="text" id="t1Title" value="${escapeAttr(state.trips.budapestTitle)}" />
+            </div>
+            <div style="margin-bottom: 10px;">
+              <label>Tappa 1 - Date testuali</label>
+              <input type="text" id="t1Dates" value="${escapeAttr(state.trips.budapestDates)}" />
+            </div>
+            <div style="margin-bottom: 14px;">
+              <label>Tappa 1 - Data di partenza (AAAA-MM-GG)</label>
+              <input type="date" id="t1Target" value="${escapeAttr(state.trips.budapestTargetDate)}" />
+            </div>
 
-            <label>Destinazione 2</label>
-            <input type="text" id="t2Title" value="${escapeAttr(state.trips.julyTitle)}" style="margin-bottom:8px;" />
-            <label>Testo date 2</label>
-            <input type="text" id="t2Dates" value="${escapeAttr(state.trips.julyDates)}" style="margin-bottom:8px;" />
-            <label>Data conto alla rovescia 2 (AAAA-MM-GG)</label>
-            <input type="text" id="t2Target" value="${escapeAttr(state.trips.julyTargetDate)}" />
-<div style="margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--border);">
-  <label style="color: var(--ink); font-size: 0.9rem; margin-bottom: 8px;">Aggiungi una nuova partenza</label>
-  <input type="text" id="newDepTitle" placeholder="Destinazione (es. Parigi)" style="margin-bottom: 8px;" />
-  <input type="text" id="newDepDates" placeholder="Date mostrate (es. 12–15 Maggio 2027)" style="margin-bottom: 8px;" />
-  <input type="date" id="newDepTarget" style="margin-bottom: 8px;" />
-  <button type="button" id="addExtraDepBtn" class="btn btn-secondary btn-sm">+ Aggiungi partenza alla lista</button>
-  <ul id="extraDepPreviewList" style="list-style: none; margin-top: 10px; display: flex; flex-direction: column; gap: 6px;"></ul>
-</div>
+            <div style="margin-bottom: 10px;">
+              <label>Tappa 2 - Destinazione</label>
+              <input type="text" id="t2Title" value="${escapeAttr(state.trips.julyTitle)}" />
+            </div>
+            <div style="margin-bottom: 10px;">
+              <label>Tappa 2 - Date testuali</label>
+              <input type="text" id="t2Dates" value="${escapeAttr(state.trips.julyDates)}" />
+            </div>
+            <div style="margin-bottom: 14px;">
+              <label>Tappa 2 - Data indicativa (AAAA-MM-GG)</label>
+              <input type="date" id="t2Target" value="${escapeAttr(state.trips.julyTargetDate)}" />
+            </div>
+
+            ${extras.length ? `
+              <div style="margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--border);">
+                <label style="margin-bottom: 8px;">Altre partenze aggiunte (${extras.length})</label>
+                ${extras.map((ex, idx) => `
+                  <div class="extra-trip-manage-item" data-extra-row="${idx}">
+                    <div>
+                      <strong>${escapeHtml(formatDisplayCityName(ex.title || "Tappa"))}</strong>
+                      <span style="color:var(--ink-muted); margin-left:6px;">${escapeHtml(ex.dates || ex.targetDate || "")}</span>
+                    </div>
+                    <button type="button" class="btn btn-danger btn-sm" data-delete-extra-trip="${idx}">Elimina</button>
+                  </div>
+                `).join("")}
+              </div>
+            ` : ""}
+
+            <div style="margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--border);">
+              <label style="color: var(--sage); margin-bottom: 8px;">+ Aggiungi una nuova partenza</label>
+              <div style="margin-bottom: 8px;">
+                <label style="font-size:0.75rem;">Destinazione</label>
+                <input type="text" id="newExtraTripTitle" placeholder="Es. Lisbona, Parigi..." />
+              </div>
+              <div style="margin-bottom: 8px;">
+                <label style="font-size:0.75rem;">Date testuali</label>
+                <input type="text" id="newExtraTripDates" placeholder="Es. 12–16 Settembre 2027" />
+              </div>
+              <div>
+                <label style="font-size:0.75rem;">Data di partenza (AAAA-MM-GG)</label>
+                <input type="date" id="newExtraTripTarget" />
+              </div>
+            </div>
+
             <div class="modal-actions">
               <button type="button" id="cancelTripsBtn" class="btn btn-secondary btn-sm">Annulla</button>
               <button type="button" id="saveTripsBtn" class="btn btn-sm">Salva tappe</button>
             </div>
           `);
-          let draftExtraDepartures = structuredClone(
-  Array.isArray(state.trips?.extraDepartures) ? state.trips.extraDepartures : []
-);
 
-function renderExtraDepPreview() {
-  const listEl = document.getElementById("extraDepPreviewList");
-  if (!listEl) return;
-  if (!draftExtraDepartures.length) {
-    listEl.innerHTML = `<li style="font-size: 0.8rem; color: var(--ink-muted);">Nessuna partenza extra aggiunta.</li>`;
-    return;
-  }
-  listEl.innerHTML = draftExtraDepartures.map((d, idx) => `
-    <li style="display:flex; justify-content:space-between; align-items:center; gap:8px; background:var(--bg-paper-alt); padding:6px 10px; border-radius:8px; font-size:0.82rem;">
-      <span><strong>${escapeHtml(d.title)}</strong> · ${escapeHtml(d.dates)} (${escapeHtml(d.targetDate)})</span>
-      <button type="button" class="btn btn-secondary btn-sm" data-rem-dep="${idx}">✕</button>
-    </li>
-  `).join("");
+          const deletedIndices = new Set();
+          document.querySelectorAll("[data-delete-extra-trip]").forEach((delBtn) => {
+            delBtn.onclick = () => {
+              const idx = Number(delBtn.dataset.deleteExtraTrip);
+              deletedIndices.add(idx);
+              const row = document.querySelector(`[data-extra-row="${idx}"]`);
+              if (row) row.remove();
+            };
+          });
 
-  listEl.querySelectorAll("[data-rem-dep]").forEach((btn) => {
-    btn.onclick = () => {
-      draftExtraDepartures.splice(Number(btn.dataset.remDep), 1);
-      renderExtraDepPreview();
-    };
-  });
-}
-
-renderExtraDepPreview();
-
-document.getElementById("addExtraDepBtn").onclick = () => {
-  const titleVal = document.getElementById("newDepTitle").value.trim();
-  const datesVal = document.getElementById("newDepDates").value.trim();
-  const targetVal = document.getElementById("newDepTarget").value.trim();
-  if (!titleVal || !targetVal) return;
-
-  draftExtraDepartures.push({
-    id: `dep-${Date.now()}`,
-    title: titleVal,
-    dates: datesVal || targetVal,
-    targetDate: targetVal
-  });
-
-  document.getElementById("newDepTitle").value = "";
-  document.getElementById("newDepDates").value = "";
-  document.getElementById("newDepTarget").value = "";
-  renderExtraDepPreview();
-};
           document.getElementById("cancelTripsBtn").onclick = closeModal;
           document.getElementById("saveTripsBtn").onclick = async () => {
-           const newTrips = {
-          budapestTitle: document.getElementById("t1Title").value.trim() || state.trips.budapestTitle,
-          budapestDates: document.getElementById("t1Dates").value.trim() || state.trips.budapestDates,
-          budapestTargetDate: document.getElementById("t1Target").value.trim() || state.trips.budapestTargetDate,
-          julyTitle: document.getElementById("t2Title").value.trim() || state.trips.julyTitle,
-          julyDates: document.getElementById("t2Dates").value.trim() || state.trips.julyDates,
-          julyTargetDate: document.getElementById("t2Target").value.trim() || state.trips.julyTargetDate,
-          extraDepartures: draftExtraDepartures
-        };
+            const newTitle = document.getElementById("newExtraTripTitle").value.trim();
+            const newDates = document.getElementById("newExtraTripDates").value.trim();
+            const newTarget = document.getElementById("newExtraTripTarget").value;
+
+            const updatedExtras = extras
+              .filter((_, idx) => !deletedIndices.has(idx))
+              .map((item) => ({ ...item }));
+
+            if (newTitle || newDates || newTarget) {
+              const resolvedNewCoords = resolveCityCoordinates(newTitle || "");
+              updatedExtras.push({
+                title: newTitle || "Nuova partenza",
+                dates: newDates || newTarget || "Data da definire",
+                targetDate: newTarget || "",
+                ...(resolvedNewCoords ? { lat: resolvedNewCoords.lat, lng: resolvedNewCoords.lng } : {})
+              });
+            }
+
+            const t1TitleVal = document.getElementById("t1Title").value.trim() || "Budapest";
+            const t2TitleVal = document.getElementById("t2Title").value.trim() || "Tappa di Luglio";
+            const t1Coords = resolveCityCoordinates(t1TitleVal);
+            const t2Coords = resolveCityCoordinates(t2TitleVal);
+
+            const nextTrips = {
+              budapestTitle: t1TitleVal,
+              budapestDates: document.getElementById("t1Dates").value.trim(),
+              budapestTargetDate: document.getElementById("t1Target").value,
+              ...(t1Coords ? { budapestLat: t1Coords.lat, budapestLng: t1Coords.lng } : {}),
+              julyTitle: t2TitleVal,
+              julyDates: document.getElementById("t2Dates").value.trim(),
+              julyTargetDate: document.getElementById("t2Target").value,
+              ...(t2Coords ? { julyLat: t2Coords.lat, julyLng: t2Coords.lng } : {}),
+              extraDepartures: updatedExtras
+            };
             const saved = await safeCloudSave({
               saveFn: async () => {
-                await setDoc(metaDocRef, { trips: newTrips }, { merge: true });
+                await setDoc(metaDocRef, { trips: nextTrips }, { merge: true });
                 await recordLastActivity("ha aggiornato le tappe del viaggio");
               },
               backupTag: "trips",
-              backupPayload: newTrips,
-              successMessage: "Tappe aggiornate ✓",
+              backupPayload: nextTrips,
+              successMessage: "Tappe salvate ✓",
               errorMessage: "Salvataggio tappe non riuscito"
             });
-            if (saved) closeModal();
+            if (saved) {
+              state.trips = nextTrips;
+              refreshWorldTourSectionOnly();
+              resolveMissingTripCoordinatesInBackground();
+              closeModal();
+            }
           };
         };
       }
@@ -6730,20 +7124,21 @@ document.getElementById("addExtraDepBtn").onclick = () => {
       if (searchInput) {
         searchInput.oninput = () => {
           searchQuery = searchInput.value;
-          const clearBtn = document.getElementById("clearSearchBtn");
+          const toolbarRow = searchInput.parentElement;
+          let clearBtn = document.getElementById("clearSearchBtn");
           if (searchQuery && !clearBtn) {
-            const btn = document.createElement("button");
-            btn.type = "button";
-            btn.id = "clearSearchBtn";
-            btn.className = "btn btn-secondary btn-sm";
-            btn.textContent = "Pulisci";
-            btn.onclick = () => {
+            clearBtn = document.createElement("button");
+            clearBtn.type = "button";
+            clearBtn.id = "clearSearchBtn";
+            clearBtn.className = "btn btn-secondary btn-sm";
+            clearBtn.textContent = "Pulisci";
+            clearBtn.onclick = () => {
               searchQuery = "";
               searchInput.value = "";
-              btn.remove();
+              clearBtn.remove();
               renderEntriesSection();
             };
-            searchInput.parentElement.appendChild(btn);
+            toolbarRow.appendChild(clearBtn);
           } else if (!searchQuery && clearBtn) {
             clearBtn.remove();
           }
@@ -6776,11 +7171,11 @@ document.getElementById("addExtraDepBtn").onclick = () => {
         entriesFeed.onclick = async (e) => {
           const toggleEntryBtn = e.target.closest("[data-toggle-entry]");
           if (toggleEntryBtn) {
-            const eId = toggleEntryBtn.dataset.toggleEntry;
-            if (expandedEntryIds.has(eId)) {
-              expandedEntryIds.delete(eId);
+            const entryId = toggleEntryBtn.dataset.toggleEntry;
+            if (expandedEntryIds.has(entryId)) {
+              expandedEntryIds.delete(entryId);
             } else {
-              expandedEntryIds.add(eId);
+              expandedEntryIds.add(entryId);
             }
             renderEntriesSection();
             return;
@@ -6790,87 +7185,66 @@ document.getElementById("addExtraDepBtn").onclick = () => {
           if (reactBtn) {
             const entryId = reactBtn.dataset.reactEntry;
             const label = reactBtn.dataset.reactLabel;
-            const entry = entries.find((x) => x.id === entryId);
+            const entry = entries.find((item) => item.id === entryId);
             if (!entry) return;
-            const reactions = structuredClone(entry.reactions || {});
-            const list = Array.isArray(reactions[label]) ? reactions[label] : [];
-            if (list.includes(currentUser)) {
-              reactions[label] = list.filter((u) => u !== currentUser);
+
+            const reactions = { ...(entry.reactions || {}) };
+            const currentUsers = Array.isArray(reactions[label]) ? [...reactions[label]] : [];
+            const idx = currentUsers.indexOf(currentUser);
+            const adding = idx === -1;
+            if (adding) {
+              currentUsers.push(currentUser);
             } else {
-              reactions[label] = [...list, currentUser];
+              currentUsers.splice(idx, 1);
             }
-            await safeCloudSave({
-              saveFn: async () => {
-                await updateDoc(doc(db, "taccuino_entries", entryId), { reactions });
-                await recordLastActivity(`ha reagito a una pagina (${label})`);
-              },
-              backupTag: `reaction_${entryId}`,
-              backupPayload: { entryId, reactions },
-              errorMessage: "Salvataggio reazione non riuscito"
-            });
+            reactions[label] = currentUsers;
+            await updateDoc(doc(db, "taccuino_entries", entryId), { reactions });
+            if (adding) {
+              await recordLastActivity(`ha reagito con "${label}"`);
+            }
             return;
           }
 
-          const delBtn = e.target.closest("[data-delete-entry]");
-          if (delBtn) {
-            const entryId = delBtn.dataset.deleteEntry;
-            const entry = entries.find((x) => x.id === entryId);
+          const deleteBtn = e.target.closest("[data-delete-entry]");
+          if (deleteBtn) {
+            const entryId = deleteBtn.dataset.deleteEntry;
+            const entry = entries.find((item) => item.id === entryId);
             if (!entry || entry.author !== currentUser) return;
-
-            openModal(`
-              <h3 style="margin-bottom: 10px;">Eliminare questa pagina?</h3>
-              <p style="font-size:0.9rem; color:var(--ink-muted);">L'operazione rimuoverà definitivamente la tua pagina dal taccuino.</p>
-              <div class="modal-actions">
-                <button type="button" id="cancelDelBtn" class="btn btn-secondary btn-sm">Annulla</button>
-                <button type="button" id="confirmDelBtn" class="btn btn-danger btn-sm">Elimina</button>
-              </div>
-            `);
-            document.getElementById("cancelDelBtn").onclick = closeModal;
-            document.getElementById("confirmDelBtn").onclick = async () => {
-              const deleted = await safeCloudSave({
-                saveFn: () => deleteDoc(doc(db, "taccuino_entries", entryId)),
-                backupTag: `deleted_${entryId}`,
-                backupPayload: entry,
-                successMessage: "Pagina eliminata",
-                errorMessage: "Eliminazione non riuscita"
-              });
-              if (deleted) closeModal();
-            };
+            await deleteDoc(doc(db, "taccuino_entries", entryId));
             return;
           }
 
           const editBtn = e.target.closest("[data-edit-entry]");
           if (editBtn) {
             const entryId = editBtn.dataset.editEntry;
-            const entry = entries.find((x) => x.id === entryId);
+            const entry = entries.find((item) => item.id === entryId);
             if (!entry || entry.author !== currentUser) return;
 
             openModal(`
-              <h3 style="margin-bottom: 12px;">Modifica la tua pagina</h3>
-              <label>Testo</label>
-              <textarea id="editEntryBody">${escapeHtml(entry.body)}</textarea>
+              <h3 style="margin-bottom: 12px;">Modifica pagina</h3>
+              <textarea id="editEntryTextarea">${escapeHtml(entry.body)}</textarea>
               <div class="modal-actions">
-                <button type="button" id="cancelEditBtn" class="btn btn-secondary btn-sm">Annulla</button>
-                <button type="button" id="saveEditBtn" class="btn btn-sm">Salva modifiche</button>
+                <button type="button" id="cancelEditEntry" class="btn btn-secondary btn-sm">Annulla</button>
+                <button type="button" id="confirmEditEntry" class="btn btn-sm">Salva modifiche</button>
               </div>
             `);
-            document.getElementById("cancelEditBtn").onclick = closeModal;
-            document.getElementById("saveEditBtn").onclick = async () => {
-              const newBody = document.getElementById("editEntryBody").value.trim();
-              if (!newBody) return;
-              const updated = await safeCloudSave({
-                saveFn: async () => {
-                  await updateDoc(doc(db, "taccuino_entries", entryId), {
-                    body: newBody
-                  });
-                  await recordLastActivity("ha modificato una pagina");
-                },
-                backupTag: `edit_${entryId}`,
-                backupPayload: { entryId, body: newBody },
-                successMessage: "Modifiche salvate ✓",
-                errorMessage: "Salvataggio modifiche non riuscito"
-              });
-              if (updated) closeModal();
+            document.getElementById("cancelEditEntry").onclick = closeModal;
+            document.getElementById("confirmEditEntry").onclick = async () => {
+              const updatedBody = document.getElementById("editEntryTextarea").value.trim();
+              if (updatedBody) {
+                await safeCloudSave({
+                  saveFn: async () => {
+                    await updateDoc(doc(db, "taccuino_entries", entryId), {
+                      body: updatedBody
+                    });
+                  },
+                  backupTag: `editEntry_${entryId}`,
+                  backupPayload: updatedBody,
+                  successMessage: "Pagina aggiornata ✓",
+                  errorMessage: "Aggiornamento pagina non riuscito"
+                });
+              }
+              closeModal();
             };
           }
         };
@@ -6879,23 +7253,17 @@ document.getElementById("addExtraDepBtn").onclick = () => {
           const goalCheckbox = e.target.closest("[data-toggle-goal]");
           if (!goalCheckbox) return;
           const entryId = goalCheckbox.dataset.toggleGoal;
-          const gIdx = Number(goalCheckbox.dataset.goalIdx);
-          const entry = entries.find((x) => x.id === entryId);
-          if (!entry || !Array.isArray(entry.goals) || !entry.goals[gIdx]) return;
+          const goalIdx = Number(goalCheckbox.dataset.goalIdx);
+          const entry = entries.find((item) => item.id === entryId);
+          if (!entry || !Array.isArray(entry.goals)) return;
 
-          const updatedGoals = structuredClone(entry.goals);
-          updatedGoals[gIdx].done = goalCheckbox.checked;
-          await safeCloudSave({
-            saveFn: async () => {
-              await updateDoc(doc(db, "taccuino_entries", entryId), { goals: updatedGoals });
-              if (goalCheckbox.checked) {
-                await recordLastActivity("ha spuntato un obiettivo per domani");
-              }
-            },
-            backupTag: `goals_${entryId}`,
-            backupPayload: { entryId, goals: updatedGoals },
-            errorMessage: "Aggiornamento obiettivo non riuscito"
-          });
+          const updatedGoals = entry.goals.map((g, idx) =>
+            idx === goalIdx ? { ...g, done: goalCheckbox.checked } : g
+          );
+          await updateDoc(doc(db, "taccuino_entries", entryId), { goals: updatedGoals });
+          if (goalCheckbox.checked) {
+            await recordLastActivity("ha completato un obiettivo");
+          }
         };
       }
     }
