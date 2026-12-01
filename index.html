@@ -209,7 +209,7 @@
       border: 1px solid var(--border);
       border-radius: 14px;
       padding: 12px 18px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
       box-shadow: var(--shadow);
     }
 
@@ -278,6 +278,72 @@
       border: 1px solid var(--border);
       padding: 4px 12px;
       border-radius: 8px;
+    }
+
+    /* Barra compatta quando si riduce la full immersion */
+    .minimized-focus-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--bg-paper);
+      border: 1px solid rgba(77, 99, 82, 0.45);
+      border-left: 4px solid var(--sage);
+      border-radius: 12px;
+      padding: 10px 16px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .minimized-focus-bar.is-paused {
+      border-color: rgba(197, 155, 87, 0.6);
+      border-left-color: var(--gold-border);
+    }
+
+    .mini-focus-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .mini-focus-label {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--sage);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .minimized-focus-bar.is-paused .mini-focus-label {
+      color: #8c6628;
+    }
+
+    .mini-focus-clock {
+      font-variant-numeric: tabular-nums;
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .mini-partner-pill {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--ink-muted);
+      background: var(--bg-paper-alt);
+      border: 1px solid var(--border);
+      padding: 2px 9px;
+      border-radius: 999px;
+    }
+
+    .mini-focus-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
     }
 
     .hero-card {
@@ -1178,93 +1244,194 @@
     .long-session-warning {
       font-size: 0.78rem;
       font-weight: 600;
-      color: #9c3d34;
-      background: rgba(156, 61, 52, 0.08);
-      border: 1px solid rgba(156, 61, 52, 0.25);
+      color: #ffcfcf;
+      background: rgba(156, 61, 52, 0.28);
+      border: 1px solid rgba(255, 165, 155, 0.42);
       border-radius: 8px;
       padding: 7px 10px;
     }
 
+    .study-player .long-session-warning {
+      color: #9c3d34;
+      background: rgba(156, 61, 52, 0.08);
+      border-color: rgba(156, 61, 52, 0.25);
+    }
+
+    /* Full Immersion Studio con pioggia-focus.mp4 */
     .focus-fullscreen-overlay {
       position: fixed;
       inset: 0;
       z-index: 200;
-      background-color: var(--bg-desk);
-      background-image:
-        radial-gradient(circle at 20% 15%, rgba(255, 250, 240, 0.72), transparent 45%),
-        radial-gradient(circle at 80% 85%, rgba(77, 99, 82, 0.1), transparent 48%),
-        repeating-linear-gradient(0deg, rgba(44, 35, 28, 0.015) 0px, rgba(44, 35, 28, 0.015) 1px, transparent 1px, transparent 4px);
+      background: #0d1218;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: calc(20px + env(safe-area-inset-top)) 18px calc(24px + env(safe-area-inset-bottom));
+      padding: calc(18px + env(safe-area-inset-top)) 16px calc(22px + env(safe-area-inset-bottom));
+      overflow: hidden;
+      opacity: 1;
+      transition: opacity 0.28s ease;
+    }
+
+    .rain-bg-video {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      object-fit: cover;
+      pointer-events: none;
+      z-index: 0;
+      filter: brightness(0.82) saturate(0.92);
+      transition: filter 0.35s ease;
+    }
+
+    .focus-fullscreen-overlay.night-dim .rain-bg-video {
+      filter: brightness(0.46) saturate(0.75) contrast(1.04);
+    }
+
+    .rain-scrim-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 50% 42%, rgba(12, 18, 25, 0.28), rgba(8, 12, 18, 0.68));
+      transition: background 0.35s ease;
+    }
+
+    .focus-fullscreen-overlay.night-dim .rain-scrim-overlay {
+      background:
+        radial-gradient(circle at 50% 42%, rgba(6, 9, 14, 0.56), rgba(4, 7, 11, 0.84));
     }
 
     .focus-fullscreen-card {
-      width: 100%;
-      max-width: 500px;
-      background: var(--bg-paper);
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      padding: 28px 24px;
-      box-shadow: var(--shadow);
-      text-align: center;
       position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 490px;
+      background: rgba(20, 27, 35, 0.64);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(251, 246, 236, 0.2);
+      border-radius: 22px;
+      padding: 24px 22px 22px;
+      box-shadow: 0 22px 50px rgba(0, 0, 0, 0.45);
+      text-align: center;
+      color: #fbf6ec;
+      transition: background 0.35s ease, border-color 0.35s ease;
+    }
+
+    .focus-fullscreen-overlay.night-dim .focus-fullscreen-card {
+      background: rgba(12, 16, 22, 0.76);
+      border-color: rgba(251, 246, 236, 0.13);
+    }
+
+    .focus-fs-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .focus-fs-utility-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .focus-glass-btn {
+      background: rgba(251, 246, 236, 0.12);
+      color: #fbf6ec;
+      border: 1px solid rgba(251, 246, 236, 0.22);
+      border-radius: 9px;
+      padding: 6px 10px;
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .focus-glass-btn:hover {
+      background: rgba(251, 246, 236, 0.2);
+    }
+
+    .focus-glass-btn.active-toggle {
+      background: rgba(138, 179, 146, 0.26);
+      border-color: rgba(164, 211, 173, 0.55);
+      color: #e4f5e7;
     }
 
     .focus-fs-badge {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      font-size: 0.8rem;
+      gap: 7px;
+      font-size: 0.78rem;
       font-weight: 700;
-      color: var(--sage);
-      background: var(--sage-soft);
+      letter-spacing: 0.03em;
+      color: #c8e6ce;
+      background: rgba(77, 99, 82, 0.34);
+      border: 1px solid rgba(164, 211, 173, 0.35);
       padding: 5px 12px;
       border-radius: 999px;
-      margin-bottom: 12px;
     }
 
     .focus-fs-badge.paused {
-      color: #8c6628;
-      background: var(--gold-soft);
+      color: #f5db9c;
+      background: rgba(197, 155, 87, 0.24);
+      border-color: rgba(245, 219, 156, 0.4);
     }
 
     .focus-fs-title {
-      font-size: 1.55rem;
-      margin-bottom: 4px;
+      font-size: 1.52rem;
+      color: #fbf6ec;
+      margin-bottom: 3px;
     }
 
     .focus-fs-meta {
-      font-size: 0.86rem;
-      color: var(--ink-muted);
-      margin-bottom: 20px;
+      font-size: 0.84rem;
+      color: rgba(251, 246, 236, 0.74);
+      margin-bottom: 18px;
     }
 
     .focus-fs-clock {
       font-family: 'Playfair Display', Georgia, serif;
       font-variant-numeric: tabular-nums;
-      font-size: clamp(2.8rem, 11vw, 4.2rem);
+      font-size: clamp(2.8rem, 11vw, 4.25rem);
       font-weight: 700;
       line-height: 1.1;
-      color: var(--sage);
-      background: var(--bg-paper-alt);
-      border: 1px solid var(--border);
+      color: #f3faf4;
+      background: rgba(10, 15, 21, 0.42);
+      border: 1px solid rgba(251, 246, 236, 0.16);
       border-radius: 16px;
       padding: 20px 14px;
-      margin-bottom: 18px;
+      margin-bottom: 16px;
     }
 
     .focus-fs-clock.paused {
-      color: #8c6628;
+      color: #f5db9c;
     }
 
     .focus-fs-actions {
       display: flex;
       flex-wrap: wrap;
       justify-content: center;
-      gap: 10px;
+      gap: 9px;
+      margin-top: 6px;
+    }
+
+    .focus-partner-presence {
       margin-top: 14px;
+      padding-top: 10px;
+      border-top: 1px dashed rgba(251, 246, 236, 0.16);
+      font-size: 0.78rem;
+      color: rgba(251, 246, 236, 0.82);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
     }
 
     .manual-study-row {
@@ -1642,10 +1809,101 @@
       flex-wrap: wrap;
     }
 
+    .composer-right-meta {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .char-count-subtle {
+      font-size: 0.74rem;
+      color: var(--ink-muted);
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+    }
+
     .draft-status-note {
-      font-size: 0.76rem;
+      font-size: 0.75rem;
       font-weight: 600;
       color: var(--sage);
+    }
+
+    .editing-draft-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--gold-soft);
+      border: 1px solid rgba(197, 155, 87, 0.45);
+      border-radius: 10px;
+      padding: 8px 12px;
+      margin-bottom: 10px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .composer-actions-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .drafts-drawer-box {
+      margin-top: 12px;
+      background: var(--bg-paper-alt);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px;
+    }
+
+    .drafts-drawer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .saved-draft-item {
+      background: #fffdf9;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 12px;
+      margin-bottom: 8px;
+    }
+
+    .saved-draft-item:last-child {
+      margin-bottom: 0;
+    }
+
+    .saved-draft-preview {
+      font-size: 0.88rem;
+      color: var(--ink);
+      white-space: pre-line;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      margin-bottom: 5px;
+    }
+
+    .saved-draft-meta {
+      font-size: 0.74rem;
+      color: var(--ink-muted);
+      margin-bottom: 8px;
+    }
+
+    .saved-draft-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
     }
 
     .goals-input-row {
@@ -2841,11 +3099,31 @@
       z-index: 250;
       text-align: center;
       max-width: 92vw;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
     }
 
     .toast-notice.visible {
       opacity: 1;
       transform: translateX(-50%) translateY(0);
+      pointer-events: auto;
+    }
+
+    .toast-undo-btn {
+      background: rgba(255, 250, 242, 0.18);
+      color: #fffaf2;
+      border: 1px solid rgba(255, 250, 242, 0.42);
+      border-radius: 999px;
+      padding: 2px 9px;
+      font-family: inherit;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .toast-undo-btn:hover {
+      background: rgba(255, 250, 242, 0.3);
     }
 
     .modal-backdrop {
@@ -2926,6 +3204,22 @@
         <button id="logoutBtn" type="button" class="btn btn-secondary btn-sm">Esci</button>
       </div>
     </header>
+
+    <div id="minimizedFocusBar" class="minimized-focus-bar hidden" role="region" aria-label="Sessione Focus attiva ridotta">
+      <div class="mini-focus-left">
+        <span id="miniFocusLabel" class="mini-focus-label">
+          <span class="focus-pulse"></span>
+          <span>Focus attivo</span>
+        </span>
+        <span id="miniFocusClock" class="mini-focus-clock" data-focus-person="">00:00:00</span>
+        <span id="miniPartnerPresence" class="mini-partner-pill hidden"></span>
+      </div>
+      <div class="mini-focus-actions">
+        <button type="button" id="miniPauseResumeBtn" class="btn btn-secondary btn-sm">Pausa</button>
+        <button type="button" id="miniReopenFullscreenBtn" class="btn btn-sage btn-sm">Full immersion</button>
+        <button type="button" id="miniStopFocusBtn" class="btn btn-secondary btn-sm">Termina</button>
+      </div>
+    </div>
 
     <section class="hero-card">
       <div class="hero-header">
@@ -3009,12 +3303,53 @@
     </div>
   </section>
 
-  <section id="focusFullscreenOverlay" class="focus-fullscreen-overlay hidden" aria-modal="true" role="dialog" aria-label="Cronometro Focus a schermo intero">
+  <!-- Full Immersion Studio con video pioggia-focus.mp4 -->
+  <section id="focusFullscreenOverlay" class="focus-fullscreen-overlay hidden" aria-modal="true" role="dialog" aria-label="Full immersion studio">
+    <video
+      id="rainFocusVideo"
+      class="rain-bg-video"
+      src="pioggia-focus.mp4"
+      autoplay
+      loop
+      muted
+      playsinline
+      preload="metadata"
+    ></video>
+    <div class="rain-scrim-overlay" aria-hidden="true"></div>
+
     <div class="focus-fullscreen-card">
-      <div id="fsStatusBadge" class="focus-fs-badge">
-        <span class="focus-pulse"></span>
-        <span>Sessione Focus in corso</span>
+      <div class="focus-fs-topbar">
+        <div id="fsStatusBadge" class="focus-fs-badge">
+          <span class="focus-pulse"></span>
+          <span>Sessione Focus in corso</span>
+        </div>
+
+        <div class="focus-fs-utility-group">
+          <button
+            type="button"
+            id="toggleRainAudioBtn"
+            class="focus-glass-btn"
+            aria-pressed="false"
+            aria-label="Attiva o disattiva audio pioggia"
+            title="Audio pioggia"
+          >
+            <span id="rainAudioIcon">🔇</span>
+            <span id="rainAudioLabel">Audio</span>
+          </button>
+          <button
+            type="button"
+            id="toggleNightDimBtn"
+            class="focus-glass-btn"
+            aria-pressed="false"
+            aria-label="Modalità notturna / luminosità ridotta"
+            title="Luminosità ridotta"
+          >
+            <span>☾</span>
+            <span>Notte</span>
+          </button>
+        </div>
       </div>
+
       <h2 id="fsUserTitle" class="focus-fs-title">Focus</h2>
       <p id="fsStartInfo" class="focus-fs-meta"></p>
 
@@ -3022,10 +3357,12 @@
       <div id="fsLongSessionWarning" class="long-session-warning hidden" style="margin-bottom: 14px;"></div>
 
       <div class="focus-fs-actions">
-        <button type="button" id="fsPauseResumeBtn" class="btn btn-secondary">Metti in pausa</button>
-        <button type="button" id="fsMinimizeBtn" class="btn btn-secondary">Riduci</button>
+        <button type="button" id="fsPauseResumeBtn" class="focus-glass-btn" style="padding: 10px 14px; font-size: 0.88rem;">Metti in pausa</button>
+        <button type="button" id="fsMinimizeBtn" class="focus-glass-btn" style="padding: 10px 14px; font-size: 0.88rem;">Riduci</button>
         <button type="button" id="fsStopBtn" class="btn btn-sage">Termina sessione</button>
       </div>
+
+      <div id="fsPartnerPresence" class="focus-partner-presence hidden"></div>
     </div>
   </section>
 
@@ -3340,6 +3677,10 @@
       widgetOrder: ["birthdays", "worldTour", "workouts", "study", "composer", "entries"],
       lastActivity: null,
       placeMemories: {},
+      drafts: {
+        chiara: [],
+        samuele: []
+      },
       workouts: {
         chiara: {},
         samuele: {}
@@ -3486,6 +3827,18 @@
       });
     }
 
+    function formatDraftTimestamp(ts) {
+      if (!ts) return "";
+      const dt = new Date(Number(ts));
+      return dt.toLocaleString("it-IT", {
+        timeZone: APP_TIMEZONE,
+        day: "numeric",
+        month: "short",
+        hour: "2-digit",
+        minute: "2-digit"
+      });
+    }
+
     const INITIAL_ROME = getRomeDateParts();
     const INITIAL_YEAR = INITIAL_ROME.year;
     const INITIAL_MONTH_INDEX = INITIAL_ROME.month - 1;
@@ -3527,6 +3880,8 @@
     let studyWeekdayFilter = "all";
     let studyActionBusy = false;
     let focusFullscreenOpen = false;
+    let rainAudioEnabled = false;
+    let rainNightDim = false;
     let wakeLockSentinel = null;
     let lastPartnerFocusAlertKey = "";
     let entries = [];
@@ -3536,6 +3891,9 @@
     let draftBody = "";
     let draftGoals = [];
     let draftSavedNotice = false;
+    let editingDraftId = null;
+    let draftsDrawerOpen = false;
+    let lastDeletedDraft = null;
     let unsubMeta = null;
     let unsubStudySamu = null;
     let unsubStudyChiara = null;
@@ -3563,6 +3921,13 @@
     const lastActivityBadge = document.getElementById("lastActivityBadge");
     const todayDateStamp = document.getElementById("todayDateStamp");
     const logoutBtn = document.getElementById("logoutBtn");
+    const minimizedFocusBar = document.getElementById("minimizedFocusBar");
+    const miniFocusLabel = document.getElementById("miniFocusLabel");
+    const miniFocusClock = document.getElementById("miniFocusClock");
+    const miniPartnerPresence = document.getElementById("miniPartnerPresence");
+    const miniPauseResumeBtn = document.getElementById("miniPauseResumeBtn");
+    const miniReopenFullscreenBtn = document.getElementById("miniReopenFullscreenBtn");
+    const miniStopFocusBtn = document.getElementById("miniStopFocusBtn");
     const dedicationText = document.getElementById("dedicationText");
     const toggleDedicationBtn = document.getElementById("toggleDedicationBtn");
     const editDedicationBtn = document.getElementById("editDedicationBtn");
@@ -3581,6 +3946,11 @@
     const groundingStepSub = document.getElementById("groundingStepSub");
     const nextGroundingStepBtn = document.getElementById("nextGroundingStepBtn");
     const focusFullscreenOverlay = document.getElementById("focusFullscreenOverlay");
+    const rainFocusVideo = document.getElementById("rainFocusVideo");
+    const toggleRainAudioBtn = document.getElementById("toggleRainAudioBtn");
+    const rainAudioIcon = document.getElementById("rainAudioIcon");
+    const rainAudioLabel = document.getElementById("rainAudioLabel");
+    const toggleNightDimBtn = document.getElementById("toggleNightDimBtn");
     const fsStatusBadge = document.getElementById("fsStatusBadge");
     const fsUserTitle = document.getElementById("fsUserTitle");
     const fsStartInfo = document.getElementById("fsStartInfo");
@@ -3589,6 +3959,7 @@
     const fsPauseResumeBtn = document.getElementById("fsPauseResumeBtn");
     const fsMinimizeBtn = document.getElementById("fsMinimizeBtn");
     const fsStopBtn = document.getElementById("fsStopBtn");
+    const fsPartnerPresence = document.getElementById("fsPartnerPresence");
     const celebrationOverlay = document.getElementById("celebrationOverlay");
     const toastNotice = document.getElementById("toastNotice");
     const modalBackdrop = document.getElementById("modalBackdrop");
@@ -3882,14 +4253,37 @@
       loginError.classList.toggle("info-msg", Boolean(isInfo && msg));
     }
 
-    function showToast(msg) {
+    function showToast(msg, undoCallback = null) {
       if (!toastNotice || !msg) return;
-      toastNotice.textContent = msg;
+      if (toastTimeout) {
+        clearTimeout(toastTimeout);
+        toastTimeout = null;
+      }
+
+      if (typeof undoCallback === "function") {
+        toastNotice.innerHTML = `
+          <span>${escapeHtml(msg)}</span>
+          <button type="button" id="toastUndoActionBtn" class="toast-undo-btn">Annulla</button>
+        `;
+        const undoBtn = document.getElementById("toastUndoActionBtn");
+        if (undoBtn) {
+          undoBtn.onclick = async () => {
+            toastNotice.classList.remove("visible");
+            if (toastTimeout) {
+              clearTimeout(toastTimeout);
+              toastTimeout = null;
+            }
+            await undoCallback();
+          };
+        }
+      } else {
+        toastNotice.textContent = msg;
+      }
+
       toastNotice.classList.add("visible");
-      if (toastTimeout) clearTimeout(toastTimeout);
       toastTimeout = setTimeout(() => {
         toastNotice.classList.remove("visible");
-      }, 3100);
+      }, undoCallback ? 5500 : 3100);
     }
 
     function escapeHtml(str) {
@@ -3925,11 +4319,28 @@
       }).join("");
     }
 
+    function getOwnDraftsList(userKey = currentUser) {
+      if (!userKey) return [];
+      const rawList = (state.drafts && Array.isArray(state.drafts[userKey])) ? state.drafts[userKey] : [];
+      return rawList
+        .filter((d) => d && typeof d.body === "string")
+        .map((d) => ({
+          id: String(d.id || `draft_${Date.now()}`),
+          body: d.body,
+          goals: Array.isArray(d.goals)
+            ? d.goals.filter((g) => g && typeof g.text === "string").map((g) => ({ text: g.text, done: Boolean(g.done) }))
+            : [],
+          updatedAt: Number(d.updatedAt || Date.now())
+        }))
+        .sort((a, b) => b.updatedAt - a.updatedAt);
+    }
+
     function getDraftStorageKey(userKey) {
       return `taccuino_draft_${userKey || "guest"}`;
     }
 
     function loadDraftForUser(userKey) {
+      editingDraftId = null;
       try {
         const raw = localStorage.getItem(getDraftStorageKey(userKey));
         if (!raw) {
@@ -3943,6 +4354,7 @@
         draftGoals = Array.isArray(parsed.goals)
           ? parsed.goals.filter((g) => g && typeof g.text === "string").map((g) => ({ text: g.text, done: Boolean(g.done) }))
           : [];
+        editingDraftId = typeof parsed.editingDraftId === "string" && parsed.editingDraftId ? parsed.editingDraftId : null;
         draftSavedNotice = Boolean(draftBody.trim() || draftGoals.length > 0);
       } catch (_) {
         draftBody = "";
@@ -3954,7 +4366,7 @@
     function persistDraftForUser() {
       if (!currentUser) return;
       try {
-        const hasContent = Boolean(draftBody.trim() || draftGoals.length > 0);
+        const hasContent = Boolean(draftBody.trim() || draftGoals.length > 0 || editingDraftId);
         if (!hasContent) {
           localStorage.removeItem(getDraftStorageKey(currentUser));
           draftSavedNotice = false;
@@ -3963,9 +4375,10 @@
         localStorage.setItem(getDraftStorageKey(currentUser), JSON.stringify({
           body: draftBody,
           goals: draftGoals,
+          editingDraftId,
           updatedAt: Date.now()
         }));
-        draftSavedNotice = true;
+        draftSavedNotice = Boolean(draftBody.trim() || draftGoals.length > 0);
       } catch (_) {}
     }
 
@@ -3973,6 +4386,7 @@
       draftBody = "";
       draftGoals = [];
       draftSavedNotice = false;
+      editingDraftId = null;
       if (!currentUser) return;
       try {
         localStorage.removeItem(getDraftStorageKey(currentUser));
@@ -4256,37 +4670,45 @@
       }
     }
 
+    function mergeStateFromFirestore(data) {
+      const rawOrder = Array.isArray(data.widgetOrder) && data.widgetOrder.length
+        ? [...data.widgetOrder]
+        : [...DEFAULT_STATE.widgetOrder];
+      const normalizedOrder = rawOrder.filter((id) => id !== "sos");
+      if (!normalizedOrder.includes("workouts")) {
+        const studyIdx = normalizedOrder.indexOf("study");
+        if (studyIdx >= 0) normalizedOrder.splice(studyIdx, 0, "workouts");
+        else normalizedOrder.push("workouts");
+      }
+
+      return {
+        ...DEFAULT_STATE,
+        ...data,
+        widgetOrder: normalizedOrder,
+        placeMemories: (data.placeMemories && typeof data.placeMemories === "object") ? data.placeMemories : {},
+        drafts: {
+          chiara: (data.drafts && Array.isArray(data.drafts.chiara)) ? data.drafts.chiara : [],
+          samuele: (data.drafts && Array.isArray(data.drafts.samuele)) ? data.drafts.samuele : []
+        },
+        workouts: {
+          chiara: (data.workouts && typeof data.workouts.chiara === "object") ? { ...data.workouts.chiara } : {},
+          samuele: (data.workouts && typeof data.workouts.samuele === "object") ? { ...data.workouts.samuele } : {}
+        },
+        dayMoods: {
+          chiara: (data.dayMoods && typeof data.dayMoods.chiara === "object") ? { ...data.dayMoods.chiara } : {},
+          samuele: (data.dayMoods && typeof data.dayMoods.samuele === "object") ? { ...data.dayMoods.samuele } : {}
+        },
+        trips: { ...DEFAULT_STATE.trips, ...(data.trips || {}) }
+      };
+    }
+
     async function ensureStateDoc() {
       try {
         const snap = await getDoc(metaDocRef);
         if (!snap.exists()) {
           await setDoc(metaDocRef, DEFAULT_STATE);
         } else {
-          const data = snap.data();
-          const rawOrder = Array.isArray(data.widgetOrder) && data.widgetOrder.length
-            ? [...data.widgetOrder]
-            : [...DEFAULT_STATE.widgetOrder];
-          const normalizedOrder = rawOrder.filter((id) => id !== "sos");
-          if (!normalizedOrder.includes("workouts")) {
-            const studyIdx = normalizedOrder.indexOf("study");
-            if (studyIdx >= 0) normalizedOrder.splice(studyIdx, 0, "workouts");
-            else normalizedOrder.push("workouts");
-          }
-          state = {
-            ...DEFAULT_STATE,
-            ...data,
-            widgetOrder: normalizedOrder,
-            placeMemories: (data.placeMemories && typeof data.placeMemories === "object") ? data.placeMemories : {},
-            workouts: {
-              chiara: (data.workouts && typeof data.workouts.chiara === "object") ? { ...data.workouts.chiara } : {},
-              samuele: (data.workouts && typeof data.workouts.samuele === "object") ? { ...data.workouts.samuele } : {}
-            },
-            dayMoods: {
-              chiara: (data.dayMoods && typeof data.dayMoods.chiara === "object") ? { ...data.dayMoods.chiara } : {},
-              samuele: (data.dayMoods && typeof data.dayMoods.samuele === "object") ? { ...data.dayMoods.samuele } : {}
-            },
-            trips: { ...DEFAULT_STATE.trips, ...(data.trips || {}) }
-          };
+          state = mergeStateFromFirestore(snap.data());
           renderApp();
           resolveMissingTripCoordinatesInBackground();
         }
@@ -4370,29 +4792,99 @@
       }
     }
 
+    function syncRainVideoWithSession(ownData) {
+      if (!rainFocusVideo) return;
+      const isPaused = Boolean(ownData && ownData.focusIsPaused && !ownData.focusStartedAt);
+      const isActive = Boolean(ownData && hasActiveFocusSession(ownData));
+
+      rainFocusVideo.muted = !rainAudioEnabled;
+
+      if (!focusFullscreenOpen || !isActive) {
+        try {
+          rainFocusVideo.pause();
+        } catch (_) {}
+        return;
+      }
+
+      if (isPaused) {
+        try {
+          rainFocusVideo.pause();
+        } catch (_) {}
+      } else {
+        const playPromise = rainFocusVideo.play();
+        if (playPromise && typeof playPromise.catch === "function") {
+          playPromise.catch(() => {});
+        }
+      }
+    }
+
+    function getPartnerFocusPresenceText() {
+      if (!currentUser) return "";
+      const partnerKey = currentUser === "chiara" ? "samuele" : "chiara";
+      const partnerData = studyData[partnerKey];
+      if (!partnerData || !hasActiveFocusSession(partnerData)) return "";
+      const partnerPaused = Boolean(partnerData.focusIsPaused && !partnerData.focusStartedAt);
+      return partnerPaused
+        ? `${getDisplayName(partnerKey)} è in pausa Focus`
+        : `${getDisplayName(partnerKey)} sta studiando ora`;
+    }
+
     function updateFocusFullscreenUi() {
       if (!currentUser) return;
       const ownData = studyData[currentUser] || createEmptyStudyPerson();
       const active = hasActiveFocusSession(ownData);
+      const isPaused = Boolean(ownData.focusIsPaused && !ownData.focusStartedAt);
+      const elapsedMs = getFocusSessionElapsedMs(ownData);
+      const partnerPresenceText = getPartnerFocusPresenceText();
+
+      // Barra ridotta nella pagina principale quando la full immersion è ridotta ma la sessione è attiva
+      if (active && !focusFullscreenOpen) {
+        minimizedFocusBar.classList.remove("hidden");
+        minimizedFocusBar.classList.toggle("is-paused", isPaused);
+        miniFocusLabel.innerHTML = isPaused
+          ? `<span>⏸ Focus in pausa</span>`
+          : `<span class="focus-pulse"></span><span>Focus attivo</span>`;
+        miniFocusClock.textContent = formatDurationMs(elapsedMs);
+        miniPauseResumeBtn.textContent = isPaused ? "Riprendi" : "Pausa";
+
+        if (partnerPresenceText) {
+          miniPartnerPresence.textContent = `• ${partnerPresenceText}`;
+          miniPartnerPresence.classList.remove("hidden");
+        } else {
+          miniPartnerPresence.textContent = "";
+          miniPartnerPresence.classList.add("hidden");
+        }
+      } else {
+        minimizedFocusBar.classList.add("hidden");
+      }
 
       if (!focusFullscreenOpen || !active) {
         focusFullscreenOverlay.classList.add("hidden");
+        syncRainVideoWithSession(ownData);
         releaseWakeLock();
         return;
       }
 
       focusFullscreenOverlay.classList.remove("hidden");
+      focusFullscreenOverlay.classList.toggle("night-dim", rainNightDim);
+      toggleNightDimBtn.classList.toggle("active-toggle", rainNightDim);
+      toggleNightDimBtn.setAttribute("aria-pressed", rainNightDim ? "true" : "false");
+
+      toggleRainAudioBtn.classList.toggle("active-toggle", rainAudioEnabled);
+      toggleRainAudioBtn.setAttribute("aria-pressed", rainAudioEnabled ? "true" : "false");
+      rainAudioIcon.textContent = rainAudioEnabled ? "🔊" : "🔇";
+      rainAudioLabel.textContent = rainAudioEnabled ? "Audio on" : "Audio";
+
+      syncRainVideoWithSession(ownData);
       requestWakeLock();
 
-      const isPaused = Boolean(ownData.focusIsPaused && !ownData.focusStartedAt);
-      const elapsedMs = getFocusSessionElapsedMs(ownData);
       const isLong = elapsedMs >= LONG_SESSION_MS;
 
       fsUserTitle.textContent = `Focus · ${getDisplayName(currentUser)}`;
       fsStartInfo.textContent = isPaused
-        ? "Cronometro in pausa — il tempo non sta scorrendo"
+        ? "In pausa · pioggia e cronometro fermi"
         : ownData.focusStartedAt
-          ? `Ultimo tratto avviato alle ${formatClockTime(Number(ownData.focusStartedAt))}`
+          ? `Sessione avviata alle ${formatClockTime(Number(ownData.focusStartedAt))}`
           : "Sessione Focus attiva";
 
       fsStatusBadge.classList.toggle("paused", isPaused);
@@ -4412,6 +4904,14 @@
         fsLongSessionWarning.textContent = "";
         fsLongSessionWarning.classList.add("hidden");
       }
+
+      if (partnerPresenceText) {
+        fsPartnerPresence.innerHTML = `<span class="focus-pulse"></span><span>${escapeHtml(partnerPresenceText)}</span>`;
+        fsPartnerPresence.classList.remove("hidden");
+      } else {
+        fsPartnerPresence.innerHTML = "";
+        fsPartnerPresence.classList.add("hidden");
+      }
     }
 
     function openFocusFullscreen() {
@@ -4425,17 +4925,42 @@
     function closeFocusFullscreen() {
       focusFullscreenOpen = false;
       focusFullscreenOverlay.classList.add("hidden");
+      syncRainVideoWithSession(studyData[currentUser] || null);
       releaseWakeLock();
+      updateFocusFullscreenUi();
     }
+
+    toggleRainAudioBtn.addEventListener("click", () => {
+      rainAudioEnabled = !rainAudioEnabled;
+      updateFocusFullscreenUi();
+      if (rainAudioEnabled && rainFocusVideo && !rainFocusVideo.paused) {
+        const p = rainFocusVideo.play();
+        if (p && typeof p.catch === "function") {
+          p.catch(() => {
+            rainAudioEnabled = false;
+            updateFocusFullscreenUi();
+            showToast("Tocca di nuovo per abilitare l'audio");
+          });
+        }
+      }
+    });
+
+    toggleNightDimBtn.addEventListener("click", () => {
+      rainNightDim = !rainNightDim;
+      updateFocusFullscreenUi();
+    });
 
     function updateLiveFocusTimersInDom() {
       const nowMs = Date.now();
       document.querySelectorAll("[data-focus-person]").forEach((el) => {
-        const personKey = el.dataset.focusPerson;
+        const personKey = el.dataset.focusPerson || currentUser;
         const pData = studyData[personKey];
         if (!pData) return;
         el.textContent = formatDurationMs(getFocusSessionElapsedMs(pData, nowMs));
       });
+      if (currentUser && studyData[currentUser]) {
+        miniFocusClock.textContent = formatDurationMs(getFocusSessionElapsedMs(studyData[currentUser], nowMs));
+      }
       if (focusFullscreenOpen) {
         updateFocusFullscreenUi();
       }
@@ -4523,34 +5048,7 @@
 
       unsubMeta = onSnapshot(metaDocRef, (snap) => {
         if (snap.exists()) {
-          const data = snap.data();
-          const rawOrder = Array.isArray(data.widgetOrder) && data.widgetOrder.length
-            ? [...data.widgetOrder]
-            : [...DEFAULT_STATE.widgetOrder];
-          const normalizedOrder = rawOrder.filter((id) => id !== "sos");
-          if (!normalizedOrder.includes("workouts")) {
-            const studyIdx = normalizedOrder.indexOf("study");
-            if (studyIdx >= 0) {
-              normalizedOrder.splice(studyIdx, 0, "workouts");
-            } else {
-              normalizedOrder.push("workouts");
-            }
-          }
-          state = {
-            ...DEFAULT_STATE,
-            ...data,
-            widgetOrder: normalizedOrder,
-            placeMemories: (data.placeMemories && typeof data.placeMemories === "object") ? data.placeMemories : {},
-            workouts: {
-              chiara: (data.workouts && typeof data.workouts.chiara === "object") ? { ...data.workouts.chiara } : {},
-              samuele: (data.workouts && typeof data.workouts.samuele === "object") ? { ...data.workouts.samuele } : {}
-            },
-            dayMoods: {
-              chiara: (data.dayMoods && typeof data.dayMoods.chiara === "object") ? { ...data.dayMoods.chiara } : {},
-              samuele: (data.dayMoods && typeof data.dayMoods.samuele === "object") ? { ...data.dayMoods.samuele } : {}
-            },
-            trips: { ...DEFAULT_STATE.trips, ...(data.trips || {}) }
-          };
+          state = mergeStateFromFirestore(snap.data());
           renderApp();
           resolveMissingTripCoordinatesInBackground();
           evaluateDailyCelebration();
@@ -4598,6 +5096,8 @@
         dayMoodSelectedDateKey = null;
         dayMoodMonthOpen = false;
         dayMoodLegendExpanded = false;
+        draftsDrawerOpen = false;
+        lastDeletedDraft = null;
         const freshRome = getRomeDateParts();
         gymViewYear = freshRome.year;
         gymViewMonth = freshRome.month - 1;
@@ -4676,6 +5176,7 @@
         const ownData = studyData[currentUser];
         if (ownData && hasActiveFocusSession(ownData)) {
           requestWakeLock();
+          syncRainVideoWithSession(ownData);
         }
       }
     });
@@ -4684,6 +5185,8 @@
       if (e.key === "Escape") {
         if (!celebrationOverlay.classList.contains("hidden")) {
           closeCelebrationOverlay();
+        } else if (focusFullscreenOpen) {
+          closeFocusFullscreen();
         } else if (!calmFullscreen.classList.contains("hidden")) {
           closeCalmFullscreen();
         } else if (!modalBackdrop.classList.contains("hidden")) {
@@ -5520,7 +6023,7 @@
               <div class="focus-active-strip">
                 <div class="focus-box-top">
                   <div class="focus-timer-text ${isPaused ? "paused" : ""}" data-focus-person="${personKey}">${formatDurationMs(elapsedMs)}</div>
-                  <button type="button" id="openFocusFullscreenBtn" class="btn btn-secondary btn-sm">Schermo intero</button>
+                  <button type="button" id="openFocusFullscreenBtn" class="btn btn-secondary btn-sm">Full immersion</button>
                 </div>
                 ${isLongSession ? `
                   <div class="long-session-warning">
@@ -5960,77 +6463,77 @@
       `;
     }
 
-    function renderDayMoodTrackerSectionHtml() {
+    function renderDayMoodInnerHtml() {
       const weekDates = getCurrentWeekDates();
       const todayKey = getTodayIsoKey();
 
       return `
-        <div style="margin-top: 20px; padding-top: 16px; border-top: 1px dashed var(--border);">
-          <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px;">
-            <div style="font-family:'Playfair Display', serif; font-size:1.05rem; font-weight:700;">Andamento della settimana</div>
-            <span style="font-size:0.76rem; color:var(--ink-muted);">Tocca un giorno per colorare il tuo lato</span>
-          </div>
+        ${renderDayMoodLegendHtml()}
 
-          ${renderDayMoodLegendHtml()}
+        <div class="daymood-week-strip" role="group" aria-label="Andamento giornata della settimana">
+          ${weekDates.map((wd) => {
+            const cRec = getDayMoodRecord("chiara", wd.isoKey);
+            const sRec = getDayMoodRecord("samuele", wd.isoKey);
+            const hasNote = Boolean(cRec.note || sRec.note);
+            const isSelected = dayMoodSelectedDateKey === wd.isoKey;
+            const isToday = wd.isoKey === todayKey;
 
-          <div class="daymood-week-strip" role="group" aria-label="Andamento colori della settimana">
-            ${weekDates.map((wd) => {
-              const cRec = getDayMoodRecord("chiara", wd.isoKey);
-              const sRec = getDayMoodRecord("samuele", wd.isoKey);
-              const hasNote = Boolean(cRec.note || sRec.note);
-              const isSelected = dayMoodSelectedDateKey === wd.isoKey;
-              const isToday = wd.isoKey === todayKey;
-
-              return `
-                <button
-                  type="button"
-                  class="daymood-week-pill ${isSelected ? "active" : ""} ${isToday ? "is-today" : ""}"
-                  data-daymood-date="${wd.isoKey}"
-                  title="${wd.full} ${wd.dayNum}"
-                >
-                  <span class="daymood-pill-top">
-                    <span>${wd.short}</span>
-                    ${hasNote ? `<span class="daymood-note-dot"></span>` : ""}
-                  </span>
-                  <span class="daymood-pill-num">${wd.dayNum}</span>
-                  ${renderSplitDayBoxHtml(wd.isoKey)}
-                </button>
-              `;
-            }).join("")}
-          </div>
-
-          ${dayMoodSelectedDateKey ? renderDayMoodDetailHtml(dayMoodSelectedDateKey) : ""}
-
-          <div class="gym-archive-toggle-row">
-            <button type="button" id="quickSetTodayMoodBtn" class="btn btn-secondary btn-sm">Segna oggi</button>
-            <button type="button" id="toggleDayMoodMonthBtn" class="link-toggle">
-              ${dayMoodMonthOpen ? "Chiudi mesi" : "Vedi mesi prima e dopo"}
-            </button>
-          </div>
-
-          ${dayMoodMonthOpen ? renderDayMoodMonthDrawerHtml() : ""}
+            return `
+              <button
+                type="button"
+                class="daymood-week-pill ${isSelected ? "active" : ""} ${isToday ? "is-today" : ""}"
+                data-daymood-date="${wd.isoKey}"
+                title="${wd.full} ${wd.dayNum}"
+              >
+                <span class="daymood-pill-top">
+                  <span>${wd.short}</span>
+                  ${hasNote ? `<span class="daymood-note-dot"></span>` : ""}
+                </span>
+                <span class="daymood-pill-num">${wd.dayNum}</span>
+                ${renderSplitDayBoxHtml(wd.isoKey)}
+              </button>
+            `;
+          }).join("")}
         </div>
+
+        ${dayMoodSelectedDateKey ? renderDayMoodDetailHtml(dayMoodSelectedDateKey) : ""}
+
+        <div class="gym-archive-toggle-row">
+          <button type="button" id="quickLogTodayMoodBtn" class="btn btn-secondary btn-sm">Segna oggi</button>
+          <button type="button" id="toggleDayMoodMonthBtn" class="link-toggle">
+            ${dayMoodMonthOpen ? "Chiudi mese" : "Vedi tutto il mese"}
+          </button>
+        </div>
+
+        ${dayMoodMonthOpen ? renderDayMoodMonthDrawerHtml() : ""}
       `;
     }
 
-    function openDayMoodEditModal(dateKey) {
+    function refreshDayMoodWidgetOnly() {
+      const container = document.getElementById("dayMoodWidgetBody");
+      if (!container) return;
+      container.innerHTML = renderDayMoodInnerHtml();
+      bindDayMoodEvents();
+    }
+
+    function openDayMoodModal(dateKey) {
       if (!currentUser || !dateKey) return;
-      const existing = getDayMoodRecord(currentUser, dateKey);
-      let chosenMood = existing.mood || "";
-      const initialNote = existing.note || "";
+      const ownRec = getDayMoodRecord(currentUser, dateKey);
+      let pickedMood = ownRec.mood || "";
+      const initialNote = ownRec.note || "";
 
       openModal(`
-        <h3 style="margin-bottom: 4px;">Giornata · ${escapeHtml(getDisplayName(currentUser))}</h3>
+        <h3 style="margin-bottom: 4px;">Com'è andata · ${escapeHtml(getDisplayName(currentUser))}</h3>
         <p style="font-size: 0.84rem; color: var(--sage); font-weight: 600; margin-bottom: 14px; text-transform: capitalize;">
           ${escapeHtml(formatIsoDateItalianLong(dateKey))}
         </p>
 
-        <label>Colore del tuo lato della casella</label>
-        <div class="mood-picker-grid" id="modalMoodPickerGrid">
+        <label>Scegli il colore della tua giornata</label>
+        <div class="mood-picker-grid" id="moodColorPicker">
           ${DAY_MOOD_OPTIONS.map((opt) => `
             <button
               type="button"
-              class="mood-color-option ${chosenMood === opt.id ? "selected" : ""}"
+              class="mood-color-option ${pickedMood === opt.id ? "selected" : ""}"
               data-pick-mood="${opt.id}"
             >
               <span class="mood-swatch ${opt.swatchClass}"></span>
@@ -6043,927 +6546,380 @@
         <input
           type="text"
           id="modalDayMoodNoteInput"
-          placeholder="Es. Giornata leggera, riunione tesa, serata tranquilla..."
+          placeholder="Es. Giornata serena, esame andato bene, un po' stanco..."
           value="${escapeAttr(initialNote)}"
-          style="margin-bottom: 10px;"
         />
 
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:6px;">
-          <button type="button" id="clearDayMoodBtn" class="btn btn-secondary btn-sm">Pulisci giorno</button>
-          <div class="modal-actions" style="margin-top:0;">
-            <button type="button" id="cancelDayMoodModalBtn" class="btn btn-secondary btn-sm">Annulla</button>
-            <button type="button" id="saveDayMoodModalBtn" class="btn btn-sm">Salva</button>
-          </div>
+        <div class="modal-actions">
+          <button type="button" id="clearDayMoodBtn" class="btn btn-secondary btn-sm">Svuota</button>
+          <button type="button" id="cancelDayMoodBtn" class="btn btn-secondary btn-sm">Annulla</button>
+          <button type="button" id="saveDayMoodBtn" class="btn btn-sm">Salva</button>
         </div>
       `);
 
-      document.querySelectorAll("[data-pick-mood]").forEach((btn) => {
+      const pickerEl = document.getElementById("moodColorPicker");
+      pickerEl.querySelectorAll("[data-pick-mood]").forEach((btn) => {
         btn.onclick = () => {
-          chosenMood = btn.dataset.pickMood || "";
-          document.querySelectorAll("[data-pick-mood]").forEach((b) => {
-            b.classList.toggle("selected", b.dataset.pickMood === chosenMood);
+          pickedMood = btn.dataset.pickMood;
+          pickerEl.querySelectorAll("[data-pick-mood]").forEach((b) => {
+            b.classList.toggle("selected", b.dataset.pickMood === pickedMood);
           });
         };
       });
 
-      const persistDayMood = async (nextRec) => {
-        const [, mStr, dStr] = dateKey.split("-");
-        const shortDate = `${Number(dStr)}/${Number(mStr)}`;
-        const opt = getDayMoodOption(nextRec ? nextRec.mood : "");
-        const activityText = nextRec
-          ? `ha aggiornato la casella del ${shortDate}${opt ? ` (${opt.label.toLowerCase()})` : ""}`
-          : `ha pulito la casella del ${shortDate}`;
+      document.getElementById("cancelDayMoodBtn").onclick = closeModal;
 
+      const persistMoodRecord = async (recordToSave, actionLabel, toastMsg) => {
         const saved = await safeCloudSave({
           saveFn: async () => {
             await setDoc(metaDocRef, {
               dayMoods: {
                 [currentUser]: {
-                  [dateKey]: nextRec ? nextRec : deleteField()
+                  [dateKey]: recordToSave ? recordToSave : deleteField()
                 }
               }
             }, { merge: true });
-            await recordLastActivity(activityText);
+            await recordLastActivity(actionLabel);
           },
           backupTag: `dayMood_${currentUser}_${dateKey}`,
-          backupPayload: { dateKey, record: nextRec },
-          successMessage: nextRec ? "Giornata salvata ✓" : "Giornata pulita",
-          errorMessage: "Salvataggio non riuscito"
+          backupPayload: { dateKey, record: recordToSave },
+          successMessage: toastMsg,
+          errorMessage: "Salvataggio giornata non riuscito"
         });
 
         if (saved) {
-          state.dayMoods = state.dayMoods || { chiara: {}, samuele: {} };
-          state.dayMoods[currentUser] = { ...(state.dayMoods[currentUser] || {}) };
-          if (nextRec) {
-            state.dayMoods[currentUser][dateKey] = nextRec;
-          } else {
+          state.dayMoods = {
+            chiara: currentUser === "chiara"
+              ? { ...((state.dayMoods && state.dayMoods.chiara) || {}), ...(recordToSave ? { [dateKey]: recordToSave } : {}) }
+              : { ...((state.dayMoods && state.dayMoods.chiara) || {}) },
+            samuele: currentUser === "samuele"
+              ? { ...((state.dayMoods && state.dayMoods.samuele) || {}), ...(recordToSave ? { [dateKey]: recordToSave } : {}) }
+              : { ...((state.dayMoods && state.dayMoods.samuele) || {}) }
+          };
+          if (!recordToSave && state.dayMoods[currentUser]) {
             delete state.dayMoods[currentUser][dateKey];
           }
           dayMoodSelectedDateKey = dateKey;
-          refreshComposerWidgetOnly();
+          refreshDayMoodWidgetOnly();
           closeModal();
         }
       };
 
       document.getElementById("clearDayMoodBtn").onclick = async () => {
-        await persistDayMood(null);
+        const [, mStr, dStr] = dateKey.split("-");
+        await persistMoodRecord(
+          null,
+          `ha svuotato la giornata del ${Number(dStr)}/${Number(mStr)}`,
+          "Giornata svuotata"
+        );
       };
 
-      document.getElementById("cancelDayMoodModalBtn").onclick = closeModal;
-
-      document.getElementById("saveDayMoodModalBtn").onclick = async () => {
+      document.getElementById("saveDayMoodBtn").onclick = async () => {
         const noteVal = document.getElementById("modalDayMoodNoteInput").value.trim();
-        if (!chosenMood && !noteVal) {
-          await persistDayMood(null);
+        if (!pickedMood && !noteVal) {
+          closeModal();
           return;
         }
-        await persistDayMood({
-          mood: chosenMood,
-          note: noteVal
-        });
+        const recordToSave = { mood: pickedMood, note: noteVal };
+        const opt = getDayMoodOption(pickedMood);
+        const [, mStr, dStr] = dateKey.split("-");
+        const moodLabel = opt ? opt.label.toLowerCase() : "nota";
+        await persistMoodRecord(
+          recordToSave,
+          `ha segnato la giornata del ${Number(dStr)}/${Number(mStr)} (${moodLabel})`,
+          "Giornata salvata ✓"
+        );
       };
-    }
-
-    function renderComposerInnerHtml() {
-      return `
-        <form id="entryForm">
-          <div class="composer-head-meta">
-            <label for="entryBody" style="margin-bottom:0;">Appunti del giorno</label>
-            <span id="draftStatusLabel" class="draft-status-note">${draftSavedNotice ? "Bozza salvata in automatico" : ""}</span>
-          </div>
-          <textarea id="entryBody" placeholder="Scrivi qui i tuoi pensieri per oggi..." required>${escapeHtml(draftBody)}</textarea>
-
-          <div style="margin-top: 14px;">
-            <label for="goalInput">Obiettivi per domani</label>
-            <div class="goals-input-row">
-              <input type="text" id="goalInput" placeholder="Aggiungi un obiettivo per domani..." />
-              <button type="button" id="addGoalBtn" class="btn btn-secondary">Aggiungi</button>
-            </div>
-            <ul id="draftGoalsList" class="draft-goals-list">
-              ${draftGoals.map((g, i) => `
-                <li class="draft-goal-item">
-                  <span>${escapeHtml(g.text)}</span>
-                  <button type="button" class="btn btn-secondary btn-sm" data-remove-goal="${i}">✕</button>
-                </li>
-              `).join("")}
-            </ul>
-          </div>
-
-          <button type="submit" id="saveEntryBtn" class="btn">Salva pagina nel taccuino</button>
-        </form>
-
-        ${renderDayMoodTrackerSectionHtml()}
-      `;
     }
 
     function renderComposerWidget(index, total) {
+      const ownDrafts = getOwnDraftsList(currentUser);
+      const charCount = draftBody.length;
+      const showCharCount = charCount > 0;
+      const editingDraftObj = editingDraftId
+        ? ownDrafts.find((d) => d.id === editingDraftId) || null
+        : null;
+
       return `
         <section class="widget-card" data-widget="composer">
           <div class="widget-head">
             <h2 class="widget-title">Scrivi una pagina</h2>
-            ${renderWidgetControls("composer", index, total)}
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <button type="button" id="toggleDraftsDrawerBtn" class="btn btn-secondary btn-sm">
+                Bozze (${ownDrafts.length})
+              </button>
+              ${renderWidgetControls("composer", index, total)}
+            </div>
           </div>
-          <div id="composerWidgetBody">
-            ${renderComposerInnerHtml()}
-          </div>
+
+          ${editingDraftObj ? `
+            <div class="editing-draft-banner">
+              <span>Stai modificando la bozza del ${escapeHtml(formatDraftTimestamp(editingDraftObj.updatedAt))}</span>
+              <button type="button" id="detachEditingDraftBtn" class="link-toggle">Nuova pagina</button>
+            </div>
+          ` : ""}
+
+          <form id="entryForm">
+            <div class="composer-head-meta">
+              <label for="entryBodyInput" style="margin-bottom:0;">Il tuo pensiero di oggi</label>
+              <div class="composer-right-meta">
+                ${showCharCount ? `<span id="charCountSubtle" class="char-count-subtle">${charCount} ${charCount === 1 ? "carattere" : "caratteri"}</span>` : `<span id="charCountSubtle" class="char-count-subtle hidden"></span>`}
+                <span id="draftSavedIndicator" class="draft-status-note ${draftSavedNotice ? "" : "hidden"}">Bozza in corso salvata</span>
+              </div>
+            </div>
+            <textarea id="entryBodyInput" placeholder="Scrivi qui come ti senti, cosa è successo o un pensiero da lasciare qui...">${escapeHtml(draftBody)}</textarea>
+
+            <div style="margin-top: 14px;">
+              <label for="goalInput">Obiettivi di oggi (facoltativi)</label>
+              <div class="goals-input-row">
+                <input type="text" id="goalInput" placeholder="Aggiungi un obiettivo..." />
+                <button type="button" id="addGoalBtn" class="btn btn-secondary btn-sm">+ Aggiungi</button>
+              </div>
+              <ul id="draftGoalsList" class="draft-goals-list">
+                ${draftGoals.map((g, idx) => `
+                  <li class="draft-goal-item">
+                    <span>• ${escapeHtml(g.text)}</span>
+                    <button type="button" class="btn btn-secondary btn-sm" data-remove-goal="${idx}">✕</button>
+                  </li>
+                `).join("")}
+              </ul>
+            </div>
+
+            <div class="composer-actions-row">
+              <button type="submit" id="publishEntryBtn" class="btn">
+                ${editingDraftObj ? "Pubblica nel taccuino" : "Salva pagina nel taccuino"}
+              </button>
+              <button type="button" id="saveToArchiveDraftBtn" class="btn btn-secondary">
+                ${editingDraftObj ? "Aggiorna bozza" : "Salva bozza"}
+              </button>
+              ${draftSavedNotice ? `<button type="button" id="clearDraftBtn" class="btn btn-secondary btn-sm">Svuota</button>` : ""}
+            </div>
+          </form>
+
+          ${draftsDrawerOpen ? `
+            <div class="drafts-drawer-box" role="region" aria-label="Archivio bozze personali">
+              <div class="drafts-drawer-head">
+                <span>Le tue bozze salvate (${ownDrafts.length})</span>
+                <button type="button" id="closeDraftsDrawerBtn" class="link-toggle">Chiudi</button>
+              </div>
+              ${ownDrafts.length ? ownDrafts.map((d) => `
+                <div class="saved-draft-item" data-draft-id="${escapeAttr(d.id)}">
+                  <div class="saved-draft-preview">${escapeHtml(d.body || "(Bozza con soli obiettivi)")}</div>
+                  <div class="saved-draft-meta">
+                    Salvata ${escapeHtml(formatDraftTimestamp(d.updatedAt))}${d.goals.length ? ` · ${d.goals.length} ${d.goals.length === 1 ? "obiettivo" : "obiettivi"}` : ""}
+                  </div>
+                  <div class="saved-draft-actions">
+                    <button type="button" class="btn btn-secondary btn-sm" data-open-draft="${escapeAttr(d.id)}">Apri e modifica</button>
+                    <button type="button" class="btn btn-sage btn-sm" data-publish-draft="${escapeAttr(d.id)}">Pubblica</button>
+                    <button type="button" class="btn btn-danger btn-sm" data-delete-draft="${escapeAttr(d.id)}">Elimina</button>
+                  </div>
+                </div>
+              `).join("") : `
+                <div class="empty-state" style="padding:14px 8px; font-size:1rem;">Nessuna bozza salvata nell'archivio.</div>
+              `}
+            </div>
+          ` : ""}
         </section>
       `;
     }
 
-    function refreshComposerWidgetOnly() {
-      const container = document.getElementById("composerWidgetBody");
+    function renderEntriesSection() {
+      const container = document.getElementById("entriesSectionContainer");
       if (!container) return;
-      container.innerHTML = renderComposerInnerHtml();
-      bindComposerEvents();
+
+      const trimmedQuery = searchQuery.trim().toLowerCase();
+
+      const filtered = entries.filter((item) => {
+        const matchesAuthor = authorFilter === "all" || item.author === authorFilter;
+        if (!matchesAuthor) return false;
+        if (!trimmedQuery) return true;
+
+        const bodyMatch = String(item.body || "").toLowerCase().includes(trimmedQuery);
+        const authorName = getDisplayName(item.author).toLowerCase();
+        const authorMatch = authorName.includes(trimmedQuery);
+        const goalsMatch = Array.isArray(item.goals) && item.goals.some((g) =>
+          String(g.text || "").toLowerCase().includes(trimmedQuery)
+        );
+
+        return bodyMatch || authorMatch || goalsMatch;
+      });
+
+      const listHtml = filtered.length
+        ? filtered.map((entry) => {
+            const goals = Array.isArray(entry.goals) ? entry.goals : [];
+            const reactions = entry.reactions || {};
+            const dateLabel = entry.createdAt
+              ? new Date(entry.createdAt).toLocaleString("it-IT", {
+                  timeZone: APP_TIMEZONE,
+                  day: "2-digit",
+                  month: "short",
+                  hour: "2-digit",
+                  minute: "2-digit"
+                })
+              : "Adesso";
+
+            const isLong = isLongEntry(entry.body);
+            const isExpanded = !isLong || expandedEntryIds.has(entry.id) || Boolean(trimmedQuery);
+
+            return `
+              <article class="entry-card" data-entry-id="${entry.id}">
+                <div class="entry-top">
+                  <div>
+                    <span class="entry-author">${getDisplayName(entry.author)}</span>
+                    <span class="entry-meta"> · ${dateLabel}</span>
+                  </div>
+                  ${currentUser === entry.author ? `
+                    <button type="button" class="btn btn-secondary btn-sm" data-delete-entry="${entry.id}">Elimina</button>
+                  ` : ""}
+                </div>
+
+                <div class="entry-body ${isExpanded ? "" : "compact"}">${formatHighlightedText(entry.body, searchQuery)}</div>
+
+                ${isLong && !trimmedQuery ? `
+                  <div class="entry-expand-row">
+                    <button type="button" class="link-toggle" data-toggle-entry="${entry.id}">
+                      ${isExpanded ? "Riduci" : "Leggi tutto"}
+                    </button>
+                  </div>
+                ` : ""}
+
+                ${goals.length ? `
+                  <div class="entry-goals">
+                    <div class="entry-goals-title">Obiettivi del giorno</div>
+                    ${goals.map((g, gIdx) => `
+                      <label class="goal-check-item ${g.done ? "done" : ""}">
+                        <input type="checkbox" data-toggle-goal="${entry.id}" data-goal-idx="${gIdx}" ${g.done ? "checked" : ""} />
+                        <span>${formatHighlightedText(g.text, searchQuery)}</span>
+                      </label>
+                    `).join("")}
+                  </div>
+                ` : ""}
+
+                <div class="reactions-bar">
+                  ${REACTIONS.map((emoji) => {
+                    const users = Array.isArray(reactions[emoji]) ? reactions[emoji] : [];
+                    const active = users.includes(currentUser);
+                    return `
+                      <button
+                        type="button"
+                        class="reaction-pill ${active ? "active" : ""}"
+                        data-react-entry="${entry.id}"
+                        data-react-emoji="${escapeAttr(emoji)}"
+                      >
+                        ${emoji}${users.length ? ` ${users.length}` : ""}
+                      </button>
+                    `;
+                  }).join("")}
+                </div>
+              </article>
+            `;
+          }).join("")
+        : `<div class="empty-state">${trimmedQuery ? "Nessuna pagina trovata per questa ricerca." : "Ancora nessuna pagina scritta. Inizia tu!"}</div>`;
+
+      container.innerHTML = `
+        <div class="feed-toolbar">
+          <div class="filter-chips">
+            <button type="button" class="filter-chip ${authorFilter === "all" ? "active" : ""}" data-filter="all">Tutti</button>
+            <button type="button" class="filter-chip ${authorFilter === "samuele" ? "active" : ""}" data-filter="samuele">Samuele</button>
+            <button type="button" class="filter-chip ${authorFilter === "chiara" ? "active" : ""}" data-filter="chiara">Chiara</button>
+          </div>
+          <span style="font-size:0.8rem; color:var(--ink-muted);">${filtered.length} ${filtered.length === 1 ? "pagina" : "pagine"}</span>
+        </div>
+
+        <div class="search-box-row">
+          <input
+            type="search"
+            id="entriesSearchInput"
+            placeholder="Cerca parole, pensieri o obiettivi..."
+            value="${escapeAttr(searchQuery)}"
+            aria-label="Cerca nelle pagine del taccuino"
+          />
+          ${searchQuery ? `<button type="button" id="clearSearchBtn" class="btn btn-secondary btn-sm">Pulisci</button>` : ""}
+        </div>
+
+        <div class="entries-list">${listHtml}</div>
+      `;
+
+      bindEntriesEvents();
     }
 
     function renderEntriesWidget(index, total) {
       return `
         <section class="widget-card" data-widget="entries">
           <div class="widget-head">
-            <h2 class="widget-title">Pagine del taccuino</h2>
+            <h2 class="widget-title">Le nostre pagine</h2>
             ${renderWidgetControls("entries", index, total)}
           </div>
-          <div class="search-box-row">
-            <input
-              type="search"
-              id="entrySearchInput"
-              value="${escapeAttr(searchQuery)}"
-              placeholder="Cerca una parola tra le pagine..."
-              aria-label="Cerca una parola tra le pagine"
-            />
-            ${searchQuery ? `<button type="button" id="clearSearchBtn" class="btn btn-secondary btn-sm">Pulisci</button>` : ""}
-          </div>
-          <div class="feed-toolbar">
-            <div class="filter-chips" role="group" aria-label="Filtra pagine per autore">
-              <button type="button" class="filter-chip ${authorFilter === "all" ? "active" : ""}" data-filter-author="all">Tutte</button>
-              <button type="button" class="filter-chip ${authorFilter === "samuele" ? "active" : ""}" data-filter-author="samuele">Samuele</button>
-              <button type="button" class="filter-chip ${authorFilter === "chiara" ? "active" : ""}" data-filter-author="chiara">Chiara</button>
-            </div>
-          </div>
-          <div id="entriesFeed" class="entries-list"></div>
+          <div id="entriesSectionContainer"></div>
         </section>
       `;
     }
 
-    function renderEntriesSection() {
-      const feed = document.getElementById("entriesFeed");
-      if (!feed) return;
-
-      const trimmedQuery = searchQuery.trim().toLowerCase();
-
-      const filtered = entries.filter((e) => {
-        const matchesAuthor = authorFilter === "all" || e.author === authorFilter;
-        if (!matchesAuthor) return false;
-        if (!trimmedQuery) return true;
-
-        const bodyMatch = String(e.body || "").toLowerCase().includes(trimmedQuery);
-        const moodMatch = String(e.mood || "").toLowerCase().includes(trimmedQuery);
-        const dateMatch = String(e.dateLabel || "").toLowerCase().includes(trimmedQuery);
-        const goalsMatch = Array.isArray(e.goals) && e.goals.some((g) => String(g.text || "").toLowerCase().includes(trimmedQuery));
-        return bodyMatch || moodMatch || dateMatch || goalsMatch;
-      });
-
-      if (!filtered.length) {
-        feed.innerHTML = `<div class="empty-state">${trimmedQuery ? "Nessuna pagina corrisponde alla ricerca." : "Nessuna pagina trovata con questo filtro."}</div>`;
-        return;
-      }
-
-      feed.innerHTML = filtered.map((entry) => {
-        const isAuthor = entry.author === currentUser;
-        const authorLabel = getDisplayName(entry.author);
-        const goals = Array.isArray(entry.goals) ? entry.goals : [];
-        const reactions = entry.reactions || {};
-        const rawBody = entry.body || "";
-        const longText = isLongEntry(rawBody);
-        const matchesBodyHit = trimmedQuery && rawBody.toLowerCase().includes(trimmedQuery);
-        const isExpanded = expandedEntryIds.has(entry.id) || Boolean(matchesBodyHit && longText);
-
-        return `
-          <article class="entry-card" data-entry-id="${entry.id}">
-            <div class="entry-top">
-              <div>
-                <span class="entry-author">${authorLabel}</span>
-                <span class="entry-meta"> · ${formatHighlightedText(entry.dateLabel || "", searchQuery)}${entry.mood ? ` · ${formatHighlightedText(entry.mood, searchQuery)}` : ""}</span>
-              </div>
-              ${isAuthor ? `
-                <div style="display:flex; gap:6px;">
-                  <button type="button" class="btn btn-secondary btn-sm" data-edit-entry="${entry.id}">Modifica</button>
-                  <button type="button" class="btn btn-danger btn-sm" data-delete-entry="${entry.id}">Elimina</button>
-                </div>
-              ` : ""}
-            </div>
-
-            <div class="entry-body ${longText && !isExpanded ? "compact" : ""}">${formatHighlightedText(rawBody, searchQuery)}</div>
-            ${longText ? `
-              <div class="entry-expand-row">
-                <button type="button" class="link-toggle" data-toggle-entry="${entry.id}">
-                  ${isExpanded ? "Mostra meno" : "Leggi di più"}
-                </button>
-              </div>
-            ` : ""}
-
-            ${goals.length ? `
-              <div class="entry-goals">
-                <div class="entry-goals-title">Obiettivi per domani</div>
-                ${goals.map((g, gIdx) => `
-                  <label class="goal-check-item ${g.done ? "done" : ""}">
-                    <input type="checkbox" data-toggle-goal="${entry.id}" data-goal-idx="${gIdx}" ${g.done ? "checked" : ""} />
-                    <span>${formatHighlightedText(g.text, searchQuery)}</span>
-                  </label>
-                `).join("")}
-              </div>
-            ` : ""}
-
-            <div class="reactions-bar">
-              ${REACTIONS.map((rLabel) => {
-                const users = Array.isArray(reactions[rLabel]) ? reactions[rLabel] : [];
-                const active = users.includes(currentUser);
-                const count = users.length;
-                return `
-                  <button type="button" class="reaction-pill ${active ? "active" : ""}" data-react-entry="${entry.id}" data-react-label="${escapeAttr(rLabel)}">
-                    ${escapeHtml(rLabel)}${count > 0 ? ` (${count})` : ""}
-                  </button>
-                `;
-              }).join("")}
-            </div>
-          </article>
-        `;
-      }).join("");
-    }
-
-    function renderApp(forceFullRebuild = false) {
+    function renderApp() {
       if (!currentUser) return;
       renderDedication();
-      todayDateStamp.textContent = formatItalianDate();
 
       if (state.lastActivity && state.lastActivity.text) {
         lastActivityBadge.textContent = state.lastActivity.text;
         lastActivityBadge.classList.remove("hidden");
       } else {
+        lastActivityBadge.textContent = "";
         lastActivityBadge.classList.add("hidden");
       }
 
-      const nextSignature = `${currentUser}|${state.widgetOrder.join(",")}`;
-      const canPatchInPlace = !forceFullRebuild && renderedStructureSignature === nextSignature && Boolean(leafletMapInstance);
+      const structureSig = JSON.stringify({
+        order: state.widgetOrder,
+        user: currentUser,
+        draftsDrawerOpen,
+        editingDraftId,
+        draftsCount: getOwnDraftsList(currentUser).length
+      });
+      const existingMapEl = document.getElementById("visitedWorldMap");
 
-      if (canPatchInPlace) {
+      if (structureSig !== renderedStructureSignature || !existingMapEl) {
+        renderedStructureSignature = structureSig;
+        destroyVisitedMap();
+
+        const renderers = {
+          birthdays: renderBirthdaysWidget,
+          worldTour: renderWorldTourWidget,
+          workouts: renderWorkoutsWidget,
+          study: renderStudyWidget,
+          composer: renderComposerWidget,
+          entries: renderEntriesWidget
+        };
+
+        widgetsContainer.innerHTML = state.widgetOrder
+          .filter((wId) => Boolean(renderers[wId]))
+          .map((wId, idx, arr) => renderers[wId](idx, arr.length))
+          .join("");
+
+        bindGlobalWidgetEvents();
+        bindWorldTourEvents();
+        bindWorkoutsEvents();
+        bindStudyEvents();
+        bindComposerEvents();
+        renderEntriesSection();
+        initVisitedMap();
+      } else {
         refreshWorldTourSectionOnly();
         refreshWorkoutsWidgetOnly();
         refreshStudyWidgetOnly();
-        refreshComposerWidgetOnly();
         renderEntriesSection();
-        updateFocusFullscreenUi();
-        return;
       }
 
-      renderedStructureSignature = nextSignature;
-      const total = state.widgetOrder.length;
-      const html = state.widgetOrder.map((wId, idx) => {
-        if (wId === "birthdays") return renderBirthdaysWidget(idx, total);
-        if (wId === "worldTour") return renderWorldTourWidget(idx, total);
-        if (wId === "workouts") return renderWorkoutsWidget(idx, total);
-        if (wId === "study") return renderStudyWidget(idx, total);
-        if (wId === "composer") return renderComposerWidget(idx, total);
-        if (wId === "entries") return renderEntriesWidget(idx, total);
-        return "";
-      }).join("");
-
-      widgetsContainer.innerHTML = html || `<div class="widget-card"><div class="empty-state">Nessun widget configurato.</div></div>`;
-
-      initVisitedMap();
-      bindDynamicEvents();
-      renderEntriesSection();
       updateFocusFullscreenUi();
     }
 
-    async function saveOwnStudyDayEntry(isoKey, nextMinutes, nextNote, customToast = null, customActivity = null) {
-      if (!currentUser || !isoKey) return false;
-      const ownRef = currentUser === "chiara" ? studyChiaraDocRef : studySamuDocRef;
-      const currentPersonData = studyData[currentUser] || createEmptyStudyPerson();
-      const cleanMins = Math.max(0, Math.round(Number(nextMinutes || 0)));
-      const cleanNote = typeof nextNote === "string" ? nextNote.trim() : "";
-
-      const nextDailyLogs = { ...(currentPersonData.dailyLogs || {}) };
-      if (cleanMins > 0 || cleanNote) {
-        nextDailyLogs[isoKey] = { minutes: cleanMins, note: cleanNote };
-      } else {
-        delete nextDailyLogs[isoKey];
-      }
-
-      studyActionBusy = true;
-      refreshStudyWidgetOnly();
-
-      try {
-        await setDoc(ownRef, {
-          dailyLogs: nextDailyLogs,
-          weekKey: deleteField(),
-          minutes: deleteField(),
-          days: deleteField()
-        }, { merge: true });
-
-        studyData[currentUser] = {
-          ...currentPersonData,
-          dailyLogs: nextDailyLogs
-        };
-
-        if (customActivity) {
-          await recordLastActivity(customActivity);
-        }
-        if (customToast) {
-          showToast(customToast);
-        }
-        return true;
-      } catch (err) {
-        console.error("saveOwnStudyDayEntry:", err);
-        showToast("Errore salvataggio studio");
-        return false;
-      } finally {
-        studyActionBusy = false;
-        refreshStudyWidgetOnly();
-      }
-    }
-
-    function openStudyDayModal(isoKey) {
-      if (!currentUser || !isoKey) return;
-      const existing = getPersonDayLog(currentUser, isoKey);
-      const initH = Math.floor(existing.minutes / 60);
-      const initM = existing.minutes % 60;
-
-      openModal(`
-        <h3 style="margin-bottom: 4px;">Studio · ${escapeHtml(getDisplayName(currentUser))}</h3>
-        <p style="font-size: 0.84rem; color: var(--sage); font-weight: 600; margin-bottom: 14px; text-transform: capitalize;">
-          ${escapeHtml(formatIsoDateItalianLong(isoKey))}
-        </p>
-
-        <label>Tempo studiato in questo giorno</label>
-        <div style="display:flex; gap:10px; align-items:center; margin-bottom:12px;">
-          <div style="flex:1;">
-            <label for="studyDayHoursInput" style="font-size:0.75rem;">Ore</label>
-            <input type="number" id="studyDayHoursInput" min="0" max="24" step="1" value="${initH}" />
-          </div>
-          <div style="flex:1;">
-            <label for="studyDayMinsInput" style="font-size:0.75rem;">Minuti</label>
-            <input type="number" id="studyDayMinsInput" min="0" max="59" step="1" value="${initM}" />
-          </div>
-        </div>
-
-        <label for="studyDayNoteInput">Cosa hai studiato? (materia, capitoli, appunti)</label>
-        <textarea
-          id="studyDayNoteInput"
-          placeholder="Es. Diritto penale (parte generale), ripetizione schemi, esercizi..."
-          style="min-height:95px;"
-        >${escapeHtml(existing.note)}</textarea>
-
-        <div class="modal-actions">
-          <button type="button" id="cancelStudyDayModalBtn" class="btn btn-secondary btn-sm">Annulla</button>
-          <button type="button" id="saveStudyDayModalBtn" class="btn btn-sm">Salva giornata</button>
-        </div>
-      `);
-
-      document.getElementById("cancelStudyDayModalBtn").onclick = closeModal;
-      document.getElementById("saveStudyDayModalBtn").onclick = async () => {
-        const hVal = Math.max(0, Math.floor(Number(document.getElementById("studyDayHoursInput").value || 0)));
-        const mVal = Math.max(0, Math.min(59, Math.floor(Number(document.getElementById("studyDayMinsInput").value || 0))));
-        const totalMins = hVal * 60 + mVal;
-        const noteVal = document.getElementById("studyDayNoteInput").value.trim();
-
-        const [, mStr, dStr] = isoKey.split("-");
-        const shortDate = `${Number(dStr)}/${Number(mStr)}`;
-        const actText = totalMins > 0
-          ? `ha aggiornato lo studio del ${shortDate} (${formatDuration(totalMins)})`
-          : `ha aggiornato le note studio del ${shortDate}`;
-
-        const ok = await saveOwnStudyDayEntry(isoKey, totalMins, noteVal, "Giornata studio salvata ✓", actText);
-        if (ok) {
-          studySelectedDateKey = isoKey;
-          refreshStudyWidgetOnly();
-          closeModal();
-        }
-      };
-    }
-
-    async function handleStartFocus() {
-      if (!currentUser || studyActionBusy) return;
-      const ownRef = currentUser === "chiara" ? studyChiaraDocRef : studySamuDocRef;
-      const currentPersonData = studyData[currentUser] || createEmptyStudyPerson();
-      if (hasActiveFocusSession(currentPersonData)) return;
-
-      const nowMs = Date.now();
-      studyActionBusy = true;
-
-      try {
-        await setDoc(ownRef, {
-          focusStartedAt: nowMs,
-          focusPausedElapsedMs: 0,
-          focusIsPaused: false
-        }, { merge: true });
-
-        studyData[currentUser] = {
-          ...currentPersonData,
-          focusStartedAt: nowMs,
-          focusPausedElapsedMs: 0,
-          focusIsPaused: false
-        };
-        focusFullscreenOpen = true;
-        syncFocusTicker();
-        updateFocusFullscreenUi();
-        refreshStudyWidgetOnly();
-        await recordLastActivity("ha avviato una sessione Focus");
-      } catch (err) {
-        console.error("handleStartFocus:", err);
-        showToast("Errore avvio sessione Focus");
-      } finally {
-        studyActionBusy = false;
-      }
-    }
-
-    async function handleTogglePauseFocus() {
-      if (!currentUser || studyActionBusy) return;
-      const ownRef = currentUser === "chiara" ? studyChiaraDocRef : studySamuDocRef;
-      const currentPersonData = studyData[currentUser] || createEmptyStudyPerson();
-      if (!hasActiveFocusSession(currentPersonData)) return;
-
-      const nowMs = Date.now();
-      const currentlyPaused = Boolean(currentPersonData.focusIsPaused && !currentPersonData.focusStartedAt);
-      studyActionBusy = true;
-
-      try {
-        if (!currentlyPaused) {
-          const accumulatedMs = getFocusSessionElapsedMs(currentPersonData, nowMs);
-          await setDoc(ownRef, {
-            focusStartedAt: null,
-            focusPausedElapsedMs: accumulatedMs,
-            focusIsPaused: true
-          }, { merge: true });
-
-          studyData[currentUser] = {
-            ...currentPersonData,
-            focusStartedAt: null,
-            focusPausedElapsedMs: accumulatedMs,
-            focusIsPaused: true
-          };
-          showToast("Cronometro in pausa");
-        } else {
-          await setDoc(ownRef, {
-            focusStartedAt: nowMs,
-            focusIsPaused: false
-          }, { merge: true });
-
-          studyData[currentUser] = {
-            ...currentPersonData,
-            focusStartedAt: nowMs,
-            focusIsPaused: false
-          };
-          showToast("Sessione Focus ripresa");
-        }
-
-        syncFocusTicker();
-        updateFocusFullscreenUi();
-        refreshStudyWidgetOnly();
-      } catch (err) {
-        console.error("handleTogglePauseFocus:", err);
-        showToast("Errore aggiornamento pausa Focus");
-      } finally {
-        studyActionBusy = false;
-      }
-    }
-
-    async function handleStopFocus() {
-      if (!currentUser || studyActionBusy) return;
-      const ownRef = currentUser === "chiara" ? studyChiaraDocRef : studySamuDocRef;
-      const currentPersonData = studyData[currentUser] || createEmptyStudyPerson();
-      if (!hasActiveFocusSession(currentPersonData)) return;
-
-      const nowMs = Date.now();
-      const elapsedMs = getFocusSessionElapsedMs(currentPersonData, nowMs);
-      const elapsedMinutes = Math.max(0, Math.round(elapsedMs / 60000));
-
-      if (elapsedMs >= LONG_SESSION_MS) {
-        const proceed = window.confirm(
-          `La sessione dura ${formatDuration(elapsedMinutes)}. Vuoi davvero aggiungere tutto questo tempo al totale della settimana?`
-        );
-        if (!proceed) return;
-      }
-
-      const todayIso = getTodayIsoKey();
-      const prevTodayLog = getPersonDayLog(currentUser, todayIso);
-      const nextTodayMins = prevTodayLog.minutes + elapsedMinutes;
-      const nextDailyLogs = { ...(currentPersonData.dailyLogs || {}) };
-
-      if (nextTodayMins > 0 || prevTodayLog.note) {
-        nextDailyLogs[todayIso] = {
-          minutes: nextTodayMins,
-          note: prevTodayLog.note
-        };
-      }
-
-      studyActionBusy = true;
-
-      try {
-        await setDoc(ownRef, {
-          dailyLogs: nextDailyLogs,
-          focusStartedAt: null,
-          focusPausedElapsedMs: 0,
-          focusIsPaused: false,
-          weekKey: deleteField(),
-          minutes: deleteField(),
-          days: deleteField()
-        }, { merge: true });
-
-        studyData[currentUser] = {
-          ...currentPersonData,
-          dailyLogs: nextDailyLogs,
-          focusStartedAt: null,
-          focusPausedElapsedMs: 0,
-          focusIsPaused: false
-        };
-
-        closeFocusFullscreen();
-        syncFocusTicker();
-        refreshStudyWidgetOnly();
-
-        if (elapsedMinutes > 0) {
-          showToast(`Sessione salvata: +${formatDuration(elapsedMinutes)}`);
-          await recordLastActivity(`ha completato ${formatDuration(elapsedMinutes)} di Focus`);
-        } else {
-          showToast("Sessione Focus chiusa (< 1 min)");
-        }
-      } catch (err) {
-        console.error("handleStopFocus:", err);
-        showToast("Errore salvataggio sessione Focus");
-      } finally {
-        studyActionBusy = false;
-      }
-    }
-
-    fsPauseResumeBtn.addEventListener("click", handleTogglePauseFocus);
-    fsMinimizeBtn.addEventListener("click", closeFocusFullscreen);
-    fsStopBtn.addEventListener("click", handleStopFocus);
-
-    function bindWorkoutsEvents() {
-      document.querySelectorAll("[data-gym-day]").forEach((btn) => {
-        btn.onclick = () => {
-          const dateKey = btn.dataset.gymDay;
-          if (!dateKey) return;
-          if (gymSelectedDateKey === dateKey) {
-            gymSelectedDateKey = null;
-          } else {
-            gymSelectedDateKey = dateKey;
-          }
-          refreshWorkoutsWidgetOnly();
-        };
-      });
-
-      const editWorkoutDayBtn = document.getElementById("editWorkoutDayBtn");
-      if (editWorkoutDayBtn && gymSelectedDateKey) {
-        editWorkoutDayBtn.onclick = () => openWorkoutDayModal(gymSelectedDateKey);
-      }
-
-      const closeWorkoutDetailBtn = document.getElementById("closeWorkoutDetailBtn");
-      if (closeWorkoutDetailBtn) {
-        closeWorkoutDetailBtn.onclick = () => {
-          gymSelectedDateKey = null;
-          refreshWorkoutsWidgetOnly();
-        };
-      }
-
-      const quickLogTodayBtn = document.getElementById("quickLogTodayWorkoutBtn");
-      if (quickLogTodayBtn) {
-        quickLogTodayBtn.onclick = () => {
-          const todayKey = getTodayIsoKey();
-          gymSelectedDateKey = todayKey;
-          refreshWorkoutsWidgetOnly();
-          openWorkoutDayModal(todayKey);
-        };
-      }
-
-      const toggleGymMonthBtn = document.getElementById("toggleGymMonthBtn");
-      if (toggleGymMonthBtn) {
-        toggleGymMonthBtn.onclick = () => {
-          gymMonthOpen = !gymMonthOpen;
-          refreshWorkoutsWidgetOnly();
-        };
-      }
-
-      const gymPrevMonthBtn = document.getElementById("gymPrevMonthBtn");
-      if (gymPrevMonthBtn) {
-        gymPrevMonthBtn.onclick = () => {
-          if (gymViewYear === MIN_TRACK_YEAR && gymViewMonth === MIN_TRACK_MONTH) return;
-          if (gymViewMonth === 0) {
-            gymViewMonth = 11;
-            gymViewYear -= 1;
-          } else {
-            gymViewMonth -= 1;
-          }
-          refreshWorkoutsWidgetOnly();
-        };
-      }
-
-      const gymNextMonthBtn = document.getElementById("gymNextMonthBtn");
-      if (gymNextMonthBtn) {
-        gymNextMonthBtn.onclick = () => {
-          if (gymViewMonth === 11) {
-            gymViewMonth = 0;
-            gymViewYear += 1;
-          } else {
-            gymViewMonth += 1;
-          }
-          refreshWorkoutsWidgetOnly();
-        };
-      }
-    }
-
-    function bindStudyEvents() {
-      const startFocusBtn = document.getElementById("startFocusBtn");
-      if (startFocusBtn) startFocusBtn.onclick = handleStartFocus;
-
-      const togglePauseFocusBtn = document.getElementById("togglePauseFocusBtn");
-      if (togglePauseFocusBtn) togglePauseFocusBtn.onclick = handleTogglePauseFocus;
-
-      const openFocusFullscreenBtn = document.getElementById("openFocusFullscreenBtn");
-      if (openFocusFullscreenBtn) openFocusFullscreenBtn.onclick = openFocusFullscreen;
-
-      const stopFocusBtn = document.getElementById("stopFocusBtn");
-      if (stopFocusBtn) stopFocusBtn.onclick = handleStopFocus;
-
-      const manualStudyForm = document.getElementById("manualStudyForm");
-      if (manualStudyForm) {
-        manualStudyForm.onsubmit = async (e) => {
-          e.preventDefault();
-          if (studyActionBusy) return;
-          const input = document.getElementById("manualMinsInput");
-          const addedMins = Math.round(Number(input.value));
-          if (!Number.isFinite(addedMins) || addedMins <= 0 || addedMins > 1440) {
-            showToast("Inserisci un numero valido di minuti (1–1440)");
-            return;
-          }
-
-          const todayIso = getTodayIsoKey();
-          const prevTodayLog = getPersonDayLog(currentUser, todayIso);
-          const nextTodayMins = prevTodayLog.minutes + addedMins;
-
-          const ok = await saveOwnStudyDayEntry(
-            todayIso,
-            nextTodayMins,
-            prevTodayLog.note,
-            `Aggiunti +${formatDuration(addedMins)}`,
-            `ha registrato +${formatDuration(addedMins)} di studio`
-          );
-          if (ok) {
-            input.value = "";
-          }
-        };
-      }
-
-      document.querySelectorAll("[data-day-key]").forEach((btn) => {
-        btn.onclick = () => {
-          const k = btn.dataset.dayKey;
-          selectedDayKey = selectedDayKey === k ? null : k;
-          refreshStudyWidgetOnly();
-        };
-      });
-
-      const closeDayBtn = document.getElementById("closeDayDetailBtn");
-      if (closeDayBtn) {
-        closeDayBtn.onclick = () => {
-          selectedDayKey = null;
-          refreshStudyWidgetOnly();
-        };
-      }
-
-      const toggleStudyCalendarBtn = document.getElementById("toggleStudyCalendarBtn");
-      if (toggleStudyCalendarBtn) {
-        toggleStudyCalendarBtn.onclick = () => {
-          studyCalendarOpen = !studyCalendarOpen;
-          refreshStudyWidgetOnly();
-        };
-      }
-
-      const studyPrevMonthBtn = document.getElementById("studyPrevMonthBtn");
-      if (studyPrevMonthBtn) {
-        studyPrevMonthBtn.onclick = () => {
-          if (studyViewYear === MIN_TRACK_YEAR && studyViewMonth === MIN_TRACK_MONTH) return;
-          if (studyViewMonth === 0) {
-            studyViewMonth = 11;
-            studyViewYear -= 1;
-          } else {
-            studyViewMonth -= 1;
-          }
-          refreshStudyWidgetOnly();
-        };
-      }
-
-      const studyNextMonthBtn = document.getElementById("studyNextMonthBtn");
-      if (studyNextMonthBtn) {
-        studyNextMonthBtn.onclick = () => {
-          if (studyViewMonth === 11) {
-            studyViewMonth = 0;
-            studyViewYear += 1;
-          } else {
-            studyViewMonth += 1;
-          }
-          refreshStudyWidgetOnly();
-        };
-      }
-
-      document.querySelectorAll("[data-study-weekday-filter]").forEach((btn) => {
-        btn.onclick = () => {
-          studyWeekdayFilter = btn.dataset.studyWeekdayFilter || "all";
-          refreshStudyWidgetOnly();
-        };
-      });
-
-      document.querySelectorAll("[data-study-cal-date]").forEach((btn) => {
-        btn.onclick = () => {
-          const isoKey = btn.dataset.studyCalDate;
-          if (!isoKey) return;
-          studySelectedDateKey = isoKey;
-          refreshStudyWidgetOnly();
-        };
-      });
-
-      const editSelectedStudyDayBtn = document.getElementById("editSelectedStudyDayBtn");
-      if (editSelectedStudyDayBtn && studySelectedDateKey) {
-        editSelectedStudyDayBtn.onclick = () => openStudyDayModal(studySelectedDateKey);
-      }
-
-      document.querySelectorAll("[data-open-study-day-modal]").forEach((btn) => {
-        btn.onclick = () => {
-          const isoKey = btn.dataset.openStudyDayModal;
-          if (isoKey) openStudyDayModal(isoKey);
-        };
-      });
-    }
-
-    function bindDayMoodEvents() {
-      const toggleLegendBtn = document.getElementById("toggleDayMoodLegendBtn");
-      if (toggleLegendBtn) {
-        toggleLegendBtn.onclick = () => {
-          dayMoodLegendExpanded = !dayMoodLegendExpanded;
-          refreshComposerWidgetOnly();
-        };
-      }
-
-      document.querySelectorAll("[data-daymood-date]").forEach((btn) => {
-        btn.onclick = () => {
-          const dateKey = btn.dataset.daymoodDate;
-          if (!dateKey) return;
-          dayMoodSelectedDateKey = dayMoodSelectedDateKey === dateKey ? null : dateKey;
-          refreshComposerWidgetOnly();
-        };
-      });
-
-      const editDayMoodBtn = document.getElementById("editDayMoodBtn");
-      if (editDayMoodBtn && dayMoodSelectedDateKey) {
-        editDayMoodBtn.onclick = () => openDayMoodEditModal(dayMoodSelectedDateKey);
-      }
-
-      const closeDayMoodDetailBtn = document.getElementById("closeDayMoodDetailBtn");
-      if (closeDayMoodDetailBtn) {
-        closeDayMoodDetailBtn.onclick = () => {
-          dayMoodSelectedDateKey = null;
-          refreshComposerWidgetOnly();
-        };
-      }
-
-      const quickSetTodayMoodBtn = document.getElementById("quickSetTodayMoodBtn");
-      if (quickSetTodayMoodBtn) {
-        quickSetTodayMoodBtn.onclick = () => {
-          const todayKey = getTodayIsoKey();
-          dayMoodSelectedDateKey = todayKey;
-          refreshComposerWidgetOnly();
-          openDayMoodEditModal(todayKey);
-        };
-      }
-
-      const toggleDayMoodMonthBtn = document.getElementById("toggleDayMoodMonthBtn");
-      if (toggleDayMoodMonthBtn) {
-        toggleDayMoodMonthBtn.onclick = () => {
-          dayMoodMonthOpen = !dayMoodMonthOpen;
-          refreshComposerWidgetOnly();
-        };
-      }
-
-      const dayMoodPrevMonthBtn = document.getElementById("dayMoodPrevMonthBtn");
-      if (dayMoodPrevMonthBtn) {
-        dayMoodPrevMonthBtn.onclick = () => {
-          if (dayMoodViewYear === MIN_TRACK_YEAR && dayMoodViewMonth === MIN_TRACK_MONTH) return;
-          if (dayMoodViewMonth === 0) {
-            dayMoodViewMonth = 11;
-            dayMoodViewYear -= 1;
-          } else {
-            dayMoodViewMonth -= 1;
-          }
-          refreshComposerWidgetOnly();
-        };
-      }
-
-      const dayMoodNextMonthBtn = document.getElementById("dayMoodNextMonthBtn");
-      if (dayMoodNextMonthBtn) {
-        dayMoodNextMonthBtn.onclick = () => {
-          if (dayMoodViewMonth === 11) {
-            dayMoodViewMonth = 0;
-            dayMoodViewYear += 1;
-          } else {
-            dayMoodViewMonth += 1;
-          }
-          refreshComposerWidgetOnly();
-        };
-      }
-    }
-
-    function bindComposerEvents() {
-      const entryBodyInput = document.getElementById("entryBody");
-      const draftStatusLabel = document.getElementById("draftStatusLabel");
-      if (entryBodyInput) {
-        entryBodyInput.addEventListener("input", () => {
-          draftBody = entryBodyInput.value;
-          persistDraftForUser();
-          if (draftStatusLabel) {
-            draftStatusLabel.textContent = draftSavedNotice ? "Bozza salvata in automatico" : "";
-          }
-        });
-      }
-
-      const addGoalBtn = document.getElementById("addGoalBtn");
-      const goalInput = document.getElementById("goalInput");
-      if (addGoalBtn && goalInput) {
-        const pushGoal = () => {
-          const txt = goalInput.value.trim();
-          if (!txt) return;
-          draftGoals.push({ text: txt, done: false });
-          goalInput.value = "";
-          persistDraftForUser();
-          refreshComposerWidgetOnly();
-        };
-        addGoalBtn.onclick = pushGoal;
-        goalInput.onkeydown = (e) => {
-          if (e.key === "Enter") {
-            e.preventDefault();
-            pushGoal();
-          }
-        };
-      }
-
-      document.querySelectorAll("[data-remove-goal]").forEach((btn) => {
-        btn.onclick = () => {
-          const idx = Number(btn.dataset.removeGoal);
-          draftGoals.splice(idx, 1);
-          persistDraftForUser();
-          refreshComposerWidgetOnly();
-        };
-      });
-
-      const entryForm = document.getElementById("entryForm");
-      if (entryForm) {
-        entryForm.onsubmit = async (e) => {
-          e.preventDefault();
-          const bodyVal = document.getElementById("entryBody").value.trim();
-          if (!bodyVal) return;
-
-          const saveBtn = document.getElementById("saveEntryBtn");
-          saveBtn.disabled = true;
-          saveBtn.textContent = "Salvataggio...";
-
-          const goalsToSave = draftGoals.map((g) => ({ ...g }));
-          const saved = await safeCloudSave({
-            saveFn: async () => {
-              await addDoc(entriesColRef, {
-                author: currentUser,
-                body: bodyVal,
-                goals: goalsToSave,
-                reactions: {},
-                dateLabel: formatItalianDate(),
-                createdAt: Date.now()
-              });
-              await recordLastActivity("ha scritto una nuova pagina");
-            },
-            backupTag: "lastSubmittedEntry",
-            backupPayload: { body: bodyVal, goals: goalsToSave },
-            successMessage: "Pagina salvata nel taccuino ✓",
-            errorMessage: "Salvataggio pagina non riuscito"
-          });
-
-          if (saved) {
-            clearDraftForUser();
-            refreshComposerWidgetOnly();
-          } else {
-            saveBtn.disabled = false;
-            saveBtn.textContent = "Salva pagina nel taccuino";
-          }
-        };
-      }
-
-      bindDayMoodEvents();
-    }
-
-    function bindDynamicEvents() {
+    function bindGlobalWidgetEvents() {
       document.querySelectorAll("[data-move]").forEach((btn) => {
         btn.onclick = () => moveWidget(btn.dataset.wid, btn.dataset.move);
       });
+    }
 
+    function bindWorldTourEvents() {
       bindTripsCarouselArrows();
+      bindVisitedPlaceChipEvents();
 
       const resetMapBtn = document.getElementById("resetMapViewBtn");
       if (resetMapBtn) {
@@ -6979,70 +6935,77 @@
         };
       }
 
-      bindVisitedPlaceChipEvents();
-
       const editTripsBtn = document.getElementById("editTripsBtn");
       if (editTripsBtn) {
         editTripsBtn.onclick = () => {
-          const extras = Array.isArray(state.trips.extraDepartures) ? state.trips.extraDepartures : [];
+          const currentExtras = Array.isArray(state.trips?.extraDepartures)
+            ? state.trips.extraDepartures.map((d, idx) => ({ ...d, _idx: idx }))
+            : [];
+
           openModal(`
-            <h3 style="margin-bottom: 12px;">Modifica tappe Giro del Mondo</h3>
-            <div style="margin-bottom: 10px;">
-              <label>Tappa 1 - Destinazione</label>
-              <input type="text" id="t1Title" value="${escapeAttr(state.trips.budapestTitle)}" />
-            </div>
-            <div style="margin-bottom: 10px;">
-              <label>Tappa 1 - Date testuali</label>
-              <input type="text" id="t1Dates" value="${escapeAttr(state.trips.budapestDates)}" />
-            </div>
-            <div style="margin-bottom: 14px;">
-              <label>Tappa 1 - Data di partenza (AAAA-MM-GG)</label>
-              <input type="date" id="t1Target" value="${escapeAttr(state.trips.budapestTargetDate)}" />
-            </div>
+            <h3 style="margin-bottom: 12px;">Modifica tappe</h3>
 
             <div style="margin-bottom: 10px;">
-              <label>Tappa 2 - Destinazione</label>
-              <input type="text" id="t2Title" value="${escapeAttr(state.trips.julyTitle)}" />
+              <label for="budapestTitleInput">Prima tappa</label>
+              <input type="text" id="budapestTitleInput" value="${escapeAttr(state.trips.budapestTitle)}" />
             </div>
-            <div style="margin-bottom: 10px;">
-              <label>Tappa 2 - Date testuali</label>
-              <input type="text" id="t2Dates" value="${escapeAttr(state.trips.julyDates)}" />
-            </div>
-            <div style="margin-bottom: 14px;">
-              <label>Tappa 2 - Data indicativa (AAAA-MM-GG)</label>
-              <input type="date" id="t2Target" value="${escapeAttr(state.trips.julyTargetDate)}" />
-            </div>
-
-            ${extras.length ? `
-              <div style="margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--border);">
-                <label style="margin-bottom: 8px;">Altre partenze aggiunte (${extras.length})</label>
-                ${extras.map((ex, idx) => `
-                  <div class="extra-trip-manage-item" data-extra-row="${idx}">
-                    <div>
-                      <strong>${escapeHtml(formatDisplayCityName(ex.title || "Tappa"))}</strong>
-                      <span style="color:var(--ink-muted); margin-left:6px;">${escapeHtml(ex.dates || ex.targetDate || "")}</span>
-                    </div>
-                    <button type="button" class="btn btn-danger btn-sm" data-delete-extra-trip="${idx}">Elimina</button>
-                  </div>
-                `).join("")}
-              </div>
-            ` : ""}
-
-            <div style="margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--border);">
-              <label style="color: var(--sage); margin-bottom: 8px;">+ Aggiungi una nuova partenza</label>
-              <div style="margin-bottom: 8px;">
-                <label style="font-size:0.75rem;">Destinazione</label>
-                <input type="text" id="newExtraTripTitle" placeholder="Es. Lisbona, Parigi..." />
-              </div>
-              <div style="margin-bottom: 8px;">
-                <label style="font-size:0.75rem;">Date testuali</label>
-                <input type="text" id="newExtraTripDates" placeholder="Es. 12–16 Settembre 2027" />
+            <div class="two-col" style="margin-bottom: 14px;">
+              <div>
+                <label for="budapestDatesInput">Date prima tappa</label>
+                <input type="text" id="budapestDatesInput" value="${escapeAttr(state.trips.budapestDates)}" />
               </div>
               <div>
-                <label style="font-size:0.75rem;">Data di partenza (AAAA-MM-GG)</label>
-                <input type="date" id="newExtraTripTarget" />
+                <label for="budapestTargetInput">Data partenza (AAAA-MM-GG)</label>
+                <input type="date" id="budapestTargetInput" value="${escapeAttr(state.trips.budapestTargetDate)}" />
               </div>
             </div>
+
+            <div style="margin-bottom: 10px;">
+              <label for="julyTitleInput">Seconda tappa</label>
+              <input type="text" id="julyTitleInput" value="${escapeAttr(state.trips.julyTitle)}" />
+            </div>
+            <div class="two-col" style="margin-bottom: 14px;">
+              <div>
+                <label for="julyDatesInput">Date seconda tappa</label>
+                <input type="text" id="julyDatesInput" value="${escapeAttr(state.trips.julyDates)}" />
+              </div>
+              <div>
+                <label for="julyTargetInput">Data partenza (AAAA-MM-GG)</label>
+                <input type="date" id="julyTargetInput" value="${escapeAttr(state.trips.julyTargetDate)}" />
+              </div>
+            </div>
+
+            <div style="padding-top: 12px; border-top: 1px dashed var(--border); margin-top: 10px;">
+              <label>Aggiungi nuova tappa / partenza (opzionale)</label>
+              <div style="margin-bottom: 8px;">
+                <input type="text" id="newDepTitleInput" placeholder="Città o destinazione (es. Madrid, Tokyo...)" />
+              </div>
+              <div class="two-col">
+                <div>
+                  <input type="text" id="newDepDatesInput" placeholder="Periodo (es. 10–14 Ottobre 2027)" />
+                </div>
+                <div>
+                  <input type="date" id="newDepTargetInput" />
+                </div>
+              </div>
+            </div>
+
+            ${currentExtras.length ? `
+              <div style="padding-top: 12px; border-top: 1px dashed var(--border); margin-top: 12px;">
+                <label>Tappe extra aggiunte (${currentExtras.length})</label>
+                <div id="extraTripsManageList">
+                  ${currentExtras.map((dep) => `
+                    <div class="extra-trip-manage-item" data-extra-manage-idx="${dep._idx}">
+                      <div>
+                        <strong>${escapeHtml(formatDisplayCityName(dep.title || "Tappa"))}</strong>
+                        <span style="color:var(--ink-muted); font-size:0.78rem;"> · ${escapeHtml(dep.dates || dep.targetDate || "")}</span>
+                      </div>
+                      <button type="button" class="btn btn-danger btn-sm" data-remove-extra-trip="${dep._idx}">Elimina</button>
+                    </div>
+                  `).join("")}
+                </div>
+              </div>
+            ` : ""}
 
             <div class="modal-actions">
               <button type="button" id="cancelTripsBtn" class="btn btn-secondary btn-sm">Annulla</button>
@@ -7050,64 +7013,72 @@
             </div>
           `);
 
-          const deletedIndices = new Set();
-          document.querySelectorAll("[data-delete-extra-trip]").forEach((delBtn) => {
-            delBtn.onclick = () => {
-              const idx = Number(delBtn.dataset.deleteExtraTrip);
-              deletedIndices.add(idx);
-              const row = document.querySelector(`[data-extra-row="${idx}"]`);
-              if (row) row.remove();
+          const removedExtraIndices = new Set();
+          modalCard.querySelectorAll("[data-remove-extra-trip]").forEach((rmBtn) => {
+            rmBtn.onclick = () => {
+              const rIdx = Number(rmBtn.dataset.removeExtraTrip);
+              removedExtraIndices.add(rIdx);
+              const rowEl = modalCard.querySelector(`[data-extra-manage-idx="${rIdx}"]`);
+              if (rowEl) rowEl.remove();
             };
           });
 
           document.getElementById("cancelTripsBtn").onclick = closeModal;
           document.getElementById("saveTripsBtn").onclick = async () => {
-            const newTitle = document.getElementById("newExtraTripTitle").value.trim();
-            const newDates = document.getElementById("newExtraTripDates").value.trim();
-            const newTarget = document.getElementById("newExtraTripTarget").value;
+            const bTitle = document.getElementById("budapestTitleInput").value.trim() || "Budapest";
+            const bDates = document.getElementById("budapestDatesInput").value.trim() || "4–8 Marzo 2027";
+            const bTarget = document.getElementById("budapestTargetInput").value.trim();
 
-            const updatedExtras = extras
-              .filter((_, idx) => !deletedIndices.has(idx))
-              .map((item) => ({ ...item }));
+            const jTitle = document.getElementById("julyTitleInput").value.trim() || "Tappa di Luglio";
+            const jDates = document.getElementById("julyDatesInput").value.trim() || "Luglio 2027 (data da definire)";
+            const jTarget = document.getElementById("julyTargetInput").value.trim();
 
-            if (newTitle || newDates || newTarget) {
-              const resolvedNewCoords = resolveCityCoordinates(newTitle || "");
-              updatedExtras.push({
-                title: newTitle || "Nuova partenza",
+            const newTitle = document.getElementById("newDepTitleInput").value.trim();
+            const newDates = document.getElementById("newDepDatesInput").value.trim();
+            const newTarget = document.getElementById("newDepTargetInput").value.trim();
+
+            const existingExtras = Array.isArray(state.trips?.extraDepartures)
+              ? state.trips.extraDepartures.filter((_, idx) => !removedExtraIndices.has(idx))
+              : [];
+
+            if (newTitle) {
+              const newCityFormatted = formatDisplayCityName(newTitle);
+              const newCoords = resolveCityCoordinates(newCityFormatted);
+              existingExtras.push({
+                title: newCityFormatted,
                 dates: newDates || newTarget || "Data da definire",
                 targetDate: newTarget || "",
-                ...(resolvedNewCoords ? { lat: resolvedNewCoords.lat, lng: resolvedNewCoords.lng } : {})
+                ...(newCoords ? { lat: newCoords.lat, lng: newCoords.lng } : {})
               });
             }
 
-            const t1TitleVal = document.getElementById("t1Title").value.trim() || "Budapest";
-            const t2TitleVal = document.getElementById("t2Title").value.trim() || "Tappa di Luglio";
-            const t1Coords = resolveCityCoordinates(t1TitleVal);
-            const t2Coords = resolveCityCoordinates(t2TitleVal);
+            const bCoords = resolveCityCoordinates(bTitle, state.trips?.budapestLat, state.trips?.budapestLng);
+            const jCoords = resolveCityCoordinates(jTitle, state.trips?.julyLat, state.trips?.julyLng);
 
-            const nextTrips = {
-              budapestTitle: t1TitleVal,
-              budapestDates: document.getElementById("t1Dates").value.trim(),
-              budapestTargetDate: document.getElementById("t1Target").value,
-              ...(t1Coords ? { budapestLat: t1Coords.lat, budapestLng: t1Coords.lng } : {}),
-              julyTitle: t2TitleVal,
-              julyDates: document.getElementById("t2Dates").value.trim(),
-              julyTargetDate: document.getElementById("t2Target").value,
-              ...(t2Coords ? { julyLat: t2Coords.lat, julyLng: t2Coords.lng } : {}),
-              extraDepartures: updatedExtras
+            const tripsPayload = {
+              budapestTitle: bTitle,
+              budapestDates: bDates,
+              budapestTargetDate: bTarget,
+              ...(bCoords ? { budapestLat: bCoords.lat, budapestLng: bCoords.lng } : {}),
+              julyTitle: jTitle,
+              julyDates: jDates,
+              julyTargetDate: jTarget,
+              ...(jCoords ? { julyLat: jCoords.lat, julyLng: jCoords.lng } : {}),
+              extraDepartures: existingExtras
             };
+
             const saved = await safeCloudSave({
               saveFn: async () => {
-                await setDoc(metaDocRef, { trips: nextTrips }, { merge: true });
-                await recordLastActivity("ha aggiornato le tappe del viaggio");
+                await setDoc(metaDocRef, { trips: tripsPayload }, { merge: true });
+                await recordLastActivity("ha aggiornato le tappe del Giro del Mondo");
               },
               backupTag: "trips",
-              backupPayload: nextTrips,
-              successMessage: "Tappe salvate ✓",
+              backupPayload: tripsPayload,
+              successMessage: "Tappe aggiornate ✓",
               errorMessage: "Salvataggio tappe non riuscito"
             });
             if (saved) {
-              state.trips = nextTrips;
+              state.trips = { ...state.trips, ...tripsPayload };
               refreshWorldTourSectionOnly();
               resolveMissingTripCoordinatesInBackground();
               closeModal();
@@ -7115,157 +7086,912 @@
           };
         };
       }
+    }
 
-      bindWorkoutsEvents();
-      bindStudyEvents();
-      bindComposerEvents();
-
-      const searchInput = document.getElementById("entrySearchInput");
-      if (searchInput) {
-        searchInput.oninput = () => {
-          searchQuery = searchInput.value;
-          const toolbarRow = searchInput.parentElement;
-          let clearBtn = document.getElementById("clearSearchBtn");
-          if (searchQuery && !clearBtn) {
-            clearBtn = document.createElement("button");
-            clearBtn.type = "button";
-            clearBtn.id = "clearSearchBtn";
-            clearBtn.className = "btn btn-secondary btn-sm";
-            clearBtn.textContent = "Pulisci";
-            clearBtn.onclick = () => {
-              searchQuery = "";
-              searchInput.value = "";
-              clearBtn.remove();
-              renderEntriesSection();
-            };
-            toolbarRow.appendChild(clearBtn);
-          } else if (!searchQuery && clearBtn) {
-            clearBtn.remove();
-          }
-          renderEntriesSection();
-        };
-      }
-
-      const clearSearchBtn = document.getElementById("clearSearchBtn");
-      if (clearSearchBtn && searchInput) {
-        clearSearchBtn.onclick = () => {
-          searchQuery = "";
-          searchInput.value = "";
-          clearSearchBtn.remove();
-          renderEntriesSection();
-        };
-      }
-
-      document.querySelectorAll("[data-filter-author]").forEach((btn) => {
+    function bindWorkoutsEvents() {
+      document.querySelectorAll("[data-gym-day]").forEach((btn) => {
         btn.onclick = () => {
-          authorFilter = btn.dataset.filterAuthor;
-          document.querySelectorAll("[data-filter-author]").forEach((b) => {
-            b.classList.toggle("active", b.dataset.filterAuthor === authorFilter);
+          const clickedKey = btn.dataset.gymDay;
+          if (!clickedKey) return;
+          gymSelectedDateKey = gymSelectedDateKey === clickedKey ? null : clickedKey;
+          refreshWorkoutsWidgetOnly();
+        };
+      });
+
+      const closeDetailBtn = document.getElementById("closeWorkoutDetailBtn");
+      if (closeDetailBtn) {
+        closeDetailBtn.onclick = () => {
+          gymSelectedDateKey = null;
+          refreshWorkoutsWidgetOnly();
+        };
+      }
+
+      const editDayBtn = document.getElementById("editWorkoutDayBtn");
+      if (editDayBtn) {
+        editDayBtn.onclick = () => {
+          if (gymSelectedDateKey) openWorkoutDayModal(gymSelectedDateKey);
+        };
+      }
+
+      const quickTodayBtn = document.getElementById("quickLogTodayWorkoutBtn");
+      if (quickTodayBtn) {
+        quickTodayBtn.onclick = () => {
+          openWorkoutDayModal(getTodayIsoKey());
+        };
+      }
+
+      const toggleMonthBtn = document.getElementById("toggleGymMonthBtn");
+      if (toggleMonthBtn) {
+        toggleMonthBtn.onclick = () => {
+          gymMonthOpen = !gymMonthOpen;
+          if (gymMonthOpen) {
+            const refKey = gymSelectedDateKey || getTodayIsoKey();
+            const [yStr, mStr] = refKey.split("-").map(Number);
+            gymViewYear = yStr;
+            gymViewMonth = mStr - 1;
+          }
+          refreshWorkoutsWidgetOnly();
+        };
+      }
+
+      const prevMonthBtn = document.getElementById("gymPrevMonthBtn");
+      if (prevMonthBtn) {
+        prevMonthBtn.onclick = () => {
+          if (gymViewYear === MIN_TRACK_YEAR && gymViewMonth === MIN_TRACK_MONTH) return;
+          if (gymViewMonth === 0) {
+            gymViewYear -= 1;
+            gymViewMonth = 11;
+          } else {
+            gymViewMonth -= 1;
+          }
+          refreshWorkoutsWidgetOnly();
+        };
+      }
+
+      const nextMonthBtn = document.getElementById("gymNextMonthBtn");
+      if (nextMonthBtn) {
+        nextMonthBtn.onclick = () => {
+          if (gymViewMonth === 11) {
+            gymViewYear += 1;
+            gymViewMonth = 0;
+          } else {
+            gymViewMonth += 1;
+          }
+          refreshWorkoutsWidgetOnly();
+        };
+      }
+    }
+
+    function bindDayMoodEvents() {
+      const legendToggleBtn = document.getElementById("toggleDayMoodLegendBtn");
+      if (legendToggleBtn) {
+        legendToggleBtn.onclick = () => {
+          dayMoodLegendExpanded = !dayMoodLegendExpanded;
+          refreshDayMoodWidgetOnly();
+        };
+      }
+
+      document.querySelectorAll("[data-daymood-date]").forEach((btn) => {
+        btn.onclick = () => {
+          const clickedKey = btn.dataset.daymoodDate;
+          if (!clickedKey) return;
+          dayMoodSelectedDateKey = dayMoodSelectedDateKey === clickedKey ? null : clickedKey;
+          refreshDayMoodWidgetOnly();
+        };
+      });
+
+      const closeMoodDetailBtn = document.getElementById("closeDayMoodDetailBtn");
+      if (closeMoodDetailBtn) {
+        closeMoodDetailBtn.onclick = () => {
+          dayMoodSelectedDateKey = null;
+          refreshDayMoodWidgetOnly();
+        };
+      }
+
+      const editMoodBtn = document.getElementById("editDayMoodBtn");
+      if (editMoodBtn) {
+        editMoodBtn.onclick = () => {
+          if (dayMoodSelectedDateKey) openDayMoodModal(dayMoodSelectedDateKey);
+        };
+      }
+
+      const quickTodayMoodBtn = document.getElementById("quickLogTodayMoodBtn");
+      if (quickTodayMoodBtn) {
+        quickTodayMoodBtn.onclick = () => {
+          openDayMoodModal(getTodayIsoKey());
+        };
+      }
+
+      const toggleMoodMonthBtn = document.getElementById("toggleDayMoodMonthBtn");
+      if (toggleMoodMonthBtn) {
+        toggleMoodMonthBtn.onclick = () => {
+          dayMoodMonthOpen = !dayMoodMonthOpen;
+          if (dayMoodMonthOpen) {
+            const refKey = dayMoodSelectedDateKey || getTodayIsoKey();
+            const [yStr, mStr] = refKey.split("-").map(Number);
+            dayMoodViewYear = yStr;
+            dayMoodViewMonth = mStr - 1;
+          }
+          refreshDayMoodWidgetOnly();
+        };
+      }
+
+      const prevMoodMonthBtn = document.getElementById("dayMoodPrevMonthBtn");
+      if (prevMoodMonthBtn) {
+        prevMoodMonthBtn.onclick = () => {
+          if (dayMoodViewYear === MIN_TRACK_YEAR && dayMoodViewMonth === MIN_TRACK_MONTH) return;
+          if (dayMoodViewMonth === 0) {
+            dayMoodViewYear -= 1;
+            dayMoodViewMonth = 11;
+          } else {
+            dayMoodViewMonth -= 1;
+          }
+          refreshDayMoodWidgetOnly();
+        };
+      }
+
+      const nextMoodMonthBtn = document.getElementById("dayMoodNextMonthBtn");
+      if (nextMoodMonthBtn) {
+        nextMoodMonthBtn.onclick = () => {
+          if (dayMoodViewMonth === 11) {
+            dayMoodViewYear += 1;
+            dayMoodViewMonth = 0;
+          } else {
+            dayMoodViewMonth += 1;
+          }
+          refreshDayMoodWidgetOnly();
+        };
+      }
+    }
+
+    function openStudyDayModal(isoKey) {
+      if (!currentUser || !isoKey) return;
+      const existing = getPersonDayLog(currentUser, isoKey);
+
+      openModal(`
+        <h3 style="margin-bottom: 4px;">Studio · ${escapeHtml(getDisplayName(currentUser))}</h3>
+        <p style="font-size: 0.84rem; color: var(--sage); font-weight: 600; margin-bottom: 14px; text-transform: capitalize;">
+          ${escapeHtml(formatIsoDateItalianLong(isoKey))}
+        </p>
+
+        <div style="margin-bottom: 12px;">
+          <label for="modalStudyMinsInput">Minuti studiati in questo giorno</label>
+          <input type="number" id="modalStudyMinsInput" min="0" max="1440" step="1" value="${existing.minutes}" />
+        </div>
+
+        <div>
+          <label for="modalStudyNoteInput">Cosa hai studiato / note (opzionale)</label>
+          <textarea id="modalStudyNoteInput" placeholder="Es. Capitolo 4 di diritto, esercizi di analisi, ripetizione...">${escapeHtml(existing.note)}</textarea>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" id="cancelStudyDayBtn" class="btn btn-secondary btn-sm">Annulla</button>
+          <button type="button" id="saveStudyDayBtn" class="btn btn-sm">Salva</button>
+        </div>
+      `);
+
+      document.getElementById("cancelStudyDayBtn").onclick = closeModal;
+      document.getElementById("saveStudyDayBtn").onclick = async () => {
+        const rawMins = Number(document.getElementById("modalStudyMinsInput").value);
+        const mins = Number.isNaN(rawMins) ? 0 : Math.max(0, Math.min(1440, Math.round(rawMins)));
+        const noteText = document.getElementById("modalStudyNoteInput").value.trim();
+
+        const ownRef = currentUser === "chiara" ? studyChiaraDocRef : studySamuDocRef;
+        const currentLogs = sanitizeDailyLogsMap(studyData[currentUser]?.dailyLogs);
+        if (mins > 0 || noteText) {
+          currentLogs[isoKey] = { minutes: mins, note: noteText };
+        } else {
+          delete currentLogs[isoKey];
+        }
+
+        const saved = await safeCloudSave({
+          saveFn: async () => {
+            await setDoc(ownRef, {
+              dailyLogs: {
+                [isoKey]: (mins > 0 || noteText) ? { minutes: mins, note: noteText } : deleteField()
+              }
+            }, { merge: true });
+            const [, mStr, dStr] = isoKey.split("-");
+            await recordLastActivity(`ha aggiornato lo studio del ${Number(dStr)}/${Number(mStr)}`);
+          },
+          backupTag: `studyDay_${currentUser}_${isoKey}`,
+          backupPayload: { isoKey, minutes: mins, note: noteText },
+          successMessage: "Giorno studio salvato ✓",
+          errorMessage: "Salvataggio studio non riuscito"
+        });
+
+        if (saved) {
+          studyData[currentUser].dailyLogs = currentLogs;
+          studySelectedDateKey = isoKey;
+          refreshStudyWidgetOnly();
+          closeModal();
+        }
+      };
+    }
+
+    async function handleStartFocusSession() {
+      if (!currentUser || studyActionBusy) return;
+      studyActionBusy = true;
+      refreshStudyWidgetOnly();
+
+      try {
+        const now = Date.now();
+        const ownRef = currentUser === "chiara" ? studyChiaraDocRef : studySamuDocRef;
+        const saved = await safeCloudSave({
+          saveFn: async () => {
+            await setDoc(ownRef, {
+              focusStartedAt: now,
+              focusPausedElapsedMs: 0,
+              focusIsPaused: false
+            }, { merge: true });
+            await recordLastActivity("ha avviato una sessione Focus");
+          },
+          backupTag: `focusStart_${currentUser}`,
+          backupPayload: { focusStartedAt: now },
+          errorMessage: "Impossibile avviare il cronometro"
+        });
+        if (saved) {
+          studyData[currentUser].focusStartedAt = now;
+          studyData[currentUser].focusPausedElapsedMs = 0;
+          studyData[currentUser].focusIsPaused = false;
+          focusFullscreenOpen = true;
+          syncFocusTicker();
+          updateFocusFullscreenUi();
+          refreshStudyWidgetOnly();
+        }
+      } finally {
+        studyActionBusy = false;
+        refreshStudyWidgetOnly();
+      }
+    }
+
+    async function handleTogglePauseFocusSession() {
+      if (!currentUser || studyActionBusy) return;
+      const pData = studyData[currentUser] || createEmptyStudyPerson();
+      if (!hasActiveFocusSession(pData)) return;
+
+      studyActionBusy = true;
+      refreshStudyWidgetOnly();
+
+      try {
+        const ownRef = currentUser === "chiara" ? studyChiaraDocRef : studySamuDocRef;
+        const isPaused = Boolean(pData.focusIsPaused && !pData.focusStartedAt);
+
+        if (!isPaused) {
+          const elapsedNow = getFocusSessionElapsedMs(pData, Date.now());
+          const saved = await safeCloudSave({
+            saveFn: async () => {
+              await setDoc(ownRef, {
+                focusStartedAt: null,
+                focusPausedElapsedMs: elapsedNow,
+                focusIsPaused: true
+              }, { merge: true });
+              await recordLastActivity("ha messo in pausa la sessione Focus");
+            },
+            backupTag: `focusPause_${currentUser}`,
+            backupPayload: { focusPausedElapsedMs: elapsedNow, focusIsPaused: true },
+            errorMessage: "Impossibile mettere in pausa"
           });
+          if (saved) {
+            studyData[currentUser].focusStartedAt = null;
+            studyData[currentUser].focusPausedElapsedMs = elapsedNow;
+            studyData[currentUser].focusIsPaused = true;
+            syncFocusTicker();
+            updateFocusFullscreenUi();
+            refreshStudyWidgetOnly();
+          }
+        } else {
+          const resumedAt = Date.now();
+          const keepElapsed = Math.max(0, Number(pData.focusPausedElapsedMs || 0));
+          const saved = await safeCloudSave({
+            saveFn: async () => {
+              await setDoc(ownRef, {
+                focusStartedAt: resumedAt,
+                focusPausedElapsedMs: keepElapsed,
+                focusIsPaused: false
+              }, { merge: true });
+              await recordLastActivity("ha ripreso la sessione Focus");
+            },
+            backupTag: `focusResume_${currentUser}`,
+            backupPayload: { focusStartedAt: resumedAt, focusPausedElapsedMs: keepElapsed, focusIsPaused: false },
+            errorMessage: "Impossibile riprendere il cronometro"
+          });
+          if (saved) {
+            studyData[currentUser].focusStartedAt = resumedAt;
+            studyData[currentUser].focusPausedElapsedMs = keepElapsed;
+            studyData[currentUser].focusIsPaused = false;
+            syncFocusTicker();
+            updateFocusFullscreenUi();
+            refreshStudyWidgetOnly();
+          }
+        }
+      } finally {
+        studyActionBusy = false;
+        refreshStudyWidgetOnly();
+      }
+    }
+
+    async function handleStopFocusSession() {
+      if (!currentUser || studyActionBusy) return;
+      const pData = studyData[currentUser] || createEmptyStudyPerson();
+      if (!hasActiveFocusSession(pData)) return;
+
+      studyActionBusy = true;
+      refreshStudyWidgetOnly();
+
+      try {
+        const elapsedMs = getFocusSessionElapsedMs(pData, Date.now());
+        const minutesEarned = Math.max(1, Math.round(elapsedMs / 60000));
+        const todayIso = getTodayIsoKey();
+        const existingLog = getPersonDayLog(currentUser, todayIso);
+        const nextMins = existingLog.minutes + minutesEarned;
+        const currentLogs = sanitizeDailyLogsMap(studyData[currentUser]?.dailyLogs);
+        currentLogs[todayIso] = { minutes: nextMins, note: existingLog.note };
+
+        const ownRef = currentUser === "chiara" ? studyChiaraDocRef : studySamuDocRef;
+        const saved = await safeCloudSave({
+          saveFn: async () => {
+            await setDoc(ownRef, {
+              dailyLogs: {
+                [todayIso]: { minutes: nextMins, note: existingLog.note }
+              },
+              focusStartedAt: null,
+              focusPausedElapsedMs: 0,
+              focusIsPaused: false
+            }, { merge: true });
+            await recordLastActivity(`ha completato ${minutesEarned} min di studio`);
+          },
+          backupTag: `focusStop_${currentUser}`,
+          backupPayload: { todayIso, minutesEarned, totalDayMinutes: nextMins },
+          successMessage: `Sessione salvata: +${minutesEarned} min ✓`,
+          errorMessage: "Impossibile salvare la sessione Focus"
+        });
+        if (saved) {
+          studyData[currentUser].dailyLogs = currentLogs;
+          studyData[currentUser].focusStartedAt = null;
+          studyData[currentUser].focusPausedElapsedMs = 0;
+          studyData[currentUser].focusIsPaused = false;
+          closeFocusFullscreen();
+          syncFocusTicker();
+          updateFocusFullscreenUi();
+          refreshStudyWidgetOnly();
+        }
+      } finally {
+        studyActionBusy = false;
+        refreshStudyWidgetOnly();
+      }
+    }
+
+    function bindStudyEvents() {
+      const startBtn = document.getElementById("startFocusBtn");
+      if (startBtn) startBtn.onclick = handleStartFocusSession;
+
+      const pauseBtn = document.getElementById("togglePauseFocusBtn");
+      if (pauseBtn) pauseBtn.onclick = handleTogglePauseFocusSession;
+
+      const openFsBtn = document.getElementById("openFocusFullscreenBtn");
+      if (openFsBtn) openFsBtn.onclick = openFocusFullscreen;
+
+      const stopBtn = document.getElementById("stopFocusBtn");
+      if (stopBtn) stopBtn.onclick = handleStopFocusSession;
+
+      fsPauseResumeBtn.onclick = handleTogglePauseFocusSession;
+      fsMinimizeBtn.onclick = closeFocusFullscreen;
+      fsStopBtn.onclick = handleStopFocusSession;
+
+      miniPauseResumeBtn.onclick = handleTogglePauseFocusSession;
+      miniReopenFullscreenBtn.onclick = openFocusFullscreen;
+      miniStopFocusBtn.onclick = handleStopFocusSession;
+
+      const manualForm = document.getElementById("manualStudyForm");
+      if (manualForm) {
+        manualForm.onsubmit = async (e) => {
+          e.preventDefault();
+          if (!currentUser || studyActionBusy) return;
+          const minsInput = document.getElementById("manualMinsInput");
+          const rawMins = Number(minsInput.value);
+          if (Number.isNaN(rawMins) || rawMins <= 0) return;
+
+          studyActionBusy = true;
+          refreshStudyWidgetOnly();
+
+          try {
+            const addedMins = Math.round(rawMins);
+            const todayIso = getTodayIsoKey();
+            const existingLog = getPersonDayLog(currentUser, todayIso);
+            const nextMins = existingLog.minutes + addedMins;
+            const currentLogs = sanitizeDailyLogsMap(studyData[currentUser]?.dailyLogs);
+            currentLogs[todayIso] = { minutes: nextMins, note: existingLog.note };
+
+            const ownRef = currentUser === "chiara" ? studyChiaraDocRef : studySamuDocRef;
+            const saved = await safeCloudSave({
+              saveFn: async () => {
+                await setDoc(ownRef, {
+                  dailyLogs: {
+                    [todayIso]: { minutes: nextMins, note: existingLog.note }
+                  }
+                }, { merge: true });
+                await recordLastActivity(`ha aggiunto ${addedMins} min di studio`);
+              },
+              backupTag: `manualStudy_${currentUser}`,
+              backupPayload: { todayIso, addedMins, totalDayMinutes: nextMins },
+              successMessage: `+${addedMins} min aggiunti ✓`,
+              errorMessage: "Impossibile aggiungere i minuti"
+            });
+            if (saved) {
+              studyData[currentUser].dailyLogs = currentLogs;
+              refreshStudyWidgetOnly();
+            }
+          } finally {
+            studyActionBusy = false;
+            refreshStudyWidgetOnly();
+          }
+        };
+      }
+
+      document.querySelectorAll("[data-day-key]").forEach((pill) => {
+        pill.onclick = () => {
+          const clickedKey = pill.dataset.dayKey;
+          selectedDayKey = selectedDayKey === clickedKey ? null : clickedKey;
+          refreshStudyWidgetOnly();
+        };
+      });
+
+      const closeDayBtn = document.getElementById("closeDayDetailBtn");
+      if (closeDayBtn) {
+        closeDayBtn.onclick = () => {
+          selectedDayKey = null;
+          refreshStudyWidgetOnly();
+        };
+      }
+
+      const toggleCalBtn = document.getElementById("toggleStudyCalendarBtn");
+      if (toggleCalBtn) {
+        toggleCalBtn.onclick = () => {
+          studyCalendarOpen = !studyCalendarOpen;
+          if (studyCalendarOpen) {
+            const todayKey = getTodayIsoKey();
+            const [yStr, mStr] = todayKey.split("-").map(Number);
+            studyViewYear = yStr;
+            studyViewMonth = mStr - 1;
+            studySelectedDateKey = todayKey;
+            studyWeekdayFilter = "all";
+          }
+          refreshStudyWidgetOnly();
+        };
+      }
+
+      const prevStudyMonthBtn = document.getElementById("studyPrevMonthBtn");
+      if (prevStudyMonthBtn) {
+        prevStudyMonthBtn.onclick = () => {
+          if (studyViewYear === MIN_TRACK_YEAR && studyViewMonth === MIN_TRACK_MONTH) return;
+          if (studyViewMonth === 0) {
+            studyViewYear -= 1;
+            studyViewMonth = 11;
+          } else {
+            studyViewMonth -= 1;
+          }
+          studySelectedDateKey = null;
+          refreshStudyWidgetOnly();
+        };
+      }
+
+      const nextStudyMonthBtn = document.getElementById("studyNextMonthBtn");
+      if (nextStudyMonthBtn) {
+        nextStudyMonthBtn.onclick = () => {
+          if (studyViewMonth === 11) {
+            studyViewYear += 1;
+            studyViewMonth = 0;
+          } else {
+            studyViewMonth += 1;
+          }
+          studySelectedDateKey = null;
+          refreshStudyWidgetOnly();
+        };
+      }
+
+      document.querySelectorAll("[data-study-weekday-filter]").forEach((btn) => {
+        btn.onclick = () => {
+          studyWeekdayFilter = btn.dataset.studyWeekdayFilter || "all";
+          refreshStudyWidgetOnly();
+        };
+      });
+
+      document.querySelectorAll("[data-study-cal-date]").forEach((cell) => {
+        cell.onclick = () => {
+          const isoKey = cell.dataset.studyCalDate;
+          if (!isoKey) return;
+          studySelectedDateKey = isoKey;
+          refreshStudyWidgetOnly();
+        };
+      });
+
+      const editSelectedStudyDayBtn = document.getElementById("editSelectedStudyDayBtn");
+      if (editSelectedStudyDayBtn) {
+        editSelectedStudyDayBtn.onclick = () => {
+          if (studySelectedDateKey) openStudyDayModal(studySelectedDateKey);
+        };
+      }
+
+      document.querySelectorAll("[data-open-study-day-modal]").forEach((btn) => {
+        btn.onclick = () => {
+          const isoKey = btn.dataset.openStudyDayModal;
+          if (isoKey) openStudyDayModal(isoKey);
+        };
+      });
+    }
+
+    async function saveDraftsArrayForCurrentUser(nextDraftsList, activityText = null) {
+      if (!currentUser) return false;
+      const ok = await safeCloudSave({
+        saveFn: async () => {
+          await setDoc(metaDocRef, {
+            drafts: {
+              [currentUser]: nextDraftsList
+            }
+          }, { merge: true });
+          if (activityText) {
+            await recordLastActivity(activityText);
+          }
+        },
+        backupTag: `archiveDrafts_${currentUser}`,
+        backupPayload: nextDraftsList,
+        errorMessage: "Impossibile aggiornare le bozze"
+      });
+      if (ok) {
+        state.drafts = {
+          ...(state.drafts || {}),
+          [currentUser]: nextDraftsList
+        };
+      }
+      return ok;
+    }
+
+    async function publishEntryPayload(bodyText, goalsArr) {
+      if (!currentUser) return false;
+      const newEntry = {
+        author: currentUser,
+        body: bodyText,
+        goals: goalsArr,
+        reactions: {},
+        createdAt: Date.now()
+      };
+
+      const saved = await safeCloudSave({
+        saveFn: async () => {
+          await addDoc(entriesColRef, newEntry);
+          await recordLastActivity("ha scritto una nuova pagina");
+        },
+        backupTag: "latestEntry",
+        backupPayload: newEntry,
+        successMessage: "Pagina salvata nel taccuino ✓",
+        errorMessage: "Salvataggio pagina non riuscito"
+      });
+      return saved;
+    }
+
+    function updateComposerLiveCharCount(val) {
+      const charCountEl = document.getElementById("charCountSubtle");
+      if (!charCountEl) return;
+      const len = String(val || "").length;
+      if (len > 0) {
+        charCountEl.textContent = `${len} ${len === 1 ? "carattere" : "caratteri"}`;
+        charCountEl.classList.remove("hidden");
+      } else {
+        charCountEl.textContent = "";
+        charCountEl.classList.add("hidden");
+      }
+    }
+
+    function bindComposerEvents() {
+      const form = document.getElementById("entryForm");
+      const bodyInput = document.getElementById("entryBodyInput");
+      const goalInput = document.getElementById("goalInput");
+      const addGoalBtn = document.getElementById("addGoalBtn");
+      const clearDraftBtn = document.getElementById("clearDraftBtn");
+      const saveToArchiveDraftBtn = document.getElementById("saveToArchiveDraftBtn");
+      const toggleDraftsDrawerBtn = document.getElementById("toggleDraftsDrawerBtn");
+      const closeDraftsDrawerBtn = document.getElementById("closeDraftsDrawerBtn");
+      const detachEditingDraftBtn = document.getElementById("detachEditingDraftBtn");
+
+      if (bodyInput) {
+        bodyInput.oninput = () => {
+          draftBody = bodyInput.value;
+          updateComposerLiveCharCount(draftBody);
+          persistDraftForUser();
+          const ind = document.getElementById("draftSavedIndicator");
+          if (ind) {
+            ind.classList.toggle("hidden", !draftSavedNotice);
+          }
+        };
+      }
+
+      if (addGoalBtn && goalInput) {
+        addGoalBtn.onclick = () => {
+          const gText = goalInput.value.trim();
+          if (!gText) return;
+          draftGoals.push({ text: gText, done: false });
+          goalInput.value = "";
+          persistDraftForUser();
+          renderedStructureSignature = "";
+          renderApp();
+        };
+      }
+
+      document.querySelectorAll("[data-remove-goal]").forEach((btn) => {
+        btn.onclick = () => {
+          const idx = Number(btn.dataset.removeGoal);
+          draftGoals.splice(idx, 1);
+          persistDraftForUser();
+          renderedStructureSignature = "";
+          renderApp();
+        };
+      });
+
+      if (clearDraftBtn) {
+        clearDraftBtn.onclick = () => {
+          clearDraftForUser();
+          renderedStructureSignature = "";
+          renderApp();
+        };
+      }
+
+      if (detachEditingDraftBtn) {
+        detachEditingDraftBtn.onclick = () => {
+          clearDraftForUser();
+          renderedStructureSignature = "";
+          renderApp();
+        };
+      }
+
+      if (toggleDraftsDrawerBtn) {
+        toggleDraftsDrawerBtn.onclick = () => {
+          draftsDrawerOpen = !draftsDrawerOpen;
+          renderedStructureSignature = "";
+          renderApp();
+        };
+      }
+
+      if (closeDraftsDrawerBtn) {
+        closeDraftsDrawerBtn.onclick = () => {
+          draftsDrawerOpen = false;
+          renderedStructureSignature = "";
+          renderApp();
+        };
+      }
+
+      if (saveToArchiveDraftBtn) {
+        saveToArchiveDraftBtn.onclick = async () => {
+          const text = bodyInput ? bodyInput.value : draftBody;
+          if (!text.trim() && draftGoals.length === 0) {
+            showToast("Scrivi qualcosa prima di salvare una bozza");
+            return;
+          }
+
+          const currentList = getOwnDraftsList(currentUser);
+          const nowTs = Date.now();
+          let nextList;
+
+          if (editingDraftId) {
+            const exists = currentList.some((d) => d.id === editingDraftId);
+            if (exists) {
+              nextList = currentList.map((d) =>
+                d.id === editingDraftId
+                  ? { ...d, body: text, goals: [...draftGoals], updatedAt: nowTs }
+                  : d
+              );
+            } else {
+              nextList = [{ id: editingDraftId, body: text, goals: [...draftGoals], updatedAt: nowTs }, ...currentList];
+            }
+          } else {
+            const newId = `draft_${nowTs}_${Math.random().toString(36).slice(2, 7)}`;
+            nextList = [{ id: newId, body: text, goals: [...draftGoals], updatedAt: nowTs }, ...currentList];
+          }
+
+          const ok = await saveDraftsArrayForCurrentUser(nextList, "ha salvato una bozza");
+          if (ok) {
+            clearDraftForUser();
+            draftsDrawerOpen = true;
+            renderedStructureSignature = "";
+            renderApp();
+            showToast("Bozza salvata nell'archivio ✓");
+          }
+        };
+      }
+
+      document.querySelectorAll("[data-open-draft]").forEach((btn) => {
+        btn.onclick = () => {
+          const dId = btn.dataset.openDraft;
+          const found = getOwnDraftsList(currentUser).find((d) => d.id === dId);
+          if (!found) return;
+          draftBody = found.body || "";
+          draftGoals = Array.isArray(found.goals) ? found.goals.map((g) => ({ ...g })) : [];
+          editingDraftId = found.id;
+          draftSavedNotice = Boolean(draftBody.trim() || draftGoals.length > 0);
+          persistDraftForUser();
+          renderedStructureSignature = "";
+          renderApp();
+          const ta = document.getElementById("entryBodyInput");
+          if (ta) ta.focus();
+        };
+      });
+
+      document.querySelectorAll("[data-publish-draft]").forEach((btn) => {
+        btn.onclick = async () => {
+          const dId = btn.dataset.publishDraft;
+          const currentList = getOwnDraftsList(currentUser);
+          const target = currentList.find((d) => d.id === dId);
+          if (!target) return;
+
+          const bodyToPub = target.body.trim() || "(Bozza pubblicata)";
+          const okPub = await publishEntryPayload(bodyToPub, target.goals || []);
+          if (!okPub) return;
+
+          const remaining = currentList.filter((d) => d.id !== dId);
+          await saveDraftsArrayForCurrentUser(remaining);
+          if (editingDraftId === dId) {
+            clearDraftForUser();
+          }
+          renderedStructureSignature = "";
+          renderApp();
+        };
+      });
+
+      document.querySelectorAll("[data-delete-draft]").forEach((btn) => {
+        btn.onclick = async () => {
+          const dId = btn.dataset.deleteDraft;
+          const currentList = getOwnDraftsList(currentUser);
+          const target = currentList.find((d) => d.id === dId);
+          if (!target) return;
+
+          const remaining = currentList.filter((d) => d.id !== dId);
+          const ok = await saveDraftsArrayForCurrentUser(remaining);
+          if (!ok) return;
+
+          lastDeletedDraft = { ...target };
+          if (editingDraftId === dId) {
+            clearDraftForUser();
+          }
+          renderedStructureSignature = "";
+          renderApp();
+
+          showToast("Bozza eliminata", async () => {
+            if (!lastDeletedDraft || !currentUser) return;
+            const restoredItem = { ...lastDeletedDraft };
+            lastDeletedDraft = null;
+            const latestList = getOwnDraftsList(currentUser);
+            const alreadyPresent = latestList.some((d) => d.id === restoredItem.id);
+            const nextRestored = alreadyPresent ? latestList : [restoredItem, ...latestList];
+            const okUndo = await saveDraftsArrayForCurrentUser(nextRestored);
+            if (okUndo) {
+              draftsDrawerOpen = true;
+              renderedStructureSignature = "";
+              renderApp();
+              showToast("Bozza ripristinata ✓");
+            }
+          });
+        };
+      });
+
+      if (form) {
+        form.onsubmit = async (e) => {
+          e.preventDefault();
+          if (!currentUser) return;
+          const body = bodyInput.value.trim();
+          if (!body) return;
+
+          const saved = await publishEntryPayload(body, [...draftGoals]);
+          if (saved) {
+            if (editingDraftId) {
+              const remaining = getOwnDraftsList(currentUser).filter((d) => d.id !== editingDraftId);
+              await saveDraftsArrayForCurrentUser(remaining);
+            }
+            clearDraftForUser();
+            renderedStructureSignature = "";
+            renderApp();
+          }
+        };
+      }
+    }
+
+    function bindEntriesEvents() {
+      document.querySelectorAll("[data-filter]").forEach((chip) => {
+        chip.onclick = () => {
+          authorFilter = chip.dataset.filter;
           renderEntriesSection();
         };
       });
 
-      const entriesFeed = document.getElementById("entriesFeed");
-      if (entriesFeed) {
-        entriesFeed.onclick = async (e) => {
-          const toggleEntryBtn = e.target.closest("[data-toggle-entry]");
-          if (toggleEntryBtn) {
-            const entryId = toggleEntryBtn.dataset.toggleEntry;
-            if (expandedEntryIds.has(entryId)) {
-              expandedEntryIds.delete(entryId);
-            } else {
-              expandedEntryIds.add(entryId);
-            }
-            renderEntriesSection();
-            return;
-          }
-
-          const reactBtn = e.target.closest("[data-react-entry]");
-          if (reactBtn) {
-            const entryId = reactBtn.dataset.reactEntry;
-            const label = reactBtn.dataset.reactLabel;
-            const entry = entries.find((item) => item.id === entryId);
-            if (!entry) return;
-
-            const reactions = { ...(entry.reactions || {}) };
-            const currentUsers = Array.isArray(reactions[label]) ? [...reactions[label]] : [];
-            const idx = currentUsers.indexOf(currentUser);
-            const adding = idx === -1;
-            if (adding) {
-              currentUsers.push(currentUser);
-            } else {
-              currentUsers.splice(idx, 1);
-            }
-            reactions[label] = currentUsers;
-            await updateDoc(doc(db, "taccuino_entries", entryId), { reactions });
-            if (adding) {
-              await recordLastActivity(`ha reagito con "${label}"`);
-            }
-            return;
-          }
-
-          const deleteBtn = e.target.closest("[data-delete-entry]");
-          if (deleteBtn) {
-            const entryId = deleteBtn.dataset.deleteEntry;
-            const entry = entries.find((item) => item.id === entryId);
-            if (!entry || entry.author !== currentUser) return;
-            await deleteDoc(doc(db, "taccuino_entries", entryId));
-            return;
-          }
-
-          const editBtn = e.target.closest("[data-edit-entry]");
-          if (editBtn) {
-            const entryId = editBtn.dataset.editEntry;
-            const entry = entries.find((item) => item.id === entryId);
-            if (!entry || entry.author !== currentUser) return;
-
-            openModal(`
-              <h3 style="margin-bottom: 12px;">Modifica pagina</h3>
-              <textarea id="editEntryTextarea">${escapeHtml(entry.body)}</textarea>
-              <div class="modal-actions">
-                <button type="button" id="cancelEditEntry" class="btn btn-secondary btn-sm">Annulla</button>
-                <button type="button" id="confirmEditEntry" class="btn btn-sm">Salva modifiche</button>
-              </div>
-            `);
-            document.getElementById("cancelEditEntry").onclick = closeModal;
-            document.getElementById("confirmEditEntry").onclick = async () => {
-              const updatedBody = document.getElementById("editEntryTextarea").value.trim();
-              if (updatedBody) {
-                await safeCloudSave({
-                  saveFn: async () => {
-                    await updateDoc(doc(db, "taccuino_entries", entryId), {
-                      body: updatedBody
-                    });
-                  },
-                  backupTag: `editEntry_${entryId}`,
-                  backupPayload: updatedBody,
-                  successMessage: "Pagina aggiornata ✓",
-                  errorMessage: "Aggiornamento pagina non riuscito"
-                });
-              }
-              closeModal();
-            };
-          }
-        };
-
-        entriesFeed.onchange = async (e) => {
-          const goalCheckbox = e.target.closest("[data-toggle-goal]");
-          if (!goalCheckbox) return;
-          const entryId = goalCheckbox.dataset.toggleGoal;
-          const goalIdx = Number(goalCheckbox.dataset.goalIdx);
-          const entry = entries.find((item) => item.id === entryId);
-          if (!entry || !Array.isArray(entry.goals)) return;
-
-          const updatedGoals = entry.goals.map((g, idx) =>
-            idx === goalIdx ? { ...g, done: goalCheckbox.checked } : g
-          );
-          await updateDoc(doc(db, "taccuino_entries", entryId), { goals: updatedGoals });
-          if (goalCheckbox.checked) {
-            await recordLastActivity("ha completato un obiettivo");
+      const searchInput = document.getElementById("entriesSearchInput");
+      if (searchInput) {
+        searchInput.oninput = () => {
+          searchQuery = searchInput.value;
+          renderEntriesSection();
+          const nextInput = document.getElementById("entriesSearchInput");
+          if (nextInput) {
+            nextInput.focus();
+            const len = nextInput.value.length;
+            nextInput.setSelectionRange(len, len);
           }
         };
       }
+
+      const clearSearchBtn = document.getElementById("clearSearchBtn");
+      if (clearSearchBtn) {
+        clearSearchBtn.onclick = () => {
+          searchQuery = "";
+          renderEntriesSection();
+        };
+      }
+
+      document.querySelectorAll("[data-toggle-entry]").forEach((btn) => {
+        btn.onclick = () => {
+          const entryId = btn.dataset.toggleEntry;
+          if (!entryId) return;
+          if (expandedEntryIds.has(entryId)) {
+            expandedEntryIds.delete(entryId);
+          } else {
+            expandedEntryIds.add(entryId);
+          }
+          renderEntriesSection();
+        };
+      });
+
+      document.querySelectorAll("[data-toggle-goal]").forEach((chk) => {
+        chk.onchange = async () => {
+          const entryId = chk.dataset.toggleGoal;
+          const gIdx = Number(chk.dataset.goalIdx);
+          const entry = entries.find((x) => x.id === entryId);
+          if (!entry || !Array.isArray(entry.goals) || !entry.goals[gIdx]) return;
+
+          const updatedGoals = entry.goals.map((g, i) => i === gIdx ? { ...g, done: chk.checked } : g);
+          await safeCloudSave({
+            saveFn: () => updateDoc(doc(db, "taccuino_entries", entryId), { goals: updatedGoals }),
+            backupTag: `entryGoals_${entryId}`,
+            backupPayload: updatedGoals,
+            errorMessage: "Aggiornamento obiettivo non riuscito"
+          });
+        };
+      });
+
+      document.querySelectorAll("[data-react-entry]").forEach((btn) => {
+        btn.onclick = async () => {
+          if (!currentUser) return;
+          const entryId = btn.dataset.reactEntry;
+          const emoji = btn.dataset.reactEmoji;
+          const entry = entries.find((x) => x.id === entryId);
+          if (!entry) return;
+
+          const currentReactions = { ...(entry.reactions || {}) };
+          const list = Array.isArray(currentReactions[emoji]) ? [...currentReactions[emoji]] : [];
+          const pos = list.indexOf(currentUser);
+          if (pos >= 0) list.splice(pos, 1);
+          else list.push(currentUser);
+
+          currentReactions[emoji] = list;
+          await safeCloudSave({
+            saveFn: () => updateDoc(doc(db, "taccuino_entries", entryId), { reactions: currentReactions }),
+            backupTag: `entryReactions_${entryId}`,
+            backupPayload: currentReactions,
+            errorMessage: "Aggiornamento reazione non riuscito"
+          });
+        };
+      });
+
+      document.querySelectorAll("[data-delete-entry]").forEach((btn) => {
+        btn.onclick = async () => {
+          const entryId = btn.dataset.deleteEntry;
+          const entry = entries.find((x) => x.id === entryId);
+          if (!entry || entry.author !== currentUser) return;
+          await safeCloudSave({
+            saveFn: () => deleteDoc(doc(db, "taccuino_entries", entryId)),
+            backupTag: `deletedEntry_${entryId}`,
+            backupPayload: { id: entryId, deletedAt: Date.now() },
+            successMessage: "Pagina eliminata",
+            errorMessage: "Eliminazione non riuscita"
+          });
+        };
+      });
     }
   </script>
 </body>
