@@ -1570,7 +1570,7 @@
       line-height: 1.4;
     }
 
-    /* Scrittura pagina (senza "Umore del giorno") */
+    /* Scrittura pagina */
     .composer-head-meta {
       display: flex;
       align-items: center;
@@ -2426,6 +2426,358 @@
       gap: 7px;
     }
 
+    /* ============================================================
+       CELEBRAZIONI AUTOMATICHE (3 SECONDI):
+       1. Compleanno: coriandoli di carta + candela che si accende
+       2. Partenza viaggio: biglietto aereo con timbro
+    ============================================================ */
+    .celebration-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 280;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: rgba(44, 35, 28, 0.34);
+      backdrop-filter: blur(3px);
+      -webkit-backdrop-filter: blur(3px);
+      opacity: 0;
+      animation: celebOverlayLife 3.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes celebOverlayLife {
+      0% { opacity: 0; }
+      10% { opacity: 1; }
+      84% { opacity: 1; }
+      100% { opacity: 0; pointer-events: none; }
+    }
+
+    .confetti-layer {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .confetti-piece {
+      position: absolute;
+      top: -16px;
+      width: 9px;
+      height: 15px;
+      border-radius: 2px;
+      opacity: 0.92;
+      animation: confettiFall var(--dur, 2.8s) cubic-bezier(0.25, 0.46, 0.45, 0.94) var(--delay, 0s) forwards;
+    }
+
+    @keyframes confettiFall {
+      0% {
+        transform: translate3d(0, -10px, 0) rotate(0deg);
+        opacity: 0;
+      }
+      12% {
+        opacity: 0.95;
+      }
+      100% {
+        transform: translate3d(var(--drift, 24px), 104vh, 0) rotate(var(--rot, 420deg));
+        opacity: 0;
+      }
+    }
+
+    .birthday-card-stage {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 390px;
+      background: var(--bg-paper);
+      border: 1px solid var(--gold-border);
+      border-radius: 20px;
+      padding: 26px 22px 22px;
+      text-align: center;
+      box-shadow: 0 18px 44px rgba(44, 35, 28, 0.24);
+      animation: celebCardPop 3.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes celebCardPop {
+      0% { transform: translateY(14px) scale(0.94); opacity: 0; }
+      14% { transform: translateY(0) scale(1); opacity: 1; }
+      85% { transform: translateY(0) scale(1); opacity: 1; }
+      100% { transform: translateY(-8px) scale(0.98); opacity: 0; }
+    }
+
+    .candle-scene {
+      position: relative;
+      width: 96px;
+      height: 112px;
+      margin: 0 auto 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+    }
+
+    .candle-halo {
+      position: absolute;
+      top: 4px;
+      left: 50%;
+      width: 68px;
+      height: 68px;
+      transform: translateX(-50%) scale(0.2);
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(245, 215, 142, 0.72) 0%, rgba(231, 198, 90, 0.18) 55%, transparent 75%);
+      opacity: 0;
+      animation: candleHaloIgnite 2.6s ease-out 0.35s forwards;
+    }
+
+    @keyframes candleHaloIgnite {
+      0% { opacity: 0; transform: translateX(-50%) scale(0.2); }
+      22% { opacity: 1; transform: translateX(-50%) scale(1.08); }
+      55% { opacity: 0.85; transform: translateX(-50%) scale(0.96); }
+      100% { opacity: 1; transform: translateX(-50%) scale(1.04); }
+    }
+
+    .candle-flame {
+      width: 18px;
+      height: 28px;
+      border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%;
+      background: radial-gradient(circle at 50% 72%, #fffaf0 0%, #f5d78e 42%, #d97a38 92%);
+      box-shadow: 0 0 14px rgba(231, 198, 90, 0.85);
+      transform-origin: bottom center;
+      transform: scale(0);
+      opacity: 0;
+      margin-bottom: -2px;
+      z-index: 2;
+      animation:
+        flameIgnite 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) 0.32s forwards,
+        flameFlicker 0.65s ease-in-out 0.78s infinite alternate;
+    }
+
+    @keyframes flameIgnite {
+      0% { transform: scale(0); opacity: 0; }
+      70% { transform: scale(1.18); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    @keyframes flameFlicker {
+      0% { transform: scale(1) rotate(-2.5deg); }
+      100% { transform: scale(1.06, 0.96) rotate(2.5deg); }
+    }
+
+    .candle-wick {
+      width: 2.5px;
+      height: 8px;
+      background: #2c231c;
+      border-radius: 2px;
+      z-index: 1;
+    }
+
+    .candle-body {
+      width: 28px;
+      height: 54px;
+      background: linear-gradient(180deg, #fffdf9 0%, #f1e6d3 100%);
+      border: 1px solid var(--border);
+      border-radius: 6px 6px 4px 4px;
+      position: relative;
+      overflow: hidden;
+      box-shadow: inset -4px 0 8px rgba(44, 35, 28, 0.06);
+    }
+
+    .candle-body::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        -28deg,
+        transparent 0px,
+        transparent 8px,
+        rgba(122, 73, 56, 0.16) 8px,
+        rgba(122, 73, 56, 0.16) 13px
+      );
+    }
+
+    .candle-holder {
+      width: 48px;
+      height: 7px;
+      background: var(--gold-border);
+      border-radius: 999px;
+      margin-top: -1px;
+    }
+
+    .celeb-kicker {
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+
+    .celeb-heading {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: 1.55rem;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.2;
+      margin-bottom: 6px;
+    }
+
+    .celeb-sub {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 1.18rem;
+      font-style: italic;
+      color: var(--ink-muted);
+    }
+
+    /* Biglietto aereo con timbro (Partenza) */
+    .boarding-pass-card {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 430px;
+      background: var(--bg-paper);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 18px 44px rgba(44, 35, 28, 0.25);
+      animation: celebCardPop 3.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .bp-header {
+      background: var(--accent);
+      color: #fffaf2;
+      padding: 11px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .bp-body {
+      padding: 20px 20px 16px;
+      position: relative;
+    }
+
+    .bp-route-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .bp-city-col {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .bp-city-col.right {
+      text-align: right;
+    }
+
+    .bp-label {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+      margin-bottom: 2px;
+    }
+
+    .bp-city {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: 1.42rem;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.15;
+    }
+
+    .bp-plane-track {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      color: var(--accent);
+    }
+
+    .bp-plane-track::before {
+      content: "";
+      position: absolute;
+      left: 6px;
+      right: 6px;
+      top: 50%;
+      border-top: 1.5px dashed var(--border);
+    }
+
+    .bp-plane-icon {
+      position: relative;
+      z-index: 1;
+      background: var(--bg-paper);
+      padding: 0 7px;
+      font-size: 1.15rem;
+      animation: planeGlide 1.1s ease-out forwards;
+    }
+
+    @keyframes planeGlide {
+      0% { transform: translateX(-18px); opacity: 0.3; }
+      100% { transform: translateX(0); opacity: 1; }
+    }
+
+    .bp-meta-strip {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding-top: 12px;
+      border-top: 1.5px dashed var(--border);
+      font-size: 0.84rem;
+    }
+
+    .bp-dates-val {
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .bp-stamp {
+      position: absolute;
+      right: 18px;
+      top: 16px;
+      border: 2.5px solid var(--sage);
+      color: var(--sage);
+      background: rgba(251, 246, 236, 0.88);
+      border-radius: 8px;
+      padding: 5px 11px;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      box-shadow: inset 0 0 0 1px rgba(77, 99, 82, 0.28);
+      opacity: 0;
+      transform: scale(2.1) rotate(-18deg);
+      animation: stampThud 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.55s forwards;
+      pointer-events: none;
+    }
+
+    @keyframes stampThud {
+      0% {
+        opacity: 0;
+        transform: scale(2.1) rotate(-18deg);
+      }
+      72% {
+        opacity: 1;
+        transform: scale(0.94) rotate(-8deg);
+      }
+      100% {
+        opacity: 0.95;
+        transform: scale(1) rotate(-10deg);
+      }
+    }
+
     /* Toast feedback discreto */
     .toast-notice {
       position: fixed;
@@ -2628,6 +2980,9 @@
     </div>
   </section>
 
+  <!-- OVERLAY CELEBRAZIONE (3 SECONDI) -->
+  <div id="celebrationOverlay" class="celebration-overlay hidden" role="status" aria-live="polite"></div>
+
   <!-- TOAST DISCRETO -->
   <div id="toastNotice" class="toast-notice" role="status" aria-live="polite"></div>
 
@@ -2672,6 +3027,14 @@
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
     const db = getFirestore(app);
+
+    /* ============================================================
+       INTERRUTTORE PROVA ANIMAZIONI:
+       - "birthday"  -> Prova oggi l'animazione compleanno (3 secondi)
+       - "departure" -> Prova oggi il biglietto aereo timbrato (3 secondi)
+       - "auto"      -> Modalità normale automatica nei giorni reali
+    ============================================================ */
+    const CELEBRATION_PREVIEW_MODE = "birthday";
 
     const APP_TIMEZONE = "Europe/Rome";
     const LONG_SESSION_MS = 8 * 60 * 60 * 1000;
@@ -2905,6 +3268,8 @@
     let unsubEntries = null;
     let focusTickInterval = null;
     let toastTimeout = null;
+    let celebrationTimer = null;
+    let celebrationEvaluatedInSession = false;
 
     let breathRunning = false;
     let breathPhaseIdx = 0;
@@ -2950,9 +3315,180 @@
     const fsPauseResumeBtn = document.getElementById("fsPauseResumeBtn");
     const fsMinimizeBtn = document.getElementById("fsMinimizeBtn");
     const fsStopBtn = document.getElementById("fsStopBtn");
+    const celebrationOverlay = document.getElementById("celebrationOverlay");
     const toastNotice = document.getElementById("toastNotice");
     const modalBackdrop = document.getElementById("modalBackdrop");
     const modalCard = document.getElementById("modalCard");
+
+    /* ============================================================
+       LOGICA CELEBRAZIONI (COMPLEANNO E PARTENZA)
+    ============================================================ */
+    function closeCelebrationOverlay() {
+      if (celebrationTimer) {
+        clearTimeout(celebrationTimer);
+        celebrationTimer = null;
+      }
+      if (celebrationOverlay) {
+        celebrationOverlay.classList.add("hidden");
+        celebrationOverlay.innerHTML = "";
+      }
+    }
+
+    function buildConfettiPiecesHtml() {
+      const colors = ["#e7c65a", "#7a4938", "#4d6352", "#6b8ea8", "#f5d78e", "#c95648"];
+      const pieces = [];
+      for (let i = 0; i < 34; i++) {
+        const left = ((i * 29 + 7) % 98) + 1;
+        const color = colors[i % colors.length];
+        const delay = ((i % 9) * 0.09).toFixed(2);
+        const dur = (2.35 + (i % 5) * 0.16).toFixed(2);
+        const drift = ((i % 2 === 0 ? 1 : -1) * (14 + (i % 4) * 9)) + "px";
+        const rot = ((i % 2 === 0 ? 1 : -1) * (320 + (i % 5) * 70)) + "deg";
+        pieces.push(
+          `<span class="confetti-piece" style="left:${left}%; background:${color}; --delay:${delay}s; --dur:${dur}s; --drift:${drift}; --rot:${rot};"></span>`
+        );
+      }
+      return pieces.join("");
+    }
+
+    function triggerBirthdayCelebration(personName, ageNumber) {
+      if (!celebrationOverlay) return;
+      closeCelebrationOverlay();
+
+      const subtitle = personName === "Samuele"
+        ? `Inizia un nuovo capitolo dei tuoi ${ageNumber} anni`
+        : `Un nuovo anno luminoso tutto da scrivere insieme`;
+
+      celebrationOverlay.innerHTML = `
+        <div class="confetti-layer" aria-hidden="true">
+          ${buildConfettiPiecesHtml()}
+        </div>
+        <div class="birthday-card-stage">
+          <div class="candle-scene" aria-hidden="true">
+            <div class="candle-halo"></div>
+            <div class="candle-flame"></div>
+            <div class="candle-wick"></div>
+            <div class="candle-body"></div>
+            <div class="candle-holder"></div>
+          </div>
+          <div class="celeb-kicker">Oggi è un giorno speciale</div>
+          <div class="celeb-heading">Buon compleanno ${escapeHtml(personName)}!</div>
+          <div class="celeb-sub">${escapeHtml(subtitle)}</div>
+        </div>
+      `;
+
+      celebrationOverlay.classList.remove("hidden");
+      celebrationTimer = setTimeout(closeCelebrationOverlay, 3200);
+    }
+
+    function triggerDepartureCelebration(destinationTitle, tripDatesLabel) {
+      if (!celebrationOverlay) return;
+      closeCelebrationOverlay();
+
+      const todayFormatted = formatItalianDate();
+
+      celebrationOverlay.innerHTML = `
+        <div class="boarding-pass-card">
+          <div class="bp-header">
+            <span>Carta d'imbarco · Vent'anni</span>
+            <span>✈ Volo Diretto</span>
+          </div>
+          <div class="bp-body">
+            <div class="bp-stamp">Partenza oggi</div>
+            <div class="bp-route-row">
+              <div class="bp-city-col">
+                <span class="bp-label">Partenza</span>
+                <span class="bp-city">Casa</span>
+              </div>
+              <div class="bp-plane-track" aria-hidden="true">
+                <span class="bp-plane-icon">✈</span>
+              </div>
+              <div class="bp-city-col right">
+                <span class="bp-label">Destinazione</span>
+                <span class="bp-city">${escapeHtml(destinationTitle)}</span>
+              </div>
+            </div>
+            <div class="bp-meta-strip">
+              <div>
+                <span class="bp-label">Date del viaggio</span>
+                <div class="bp-dates-val">${escapeHtml(tripDatesLabel)}</div>
+              </div>
+              <div style="text-align:right;">
+                <span class="bp-label">Data odierna</span>
+                <div style="font-size:0.78rem; color:var(--ink-muted); text-transform:capitalize;">${escapeHtml(todayFormatted)}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      celebrationOverlay.classList.remove("hidden");
+      celebrationTimer = setTimeout(closeCelebrationOverlay, 3200);
+    }
+
+    celebrationOverlay.addEventListener("click", closeCelebrationOverlay);
+
+    function evaluateDailyCelebration() {
+      if (celebrationEvaluatedInSession || !currentUser) return;
+      celebrationEvaluatedInSession = true;
+
+      const todayIso = getTodayIsoKey();
+      const { year, month, day } = getRomeDateParts();
+      const mmdd = `${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+
+      // Modalità prova manuale
+      if (CELEBRATION_PREVIEW_MODE === "birthday") {
+        const who = currentUser === "chiara" ? "Chiara" : "Samuele";
+        const age = currentUser === "chiara" ? (year - 2007) : (year - 2006);
+        triggerBirthdayCelebration(who, age);
+        return;
+      }
+
+      if (CELEBRATION_PREVIEW_MODE === "departure") {
+        triggerDepartureCelebration(
+          state.trips.budapestTitle || "Budapest",
+          state.trips.budapestDates || "4–8 Marzo 2027"
+        );
+        return;
+      }
+
+      // Modalità automatica ("auto"): mostra una volta al giorno nei giorni precisi
+      const storageKey = `taccuino_celeb_seen_${todayIso}`;
+      try {
+        if (localStorage.getItem(storageKey)) return;
+      } catch (_) {}
+
+      let triggered = false;
+
+      // 1. Controllo compleanni (Samuele: 12-06, Chiara: 04-28)
+      if (mmdd === "12-06") {
+        triggerBirthdayCelebration("Samuele", year - 2006);
+        triggered = true;
+      } else if (mmdd === "04-28") {
+        triggerBirthdayCelebration("Chiara", year - 2007);
+        triggered = true;
+      }
+
+      // 2. Controllo partenze viaggio (qualsiasi tappa con targetDate uguale a oggi)
+      if (!triggered && state.trips) {
+        if (state.trips.budapestTargetDate === todayIso) {
+          triggerDepartureCelebration(state.trips.budapestTitle, state.trips.budapestDates);
+          triggered = true;
+        } else if (
+          state.trips.julyTargetDate === todayIso &&
+          !/definire/i.test(String(state.trips.julyDates || ""))
+        ) {
+          triggerDepartureCelebration(state.trips.julyTitle, state.trips.julyDates);
+          triggered = true;
+        }
+      }
+
+      if (triggered) {
+        try {
+          localStorage.setItem(storageKey, "1");
+        } catch (_) {}
+      }
+    }
 
     function renderCycleCounterUI() {
       const pips = document.querySelectorAll("[data-cycle-pip]");
@@ -3586,6 +4122,7 @@
     function stopListeners() {
       stopFocusTicker();
       closeFocusFullscreen();
+      closeCelebrationOverlay();
       destroyVisitedMap();
       renderedStructureSignature = "";
       if (unsubMeta) { unsubMeta(); unsubMeta = null; }
@@ -3654,6 +4191,7 @@
             trips: { ...DEFAULT_STATE.trips, ...(data.trips || {}) }
           };
           renderApp();
+          evaluateDailyCelebration();
         }
       }, (err) => {
         console.error("Errore permessi Firestore:", err);
@@ -3682,6 +4220,7 @@
         const emailLower = (user.email || "").toLowerCase();
         currentUser = emailLower.includes("chiara") ? "chiara" : "samuele";
         lastPartnerFocusAlertKey = "";
+        celebrationEvaluatedInSession = false;
         loadDraftForUser(currentUser);
         setLoginMessage("");
         enterApp();
@@ -3689,6 +4228,7 @@
         stopListeners();
         closeCalmFullscreen();
         currentUser = null;
+        celebrationEvaluatedInSession = false;
         selectedPlaceId = null;
         gymSelectedDateKey = null;
         gymMonthOpen = false;
@@ -3779,7 +4319,9 @@
 
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
-        if (!calmFullscreen.classList.contains("hidden")) {
+        if (!celebrationOverlay.classList.contains("hidden")) {
+          closeCelebrationOverlay();
+        } else if (!calmFullscreen.classList.contains("hidden")) {
           closeCalmFullscreen();
         } else if (!modalBackdrop.classList.contains("hidden")) {
           closeModal();
@@ -3805,6 +4347,9 @@
       todayDateStamp.textContent = formatItalianDate();
       editDedicationBtn.classList.toggle("hidden", currentUser !== "chiara");
       startListeners();
+      if (CELEBRATION_PREVIEW_MODE !== "auto") {
+        evaluateDailyCelebration();
+      }
     }
 
     function openModal(htmlContent) {
@@ -5940,9 +6485,9 @@
         };
       }
 
-      const quickTodayMoodBtn = document.getElementById("quickSetTodayMoodBtn");
-      if (quickTodayMoodBtn) {
-        quickTodayMoodBtn.onclick = () => {
+      const quickSetTodayMoodBtn = document.getElementById("quickSetTodayMoodBtn");
+      if (quickSetTodayMoodBtn) {
+        quickSetTodayMoodBtn.onclick = () => {
           const todayIso = getTodayIsoKey();
           dayMoodSelectedDateKey = todayIso;
           refreshComposerWidgetOnly();
@@ -5992,60 +6537,8 @@
         btn.onclick = () => moveWidget(btn.dataset.wid, btn.dataset.move);
       });
 
-      const editTripsBtn = document.getElementById("editTripsBtn");
-      if (editTripsBtn) {
-        editTripsBtn.onclick = () => {
-          openModal(`
-            <h3 style="margin-bottom: 12px;">Modifica tappe — Giro del Mondo</h3>
-            <label>Prima tappa</label>
-            <input type="text" id="budTitleInput" value="${escapeAttr(state.trips.budapestTitle)}" style="margin-bottom:10px;" />
-            <label>Date / note prima tappa</label>
-            <input type="text" id="budDatesInput" value="${escapeAttr(state.trips.budapestDates)}" style="margin-bottom:10px;" />
-            <label>Data conto alla rovescia prima tappa (AAAA-MM-GG)</label>
-            <input type="text" id="budTargetInput" value="${escapeAttr(state.trips.budapestTargetDate)}" style="margin-bottom:14px;" />
-
-            <label>Seconda tappa (luglio)</label>
-            <input type="text" id="julyTitleInput" value="${escapeAttr(state.trips.julyTitle)}" style="margin-bottom:10px;" />
-            <label>Date / note seconda tappa</label>
-            <input type="text" id="julyDatesInput" value="${escapeAttr(state.trips.julyDates)}" style="margin-bottom:10px;" />
-            <label>Data riferimento seconda tappa (AAAA-MM-GG)</label>
-            <input type="text" id="julyTargetInput" value="${escapeAttr(state.trips.julyTargetDate)}" />
-
-            <div class="modal-actions">
-              <button type="button" id="cancelTripsBtn" class="btn btn-secondary btn-sm">Annulla</button>
-              <button type="button" id="saveTripsBtn" class="btn btn-sm">Salva tappe</button>
-            </div>
-          `);
-          document.getElementById("cancelTripsBtn").onclick = closeModal;
-          document.getElementById("saveTripsBtn").onclick = async () => {
-            const updatedTrips = {
-              budapestTitle: document.getElementById("budTitleInput").value.trim() || "Budapest",
-              budapestDates: document.getElementById("budDatesInput").value.trim() || "4–8 Marzo 2027",
-              budapestTargetDate: document.getElementById("budTargetInput").value.trim() || "2027-03-04",
-              julyTitle: document.getElementById("julyTitleInput").value.trim() || "Tappa di Luglio",
-              julyDates: document.getElementById("julyDatesInput").value.trim() || "Luglio 2027",
-              julyTargetDate: document.getElementById("julyTargetInput").value.trim() || "2027-07-01"
-            };
-            const ok = await safeCloudSave({
-              saveFn: async () => {
-                await setDoc(metaDocRef, { trips: updatedTrips }, { merge: true });
-                await recordLastActivity("ha aggiornato le tappe del Giro del Mondo");
-              },
-              backupTag: "trips",
-              backupPayload: updatedTrips,
-              successMessage: "Tappe aggiornate ✓",
-              errorMessage: "Salvataggio tappe non riuscito"
-            });
-            if (ok) closeModal();
-          };
-        };
-      }
-
       document.querySelectorAll("[data-select-place]").forEach((btn) => {
-        btn.onclick = () => {
-          const placeId = btn.dataset.selectPlace;
-          selectVisitedPlace(placeId, true);
-        };
+        btn.onclick = () => selectVisitedPlace(btn.dataset.selectPlace, true);
       });
 
       const resetMapViewBtn = document.getElementById("resetMapViewBtn");
@@ -6061,6 +6554,55 @@
         };
       }
 
+      const editTripsBtn = document.getElementById("editTripsBtn");
+      if (editTripsBtn) {
+        editTripsBtn.onclick = () => {
+          openModal(`
+            <h3 style="margin-bottom: 12px;">Modifica tappe Giro del Mondo</h3>
+            <label>Destinazione 1</label>
+            <input type="text" id="t1Title" value="${escapeAttr(state.trips.budapestTitle)}" style="margin-bottom:8px;" />
+            <label>Testo date 1</label>
+            <input type="text" id="t1Dates" value="${escapeAttr(state.trips.budapestDates)}" style="margin-bottom:8px;" />
+            <label>Data conto alla rovescia 1 (AAAA-MM-GG)</label>
+            <input type="text" id="t1Target" value="${escapeAttr(state.trips.budapestTargetDate)}" style="margin-bottom:14px;" />
+
+            <label>Destinazione 2</label>
+            <input type="text" id="t2Title" value="${escapeAttr(state.trips.julyTitle)}" style="margin-bottom:8px;" />
+            <label>Testo date 2</label>
+            <input type="text" id="t2Dates" value="${escapeAttr(state.trips.julyDates)}" style="margin-bottom:8px;" />
+            <label>Data conto alla rovescia 2 (AAAA-MM-GG)</label>
+            <input type="text" id="t2Target" value="${escapeAttr(state.trips.julyTargetDate)}" />
+
+            <div class="modal-actions">
+              <button type="button" id="cancelTripsBtn" class="btn btn-secondary btn-sm">Annulla</button>
+              <button type="button" id="saveTripsBtn" class="btn btn-sm">Salva tappe</button>
+            </div>
+          `);
+          document.getElementById("cancelTripsBtn").onclick = closeModal;
+          document.getElementById("saveTripsBtn").onclick = async () => {
+            const newTrips = {
+              budapestTitle: document.getElementById("t1Title").value.trim() || state.trips.budapestTitle,
+              budapestDates: document.getElementById("t1Dates").value.trim() || state.trips.budapestDates,
+              budapestTargetDate: document.getElementById("t1Target").value.trim() || state.trips.budapestTargetDate,
+              julyTitle: document.getElementById("t2Title").value.trim() || state.trips.julyTitle,
+              julyDates: document.getElementById("t2Dates").value.trim() || state.trips.julyDates,
+              julyTargetDate: document.getElementById("t2Target").value.trim() || state.trips.julyTargetDate
+            };
+            const saved = await safeCloudSave({
+              saveFn: async () => {
+                await setDoc(metaDocRef, { trips: newTrips }, { merge: true });
+                await recordLastActivity("ha aggiornato le tappe del viaggio");
+              },
+              backupTag: "trips",
+              backupPayload: newTrips,
+              successMessage: "Tappe aggiornate ✓",
+              errorMessage: "Salvataggio tappe non riuscito"
+            });
+            if (saved) closeModal();
+          };
+        };
+      }
+
       bindWorkoutsEvents();
       bindStudyEvents();
       bindComposerEvents();
@@ -6069,22 +6611,34 @@
       if (searchInput) {
         searchInput.oninput = () => {
           searchQuery = searchInput.value;
-          renderEntriesSection();
           const clearBtn = document.getElementById("clearSearchBtn");
-          if (clearBtn) {
-            clearBtn.classList.toggle("hidden", !searchQuery);
+          if (searchQuery && !clearBtn) {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.id = "clearSearchBtn";
+            btn.className = "btn btn-secondary btn-sm";
+            btn.textContent = "Pulisci";
+            btn.onclick = () => {
+              searchQuery = "";
+              searchInput.value = "";
+              btn.remove();
+              renderEntriesSection();
+            };
+            searchInput.parentElement.appendChild(btn);
+          } else if (!searchQuery && clearBtn) {
+            clearBtn.remove();
           }
+          renderEntriesSection();
         };
       }
 
       const clearSearchBtn = document.getElementById("clearSearchBtn");
-      if (clearSearchBtn) {
+      if (clearSearchBtn && searchInput) {
         clearSearchBtn.onclick = () => {
           searchQuery = "";
-          const sIn = document.getElementById("entrySearchInput");
-          if (sIn) sIn.value = "";
+          searchInput.value = "";
+          clearSearchBtn.remove();
           renderEntriesSection();
-          clearSearchBtn.classList.add("hidden");
         };
       }
 
@@ -6098,140 +6652,133 @@
         };
       });
 
-      const feed = document.getElementById("entriesFeed");
-      if (feed) {
-        feed.onclick = async (e) => {
-          const expandBtn = e.target.closest("[data-toggle-entry]");
-          if (expandBtn) {
-            const entryId = expandBtn.dataset.toggleEntry;
-            if (expandedEntryIds.has(entryId)) {
-              expandedEntryIds.delete(entryId);
+      const entriesFeed = document.getElementById("entriesFeed");
+      if (entriesFeed) {
+        entriesFeed.onclick = async (e) => {
+          const toggleEntryBtn = e.target.closest("[data-toggle-entry]");
+          if (toggleEntryBtn) {
+            const eId = toggleEntryBtn.dataset.toggleEntry;
+            if (expandedEntryIds.has(eId)) {
+              expandedEntryIds.delete(eId);
             } else {
-              expandedEntryIds.add(entryId);
+              expandedEntryIds.add(eId);
             }
             renderEntriesSection();
-            return;
-          }
-
-          const toggleInput = e.target.closest("[data-toggle-goal]");
-          if (toggleInput) {
-            const entryId = toggleInput.dataset.toggleGoal;
-            const gIdx = Number(toggleInput.dataset.goalIdx);
-            const targetEntry = entries.find((x) => x.id === entryId);
-            if (!targetEntry) return;
-            const updatedGoals = (targetEntry.goals || []).map((g, i) =>
-              i === gIdx ? { ...g, done: toggleInput.checked } : g
-            );
-            try {
-              await updateDoc(doc(db, "taccuino_entries", entryId), { goals: updatedGoals });
-            } catch (err) {
-              console.error("toggleGoal:", err);
-              showToast("Errore aggiornamento obiettivo");
-            }
             return;
           }
 
           const reactBtn = e.target.closest("[data-react-entry]");
           if (reactBtn) {
             const entryId = reactBtn.dataset.reactEntry;
-            const rLabel = reactBtn.dataset.reactLabel;
-            const targetEntry = entries.find((x) => x.id === entryId);
-            if (!targetEntry || !currentUser) return;
-
-            const currentReactions = { ...(targetEntry.reactions || {}) };
-            const list = Array.isArray(currentReactions[rLabel]) ? [...currentReactions[rLabel]] : [];
-            const existsIdx = list.indexOf(currentUser);
-            if (existsIdx >= 0) {
-              list.splice(existsIdx, 1);
+            const label = reactBtn.dataset.reactLabel;
+            const entry = entries.find((x) => x.id === entryId);
+            if (!entry) return;
+            const reactions = structuredClone(entry.reactions || {});
+            const list = Array.isArray(reactions[label]) ? reactions[label] : [];
+            if (list.includes(currentUser)) {
+              reactions[label] = list.filter((u) => u !== currentUser);
             } else {
-              list.push(currentUser);
-              await recordLastActivity(`ha reagito con "${rLabel}"`);
+              reactions[label] = [...list, currentUser];
             }
-            currentReactions[rLabel] = list;
             await safeCloudSave({
-              saveFn: () => updateDoc(doc(db, "taccuino_entries", entryId), { reactions: currentReactions }),
-              backupTag: `entryReactions_${entryId}`,
-              backupPayload: currentReactions,
-              successMessage: "Reazione salvata ✓",
+              saveFn: async () => {
+                await updateDoc(doc(db, "taccuino_entries", entryId), { reactions });
+                await recordLastActivity(`ha reagito a una pagina (${label})`);
+              },
+              backupTag: `reaction_${entryId}`,
+              backupPayload: { entryId, reactions },
               errorMessage: "Salvataggio reazione non riuscito"
             });
+            return;
+          }
+
+          const delBtn = e.target.closest("[data-delete-entry]");
+          if (delBtn) {
+            const entryId = delBtn.dataset.deleteEntry;
+            const entry = entries.find((x) => x.id === entryId);
+            if (!entry || entry.author !== currentUser) return;
+
+            openModal(`
+              <h3 style="margin-bottom: 10px;">Eliminare questa pagina?</h3>
+              <p style="font-size:0.9rem; color:var(--ink-muted);">L'operazione rimuoverà definitivamente la tua pagina dal taccuino.</p>
+              <div class="modal-actions">
+                <button type="button" id="cancelDelBtn" class="btn btn-secondary btn-sm">Annulla</button>
+                <button type="button" id="confirmDelBtn" class="btn btn-danger btn-sm">Elimina</button>
+              </div>
+            `);
+            document.getElementById("cancelDelBtn").onclick = closeModal;
+            document.getElementById("confirmDelBtn").onclick = async () => {
+              const deleted = await safeCloudSave({
+                saveFn: () => deleteDoc(doc(db, "taccuino_entries", entryId)),
+                backupTag: `deleted_${entryId}`,
+                backupPayload: entry,
+                successMessage: "Pagina eliminata",
+                errorMessage: "Eliminazione non riuscita"
+              });
+              if (deleted) closeModal();
+            };
             return;
           }
 
           const editBtn = e.target.closest("[data-edit-entry]");
           if (editBtn) {
             const entryId = editBtn.dataset.editEntry;
-            const targetEntry = entries.find((x) => x.id === entryId);
-            if (!targetEntry || targetEntry.author !== currentUser) return;
+            const entry = entries.find((x) => x.id === entryId);
+            if (!entry || entry.author !== currentUser) return;
 
             openModal(`
-              <h3 style="margin-bottom: 12px;">Modifica pagina</h3>
-              <label for="editEntryBody">Appunti</label>
-              <textarea id="editEntryBody">${escapeHtml(targetEntry.body || "")}</textarea>
+              <h3 style="margin-bottom: 12px;">Modifica la tua pagina</h3>
+              <label>Testo</label>
+              <textarea id="editEntryBody">${escapeHtml(entry.body)}</textarea>
               <div class="modal-actions">
-                <button type="button" id="cancelEditEntryBtn" class="btn btn-secondary btn-sm">Annulla</button>
-                <button type="button" id="saveEditEntryBtn" class="btn btn-sm">Salva modifiche</button>
+                <button type="button" id="cancelEditBtn" class="btn btn-secondary btn-sm">Annulla</button>
+                <button type="button" id="saveEditBtn" class="btn btn-sm">Salva modifiche</button>
               </div>
             `);
-
-            document.getElementById("cancelEditEntryBtn").onclick = closeModal;
-            document.getElementById("saveEditEntryBtn").onclick = async () => {
+            document.getElementById("cancelEditBtn").onclick = closeModal;
+            document.getElementById("saveEditBtn").onclick = async () => {
               const newBody = document.getElementById("editEntryBody").value.trim();
               if (!newBody) return;
-              const saved = await safeCloudSave({
+              const updated = await safeCloudSave({
                 saveFn: async () => {
                   await updateDoc(doc(db, "taccuino_entries", entryId), {
                     body: newBody
                   });
-                  await recordLastActivity("ha modificato una pagina del diario");
+                  await recordLastActivity("ha modificato una pagina");
                 },
-                backupTag: `entryEdit_${entryId}`,
-                backupPayload: { body: newBody },
-                successMessage: "Pagina aggiornata ✓",
-                errorMessage: "Aggiornamento pagina non riuscito"
+                backupTag: `edit_${entryId}`,
+                backupPayload: { entryId, body: newBody },
+                successMessage: "Modifiche salvate ✓",
+                errorMessage: "Salvataggio modifiche non riuscito"
               });
-              if (saved) {
-                closeModal();
-              }
-            };
-            return;
-          }
-
-          const deleteBtn = e.target.closest("[data-delete-entry]");
-          if (deleteBtn) {
-            const entryId = deleteBtn.dataset.deleteEntry;
-            const targetEntry = entries.find((x) => x.id === entryId);
-            if (!targetEntry || targetEntry.author !== currentUser) return;
-
-            openModal(`
-              <h3 style="margin-bottom: 10px;">Elimina pagina</h3>
-              <p style="font-size: 0.92rem; color: var(--ink-muted);">Vuoi eliminare davvero questa pagina dal taccuino?</p>
-              <div class="modal-actions">
-                <button type="button" id="cancelDelEntryBtn" class="btn btn-secondary btn-sm">Annulla</button>
-                <button type="button" id="confirmDelEntryBtn" class="btn btn-danger btn-sm">Elimina</button>
-              </div>
-            `);
-
-            document.getElementById("cancelDelEntryBtn").onclick = closeModal;
-            document.getElementById("confirmDelEntryBtn").onclick = async () => {
-              try {
-                await deleteDoc(doc(db, "taccuino_entries", entryId));
-                showToast("Pagina eliminata");
-                closeModal();
-              } catch (err) {
-                console.error("deleteEntry:", err);
-                showToast("Errore durante l'eliminazione");
-              }
+              if (updated) closeModal();
             };
           }
         };
-      }
-    }
 
-    if ("serviceWorker" in navigator) {
-      window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./service-worker.js").catch(() => {});
-      });
+        entriesFeed.onchange = async (e) => {
+          const goalCheckbox = e.target.closest("[data-toggle-goal]");
+          if (!goalCheckbox) return;
+          const entryId = goalCheckbox.dataset.toggleGoal;
+          const gIdx = Number(goalCheckbox.dataset.goalIdx);
+          const entry = entries.find((x) => x.id === entryId);
+          if (!entry || !Array.isArray(entry.goals) || !entry.goals[gIdx]) return;
+
+          const updatedGoals = structuredClone(entry.goals);
+          updatedGoals[gIdx].done = goalCheckbox.checked;
+          await safeCloudSave({
+            saveFn: async () => {
+              await updateDoc(doc(db, "taccuino_entries", entryId), { goals: updatedGoals });
+              if (goalCheckbox.checked) {
+                await recordLastActivity("ha spuntato un obiettivo per domani");
+              }
+            },
+            backupTag: `goals_${entryId}`,
+            backupPayload: { entryId, goals: updatedGoals },
+            errorMessage: "Aggiornamento obiettivo non riuscito"
+          });
+        };
+      }
     }
   </script>
 </body>
