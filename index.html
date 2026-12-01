@@ -5950,8 +5950,18 @@ function triggerBirthdayCelebration(personName, ageNumber) {
       bindDynamicEvents();
       renderEntriesSection();
       updateFocusFullscreenUi();
+      const tripsTrack = document.getElementById("tripsCarouselTrack");
+const tripsPrev = document.getElementById("tripsPrevBtn");
+const tripsNext = document.getElementById("tripsNextBtn");
+if (tripsTrack && tripsPrev && tripsNext) {
+  const getStep = () => {
+    const firstCard = tripsTrack.querySelector(".trip-box");
+    return firstCard ? firstCard.getBoundingClientRect().width + 10 : 200;
+  };
+  tripsPrev.onclick = () => tripsTrack.scrollBy({ left: -getStep(), behavior: "smooth" });
+  tripsNext.onclick = () => tripsTrack.scrollBy({ left: getStep(), behavior: "smooth" });
+}
     }
-
     async function saveOwnStudyDayEntry(isoKey, nextMinutes, nextNote, customToast = null, customActivity = null) {
       if (!currentUser || !isoKey) return false;
       const ownRef = currentUser === "chiara" ? studyChiaraDocRef : studySamuDocRef;
