@@ -3481,6 +3481,20 @@ function triggerBirthdayCelebration(personName, ageNumber) {
           triggerDepartureCelebration(state.trips.julyTitle, state.trips.julyDates);
           triggered = true;
         }
+        const extraDepartures = Array.isArray(state.trips?.extraDepartures)
+        ? state.trips.extraDepartures
+        : [];
+
+      for (const dep of extraDepartures) {
+        if (!triggered && dep && dep.targetDate === todayIso) {
+          triggerDepartureCelebration(
+            dep.title || "Nuova destinazione",
+            dep.dates || todayIso
+          );
+          triggered = true;
+          break;
+        }
+      }
       }
 
       if (triggered) {
