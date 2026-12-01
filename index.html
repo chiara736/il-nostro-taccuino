@@ -5053,6 +5053,18 @@
       if (unsubStudySamu) { unsubStudySamu(); unsubStudySamu = null; }
       if (unsubStudyChiara) { unsubStudyChiara(); unsubStudyChiara = null; }
       if (unsubEntries) { unsubEntries(); unsubEntries = null; }
+      function stopListeners() {
+      stopFocusTicker();
+      closeFocusFullscreen();
+      closeCelebrationOverlay();
+      destroyVisitedMap();
+      renderedStructureSignature = "";
+      if (unsubMeta) { unsubMeta(); unsubMeta = null; }
+      if (unsubStudySamu) { unsubStudySamu(); unsubStudySamu = null; }
+      if (unsubStudyChiara) { unsubStudyChiara(); unsubStudyChiara = null; }
+      if (unsubEntries) { unsubEntries(); unsubEntries = null; }
+      if (typeof stickyNoteUnsubscribe === "function") { stickyNoteUnsubscribe(); stickyNoteUnsubscribe = null; }
+    }
     }
 
     function handleStudySnapshot(personKey, docRef, snap) {
