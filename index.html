@@ -6586,12 +6586,65 @@ function triggerBirthdayCelebration(personName, ageNumber) {
             <input type="text" id="t2Dates" value="${escapeAttr(state.trips.julyDates)}" style="margin-bottom:8px;" />
             <label>Data conto alla rovescia 2 (AAAA-MM-GG)</label>
             <input type="text" id="t2Target" value="${escapeAttr(state.trips.julyTargetDate)}" />
-
+<div style="margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--border);">
+  <label style="color: var(--ink); font-size: 0.9rem; margin-bottom: 8px;">Aggiungi una nuova partenza</label>
+  <input type="text" id="newDepTitle" placeholder="Destinazione (es. Parigi)" style="margin-bottom: 8px;" />
+  <input type="text" id="newDepDates" placeholder="Date mostrate (es. 12–15 Maggio 2027)" style="margin-bottom: 8px;" />
+  <input type="date" id="newDepTarget" style="margin-bottom: 8px;" />
+  <button type="button" id="addExtraDepBtn" class="btn btn-secondary btn-sm">+ Aggiungi partenza alla lista</button>
+  <ul id="extraDepPreviewList" style="list-style: none; margin-top: 10px; display: flex; flex-direction: column; gap: 6px;"></ul>
+</div>
             <div class="modal-actions">
               <button type="button" id="cancelTripsBtn" class="btn btn-secondary btn-sm">Annulla</button>
               <button type="button" id="saveTripsBtn" class="btn btn-sm">Salva tappe</button>
             </div>
           `);
+          let draftExtraDepartures = structuredClone(
+  Array.isArray(state.trips?.extraDepartures) ? state.trips.extraDepartures : []
+);
+
+function renderExtraDepPreview() {
+  const listEl = document.getElementById("extraDepPreviewList");
+  if (!listEl) return;
+  if (!draftExtraDepartures.length) {
+    listEl.innerHTML = `<li style="font-size: 0.8rem; color: var(--ink-muted);">Nessuna partenza extra aggiunta.</li>`;
+    return;
+  }
+  listEl.innerHTML = draftExtraDepartures.map((d, idx) => `
+    <li style="display:flex; justify-content:space-between; align-items:center; gap:8px; background:var(--bg-paper-alt); padding:6px 10px; border-radius:8px; font-size:0.82rem;">
+      <span><strong>${escapeHtml(d.title)}</strong> · ${escapeHtml(d.dates)} (${escapeHtml(d.targetDate)})</span>
+      <button type="button" class="btn btn-secondary btn-sm" data-rem-dep="${idx}">✕</button>
+    </li>
+  `).join("");
+
+  listEl.querySelectorAll("[data-rem-dep]").forEach((btn) => {
+    btn.onclick = () => {
+      draftExtraDepartures.splice(Number(btn.dataset.remDep), 1);
+      renderExtraDepPreview();
+    };
+  });
+}
+
+renderExtraDepPreview();
+
+document.getElementById("addExtraDepBtn").onclick = () => {
+  const titleVal = document.getElementById("newDepTitle").value.trim();
+  const datesVal = document.getElementById("newDepDates").value.trim();
+  const targetVal = document.getElementById("newDepTarget").value.trim();
+  if (!titleVal || !targetVal) return;
+
+  draftExtraDepartures.push({
+    id: `dep-${Date.now()}`,
+    title: titleVal,
+    dates: datesVal || targetVal,
+    targetDate: targetVal
+  });
+
+  document.getElementById("newDepTitle").value = "";
+  document.getElementById("newDepDates").value = "";
+  document.getElementById("newDepTarget").value = "";
+  renderExtraDepPreview();
+};
           document.getElementById("cancelTripsBtn").onclick = closeModal;
           document.getElementById("saveTripsBtn").onclick = async () => {
             const newTrips = {
