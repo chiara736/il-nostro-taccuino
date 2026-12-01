@@ -4707,8 +4707,8 @@
       const pName = getDisplayName(partnerKey);
       const pPaused = Boolean(partnerData.focusIsPaused && !partnerData.focusStartedAt);
       return pPaused
-        ? `⏸ ${pName} in pausa`
-        : `• ${pName} in Focus`;
+        ? `${pName} in pausa`
+        : `${pName} in Focus`;
     }
 
     function updateFocusFullscreenUi() {
