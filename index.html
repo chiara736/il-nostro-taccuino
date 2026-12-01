@@ -36,7 +36,7 @@
       --shadow: 0 10px 28px rgba(44, 35, 28, 0.08);
 
       /* Colori umore giornaliero condiviso (stile pixel/casella divisa) */
-      --mood-bene: #e7c65a;
+      --mood-felice: #e7c65a;
       --mood-arrabbiato: #c95648;
       --mood-triste: #9b958e;
       --mood-ansioso: #8d73a8;
@@ -1609,39 +1609,74 @@
       font-size: 0.88rem;
     }
 
-    /* Griglia condivisa "Come è andata la giornata" (casella divisa Chiara | Samuele) */
-    .day-mood-legend {
+    /* Griglia condivisa "Andamento della settimana" (casella divisa Chiara | Samuele) + legenda discreta espandibile */
+    .day-mood-legend-bar {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 8px 14px;
-      font-size: 0.76rem;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px dashed var(--border);
+    }
+
+    .day-mood-mini-swatches {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .day-mood-legend-toggle {
+      background: none;
+      border: none;
       color: var(--ink-muted);
-      margin-bottom: 12px;
-      padding: 8px 10px;
+      font-family: inherit;
+      font-size: 0.73rem;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 2px 6px;
+      border-radius: 999px;
+      transition: color 0.15s, background 0.15s;
+    }
+
+    .day-mood-legend-toggle:hover {
+      color: var(--ink);
+      background: var(--bg-paper-alt);
+    }
+
+    .day-mood-legend-expanded {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 14px;
+      font-size: 0.73rem;
+      color: var(--ink-muted);
+      margin-bottom: 11px;
+      padding: 7px 10px;
       background: var(--bg-paper-alt);
       border: 1px solid var(--border);
-      border-radius: 10px;
+      border-radius: 9px;
     }
 
     .day-mood-legend-item {
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      font-weight: 600;
+      font-weight: 500;
       color: var(--ink);
     }
 
     .mood-swatch {
-      width: 11px;
-      height: 11px;
-      border-radius: 3px;
-      border: 1px solid rgba(44, 35, 28, 0.22);
+      width: 9px;
+      height: 9px;
+      border-radius: 2px;
+      border: 1px solid rgba(44, 35, 28, 0.16);
       display: inline-block;
       flex-shrink: 0;
     }
 
-    .mood-swatch.bene { background: var(--mood-bene); }
+    .mood-swatch.felice { background: var(--mood-felice); }
     .mood-swatch.arrabbiato { background: var(--mood-arrabbiato); }
     .mood-swatch.triste { background: var(--mood-triste); }
     .mood-swatch.ansioso { background: var(--mood-ansioso); }
@@ -1668,8 +1703,7 @@
       border-right: 1px solid rgba(44, 35, 28, 0.22);
     }
 
-    .split-day-half.mood-bene { background: var(--mood-bene); }
-    .mood-swatch.bene, .split-day-half.mood-bene { background: var(--mood-bene); }
+    .split-day-half.mood-felice, .mood-swatch.felice { background: var(--mood-felice); }
     .split-day-half.mood-arrabbiato { background: var(--mood-arrabbiato); }
     .split-day-half.mood-triste { background: var(--mood-triste); }
     .split-day-half.mood-ansioso { background: var(--mood-ansioso); }
@@ -2655,7 +2689,7 @@
     ];
 
     const DAY_MOOD_OPTIONS = [
-      { id: "bene", label: "Stato bene", swatchClass: "bene" },
+      { id: "felice", label: "Felice", swatchClass: "felice" },
       { id: "arrabbiato", label: "Arrabbiato", swatchClass: "arrabbiato" },
       { id: "triste", label: "Triste", swatchClass: "triste" },
       { id: "ansioso", label: "Ansioso", swatchClass: "ansioso" }
@@ -2837,6 +2871,7 @@
     let gymViewMonth = INITIAL_MONTH_INDEX;
     let dayMoodSelectedDateKey = null;
     let dayMoodMonthOpen = false;
+    let dayMoodLegendExpanded = false;
     let dayMoodViewYear = INITIAL_YEAR;
     let dayMoodViewMonth = INITIAL_MONTH_INDEX;
     let studyData = {
@@ -3131,10 +3166,12 @@
     function normalizeDayMoodRecord(rawVal) {
       if (!rawVal) return { mood: "", note: "" };
       if (typeof rawVal === "string") {
-        return { mood: rawVal, note: "" };
+        const mapped = rawVal === "bene" ? "felice" : rawVal;
+        return { mood: mapped, note: "" };
       }
       if (typeof rawVal === "object") {
-        const moodId = typeof rawVal.mood === "string" ? rawVal.mood : "";
+        const rawMood = typeof rawVal.mood === "string" ? rawVal.mood : "";
+        const moodId = rawMood === "bene" ? "felice" : rawMood;
         const noteText = typeof rawVal.note === "string" ? rawVal.note.trim() : "";
         return { mood: moodId, note: noteText };
       }
@@ -3147,7 +3184,8 @@
     }
 
     function getDayMoodOption(moodId) {
-      return DAY_MOOD_OPTIONS.find((opt) => opt.id === moodId) || null;
+      const normalized = moodId === "bene" ? "felice" : moodId;
+      return DAY_MOOD_OPTIONS.find((opt) => opt.id === normalized) || null;
     }
 
     function normalizeWorkoutRecord(rawVal) {
@@ -3652,6 +3690,7 @@
         gymMonthOpen = false;
         dayMoodSelectedDateKey = null;
         dayMoodMonthOpen = false;
+        dayMoodLegendExpanded = false;
         const freshRome = getRomeDateParts();
         gymViewYear = freshRome.year;
         gymViewMonth = freshRome.month - 1;
@@ -4809,13 +4848,27 @@
 
     function renderDayMoodLegendHtml() {
       return `
-        <div class="day-mood-legend" aria-label="Legenda colori giornata">
-          <span class="day-mood-legend-item"><span class="mood-swatch bene"></span> Bene</span>
-          <span class="day-mood-legend-item"><span class="mood-swatch arrabbiato"></span> Arrabbiato</span>
-          <span class="day-mood-legend-item"><span class="mood-swatch triste"></span> Triste</span>
-          <span class="day-mood-legend-item"><span class="mood-swatch ansioso"></span> Ansioso</span>
-          <span style="margin-left:auto; font-size:0.73rem;">Sinistra: Chiara · Destra: Samuele</span>
+        <div class="day-mood-legend-bar" aria-label="Legenda colori giornata">
+          <div class="day-mood-mini-swatches" aria-hidden="true">
+            ${DAY_MOOD_OPTIONS.map((opt) => `<span class="mood-swatch ${opt.swatchClass}"></span>`).join("")}
+          </div>
+          <button
+            type="button"
+            id="toggleDayMoodLegendBtn"
+            class="day-mood-legend-toggle"
+            aria-expanded="${dayMoodLegendExpanded ? "true" : "false"}"
+          >
+            ${dayMoodLegendExpanded ? "Nascondi legenda" : "Legenda · C | S"}
+          </button>
         </div>
+        ${dayMoodLegendExpanded ? `
+          <div class="day-mood-legend-expanded">
+            ${DAY_MOOD_OPTIONS.map((opt) => `
+              <span class="day-mood-legend-item"><span class="mood-swatch ${opt.swatchClass}"></span> ${escapeHtml(opt.label)}</span>
+            `).join("")}
+            <span style="margin-left:auto; font-size:0.7rem;">Sinistra: Chiara · Destra: Samuele</span>
+          </div>
+        ` : ""}
       `;
     }
 
@@ -5848,6 +5901,14 @@
               saveBtn.textContent = "Salva pagina nel taccuino";
             }
           }
+        };
+      }
+
+      const toggleLegendBtn = document.getElementById("toggleDayMoodLegendBtn");
+      if (toggleLegendBtn) {
+        toggleLegendBtn.onclick = () => {
+          dayMoodLegendExpanded = !dayMoodLegendExpanded;
+          refreshComposerWidgetOnly();
         };
       }
 
