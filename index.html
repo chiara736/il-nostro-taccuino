@@ -37,6 +37,7 @@
 
       /* Colori umore giornaliero condiviso (stile pixel/casella divisa) */
       --mood-felice: #e7c65a;
+      --mood-pensieroso: #6b8ea8;
       --mood-arrabbiato: #c95648;
       --mood-triste: #9b958e;
       --mood-ansioso: #8d73a8;
@@ -1677,6 +1678,7 @@
     }
 
     .mood-swatch.felice { background: var(--mood-felice); }
+    .mood-swatch.pensieroso { background: var(--mood-pensieroso); }
     .mood-swatch.arrabbiato { background: var(--mood-arrabbiato); }
     .mood-swatch.triste { background: var(--mood-triste); }
     .mood-swatch.ansioso { background: var(--mood-ansioso); }
@@ -1703,7 +1705,8 @@
       border-right: 1px solid rgba(44, 35, 28, 0.22);
     }
 
-    .split-day-half.mood-felice, .mood-swatch.felice { background: var(--mood-felice); }
+    .split-day-half.mood-felice { background: var(--mood-felice); }
+    .split-day-half.mood-pensieroso { background: var(--mood-pensieroso); }
     .split-day-half.mood-arrabbiato { background: var(--mood-arrabbiato); }
     .split-day-half.mood-triste { background: var(--mood-triste); }
     .split-day-half.mood-ansioso { background: var(--mood-ansioso); }
@@ -2690,6 +2693,7 @@
 
     const DAY_MOOD_OPTIONS = [
       { id: "felice", label: "Felice", swatchClass: "felice" },
+      { id: "pensieroso", label: "Pensieroso", swatchClass: "pensieroso" },
       { id: "arrabbiato", label: "Arrabbiato", swatchClass: "arrabbiato" },
       { id: "triste", label: "Triste", swatchClass: "triste" },
       { id: "ansioso", label: "Ansioso", swatchClass: "ansioso" }
