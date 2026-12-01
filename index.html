@@ -4510,7 +4510,7 @@ function triggerBirthdayCelebration(personName, ageNumber) {
   const trips = state.trips || {};
   const items = [];
 
-  const budDays = daysUntilIdDate(trips.budapestTargetDate);
+  const budDays = daysUntilDate(trips.budapestTargetDate);
   const budLabel = budDays === null
     ? trips.budapestDates
     : budDays > 0
@@ -4525,7 +4525,7 @@ function triggerBirthdayCelebration(personName, ageNumber) {
     countdown: budLabel
   });
 
-  const julyDays = daysUntilIdDate(trips.julyTargetDate);
+  const julyDays = daysUntilDate(trips.julyTargetDate);
   const julyIsTentative = /definire/i.test(String(trips.julyDates || ""));
   const julyLabel = julyIsTentative
     ? "Data da definire"
@@ -4546,7 +4546,7 @@ function triggerBirthdayCelebration(personName, ageNumber) {
   const extras = Array.isArray(trips.extraDepartures) ? trips.extraDepartures : [];
   for (const dep of extras) {
     if (!dep) continue;
-    const depDays = daysUntilIdDate(dep.targetDate);
+    const depDays = daysUntilDate(dep.targetDate);
     const depIsTentative = /definire/i.test(String(dep.dates || ""));
     const depLabel = depIsTentative
       ? "Data da definire"
