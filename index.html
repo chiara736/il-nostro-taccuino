@@ -34,6 +34,12 @@
       --highlight: #f5d78e;
       --border: #d7c7b0;
       --shadow: 0 10px 28px rgba(44, 35, 28, 0.08);
+
+      /* Colori umore giornaliero condiviso (stile pixel/casella divisa) */
+      --mood-bene: #e7c65a;
+      --mood-arrabbiato: #c95648;
+      --mood-triste: #9b958e;
+      --mood-ansioso: #8d73a8;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -300,7 +306,6 @@
       line-height: 1.2;
     }
 
-    /* Riquadro dedica */
     .dedication-stage {
       position: relative;
     }
@@ -1196,6 +1201,7 @@
       margin-top: 14px;
     }
 
+    /* Input minuti studio ridotto circa alla metà */
     .manual-study-row {
       display: flex;
       align-items: center;
@@ -1204,15 +1210,15 @@
     }
 
     .manual-study-row input[type="number"] {
-      width: 92px;
-      padding: 7px 10px;
-      font-size: 0.86rem;
+      width: 52px;
+      padding: 6px 6px;
+      font-size: 0.84rem;
       border-radius: 8px;
       text-align: center;
     }
 
     .manual-unit {
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       color: var(--ink-muted);
       font-weight: 600;
     }
@@ -1563,7 +1569,7 @@
       line-height: 1.4;
     }
 
-    /* Scrittura pagina */
+    /* Scrittura pagina (senza "Umore del giorno") */
     .composer-head-meta {
       display: flex;
       align-items: center;
@@ -1577,29 +1583,6 @@
       font-size: 0.76rem;
       font-weight: 600;
       color: var(--sage);
-    }
-
-    .mood-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 14px;
-    }
-
-    .mood-chip {
-      padding: 7px 12px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: #fffdf9;
-      font-size: 0.86rem;
-      cursor: pointer;
-      font-family: inherit;
-    }
-
-    .mood-chip.active {
-      background: var(--accent);
-      color: #fff;
-      border-color: var(--accent);
     }
 
     .goals-input-row {
@@ -1624,6 +1607,265 @@
       padding: 7px 11px;
       border-radius: 8px;
       font-size: 0.88rem;
+    }
+
+    /* Griglia condivisa "Come è andata la giornata" (casella divisa Chiara | Samuele) */
+    .day-mood-legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 14px;
+      font-size: 0.76rem;
+      color: var(--ink-muted);
+      margin-bottom: 12px;
+      padding: 8px 10px;
+      background: var(--bg-paper-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .day-mood-legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .mood-swatch {
+      width: 11px;
+      height: 11px;
+      border-radius: 3px;
+      border: 1px solid rgba(44, 35, 28, 0.22);
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .mood-swatch.bene { background: var(--mood-bene); }
+    .mood-swatch.arrabbiato { background: var(--mood-arrabbiato); }
+    .mood-swatch.triste { background: var(--mood-triste); }
+    .mood-swatch.ansioso { background: var(--mood-ansioso); }
+    .mood-swatch.empty { background: #fffdf9; border-style: dashed; }
+
+    .split-day-box {
+      width: 100%;
+      height: 26px;
+      border-radius: 6px;
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      border: 1px solid rgba(44, 35, 28, 0.24);
+      background: #fffdf9;
+    }
+
+    .split-day-half {
+      height: 100%;
+      background: #f7f1e6;
+      transition: background 0.15s ease;
+    }
+
+    .split-day-half.chiara-side {
+      border-right: 1px solid rgba(44, 35, 28, 0.22);
+    }
+
+    .split-day-half.mood-bene { background: var(--mood-bene); }
+    .mood-swatch.bene, .split-day-half.mood-bene { background: var(--mood-bene); }
+    .split-day-half.mood-arrabbiato { background: var(--mood-arrabbiato); }
+    .split-day-half.mood-triste { background: var(--mood-triste); }
+    .split-day-half.mood-ansioso { background: var(--mood-ansioso); }
+
+    .daymood-week-strip {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .daymood-week-pill {
+      background: var(--bg-paper-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 5px;
+      font-family: inherit;
+      color: var(--ink);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      transition: border-color 0.15s, background 0.15s, transform 0.1s;
+    }
+
+    .daymood-week-pill:hover {
+      border-color: var(--accent);
+      background: #fffdf9;
+    }
+
+    .daymood-week-pill:active {
+      transform: scale(0.97);
+    }
+
+    .daymood-week-pill.is-today {
+      border-color: var(--sage);
+      box-shadow: inset 0 0 0 1px var(--sage);
+    }
+
+    .daymood-week-pill.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-soft);
+    }
+
+    .daymood-pill-top {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      font-size: 0.74rem;
+      font-weight: 700;
+    }
+
+    .daymood-pill-num {
+      font-size: 0.7rem;
+      color: var(--ink-muted);
+      font-weight: 600;
+    }
+
+    .daymood-note-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--accent);
+      display: inline-block;
+    }
+
+    .daymood-detail-card {
+      margin-top: 12px;
+      background: #fffdf9;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px 14px;
+    }
+
+    .daymood-detail-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px dashed var(--border);
+    }
+
+    .daymood-detail-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 1rem;
+      font-weight: 700;
+      text-transform: capitalize;
+    }
+
+    .daymood-person-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--bg-paper-alt);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 11px;
+      margin-bottom: 7px;
+      font-size: 0.85rem;
+    }
+
+    .daymood-person-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .daymood-badge-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+      font-size: 0.8rem;
+    }
+
+    .daymood-month-drawer {
+      margin-top: 12px;
+      background: var(--bg-paper-alt);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    .daymood-month-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 5px;
+    }
+
+    .daymood-month-cell {
+      background: #fffdf9;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      min-height: 50px;
+      padding: 5px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      font-family: inherit;
+      color: var(--ink);
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .daymood-month-cell:hover:not(:disabled) {
+      border-color: var(--accent);
+    }
+
+    .daymood-month-cell.is-empty {
+      background: transparent;
+      border-color: transparent;
+      cursor: default;
+      pointer-events: none;
+    }
+
+    .daymood-month-cell.is-today {
+      border-color: var(--sage);
+      box-shadow: inset 0 0 0 1px var(--sage);
+    }
+
+    .daymood-month-cell.is-selected {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-soft);
+    }
+
+    .mood-picker-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .mood-color-option {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #fffdf9;
+      font-family: inherit;
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--ink);
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .mood-color-option.selected {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      box-shadow: 0 0 0 2px var(--accent-soft);
     }
 
     /* Feed pagine & Ricerca */
@@ -2056,7 +2298,6 @@
       color: var(--ink-muted);
     }
 
-    /* Contatore silenzioso dei cicli completati */
     .cycle-counter-row {
       display: flex;
       align-items: center;
@@ -2086,7 +2327,6 @@
       margin-left: 3px;
     }
 
-    /* Grounding 5-4-3-2-1 */
     .grounding-panel {
       margin-top: 10px;
       padding-top: 10px;
@@ -2414,12 +2654,23 @@
       { id: "bergen", city: "Bergen", period: "23–25 luglio 2026", lat: 60.3913, lng: 5.3221 }
     ];
 
+    const DAY_MOOD_OPTIONS = [
+      { id: "bene", label: "Stato bene", swatchClass: "bene" },
+      { id: "arrabbiato", label: "Arrabbiato", swatchClass: "arrabbiato" },
+      { id: "triste", label: "Triste", swatchClass: "triste" },
+      { id: "ansioso", label: "Ansioso", swatchClass: "ansioso" }
+    ];
+
     const DEFAULT_STATE = {
       dedication: "Buon 20° compleanno Samu! Ho creato questo spazio perché vorrei che ogni singolo giorno di questi tuoi vent'anni avesse un posto speciale dove restare. Che siano giornate al top o giornate no, io ci sono sempre. Scrivi qui quando vuoi!",
       widgetOrder: ["birthdays", "worldTour", "workouts", "study", "composer", "entries"],
       lastActivity: null,
       placeMemories: {},
       workouts: {
+        chiara: {},
+        samuele: {}
+      },
+      dayMoods: {
         chiara: {},
         samuele: {}
       },
@@ -2432,14 +2683,6 @@
         julyTargetDate: "2027-07-01"
       }
     };
-
-    const MOODS = [
-      { id: "carico", label: "⚡ Carico" },
-      { id: "sereno", label: "🌿 Sereno" },
-      { id: "stanco", label: "🪫 Stanco" },
-      { id: "pensieroso", label: "☁️ Pensieroso" },
-      { id: "arrabbiato", label: "🗯️ Arrabbiato" }
-    ];
 
     const REACTIONS = [
       "🔥 Spacca tutto",
@@ -2592,6 +2835,10 @@
     let gymMonthOpen = false;
     let gymViewYear = INITIAL_YEAR;
     let gymViewMonth = INITIAL_MONTH_INDEX;
+    let dayMoodSelectedDateKey = null;
+    let dayMoodMonthOpen = false;
+    let dayMoodViewYear = INITIAL_YEAR;
+    let dayMoodViewMonth = INITIAL_MONTH_INDEX;
     let studyData = {
       samuele: createEmptyStudyPerson(),
       chiara: createEmptyStudyPerson()
@@ -2610,7 +2857,6 @@
     let authorFilter = "all";
     let searchQuery = "";
     let expandedEntryIds = new Set();
-    let draftMood = MOODS[0].label;
     let draftBody = "";
     let draftGoals = [];
     let draftSavedNotice = false;
@@ -2621,7 +2867,6 @@
     let focusTickInterval = null;
     let toastTimeout = null;
 
-    /* Stato respiro guidato, cicli completati e grounding 5-4-3-2-1 */
     let breathRunning = false;
     let breathPhaseIdx = 0;
     let breathSecLeft = BREATH_PHASES[0].seconds;
@@ -2833,21 +3078,18 @@
       try {
         const raw = localStorage.getItem(getDraftStorageKey(userKey));
         if (!raw) {
-          draftMood = MOODS[0].label;
           draftBody = "";
           draftGoals = [];
           draftSavedNotice = false;
           return;
         }
         const parsed = JSON.parse(raw);
-        draftMood = typeof parsed.mood === "string" && parsed.mood ? parsed.mood : MOODS[0].label;
         draftBody = typeof parsed.body === "string" ? parsed.body : "";
         draftGoals = Array.isArray(parsed.goals)
           ? parsed.goals.filter((g) => g && typeof g.text === "string").map((g) => ({ text: g.text, done: Boolean(g.done) }))
           : [];
         draftSavedNotice = Boolean(draftBody.trim() || draftGoals.length > 0);
       } catch (_) {
-        draftMood = MOODS[0].label;
         draftBody = "";
         draftGoals = [];
         draftSavedNotice = false;
@@ -2864,7 +3106,6 @@
           return;
         }
         localStorage.setItem(getDraftStorageKey(currentUser), JSON.stringify({
-          mood: draftMood,
           body: draftBody,
           goals: draftGoals,
           updatedAt: Date.now()
@@ -2885,6 +3126,28 @@
 
     function getDisplayName(userKey) {
       return userKey === "samuele" ? "Samuele" : "Chiara";
+    }
+
+    function normalizeDayMoodRecord(rawVal) {
+      if (!rawVal) return { mood: "", note: "" };
+      if (typeof rawVal === "string") {
+        return { mood: rawVal, note: "" };
+      }
+      if (typeof rawVal === "object") {
+        const moodId = typeof rawVal.mood === "string" ? rawVal.mood : "";
+        const noteText = typeof rawVal.note === "string" ? rawVal.note.trim() : "";
+        return { mood: moodId, note: noteText };
+      }
+      return { mood: "", note: "" };
+    }
+
+    function getDayMoodRecord(personKey, dateKey) {
+      const personMap = (state.dayMoods && state.dayMoods[personKey]) || {};
+      return normalizeDayMoodRecord(personMap[dateKey]);
+    }
+
+    function getDayMoodOption(moodId) {
+      return DAY_MOOD_OPTIONS.find((opt) => opt.id === moodId) || null;
     }
 
     function normalizeWorkoutRecord(rawVal) {
@@ -3342,6 +3605,10 @@
               chiara: (data.workouts && typeof data.workouts.chiara === "object") ? { ...data.workouts.chiara } : {},
               samuele: (data.workouts && typeof data.workouts.samuele === "object") ? { ...data.workouts.samuele } : {}
             },
+            dayMoods: {
+              chiara: (data.dayMoods && typeof data.dayMoods.chiara === "object") ? { ...data.dayMoods.chiara } : {},
+              samuele: (data.dayMoods && typeof data.dayMoods.samuele === "object") ? { ...data.dayMoods.samuele } : {}
+            },
             trips: { ...DEFAULT_STATE.trips, ...(data.trips || {}) }
           };
           renderApp();
@@ -3383,9 +3650,13 @@
         selectedPlaceId = null;
         gymSelectedDateKey = null;
         gymMonthOpen = false;
+        dayMoodSelectedDateKey = null;
+        dayMoodMonthOpen = false;
         const freshRome = getRomeDateParts();
         gymViewYear = freshRome.year;
         gymViewMonth = freshRome.month - 1;
+        dayMoodViewYear = freshRome.year;
+        dayMoodViewMonth = freshRome.month - 1;
         studyViewYear = freshRome.year;
         studyViewMonth = freshRome.month - 1;
         studySelectedDateKey = getTodayIsoKey();
@@ -4522,6 +4793,327 @@
       bindWorkoutsEvents();
     }
 
+    function renderSplitDayBoxHtml(dateKey) {
+      const cRec = getDayMoodRecord("chiara", dateKey);
+      const sRec = getDayMoodRecord("samuele", dateKey);
+      const cOpt = getDayMoodOption(cRec.mood);
+      const sOpt = getDayMoodOption(sRec.mood);
+
+      return `
+        <span class="split-day-box" aria-hidden="true">
+          <span class="split-day-half chiara-side ${cOpt ? `mood-${cOpt.swatchClass}` : ""}" title="Chiara: ${cOpt ? escapeAttr(cOpt.label) : "non impostato"}"></span>
+          <span class="split-day-half samuele-side ${sOpt ? `mood-${sOpt.swatchClass}` : ""}" title="Samuele: ${sOpt ? escapeAttr(sOpt.label) : "non impostato"}"></span>
+        </span>
+      `;
+    }
+
+    function renderDayMoodLegendHtml() {
+      return `
+        <div class="day-mood-legend" aria-label="Legenda colori giornata">
+          <span class="day-mood-legend-item"><span class="mood-swatch bene"></span> Bene</span>
+          <span class="day-mood-legend-item"><span class="mood-swatch arrabbiato"></span> Arrabbiato</span>
+          <span class="day-mood-legend-item"><span class="mood-swatch triste"></span> Triste</span>
+          <span class="day-mood-legend-item"><span class="mood-swatch ansioso"></span> Ansioso</span>
+          <span style="margin-left:auto; font-size:0.73rem;">Sinistra: Chiara · Destra: Samuele</span>
+        </div>
+      `;
+    }
+
+    function renderDayMoodDetailHtml(dateKey) {
+      if (!dateKey) return "";
+      const cRec = getDayMoodRecord("chiara", dateKey);
+      const sRec = getDayMoodRecord("samuele", dateKey);
+      const cOpt = getDayMoodOption(cRec.mood);
+      const sOpt = getDayMoodOption(sRec.mood);
+      const ownRec = getDayMoodRecord(currentUser, dateKey);
+
+      return `
+        <div class="daymood-detail-card">
+          <div class="daymood-detail-head">
+            <div class="daymood-detail-title">${escapeHtml(formatIsoDateItalianLong(dateKey))}</div>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <button type="button" id="editDayMoodBtn" class="btn btn-secondary btn-sm">
+                ${ownRec.mood || ownRec.note ? "Modifica il mio lato" : "+ Segna giornata"}
+              </button>
+              <button type="button" id="closeDayMoodDetailBtn" class="btn btn-secondary btn-sm">Chiudi</button>
+            </div>
+          </div>
+
+          <div class="daymood-person-row">
+            <strong>Chiara ${currentUser === "chiara" ? "(tu)" : ""}</strong>
+            <span class="daymood-badge-pill">
+              <span class="mood-swatch ${cOpt ? cOpt.swatchClass : "empty"}"></span>
+              <span>${cOpt ? escapeHtml(cOpt.label) : "Non segnato"}</span>
+            </span>
+          </div>
+          ${cRec.note ? `<div style="font-size:0.82rem; color:var(--ink-muted); margin:-3px 0 8px 4px;">${escapeHtml(cRec.note)}</div>` : ""}
+
+          <div class="daymood-person-row">
+            <strong>Samuele ${currentUser === "samuele" ? "(tu)" : ""}</strong>
+            <span class="daymood-badge-pill">
+              <span class="mood-swatch ${sOpt ? sOpt.swatchClass : "empty"}"></span>
+              <span>${sOpt ? escapeHtml(sOpt.label) : "Non segnato"}</span>
+            </span>
+          </div>
+          ${sRec.note ? `<div style="font-size:0.82rem; color:var(--ink-muted); margin:4px 0 0 4px;">${escapeHtml(sRec.note)}</div>` : ""}
+        </div>
+      `;
+    }
+
+    function renderDayMoodMonthDrawerHtml() {
+      const firstDayOfMonth = new Date(dayMoodViewYear, dayMoodViewMonth, 1, 12, 0, 0);
+      const jsDay = firstDayOfMonth.getDay();
+      const leadingBlanks = jsDay === 0 ? 6 : jsDay - 1;
+      const daysInMonth = new Date(dayMoodViewYear, dayMoodViewMonth + 1, 0, 12, 0, 0).getDate();
+      const todayKey = getTodayIsoKey();
+      const canGoPrevMonth = !(dayMoodViewYear === MIN_TRACK_YEAR && dayMoodViewMonth === MIN_TRACK_MONTH);
+      const cells = [];
+
+      for (let b = 0; b < leadingBlanks; b++) {
+        cells.push(`<div class="daymood-month-cell is-empty" aria-hidden="true"></div>`);
+      }
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const isoKey = toDateKey(dayMoodViewYear, dayMoodViewMonth, d);
+        const cRec = getDayMoodRecord("chiara", isoKey);
+        const sRec = getDayMoodRecord("samuele", isoKey);
+        const hasNote = Boolean(cRec.note || sRec.note);
+        const isToday = isoKey === todayKey;
+        const isSelected = isoKey === dayMoodSelectedDateKey;
+
+        cells.push(`
+          <button
+            type="button"
+            class="daymood-month-cell ${isToday ? "is-today" : ""} ${isSelected ? "is-selected" : ""}"
+            data-daymood-date="${isoKey}"
+            title="Apri dettaglio del ${d}/${dayMoodViewMonth + 1}"
+          >
+            <span class="daymood-pill-top">
+              <span>${d}</span>
+              ${hasNote ? `<span class="daymood-note-dot"></span>` : ""}
+            </span>
+            ${renderSplitDayBoxHtml(isoKey)}
+          </button>
+        `);
+      }
+
+      return `
+        <div class="daymood-month-drawer">
+          <div class="gym-month-head">
+            <div class="gym-month-label">${escapeHtml(formatMonthTitle(dayMoodViewYear, dayMoodViewMonth))}</div>
+            <div class="gym-nav-group">
+              <button type="button" id="dayMoodPrevMonthBtn" class="btn btn-secondary btn-sm" ${!canGoPrevMonth ? "disabled" : ""} title="Mese precedente">←</button>
+              <button type="button" id="dayMoodNextMonthBtn" class="btn btn-secondary btn-sm" title="Mese successivo">→</button>
+            </div>
+          </div>
+
+          <div class="gym-weekdays">
+            ${WEEK_DAYS.map((wd) => `<div>${wd.short}</div>`).join("")}
+          </div>
+
+          <div class="daymood-month-grid">
+            ${cells.join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderDayMoodTrackerSectionHtml() {
+      const weekDates = getCurrentWeekDates();
+      const todayKey = getTodayIsoKey();
+
+      return `
+        <div style="margin-top: 20px; padding-top: 16px; border-top: 1px dashed var(--border);">
+          <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px;">
+            <div style="font-family:'Playfair Display', serif; font-size:1.05rem; font-weight:700;">Andamento della settimana</div>
+            <span style="font-size:0.76rem; color:var(--ink-muted);">Tocca un giorno per colorare il tuo lato</span>
+          </div>
+
+          ${renderDayMoodLegendHtml()}
+
+          <div class="daymood-week-strip" role="group" aria-label="Andamento colori della settimana">
+            ${weekDates.map((wd) => {
+              const cRec = getDayMoodRecord("chiara", wd.isoKey);
+              const sRec = getDayMoodRecord("samuele", wd.isoKey);
+              const hasNote = Boolean(cRec.note || sRec.note);
+              const isSelected = dayMoodSelectedDateKey === wd.isoKey;
+              const isToday = wd.isoKey === todayKey;
+
+              return `
+                <button
+                  type="button"
+                  class="daymood-week-pill ${isSelected ? "active" : ""} ${isToday ? "is-today" : ""}"
+                  data-daymood-date="${wd.isoKey}"
+                  title="${wd.full} ${wd.dayNum}"
+                >
+                  <span class="daymood-pill-top">
+                    <span>${wd.short}</span>
+                    ${hasNote ? `<span class="daymood-note-dot"></span>` : ""}
+                  </span>
+                  <span class="daymood-pill-num">${wd.dayNum}</span>
+                  ${renderSplitDayBoxHtml(wd.isoKey)}
+                </button>
+              `;
+            }).join("")}
+          </div>
+
+          ${dayMoodSelectedDateKey ? renderDayMoodDetailHtml(dayMoodSelectedDateKey) : ""}
+
+          <div class="gym-archive-toggle-row">
+            <button type="button" id="quickSetTodayMoodBtn" class="btn btn-secondary btn-sm">Segna oggi</button>
+            <button type="button" id="toggleDayMoodMonthBtn" class="link-toggle">
+              ${dayMoodMonthOpen ? "Chiudi mesi" : "Vedi mesi prima e dopo"}
+            </button>
+          </div>
+
+          ${dayMoodMonthOpen ? renderDayMoodMonthDrawerHtml() : ""}
+        </div>
+      `;
+    }
+
+    function openDayMoodEditModal(dateKey) {
+      if (!currentUser || !dateKey) return;
+      const existing = getDayMoodRecord(currentUser, dateKey);
+      let chosenMood = existing.mood || "";
+      const initialNote = existing.note || "";
+
+      openModal(`
+        <h3 style="margin-bottom: 4px;">Giornata · ${escapeHtml(getDisplayName(currentUser))}</h3>
+        <p style="font-size: 0.84rem; color: var(--sage); font-weight: 600; margin-bottom: 14px; text-transform: capitalize;">
+          ${escapeHtml(formatIsoDateItalianLong(dateKey))}
+        </p>
+
+        <label>Colore del tuo lato della casella</label>
+        <div class="mood-picker-grid" id="modalMoodPickerGrid">
+          ${DAY_MOOD_OPTIONS.map((opt) => `
+            <button
+              type="button"
+              class="mood-color-option ${chosenMood === opt.id ? "selected" : ""}"
+              data-pick-mood="${opt.id}"
+            >
+              <span class="mood-swatch ${opt.swatchClass}"></span>
+              <span>${escapeHtml(opt.label)}</span>
+            </button>
+          `).join("")}
+        </div>
+
+        <label for="modalDayMoodNoteInput">Nota breve (opzionale)</label>
+        <input
+          type="text"
+          id="modalDayMoodNoteInput"
+          placeholder="Es. Giornata leggera, riunione tesa, serata tranquilla..."
+          value="${escapeAttr(initialNote)}"
+          style="margin-bottom: 10px;"
+        />
+
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:6px;">
+          <button type="button" id="clearDayMoodBtn" class="btn btn-secondary btn-sm">Pulisci giorno</button>
+          <div class="modal-actions" style="margin-top:0;">
+            <button type="button" id="cancelDayMoodModalBtn" class="btn btn-secondary btn-sm">Annulla</button>
+            <button type="button" id="saveDayMoodModalBtn" class="btn btn-sm">Salva</button>
+          </div>
+        </div>
+      `);
+
+      document.querySelectorAll("[data-pick-mood]").forEach((btn) => {
+        btn.onclick = () => {
+          chosenMood = btn.dataset.pickMood || "";
+          document.querySelectorAll("[data-pick-mood]").forEach((b) => {
+            b.classList.toggle("selected", b.dataset.pickMood === chosenMood);
+          });
+        };
+      });
+
+      const persistDayMood = async (nextRec) => {
+        const [, mStr, dStr] = dateKey.split("-");
+        const shortDate = `${Number(dStr)}/${Number(mStr)}`;
+        const opt = getDayMoodOption(nextRec ? nextRec.mood : "");
+        const activityText = nextRec
+          ? `ha aggiornato la casella del ${shortDate}${opt ? ` (${opt.label.toLowerCase()})` : ""}`
+          : `ha pulito la casella del ${shortDate}`;
+
+        const saved = await safeCloudSave({
+          saveFn: async () => {
+            await setDoc(metaDocRef, {
+              dayMoods: {
+                [currentUser]: {
+                  [dateKey]: nextRec ? nextRec : deleteField()
+                }
+              }
+            }, { merge: true });
+            await recordLastActivity(activityText);
+          },
+          backupTag: `dayMood_${currentUser}_${dateKey}`,
+          backupPayload: { dateKey, record: nextRec },
+          successMessage: nextRec ? "Giornata salvata ✓" : "Giornata pulita",
+          errorMessage: "Salvataggio non riuscito"
+        });
+
+        if (saved) {
+          state.dayMoods = state.dayMoods || { chiara: {}, samuele: {} };
+          state.dayMoods[currentUser] = { ...(state.dayMoods[currentUser] || {}) };
+          if (nextRec) {
+            state.dayMoods[currentUser][dateKey] = nextRec;
+          } else {
+            delete state.dayMoods[currentUser][dateKey];
+          }
+          dayMoodSelectedDateKey = dateKey;
+          refreshComposerWidgetOnly();
+          closeModal();
+        }
+      };
+
+      document.getElementById("clearDayMoodBtn").onclick = async () => {
+        await persistDayMood(null);
+      };
+
+      document.getElementById("cancelDayMoodModalBtn").onclick = closeModal;
+
+      document.getElementById("saveDayMoodModalBtn").onclick = async () => {
+        const noteVal = document.getElementById("modalDayMoodNoteInput").value.trim();
+        if (!chosenMood && !noteVal) {
+          await persistDayMood(null);
+          return;
+        }
+        await persistDayMood({
+          mood: chosenMood,
+          note: noteVal
+        });
+      };
+    }
+
+    function renderComposerInnerHtml() {
+      return `
+        <form id="entryForm">
+          <div class="composer-head-meta">
+            <label for="entryBody" style="margin-bottom:0;">Appunti del giorno</label>
+            <span id="draftStatusLabel" class="draft-status-note">${draftSavedNotice ? "Bozza salvata in automatico" : ""}</span>
+          </div>
+          <textarea id="entryBody" placeholder="Scrivi qui i tuoi pensieri per oggi..." required>${escapeHtml(draftBody)}</textarea>
+
+          <div style="margin-top: 14px;">
+            <label for="goalInput">Obiettivi per domani</label>
+            <div class="goals-input-row">
+              <input type="text" id="goalInput" placeholder="Aggiungi un obiettivo per domani..." />
+              <button type="button" id="addGoalBtn" class="btn btn-secondary">Aggiungi</button>
+            </div>
+            <ul id="draftGoalsList" class="draft-goals-list">
+              ${draftGoals.map((g, i) => `
+                <li class="draft-goal-item">
+                  <span>${escapeHtml(g.text)}</span>
+                  <button type="button" class="btn btn-secondary btn-sm" data-remove-goal="${i}">✕</button>
+                </li>
+              `).join("")}
+            </ul>
+          </div>
+
+          <button type="submit" id="saveEntryBtn" class="btn">Salva pagina nel taccuino</button>
+        </form>
+
+        ${renderDayMoodTrackerSectionHtml()}
+      `;
+    }
+
     function renderComposerWidget(index, total) {
       return `
         <section class="widget-card" data-widget="composer">
@@ -4529,42 +5121,18 @@
             <h2 class="widget-title">Scrivi una pagina</h2>
             ${renderWidgetControls("composer", index, total)}
           </div>
-          <form id="entryForm">
-            <label>Umore del giorno</label>
-            <div class="mood-row">
-              ${MOODS.map((m) => `
-                <button type="button" class="mood-chip ${draftMood === m.label ? "active" : ""}" data-mood="${escapeAttr(m.label)}">
-                  ${escapeHtml(m.label)}
-                </button>
-              `).join("")}
-            </div>
-
-            <div class="composer-head-meta">
-              <label for="entryBody" style="margin-bottom:0;">Appunti del giorno</label>
-              <span id="draftStatusLabel" class="draft-status-note">${draftSavedNotice ? "Bozza salvata in automatico" : ""}</span>
-            </div>
-            <textarea id="entryBody" placeholder="Scrivi qui i tuoi pensieri per oggi..." required>${escapeHtml(draftBody)}</textarea>
-
-            <div style="margin-top: 14px;">
-              <label for="goalInput">Obiettivi per domani</label>
-              <div class="goals-input-row">
-                <input type="text" id="goalInput" placeholder="Aggiungi un obiettivo per domani..." />
-                <button type="button" id="addGoalBtn" class="btn btn-secondary">Aggiungi</button>
-              </div>
-              <ul id="draftGoalsList" class="draft-goals-list">
-                ${draftGoals.map((g, i) => `
-                  <li class="draft-goal-item">
-                    <span>${escapeHtml(g.text)}</span>
-                    <button type="button" class="btn btn-secondary btn-sm" data-remove-goal="${i}">✕</button>
-                  </li>
-                `).join("")}
-              </ul>
-            </div>
-
-            <button type="submit" id="saveEntryBtn" class="btn">Salva pagina nel taccuino</button>
-          </form>
+          <div id="composerWidgetBody">
+            ${renderComposerInnerHtml()}
+          </div>
         </section>
       `;
+    }
+
+    function refreshComposerWidgetOnly() {
+      const container = document.getElementById("composerWidgetBody");
+      if (!container) return;
+      container.innerHTML = renderComposerInnerHtml();
+      bindComposerEvents();
     }
 
     function renderEntriesWidget(index, total) {
@@ -4634,7 +5202,7 @@
             <div class="entry-top">
               <div>
                 <span class="entry-author">${authorLabel}</span>
-                <span class="entry-meta"> · ${formatHighlightedText(entry.dateLabel || "", searchQuery)} · ${formatHighlightedText(entry.mood || "", searchQuery)}</span>
+                <span class="entry-meta"> · ${formatHighlightedText(entry.dateLabel || "", searchQuery)}${entry.mood ? ` · ${formatHighlightedText(entry.mood, searchQuery)}` : ""}</span>
               </div>
               ${isAuthor ? `
                 <div style="display:flex; gap:6px;">
@@ -4703,6 +5271,7 @@
         updateSelectedPlaceUI();
         refreshWorkoutsWidgetOnly();
         refreshStudyWidgetOnly();
+        refreshComposerWidgetOnly();
         renderEntriesSection();
         updateFocusFullscreenUi();
         return;
@@ -5200,6 +5769,159 @@
       });
     }
 
+    function bindComposerEvents() {
+      const bodyInput = document.getElementById("entryBody");
+      const draftStatusLabel = document.getElementById("draftStatusLabel");
+      if (bodyInput) {
+        bodyInput.oninput = () => {
+          draftBody = bodyInput.value;
+          persistDraftForUser();
+          if (draftStatusLabel) {
+            draftStatusLabel.textContent = draftSavedNotice ? "Bozza salvata in automatico" : "";
+          }
+        };
+      }
+
+      const addGoalBtn = document.getElementById("addGoalBtn");
+      const goalInput = document.getElementById("goalInput");
+      if (addGoalBtn && goalInput) {
+        addGoalBtn.onclick = () => {
+          const txt = goalInput.value.trim();
+          if (!txt) return;
+          draftGoals.push({ text: txt, done: false });
+          goalInput.value = "";
+          persistDraftForUser();
+          refreshComposerWidgetOnly();
+        };
+        goalInput.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            addGoalBtn.click();
+          }
+        });
+      }
+
+      document.querySelectorAll("[data-remove-goal]").forEach((btn) => {
+        btn.onclick = () => {
+          const idx = Number(btn.dataset.removeGoal);
+          draftGoals.splice(idx, 1);
+          persistDraftForUser();
+          refreshComposerWidgetOnly();
+        };
+      });
+
+      const entryForm = document.getElementById("entryForm");
+      if (entryForm) {
+        entryForm.onsubmit = async (e) => {
+          e.preventDefault();
+          const saveBtn = document.getElementById("saveEntryBtn");
+          const currentBodyInput = document.getElementById("entryBody");
+          const bodyVal = (currentBodyInput ? currentBodyInput.value : draftBody).trim();
+          if (!bodyVal) return;
+
+          if (saveBtn) {
+            saveBtn.disabled = true;
+            saveBtn.textContent = "Salvataggio...";
+          }
+
+          try {
+            await addDoc(entriesColRef, {
+              author: currentUser,
+              dateLabel: formatItalianDate(),
+              mood: "",
+              body: bodyVal,
+              goals: draftGoals,
+              reactions: {},
+              createdAt: Date.now()
+            });
+
+            await recordLastActivity("ha scritto una nuova pagina");
+            clearDraftForUser();
+            showToast("Pagina salvata nel taccuino ✓");
+            refreshComposerWidgetOnly();
+          } catch (err) {
+            console.error("saveEntry:", err);
+            showToast("Errore durante il salvataggio della pagina");
+          } finally {
+            if (saveBtn) {
+              saveBtn.disabled = false;
+              saveBtn.textContent = "Salva pagina nel taccuino";
+            }
+          }
+        };
+      }
+
+      document.querySelectorAll("[data-daymood-date]").forEach((btn) => {
+        btn.onclick = () => {
+          const dateKey = btn.dataset.daymoodDate;
+          if (!dateKey) return;
+          dayMoodSelectedDateKey = dayMoodSelectedDateKey === dateKey ? null : dateKey;
+          refreshComposerWidgetOnly();
+        };
+      });
+
+      const closeDayMoodBtn = document.getElementById("closeDayMoodDetailBtn");
+      if (closeDayMoodBtn) {
+        closeDayMoodBtn.onclick = () => {
+          dayMoodSelectedDateKey = null;
+          refreshComposerWidgetOnly();
+        };
+      }
+
+      const editDayMoodBtn = document.getElementById("editDayMoodBtn");
+      if (editDayMoodBtn && dayMoodSelectedDateKey) {
+        editDayMoodBtn.onclick = () => {
+          openDayMoodEditModal(dayMoodSelectedDateKey);
+        };
+      }
+
+      const quickTodayMoodBtn = document.getElementById("quickSetTodayMoodBtn");
+      if (quickTodayMoodBtn) {
+        quickTodayMoodBtn.onclick = () => {
+          const todayIso = getTodayIsoKey();
+          dayMoodSelectedDateKey = todayIso;
+          refreshComposerWidgetOnly();
+          openDayMoodEditModal(todayIso);
+        };
+      }
+
+      const toggleDayMoodMonthBtn = document.getElementById("toggleDayMoodMonthBtn");
+      if (toggleDayMoodMonthBtn) {
+        toggleDayMoodMonthBtn.onclick = () => {
+          dayMoodMonthOpen = !dayMoodMonthOpen;
+          refreshComposerWidgetOnly();
+        };
+      }
+
+      const dayMoodPrevBtn = document.getElementById("dayMoodPrevMonthBtn");
+      if (dayMoodPrevBtn) {
+        dayMoodPrevBtn.onclick = () => {
+          const canGoPrev = !(dayMoodViewYear === MIN_TRACK_YEAR && dayMoodViewMonth === MIN_TRACK_MONTH);
+          if (!canGoPrev) return;
+          if (dayMoodViewMonth === 0) {
+            dayMoodViewYear -= 1;
+            dayMoodViewMonth = 11;
+          } else {
+            dayMoodViewMonth -= 1;
+          }
+          refreshComposerWidgetOnly();
+        };
+      }
+
+      const dayMoodNextBtn = document.getElementById("dayMoodNextMonthBtn");
+      if (dayMoodNextBtn) {
+        dayMoodNextBtn.onclick = () => {
+          if (dayMoodViewMonth === 11) {
+            dayMoodViewYear += 1;
+            dayMoodViewMonth = 0;
+          } else {
+            dayMoodViewMonth += 1;
+          }
+          refreshComposerWidgetOnly();
+        };
+      }
+    }
+
     function bindDynamicEvents() {
       document.querySelectorAll("[data-move]").forEach((btn) => {
         btn.onclick = () => moveWidget(btn.dataset.wid, btn.dataset.move);
@@ -5276,96 +5998,7 @@
 
       bindWorkoutsEvents();
       bindStudyEvents();
-
-      document.querySelectorAll(".mood-chip").forEach((chip) => {
-        chip.onclick = () => {
-          draftMood = chip.dataset.mood;
-          document.querySelectorAll(".mood-chip").forEach((c) => c.classList.remove("active"));
-          chip.classList.add("active");
-          persistDraftForUser();
-        };
-      });
-
-      const bodyInput = document.getElementById("entryBody");
-      const draftStatusLabel = document.getElementById("draftStatusLabel");
-      if (bodyInput) {
-        bodyInput.oninput = () => {
-          draftBody = bodyInput.value;
-          persistDraftForUser();
-          if (draftStatusLabel) {
-            draftStatusLabel.textContent = draftSavedNotice ? "Bozza salvata in automatico" : "";
-          }
-        };
-      }
-
-      const addGoalBtn = document.getElementById("addGoalBtn");
-      const goalInput = document.getElementById("goalInput");
-      if (addGoalBtn && goalInput) {
-        addGoalBtn.onclick = () => {
-          const txt = goalInput.value.trim();
-          if (!txt) return;
-          draftGoals.push({ text: txt, done: false });
-          goalInput.value = "";
-          persistDraftForUser();
-          renderApp(true);
-        };
-        goalInput.addEventListener("keydown", (e) => {
-          if (e.key === "Enter") {
-            e.preventDefault();
-            addGoalBtn.click();
-          }
-        });
-      }
-
-      document.querySelectorAll("[data-remove-goal]").forEach((btn) => {
-        btn.onclick = () => {
-          const idx = Number(btn.dataset.removeGoal);
-          draftGoals.splice(idx, 1);
-          persistDraftForUser();
-          renderApp(true);
-        };
-      });
-
-      const entryForm = document.getElementById("entryForm");
-      if (entryForm) {
-        entryForm.onsubmit = async (e) => {
-          e.preventDefault();
-          const saveBtn = document.getElementById("saveEntryBtn");
-          const currentBodyInput = document.getElementById("entryBody");
-          const bodyVal = (currentBodyInput ? currentBodyInput.value : draftBody).trim();
-          if (!bodyVal) return;
-
-          if (saveBtn) {
-            saveBtn.disabled = true;
-            saveBtn.textContent = "Salvataggio...";
-          }
-
-          try {
-            await addDoc(entriesColRef, {
-              author: currentUser,
-              dateLabel: formatItalianDate(),
-              mood: draftMood,
-              body: bodyVal,
-              goals: draftGoals,
-              reactions: {},
-              createdAt: Date.now()
-            });
-
-            await recordLastActivity("ha scritto una nuova pagina");
-            clearDraftForUser();
-            showToast("Pagina salvata nel taccuino ✓");
-            renderApp(true);
-          } catch (err) {
-            console.error("saveEntry:", err);
-            showToast("Errore durante il salvataggio della pagina");
-          } finally {
-            if (saveBtn) {
-              saveBtn.disabled = false;
-              saveBtn.textContent = "Salva pagina nel taccuino";
-            }
-          }
-        };
-      }
+      bindComposerEvents();
 
       const searchInput = document.getElementById("entrySearchInput");
       if (searchInput) {
@@ -5468,12 +6101,6 @@
 
             openModal(`
               <h3 style="margin-bottom: 12px;">Modifica pagina</h3>
-              <label for="editEntryMood">Umore</label>
-              <select id="editEntryMood" style="margin-bottom: 10px;">
-                ${MOODS.map((m) => `
-                  <option value="${escapeAttr(m.label)}" ${targetEntry.mood === m.label ? "selected" : ""}>${escapeHtml(m.label)}</option>
-                `).join("")}
-              </select>
               <label for="editEntryBody">Appunti</label>
               <textarea id="editEntryBody">${escapeHtml(targetEntry.body || "")}</textarea>
               <div class="modal-actions">
@@ -5484,19 +6111,17 @@
 
             document.getElementById("cancelEditEntryBtn").onclick = closeModal;
             document.getElementById("saveEditEntryBtn").onclick = async () => {
-              const newMood = document.getElementById("editEntryMood").value;
               const newBody = document.getElementById("editEntryBody").value.trim();
               if (!newBody) return;
               const saved = await safeCloudSave({
                 saveFn: async () => {
                   await updateDoc(doc(db, "taccuino_entries", entryId), {
-                    mood: newMood,
                     body: newBody
                   });
                   await recordLastActivity("ha modificato una pagina del diario");
                 },
                 backupTag: `entryEdit_${entryId}`,
-                backupPayload: { mood: newMood, body: newBody },
+                backupPayload: { body: newBody },
                 successMessage: "Pagina aggiornata ✓",
                 errorMessage: "Aggiornamento pagina non riuscito"
               });
