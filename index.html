@@ -5139,6 +5139,16 @@
         lastPartnerFocusAlertKey = "";
         celebrationEvaluatedInSession = false;
         loadDraftForUser(currentUser);
+        if (user) {
+        const emailLower = (user.email || "").toLowerCase();
+        currentUser = emailLower.includes("chiara") ? "chiara" : "samuele";
+        lastPartnerFocusAlertKey = "";
+        celebrationEvaluatedInSession = false;
+        loadDraftForUser(currentUser);
+        syncStickyNoteForCurrentUser();
+        setLoginMessage("");
+        enterApp();
+      }
         setLoginMessage("");
         enterApp();
       } else {
