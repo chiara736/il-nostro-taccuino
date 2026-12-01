@@ -6647,14 +6647,15 @@ document.getElementById("addExtraDepBtn").onclick = () => {
 };
           document.getElementById("cancelTripsBtn").onclick = closeModal;
           document.getElementById("saveTripsBtn").onclick = async () => {
-            const newTrips = {
-              budapestTitle: document.getElementById("t1Title").value.trim() || state.trips.budapestTitle,
-              budapestDates: document.getElementById("t1Dates").value.trim() || state.trips.budapestDates,
-              budapestTargetDate: document.getElementById("t1Target").value.trim() || state.trips.budapestTargetDate,
-              julyTitle: document.getElementById("t2Title").value.trim() || state.trips.julyTitle,
-              julyDates: document.getElementById("t2Dates").value.trim() || state.trips.julyDates,
-              julyTargetDate: document.getElementById("t2Target").value.trim() || state.trips.julyTargetDate
-            };
+           const newTrips = {
+          budapestTitle: document.getElementById("t1Title").value.trim() || state.trips.budapestTitle,
+          budapestDates: document.getElementById("t1Dates").value.trim() || state.trips.budapestDates,
+          budapestTargetDate: document.getElementById("t1Target").value.trim() || state.trips.budapestTargetDate,
+          julyTitle: document.getElementById("t2Title").value.trim() || state.trips.julyTitle,
+          julyDates: document.getElementById("t2Dates").value.trim() || state.trips.julyDates,
+          julyTargetDate: document.getElementById("t2Target").value.trim() || state.trips.julyTargetDate,
+          extraDepartures: draftExtraDepartures
+        };
             const saved = await safeCloudSave({
               saveFn: async () => {
                 await setDoc(metaDocRef, { trips: newTrips }, { merge: true });
