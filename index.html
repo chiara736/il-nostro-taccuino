@@ -4696,17 +4696,16 @@
       }
     }
 
-    function getPartnerFocusPresenceText() {
+   function getPartnerFocusPresenceText() {
       if (!currentUser) return "";
       const partnerKey = currentUser === "chiara" ? "samuele" : "chiara";
       const partnerData = studyData[partnerKey];
       if (!partnerData || !hasActiveFocusSession(partnerData)) return "";
       const pName = getDisplayName(partnerKey);
       const pPaused = Boolean(partnerData.focusIsPaused && !partnerData.focusStartedAt);
-      const pElapsed = formatDurationMs(getFocusSessionElapsedMs(partnerData));
       return pPaused
-        ? `${pName} in pausa (${pElapsed})`
-        : `${pName} in Focus · ${pElapsed}`;
+        ? `⏸ ${pName} in pausa`
+        : `• ${pName} in Focus`;
     }
 
     function updateFocusFullscreenUi() {
