@@ -2998,6 +2998,165 @@
       margin-bottom: 6px;
       font-size: 0.83rem;
     }
+    /* Post-it laterale privato */
+    .sticky-note-tab {
+      position: fixed;
+      right: 0;
+      top: 44%;
+      transform: translateY(-50%);
+      z-index: 160;
+      writing-mode: vertical-rl;
+      text-orientation: mixed;
+      padding: 12px 7px;
+      border-radius: 10px 0 0 10px;
+      border: 1px solid rgba(154, 123, 66, 0.35);
+      border-right: none;
+      background: #f5e6b8;
+      color: #3d311c;
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 0.92rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      box-shadow: -3px 4px 12px rgba(0, 0, 0, 0.16);
+      cursor: pointer;
+      transition: transform 0.22s ease, background 0.2s ease, box-shadow 0.22s ease;
+    }
+
+    .sticky-note-tab:hover {
+      transform: translateY(-50%) translateX(-2px);
+      background: #f8ebb8;
+      box-shadow: -5px 6px 15px rgba(0, 0, 0, 0.2);
+    }
+
+    .sticky-note-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 190;
+      background: rgba(12, 14, 12, 0.28);
+      backdrop-filter: blur(2px);
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding: 20px;
+    }
+
+    .sticky-note-backdrop.hidden {
+      display: none;
+    }
+
+    .sticky-note-sheet {
+      width: min(340px, 88vw);
+      min-height: 270px;
+      max-height: 76dvh;
+      background: #f7e9bc;
+      color: #2f2617;
+      border-radius: 4px 12px 12px 4px;
+      border-top: 10px solid rgba(214, 185, 112, 0.65);
+      box-shadow: -10px 14px 32px rgba(0, 0, 0, 0.28);
+      transform: rotate(-1.2deg);
+      padding: 14px 16px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      position: relative;
+    }
+
+    .sticky-note-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .sticky-note-label {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 1rem;
+      font-weight: 600;
+      color: #5a4828;
+      letter-spacing: 0.03em;
+    }
+
+    .sticky-note-close {
+      border: none;
+      background: transparent;
+      color: #5a4828;
+      font-size: 1.2rem;
+      line-height: 1;
+      padding: 2px 6px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .sticky-note-close:hover {
+      background: rgba(90, 72, 40, 0.12);
+    }
+
+    .sticky-note-textarea {
+      flex: 1;
+      min-height: 165px;
+      width: 100%;
+      resize: none;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: #2c2315;
+      font-family: inherit;
+      font-size: 0.96rem;
+      line-height: 1.55;
+      padding: 2px 0;
+    }
+
+    .sticky-note-textarea::placeholder {
+      font-style: italic;
+      color: rgba(74, 59, 34, 0.52);
+    }
+
+    .sticky-note-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 6px;
+      border-top: 1px dashed rgba(90, 72, 40, 0.22);
+    }
+
+    .sticky-note-privacy {
+      font-size: 0.72rem;
+      font-style: italic;
+      color: rgba(74, 59, 34, 0.72);
+    }
+
+    .sticky-note-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .sticky-note-status {
+      font-size: 0.72rem;
+      color: rgba(66, 92, 68, 0.88);
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+
+    .sticky-note-status.visible {
+      opacity: 1;
+    }
+
+    .sticky-note-clear {
+      border: none;
+      background: transparent;
+      color: rgba(90, 72, 40, 0.75);
+      font-size: 0.74rem;
+      text-decoration: underline;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .sticky-note-clear.hidden {
+      display: none;
+    }
   </style>
 </head>
 <body>
