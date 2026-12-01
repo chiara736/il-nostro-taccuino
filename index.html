@@ -4506,42 +4506,83 @@ function triggerBirthdayCelebration(personName, ageNumber) {
       `;
     }
 
-    function renderTripsBoxesInnerHtml() {
-      const budDays = daysUntilDate(state.trips.budapestTargetDate);
-      const julyDays = daysUntilDate(state.trips.julyTargetDate);
-      const julyIsTentative = /definire/i.test(String(state.trips.julyDates || ""));
+   function renderTripsBoxesInnerHtml() {
+  const trips = state.trips || {};
+  const items = [];
 
-      const budLabel = budDays === null
-        ? state.trips.budapestDates
-        : budDays > 0
-          ? `Mancano ${budDays} giorni alla partenza`
-          : budDays === 0
+  const budDays = daysUntilIdDate(trips.budapestTargetDate);
+  const budLabel = budDays === null
+    ? trips.budapestDates
+    : budDays > 0
+      ? `Mancano ${budDays} giorni alla partenza`
+      : budDays === 0
+        ? "Si parte oggi!"
+        : "Tappa già iniziata o completata";
+
+  items.push({
+    title: trips.budapestTitle || "Budapest",
+    dates: trips.budapestDates || "",
+    countdown: budLabel
+  });
+
+  const julyDays = daysUntilIdDate(trips.julyTargetDate);
+  const julyIsTentative = /definire/i.test(String(trips.julyDates || ""));
+  const julyLabel = julyIsTentative
+    ? "Data da definire"
+    : julyDays === null
+      ? trips.julyDates
+      : julyDays > 0
+        ? `Mancano ${julyDays} giorni alla partenza`
+        : julyDays === 0
+          ? "Si parte oggi!"
+          : "Tappa già iniziata o completata";
+
+  items.push({
+    title: trips.julyTitle || "Tappa di Luglio",
+    dates: trips.julyDates || "",
+    countdown: julyLabel
+  });
+
+  const extras = Array.isArray(trips.extraDepartures) ? trips.extraDepartures : [];
+  for (const dep of extras) {
+    if (!dep) continue;
+    const depDays = daysUntilIdDate(dep.targetDate);
+    const depIsTentative = /definire/i.test(String(dep.dates || ""));
+    const depLabel = depIsTentative
+      ? "Data da definire"
+      : depDays === null
+        ? (dep.dates || dep.targetDate || "")
+        : depDays > 0
+          ? `Mancano ${depDays} giorni alla partenza`
+          : depDays === 0
             ? "Si parte oggi!"
             : "Tappa già iniziata o completata";
 
-      const julyLabel = julyIsTentative
-        ? "Data precisa da definire insieme"
-        : julyDays === null
-          ? state.trips.julyDates
-          : julyDays > 0
-            ? `Mancano ${julyDays} giorni alla partenza`
-            : julyDays === 0
-              ? "Si parte oggi!"
-              : "Tappa già iniziata o completata";
+    items.push({
+      title: dep.title || "Nuova tappa",
+      dates: dep.dates || dep.targetDate || "",
+      countdown: depLabel
+    });
+  }
 
-      return `
-        <div class="trip-box">
-          <div class="trip-destination">${escapeHtml(state.trips.budapestTitle)}</div>
-          <div class="trip-dates">${escapeHtml(state.trips.budapestDates)}</div>
-          <div class="trip-countdown">${escapeHtml(budLabel)}</div>
-        </div>
-        <div class="trip-box">
-          <div class="trip-destination">${escapeHtml(state.trips.julyTitle)}</div>
-          <div class="trip-dates">${escapeHtml(state.trips.julyDates)}</div>
-          <div class="trip-countdown">${escapeHtml(julyLabel)}</div>
-        </div>
-      `;
-    }
+  const boxesHtml = items.map((item) => `
+    <div class="trip-box">
+      <div class="trip-destination">${escapeHtml(item.title)}</div>
+      <div class="trip-dates">${escapeHtml(item.dates)}</div>
+      <div class="trip-countdown">${escapeHtml(item.countdown)}</div>
+    </div>
+  `).join("");
+
+  return `
+    <div class="trips-carousel-wrap" style="grid-column: 1 / -1;">
+      <button type="button" id="tripsPrevBtn" class="trips-arrow-btn" aria-label="Tappe precedenti">‹</button>
+      <div id="tripsCarouselTrack" class="trips-carousel-track">
+        ${boxesHtml}
+      </div>
+      <button type="button" id="tripsNextBtn" class="trips-arrow-btn" aria-label="Tappe successive">›</button>
+    </div>
+  `;
+}
 
     function renderWorldTourWidget(index, total) {
       return `
