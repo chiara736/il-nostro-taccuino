@@ -3351,35 +3351,34 @@
       return pieces.join("");
     }
 
-    function triggerBirthdayCelebration(personName, ageNumber) {
-      if (!celebrationOverlay) return;
-      closeCelebrationOverlay();
+function triggerBirthdayCelebration(personName, ageNumber) {
+  if (!celebrationOverlay) return;
+  closeCelebrationOverlay();
 
-      const subtitle = personName === "Samuele"
-        ? `Inizia un nuovo capitolo dei tuoi ${ageNumber} anni`
-        : `Un nuovo anno luminoso tutto da scrivere insieme`;
+  const yearsLine = ageNumber
+    ? `Oggi compi ${escapeHtml(ageNumber)} anni`
+    : "Oggi è un giorno speciale";
 
-      celebrationOverlay.innerHTML = `
-        <div class="confetti-layer" aria-hidden="true">
-          ${buildConfettiPiecesHtml()}
-        </div>
-        <div class="birthday-card-stage">
-          <div class="candle-scene" aria-hidden="true">
-            <div class="candle-halo"></div>
-            <div class="candle-flame"></div>
-            <div class="candle-wick"></div>
-            <div class="candle-body"></div>
-            <div class="candle-holder"></div>
-          </div>
-          <div class="celeb-kicker">Oggi è un giorno speciale</div>
-          <div class="celeb-heading">Buon compleanno ${escapeHtml(personName)}!</div>
-          <div class="celeb-sub">${escapeHtml(subtitle)}</div>
-        </div>
-      `;
+  celebrationOverlay.innerHTML = `
+    <div class="confetti-layer" aria-hidden="true">
+      ${buildConfettiPiecesHtml()}
+    </div>
+    <div class="birthday-card-stage">
+      <div class="candle-scene" aria-hidden="true">
+        <div class="candle-halo"></div>
+        <div class="candle-flame"></div>
+        <div class="candle-wick"></div>
+        <div class="candle-body"></div>
+        <div class="candle-holder"></div>
+      </div>
+      <div class="celeb-kicker">${yearsLine}</div>
+      <div class="celeb-heading">Buon compleanno ${escapeHtml(personName)}!</div>
+    </div>
+  `;
 
-      celebrationOverlay.classList.remove("hidden");
-      celebrationTimer = setTimeout(closeCelebrationOverlay, 4000);
-    }
+  celebrationOverlay.classList.remove("hidden");
+  celebrationTimer = setTimeout(closeCelebrationOverlay, 4000);
+}
 
     function triggerDepartureCelebration(destinationTitle, tripDatesLabel) {
       if (!celebrationOverlay) return;
