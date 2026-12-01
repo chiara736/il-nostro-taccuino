@@ -8339,6 +8339,45 @@
         navigator.serviceWorker.register("./sw.js").catch(() => {});
       });
     }
+    <!-- Post-it laterale privato -->
+  <button
+    id="stickyNoteTabBtn"
+    type="button"
+    class="sticky-note-tab"
+    aria-label="Apri nota personale"
+  >Nota</button>
+
+  <div id="stickyNoteBackdrop" class="sticky-note-backdrop hidden" role="dialog" aria-modal="true" aria-label="Nota personale">
+    <div id="stickyNoteSheet" class="sticky-note-sheet">
+      <div class="sticky-note-top">
+        <span class="sticky-note-label">Nota</span>
+        <button
+          id="stickyNoteCloseBtn"
+          type="button"
+          class="sticky-note-close"
+          aria-label="Chiudi nota"
+        >&times;</button>
+      </div>
+
+      <textarea
+        id="stickyNoteTextarea"
+        class="sticky-note-textarea"
+        placeholder="Scrivi un pensiero al volo..."
+      ></textarea>
+
+      <div class="sticky-note-footer">
+        <span class="sticky-note-privacy">Angolo riservato · visibile solo a te</span>
+        <div class="sticky-note-meta">
+          <span id="stickyNoteStatus" class="sticky-note-status">Salvato</span>
+          <button
+            id="stickyNoteClearBtn"
+            type="button"
+            class="sticky-note-clear hidden"
+          >Svuota</button>
+        </div>
+      </div>
+    </div>
+  </div>
   </script>
 </body>
 </html>
