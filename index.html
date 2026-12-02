@@ -5556,13 +5556,6 @@
       }, 3200);
     }
 
-    function escapeHtml(str) {
-      return String(str ?? "")
-        .replace(/&/g, "&")
-        .replace(/</g, "<")
-        .replace(/>/g, ">")
-        .replace(/'/g, "'");
-    }
 
     function escapeAttr(str) {
       return escapeHtml(str);
