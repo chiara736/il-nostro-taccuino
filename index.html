@@ -4991,8 +4991,12 @@
               createdAt: Date.now()
             };
 
+           let createdDocId = null;
             const saved = await safeCloudSave({
-              saveFn: () => addDoc(collection(db, "taccuino_time_capsules"), payload),
+              saveFn: async () => {
+                const docRef = await addDoc(collection(db, "taccuino_time_capsules"), payload);
+                createdDocId = docRef.id;
+              },
               backupTag: `timeCapsule_${currentUser}_${Date.now()}`,
               backupPayload: payload,
               successMessage: "Lettera sigillata ✓",
@@ -5000,11 +5004,15 @@
             });
 
             if (saved) {
-              setTimeout(() => {
-                if (!modalBackdrop.classList.contains("hidden")) {
-                  renderModalBody();
-                }
-              }, 180);
+              const newId = createdDocId || `local_${Date.now()}`;
+              if (!timeCapsules.some((c) => c.id === newId)) {
+                timeCapsules = [...timeCapsules, { id: newId, ...payload, _localPending: !createdDocId }]
+                  .sort((a, b) => String(a.unlockDate || "").localeCompare(String(b.unlockDate || "")));
+              }
+              updateCapsuleReadyIndicator();
+              if (!modalBackdrop.classList.contains("hidden")) {
+                renderModalBody();
+              }
             }
           };
         }
