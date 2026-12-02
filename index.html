@@ -6757,9 +6757,11 @@ window.L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       });
 
       setTimeout(() => {
-        if (leafletMapInstance) leafletMapInstance.invalidateSize();
-      }, 60);
-    }
+        if (leafletMapInstance) leafletMapInstance.invalidateSize(true);
+      }, 150);
+      setTimeout(() => {
+        if (leafletMapInstance) leafletMapInstance.invalidateSize(true);
+      }, 600);
 
     function refreshWorldTourSectionOnly(focusPlaceId = null) {
       const tripsContainer = document.getElementById("tripsBoxesContainer");
