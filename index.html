@@ -5063,7 +5063,7 @@ modalCard.querySelectorAll("[data-cap-confirm-del]").forEach((btn) => {
               saveFn: () => deleteDoc(doc(db, "taccuino_time_capsules", id)),
               backupTag: `deletedCapsule_${id}`,
               backupPayload: { id, deletedAt: Date.now() },
-              successMessage: "Lettera eliminata ✓",
+            successMessage: "Lettera eliminata ✓",
               errorMessage: "Eliminazione lettera non riuscita"
             });
             timeCapsules = timeCapsules.filter((c) => c.id !== id);
