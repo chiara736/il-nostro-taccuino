@@ -5055,7 +5055,7 @@
           };
         });
 
-        modalCard.querySelectorAll("[data-cap-confirm-del]").forEach((btn) => {
+modalCard.querySelectorAll("[data-cap-confirm-del]").forEach((btn) => {
           btn.onclick = async () => {
             const id = btn.dataset.capConfirmDel;
             armedDeleteCapsuleId = null;
@@ -5066,19 +5066,13 @@
               successMessage: "Lettera eliminata ✓",
               errorMessage: "Eliminazione lettera non riuscita"
             });
-            setTimeout(() => {
-              if (saved) {
-            const newId = createdDocId || `local_${Date.now()}`;
-            if (!timeCapsules.some((c) => c.id === newId)) {
-              timeCapsules = [...timeCapsules, { id: newId, ...payload, _localPending: !createdDocId }]
-                .sort((a, b) => String(a.unlockDate || "").localeCompare(String(b.unlockDate || "")));
-            }
+            timeCapsules = timeCapsules.filter((c) => c.id !== id);
             updateCapsuleReadyIndicator();
             if (!modalBackdrop.classList.contains("hidden")) {
               renderModalBody();
             }
-          }
-        };
+          };
+        });
       }
 
       window._refreshOpenCapsuleModal = () => {
