@@ -5067,14 +5067,25 @@
               errorMessage: "Eliminazione lettera non riuscita"
             });
             setTimeout(() => {
-              if (!modalBackdrop.classList.contains("hidden")) {
-                renderModalBody();
-              }
-            }, 180);
-          };
-        });
+              if (saved) {
+            const newId = createdDocId || `local_${Date.now()}`;
+            if (!timeCapsules.some((c) => c.id === newId)) {
+              timeCapsules = [...timeCapsules, { id: newId, ...payload, _localPending: !createdDocId }]
+                .sort((a, b) => String(a.unlockDate || "").localeCompare(String(b.unlockDate || "")));
+            }
+            updateCapsuleReadyIndicator();
+            if (!modalBackdrop.classList.contains("hidden")) {
+              renderModalBody();
+            }
+          }
+        };
       }
 
+      window._refreshOpenCapsuleModal = () => {
+        if (!modalBackdrop.classList.contains("hidden") && document.getElementById("capsuleCountHeader")) {
+          renderModalBody();
+        }
+      };
       renderModalBody();
     }
 
