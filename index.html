@@ -6704,12 +6704,10 @@
           scrollWheelZoom: false
         });
 
-        window.L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
-          attribution: '© OpenStreetMap © CARTO',
-          subdomains: "abcd",
+window.L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          attribution: '© OpenStreetMap',
           maxZoom: 19
         }).addTo(leafletMapInstance);
-
         const bounds = window.L.latLngBounds(allPlaces.map((p) => [p.lat, p.lng]));
         leafletMapInstance.fitBounds(bounds, { padding: [36, 36], maxZoom: 4 });
       }
