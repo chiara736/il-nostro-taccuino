@@ -4573,7 +4573,6 @@
         refreshStudyWidgetOnly();
         refreshWorkoutsWidgetOnly();
       }, () => {
-        // Fallback silenzioso se la regola di lettura partner non fosse ancora aggiornata
         userPreferences[partnerKey] = { ...DEFAULT_USER_PREFERENCES };
       });
     }
@@ -4820,7 +4819,7 @@
       capsuleReadyDot.classList.toggle("hidden", !hasReadyLetter);
     }
 
- function syncTimeCapsulesListener() {
+    function syncTimeCapsulesListener() {
       if (unsubCapsules) {
         unsubCapsules();
         unsubCapsules = null;
@@ -4991,7 +4990,7 @@
               createdAt: Date.now()
             };
 
-           let createdDocId = null;
+            let createdDocId = null;
             const saved = await safeCloudSave({
               saveFn: async () => {
                 const docRef = await addDoc(collection(db, "taccuino_time_capsules"), payload);
@@ -5055,7 +5054,7 @@
           };
         });
 
-modalCard.querySelectorAll("[data-cap-confirm-del]").forEach((btn) => {
+        modalCard.querySelectorAll("[data-cap-confirm-del]").forEach((btn) => {
           btn.onclick = async () => {
             const id = btn.dataset.capConfirmDel;
             armedDeleteCapsuleId = null;
@@ -5063,7 +5062,7 @@ modalCard.querySelectorAll("[data-cap-confirm-del]").forEach((btn) => {
               saveFn: () => deleteDoc(doc(db, "taccuino_time_capsules", id)),
               backupTag: `deletedCapsule_${id}`,
               backupPayload: { id, deletedAt: Date.now() },
-            successMessage: "Lettera eliminata ✓",
+              successMessage: "Lettera eliminata ✓",
               errorMessage: "Eliminazione lettera non riuscita"
             });
             timeCapsules = timeCapsules.filter((c) => c.id !== id);
@@ -5557,14 +5556,14 @@ modalCard.querySelectorAll("[data-cap-confirm-del]").forEach((btn) => {
       }, 3200);
     }
 
-   function escapeHtml(str) {
-  return String(str ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&")
+        .replace(/</g, "<")
+        .replace(/>/g, ">")
+        .replace(/"/g, """)
+        .replace(/'/g, "'");
+    }
 
     function escapeAttr(str) {
       return escapeHtml(str);
@@ -6648,17 +6647,25 @@ modalCard.querySelectorAll("[data-cap-confirm-del]").forEach((btn) => {
       return `
         <div class="visited-dropdown-bar">
           <button type="button" id="toggleVisitedDropdownBtn" class="btn btn-secondary btn-sm" aria-expanded="${visitedDropdownOpen ? "true" : "false"}">
-            Elenco tappe (${allPlaces.length}) ${visitedDropdownOpen ? "▴" : "▾"}
+            Elenco tappe visitate (${allPlaces.length}) ${visitedDropdownOpen ? "▴" : "▾"}
           </button>
-          <span class="visited-map-sub">Tocca un pin sulla mappa o apri l'elenco</span>
+          <span class="visited-map-sub">Tocca una città sulla mappa o dall'elenco</span>
         </div>
         ${visitedDropdownOpen ? `
           <div class="visited-chips-row">
             ${allPlaces.map((p) => {
-              const hasMem = Boolean(state.placeMemories && state.placeMemories[p.id] && (state.placeMemories[p.id].note || state.placeMemories[p.id].highlight));
+              const hasMem = Boolean(
+                state.placeMemories &&
+                state.placeMemories[p.id] &&
+                (state.placeMemories[p.id].note || state.placeMemories[p.id].highlight)
+              );
               return `
-                <button type="button" class="place-chip ${selectedPlaceId === p.id ? "active" : ""}" data-select-place="${p.id}">
-                  ${hasMem ? "✦ " : ""}${escapeHtml(p.city)}
+                <button
+                  type="button"
+                  class="place-chip ${selectedPlaceId === p.id ? "active" : ""}"
+                  data-select-place="${p.id}"
+                >
+                  ${escapeHtml(p.city)}${hasMem ? " ✦" : ""}
                 </button>
               `;
             }).join("")}
@@ -6668,169 +6675,203 @@ modalCard.querySelectorAll("[data-cap-confirm-del]").forEach((btn) => {
     }
 
     function renderWorldTourWidget(index, total) {
-      const allPlaces = getAllVisitedPlacesCombined();
-
+      const canEditTrips = currentUser === "chiara" || currentUser === "samuele";
+      const allPlacesCount = getAllVisitedPlacesCombined().length;
       return `
         <section class="widget-card" data-widget="worldTour">
           <div class="widget-head">
-            <h2 class="widget-title">Il nostro giro per il mondo</h2>
+            <h2 class="widget-title">Il nostro giro del mondo</h2>
             <div style="display:flex; gap:6px; align-items:center;">
-              <button type="button" id="editTripsBtn" class="btn btn-secondary btn-sm">Modifica tappe</button>
+              ${canEditTrips ? `<button type="button" id="editTripsBtn" class="btn btn-secondary btn-sm">Modifica tappe</button>` : ""}
               ${renderWidgetControls("worldTour", index, total)}
             </div>
           </div>
 
-          <div id="tripsBoxesContainer">
-            ${renderTripsBoxesInnerHtml()}
-          </div>
+          <div id="tripsBoxesContainer">${renderTripsBoxesInnerHtml()}</div>
 
-        <div class="visited-map-section">
+          <div class="visited-map-section">
             <div class="visited-map-header">
-              <div class="visited-map-title">Mappa delle nostre tappe (${allPlaces.length} città)</div>
+              <div class="visited-map-title">Posti visitati insieme (<span id="visitedPlacesCountSpan">${allPlacesCount}</span>)</div>
+              <div class="visited-map-sub">Tocca una puntina per aprire il ricordo</div>
             </div>
 
             <div class="map-frame">
-              <div id="visitedWorldMap" aria-label="Mappa interattiva delle tappe visitate"></div>
+              <div id="visitedWorldMap" aria-label="Mappa interattiva dei posti visitati"></div>
             </div>
 
-            <div id="selectedPlaceContainer">
-              ${renderSelectedPlaceCardInnerHtml()}
-            </div>
-
-            <div id="visitedChipsContainer">
-              ${renderVisitedChipsInnerHtml()}
-            </div>
+            <div id="selectedPlaceContainer">${renderSelectedPlaceCardInnerHtml()}</div>
+            <div id="visitedChipsContainer">${renderVisitedChipsInnerHtml()}</div>
           </div>
         </section>
       `;
     }
 
-    function initOrRefreshVisitedMap(focusPlaceId = null) {
+    function createPinDivIcon(placeId) {
+      const hasMem = Boolean(
+        state.placeMemories &&
+        state.placeMemories[placeId] &&
+        (state.placeMemories[placeId].note || state.placeMemories[placeId].highlight)
+      );
+      const isSelected = selectedPlaceId === placeId;
+      const cls = `pin-marker ${hasMem ? "has-memory" : ""} ${isSelected ? "active" : ""}`.trim();
+      return window.L.divIcon({
+        className: "taccuino-pin-icon",
+        html: `<div class="${cls}"></div>`,
+        iconSize: [18, 18],
+        iconAnchor: [9, 9],
+        popupAnchor: [0, -10]
+      });
+    }
+
+    function selectVisitedPlace(placeId, centerMap = false) {
+      const allPlaces = getAllVisitedPlacesCombined();
+      selectedPlaceId = placeId;
+      const place = allPlaces.find((p) => p.id === placeId);
+
+      const selContainer = document.getElementById("selectedPlaceContainer");
+      if (selContainer) selContainer.innerHTML = renderSelectedPlaceCardInnerHtml();
+
+      const chipsContainer = document.getElementById("visitedChipsContainer");
+      if (chipsContainer) chipsContainer.innerHTML = renderVisitedChipsInnerHtml();
+
+      attachWorldTourSubListeners();
+
+      Object.entries(leafletMarkersById).forEach(([id, marker]) => {
+        if (window.L) {
+          marker.setIcon(createPinDivIcon(id));
+        }
+      });
+
+      if (place && leafletMapInstance && leafletMarkersById[placeId]) {
+        if (centerMap) {
+          leafletMapInstance.setView([place.lat, place.lng], Math.max(leafletMapInstance.getZoom(), 5), { animate: true });
+        }
+        leafletMarkersById[placeId].openPopup();
+      }
+    }
+
+    function initOrRefreshVisitedMap(retryCount = 0) {
       const mapEl = document.getElementById("visitedWorldMap");
       if (!mapEl) return;
 
-      if (typeof window.L === "undefined") {
-        setTimeout(() => initOrRefreshVisitedMap(focusPlaceId), 250);
+      if (!window.L) {
+        if (retryCount < 20) {
+          setTimeout(() => initOrRefreshVisitedMap(retryCount + 1), 250);
+        }
         return;
+      }
+
+      if (leafletMapInstance && leafletMapInstance.getContainer() !== mapEl) {
+        destroyVisitedMap();
       }
 
       const allPlaces = getAllVisitedPlacesCombined();
 
-      if (!leafletMapInstance || leafletMapInstance.getContainer() !== mapEl) {
-        if (leafletMapInstance) {
-          leafletMapInstance.remove();
-          leafletMapInstance = null;
-        }
-        leafletMarkersById = {};
-
+      if (!leafletMapInstance) {
         leafletMapInstance = window.L.map(mapEl, {
-          center: [48.5, 8.0],
+          center: [48.5, 5.0],
           zoom: 3,
           minZoom: 2,
           maxZoom: 12,
-          worldCopyJump: true,
           scrollWheelZoom: false
         });
 
-window.L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-          attribution: '© OpenStreetMap',
-          maxZoom: 19
+        window.L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
+          attribution: "© OpenStreetMap © CARTO",
+          subdomains: "abcd",
+          maxZoom: 18
         }).addTo(leafletMapInstance);
-        const bounds = window.L.latLngBounds(allPlaces.map((p) => [p.lat, p.lng]));
-        leafletMapInstance.fitBounds(bounds, { padding: [36, 36], maxZoom: 4 });
-      }
 
-      const validIds = new Set(allPlaces.map((p) => p.id));
-      Object.keys(leafletMarkersById).forEach((existingId) => {
-        if (!validIds.has(existingId)) {
-          leafletMarkersById[existingId].remove();
-          delete leafletMarkersById[existingId];
-        }
-      });
+        leafletMarkersById = {};
+        allPlaces.forEach((place) => {
+          const marker = window.L.marker([place.lat, place.lng], {
+            icon: createPinDivIcon(place.id),
+            title: place.city
+          }).addTo(leafletMapInstance);
 
-      allPlaces.forEach((place) => {
-        const hasMem = Boolean(state.placeMemories && state.placeMemories[place.id] && (state.placeMemories[place.id].note || state.placeMemories[place.id].highlight));
-        const isActive = selectedPlaceId === place.id;
-
-        const icon = window.L.divIcon({
-          className: "taccuino-pin-icon",
-          html: `<div class="pin-marker ${hasMem ? "has-memory" : ""} ${isActive ? "active" : ""}" title="${escapeAttr(place.city)}"></div>`,
-          iconSize: [18, 18],
-          iconAnchor: [9, 9],
-          popupAnchor: [0, -10]
-        });
-
-        let marker = leafletMarkersById[place.id];
-        if (!marker) {
-          marker = window.L.marker([place.lat, place.lng], { icon }).addTo(leafletMapInstance);
           marker.bindPopup(`
             <div class="map-popup-city">${escapeHtml(place.city)}</div>
             <div class="map-popup-period">${escapeHtml(place.period)}</div>
           `);
+
           marker.on("click", () => {
             selectVisitedPlace(place.id, false);
           });
+
           leafletMarkersById[place.id] = marker;
-        } else {
-          marker.setLatLng([place.lat, place.lng]);
-          marker.setIcon(icon);
-        }
+        });
 
-        if (focusPlaceId === place.id) {
-          leafletMapInstance.flyTo([place.lat, place.lng], Math.max(leafletMapInstance.getZoom(), 5), {
-            duration: 0.7
-          });
-          marker.openPopup();
-        }
-      });
+        setTimeout(() => {
+          if (leafletMapInstance) leafletMapInstance.invalidateSize();
+        }, 120);
+      } else {
+        const validIds = new Set(allPlaces.map((p) => p.id));
+        Object.entries(leafletMarkersById).forEach(([id, marker]) => {
+          if (!validIds.has(id)) {
+            marker.remove();
+            delete leafletMarkersById[id];
+          }
+        });
 
-      setTimeout(() => {
-        if (leafletMapInstance) leafletMapInstance.invalidateSize(true);
-      }, 150);
-      setTimeout(() => {
-        if (leafletMapInstance) leafletMapInstance.invalidateSize(true);
-      }, 600);
+        allPlaces.forEach((place) => {
+          if (!leafletMarkersById[place.id]) {
+            const marker = window.L.marker([place.lat, place.lng], {
+              icon: createPinDivIcon(place.id),
+              title: place.city
+            }).addTo(leafletMapInstance);
 
-    function refreshWorldTourSectionOnly(focusPlaceId = null) {
-      const tripsContainer = document.getElementById("tripsBoxesContainer");
-      const placeContainer = document.getElementById("selectedPlaceContainer");
-      const chipsContainer = document.getElementById("visitedChipsContainer");
+            marker.bindPopup(`
+              <div class="map-popup-city">${escapeHtml(place.city)}</div>
+              <div class="map-popup-period">${escapeHtml(place.period)}</div>
+            `);
 
-      if (!tripsContainer || !placeContainer || !chipsContainer) {
-        renderApp(true);
-        return;
+            marker.on("click", () => {
+              selectVisitedPlace(place.id, false);
+            });
+
+            leafletMarkersById[place.id] = marker;
+          } else {
+            leafletMarkersById[place.id].setIcon(createPinDivIcon(place.id));
+          }
+        });
       }
-
-      tripsContainer.innerHTML = renderTripsBoxesInnerHtml();
-      placeContainer.innerHTML = renderSelectedPlaceCardInnerHtml();
-      chipsContainer.innerHTML = renderVisitedChipsInnerHtml();
-      bindWorldTourSectionEvents();
-      initOrRefreshVisitedMap(focusPlaceId);
     }
 
-    function selectVisitedPlace(placeId, shouldFlyTo = true) {
-      selectedPlaceId = placeId;
-      refreshWorldTourSectionOnly(shouldFlyTo ? placeId : null);
+    function refreshWorldTourSectionOnly() {
+      const tripsContainer = document.getElementById("tripsBoxesContainer");
+      if (tripsContainer) tripsContainer.innerHTML = renderTripsBoxesInnerHtml();
+
+      const countSpan = document.getElementById("visitedPlacesCountSpan");
+      if (countSpan) countSpan.textContent = String(getAllVisitedPlacesCombined().length);
+
+      const selContainer = document.getElementById("selectedPlaceContainer");
+      if (selContainer) selContainer.innerHTML = renderSelectedPlaceCardInnerHtml();
+
+      const chipsContainer = document.getElementById("visitedChipsContainer");
+      if (chipsContainer) chipsContainer.innerHTML = renderVisitedChipsInnerHtml();
+
+      initOrRefreshVisitedMap();
+      attachWorldTourSubListeners();
     }
 
     function openPlaceMemoryModal(placeId) {
       const allPlaces = getAllVisitedPlacesCombined();
       const place = allPlaces.find((p) => p.id === placeId);
       if (!place) return;
-
       const currentMem = (state.placeMemories && state.placeMemories[place.id]) || {};
+
       openModal(`
         <h3 style="margin-bottom: 4px;">Ricordo di ${escapeHtml(place.city)}</h3>
-        <p style="font-size:0.84rem; color:var(--sage); font-weight:600; margin-bottom:14px;">${escapeHtml(place.period)}</p>
+        <p style="font-size:0.84rem; color:var(--ink-muted); margin-bottom:14px;">${escapeHtml(place.period)}</p>
 
-        <div style="margin-bottom: 12px;">
-          <label for="placeNoteInput">Racconto, emozioni o aneddoto del viaggio</label>
-          <textarea id="placeNoteInput" placeholder="Cosa vi è rimasto nel cuore di questa tappa?">${escapeHtml(currentMem.note || "")}</textarea>
+        <div style="margin-bottom:12px;">
+          <label for="placeNoteInput">Il nostro ricordo / aneddoto</label>
+          <textarea id="placeNoteInput" placeholder="Cosa abbiamo fatto, una frase divertente, un posto che ci è rimasto nel cuore...">${escapeHtml(currentMem.note || "")}</textarea>
         </div>
 
         <div>
-          <label for="placeHighlightInput">Dettaglio simbolo (un luogo, un piatto, una canzone...)</label>
-          <input type="text" id="placeHighlightInput" placeholder="Es. Il tramonto sul Ponte Carlo..." value="${escapeAttr(currentMem.highlight || "")}" />
+          <label for="placeHighlightInput">Dettaglio da ricordare (opzionale)</label>
+          <input type="text" id="placeHighlightInput" placeholder="Es. Il tramonto dal ponte, il caffè in piazza..." value="${escapeAttr(currentMem.highlight || "")}" />
         </div>
 
         <div class="modal-actions">
@@ -6841,260 +6882,257 @@ window.L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
 
       document.getElementById("cancelPlaceMemBtn").onclick = closeModal;
       document.getElementById("savePlaceMemBtn").onclick = async () => {
-        const note = document.getElementById("placeNoteInput").value.trim();
-        const highlight = document.getElementById("placeHighlightInput").value.trim();
+        const noteVal = document.getElementById("placeNoteInput").value.trim();
+        const highlightVal = document.getElementById("placeHighlightInput").value.trim();
 
-        const nextMemories = {
-          ...(state.placeMemories || {}),
-          [place.id]: {
-            note,
-            highlight,
+        const nextMemories = { ...(state.placeMemories || {}) };
+        if (!noteVal && !highlightVal) {
+          delete nextMemories[place.id];
+        } else {
+          nextMemories[place.id] = {
+            note: noteVal,
+            highlight: highlightVal,
             updatedBy: currentUser,
             updatedAt: Date.now()
-          }
-        };
+          };
+        }
 
         await safeCloudSave({
           saveFn: () => setDoc(metaDocRef, { placeMemories: nextMemories }, { merge: true }),
-          backupTag: "placeMemories",
-          backupPayload: nextMemories,
-          successMessage: `Ricordo di ${place.city} salvato ✓`,
+          backupTag: `placeMemory_${place.id}`,
+          backupPayload: nextMemories[place.id] || null,
+          successMessage: "Ricordo salvato ✓",
           errorMessage: "Salvataggio ricordo non riuscito"
         });
         closeModal();
       };
     }
 
-    function bindWorldTourSectionEvents() {
-      const editTripsBtn = document.getElementById("editTripsBtn");
-      if (editTripsBtn) {
-        editTripsBtn.onclick = openEditTripsModal;
-      }
-
+    function attachWorldTourSubListeners() {
       const tripsTrack = document.getElementById("tripsCarouselTrack");
       const tripsPrev = document.getElementById("tripsPrevBtn");
       const tripsNext = document.getElementById("tripsNextBtn");
+
       if (tripsTrack && tripsPrev && tripsNext) {
-        updateTripsArrowsState();
-        tripsTrack.onscroll = updateTripsArrowsState;
         tripsPrev.onclick = () => {
-          tripsTrack.scrollBy({ left: -240, behavior: "smooth" });
+          const step = Math.max(220, Math.round(tripsTrack.clientWidth * 0.72));
+          tripsTrack.scrollBy({ left: -step, behavior: "smooth" });
         };
         tripsNext.onclick = () => {
-          tripsTrack.scrollBy({ left: 240, behavior: "smooth" });
+          const step = Math.max(220, Math.round(tripsTrack.clientWidth * 0.72));
+          tripsTrack.scrollBy({ left: step, behavior: "smooth" });
         };
+        tripsTrack.onscroll = updateTripsArrowsState;
+        requestAnimationFrame(updateTripsArrowsState);
       }
 
-      const toggleDropdownBtn = document.getElementById("toggleVisitedDropdownBtn");
-      if (toggleDropdownBtn) {
-        toggleDropdownBtn.onclick = () => {
+      const toggleVisitedBtn = document.getElementById("toggleVisitedDropdownBtn");
+      if (toggleVisitedBtn) {
+        toggleVisitedBtn.onclick = () => {
           visitedDropdownOpen = !visitedDropdownOpen;
-          refreshWorldTourSectionOnly(null);
-        };
-      }
-
-      const editPlaceBtn = document.getElementById("editPlaceMemoryBtn");
-      if (editPlaceBtn) {
-        editPlaceBtn.onclick = () => openPlaceMemoryModal(editPlaceBtn.dataset.placeId);
-      }
-
-      const closePlaceBtn = document.getElementById("closePlaceCardBtn");
-      if (closePlaceBtn) {
-        closePlaceBtn.onclick = () => {
-          selectedPlaceId = null;
-          if (leafletMapInstance) leafletMapInstance.closePopup();
-          refreshWorldTourSectionOnly(null);
+          const chipsContainer = document.getElementById("visitedChipsContainer");
+          if (chipsContainer) chipsContainer.innerHTML = renderVisitedChipsInnerHtml();
+          attachWorldTourSubListeners();
         };
       }
 
       document.querySelectorAll("[data-select-place]").forEach((btn) => {
         btn.onclick = () => selectVisitedPlace(btn.dataset.selectPlace, true);
       });
+
+      const editMemBtn = document.getElementById("editPlaceMemoryBtn");
+      if (editMemBtn) {
+        editMemBtn.onclick = () => openPlaceMemoryModal(editMemBtn.dataset.placeId);
+      }
+
+      const closePlaceBtn = document.getElementById("closePlaceCardBtn");
+      if (closePlaceBtn) {
+        closePlaceBtn.onclick = () => {
+          selectedPlaceId = null;
+          const selContainer = document.getElementById("selectedPlaceContainer");
+          if (selContainer) selContainer.innerHTML = "";
+          const chipsContainer = document.getElementById("visitedChipsContainer");
+          if (chipsContainer) chipsContainer.innerHTML = renderVisitedChipsInnerHtml();
+          attachWorldTourSubListeners();
+          Object.entries(leafletMarkersById).forEach(([id, marker]) => {
+            if (window.L) marker.setIcon(createPinDivIcon(id));
+          });
+          if (leafletMapInstance) leafletMapInstance.closePopup();
+        };
+      }
     }
 
     function openEditTripsModal() {
-      let draftExtras = Array.isArray(state.trips?.extraDepartures)
+      const canEditTrips = currentUser === "chiara" || currentUser === "samuele";
+      if (!canEditTrips) return;
+
+      const currentExtras = Array.isArray(state.trips?.extraDepartures)
         ? state.trips.extraDepartures.map((d) => ({ ...d }))
         : [];
+      const draftExtras = currentExtras.map((d) => ({ ...d }));
 
-      const renderExtraManageRows = () => {
-        const listEl = document.getElementById("extraTripsManageList");
-        if (!listEl) return;
+      function renderExtrasListHtml() {
         if (!draftExtras.length) {
-          listEl.innerHTML = `<div style="font-size:0.8rem; color:var(--ink-muted); font-style:italic;">Nessuna destinazione aggiuntiva inserita.</div>`;
-          return;
+          return `<p style="font-size:0.8rem; color:var(--ink-muted); font-style:italic; margin-bottom:8px;">Nessuna partenza extra aggiunta.</p>`;
         }
-        listEl.innerHTML = draftExtras.map((dep, idx) => `
+        return draftExtras.map((dep, idx) => `
           <div class="extra-trip-manage-item">
             <div>
               <strong>${escapeHtml(formatDisplayCityName(dep.title || "Tappa"))}</strong>
               <span style="color:var(--ink-muted); margin-left:6px;">${escapeHtml(dep.dates || dep.targetDate || "")}</span>
             </div>
-            <button type="button" class="btn btn-secondary btn-sm" data-remove-extra-trip="${idx}">Rimuovi</button>
+            <button type="button" class="btn btn-danger btn-sm" data-del-extra-trip="${idx}">Rimuovi</button>
           </div>
         `).join("");
-
-        listEl.querySelectorAll("[data-remove-extra-trip]").forEach((btn) => {
-          btn.onclick = () => {
-            const idx = Number(btn.dataset.removeExtraTrip);
-            draftExtras.splice(idx, 1);
-            renderExtraManageRows();
-          };
-        });
-      };
+      }
 
       openModal(`
-        <h3 style="margin-bottom: 12px;">Aggiorna prossime tappe</h3>
-        <div style="margin-bottom: 10px;">
+        <h3 style="margin-bottom: 12px;">Modifica prossime tappe</h3>
+        <div style="margin-bottom: 12px;">
           <label>Destinazione 1</label>
-          <input type="text" id="t1Title" value="${escapeAttr(state.trips.budapestTitle)}" />
-        </div>
-        <div style="margin-bottom: 10px;">
-          <label>Testo date (Destinazione 1)</label>
-          <input type="text" id="t1Dates" value="${escapeAttr(state.trips.budapestDates)}" />
-        </div>
-        <div style="margin-bottom: 14px;">
-          <label>Data partenza per conto alla rovescia (Destinazione 1)</label>
+          <input type="text" id="t1Title" value="${escapeAttr(state.trips.budapestTitle)}" style="margin-bottom:6px;" />
+          <input type="text" id="t1Dates" value="${escapeAttr(state.trips.budapestDates)}" placeholder="Date leggibili (es. 4–8 Marzo 2027)" style="margin-bottom:6px;" />
           <input type="date" id="t1Target" value="${escapeAttr(state.trips.budapestTargetDate)}" />
         </div>
-        <hr style="border:none; border-top:1px dashed var(--border); margin: 14px 0;" />
-        <div style="margin-bottom: 10px;">
+        <div style="margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px dashed var(--border);">
           <label>Destinazione 2</label>
-          <input type="text" id="t2Title" value="${escapeAttr(state.trips.julyTitle)}" />
-        </div>
-        <div style="margin-bottom: 10px;">
-          <label>Testo date (Destinazione 2)</label>
-          <input type="text" id="t2Dates" value="${escapeAttr(state.trips.julyDates)}" />
-        </div>
-        <div style="margin-bottom: 14px;">
-          <label>Data partenza per conto alla rovescia (Destinazione 2)</label>
+          <input type="text" id="t2Title" value="${escapeAttr(state.trips.julyTitle)}" style="margin-bottom:6px;" />
+          <input type="text" id="t2Dates" value="${escapeAttr(state.trips.julyDates)}" placeholder="Date leggibili (es. Luglio 2027)" style="margin-bottom:6px;" />
           <input type="date" id="t2Target" value="${escapeAttr(state.trips.julyTargetDate)}" />
         </div>
-        <hr style="border:none; border-top:1px dashed var(--border); margin: 14px 0;" />
-        <div style="margin-bottom: 10px;">
-          <label>Altre partenze programmate</label>
-          <div id="extraTripsManageList" style="margin-bottom: 10px;"></div>
-          <div style="display:grid; grid-template-columns: 1fr 145px; gap: 8px; margin-bottom: 8px;">
-            <input type="text" id="newExtraTripTitle" placeholder="Nuova meta (es. Londra)" />
-            <input type="date" id="newExtraTripDate" />
-          </div>
-          <div style="display:flex; gap: 8px;">
-            <input type="text" id="newExtraTripDatesLabel" placeholder="Testo date (es. 12–16 Ottobre 2027)" />
-            <button type="button" id="addExtraTripBtn" class="btn btn-secondary btn-sm" style="white-space:nowrap;">+ Aggiungi</button>
+
+        <div style="margin-bottom: 8px;">
+          <label>Nuove partenze aggiuntive</label>
+          <div id="extraTripsManageList">${renderExtrasListHtml()}</div>
+          <div style="display:flex; flex-direction:column; gap:6px; background:var(--bg-paper-alt); padding:10px; border-radius:10px; border:1px solid var(--border);">
+            <input type="text" id="newExtraTripTitle" placeholder="Città o meta (es. Parigi, Lisbona...)" />
+            <input type="text" id="newExtraTripDates" placeholder="Periodo (es. 12–16 Ottobre 2027)" />
+            <div style="display:flex; gap:6px; align-items:center;">
+              <input type="date" id="newExtraTripTarget" />
+              <button type="button" id="addExtraTripBtn" class="btn btn-secondary btn-sm" style="white-space:nowrap;">+ Aggiungi</button>
+            </div>
           </div>
         </div>
+
         <div class="modal-actions">
           <button type="button" id="cancelTripsBtn" class="btn btn-secondary btn-sm">Annulla</button>
           <button type="button" id="saveTripsBtn" class="btn btn-sm">Salva</button>
         </div>
       `);
 
-      renderExtraManageRows();
+      function bindExtraListEvents() {
+        const listEl = document.getElementById("extraTripsManageList");
+        if (!listEl) return;
+        listEl.innerHTML = renderExtrasListHtml();
+        listEl.querySelectorAll("[data-del-extra-trip]").forEach((btn) => {
+          btn.onclick = () => {
+            const idx = Number(btn.dataset.delExtraTrip);
+            draftExtras.splice(idx, 1);
+            bindExtraListEvents();
+          };
+        });
+      }
+
+      bindExtraListEvents();
 
       document.getElementById("addExtraTripBtn").onclick = () => {
-        const titleInput = document.getElementById("newExtraTripTitle");
-        const dateInput = document.getElementById("newExtraTripDate");
-        const labelInput = document.getElementById("newExtraTripDatesLabel");
-
-        const rawTitle = titleInput.value.trim();
-        const targetDate = dateInput.value.trim();
-        const customDates = labelInput.value.trim();
-
-        if (!rawTitle) {
+        const titleEl = document.getElementById("newExtraTripTitle");
+        const datesEl = document.getElementById("newExtraTripDates");
+        const targetEl = document.getElementById("newExtraTripTarget");
+        const titleVal = titleEl.value.trim();
+        const datesVal = datesEl.value.trim();
+        const targetVal = targetEl.value.trim();
+        if (!titleVal) {
           showToast("Inserisci il nome della meta");
           return;
         }
-        const title = formatDisplayCityName(rawTitle);
-        const dates = customDates || (targetDate ? formatTripPeriodLabel(targetDate, targetDate) : "Data da definire");
-        const knownCoords = resolveCityCoordinates(title);
-
         draftExtras.push({
-          title,
-          dates,
-          targetDate,
-          lat: knownCoords ? knownCoords.lat : null,
-          lng: knownCoords ? knownCoords.lng : null
+          title: formatDisplayCityName(titleVal),
+          dates: datesVal || formatTripPeriodLabel(targetVal, targetVal),
+          targetDate: targetVal
         });
-
-        titleInput.value = "";
-        dateInput.value = "";
-        labelInput.value = "";
-        renderExtraManageRows();
+        titleEl.value = "";
+        datesEl.value = "";
+        targetEl.value = "";
+        bindExtraListEvents();
       };
 
       document.getElementById("cancelTripsBtn").onclick = closeModal;
       document.getElementById("saveTripsBtn").onclick = async () => {
         const pendingTitle = document.getElementById("newExtraTripTitle").value.trim();
-        const pendingDate = document.getElementById("newExtraTripDate").value.trim();
-        const pendingLabel = document.getElementById("newExtraTripDatesLabel").value.trim();
+        const pendingDates = document.getElementById("newExtraTripDates").value.trim();
+        const pendingTarget = document.getElementById("newExtraTripTarget").value.trim();
         if (pendingTitle) {
-          const title = formatDisplayCityName(pendingTitle);
-          const knownCoords = resolveCityCoordinates(title);
           draftExtras.push({
-            title,
-            dates: pendingLabel || (pendingDate ? formatTripPeriodLabel(pendingDate, pendingDate) : "Data da definire"),
-            targetDate: pendingDate,
-            lat: knownCoords ? knownCoords.lat : null,
-            lng: knownCoords ? knownCoords.lng : null
+            title: formatDisplayCityName(pendingTitle),
+            dates: pendingDates || formatTripPeriodLabel(pendingTarget, pendingTarget),
+            targetDate: pendingTarget
           });
         }
 
-        const t1Title = formatDisplayCityName(document.getElementById("t1Title").value.trim() || "Budapest");
+        const t1Title = formatDisplayCityName(document.getElementById("t1Title").value.trim()) || "Budapest";
+        const t1Dates = document.getElementById("t1Dates").value.trim();
         const t1Target = document.getElementById("t1Target").value;
-        const t1Coords = resolveCityCoordinates(t1Title, state.trips?.budapestLat ?? null, state.trips?.budapestLng ?? null);
 
-        const t2Title = formatDisplayCityName(document.getElementById("t2Title").value.trim() || "Tappa di Luglio");
+        const t2Title = formatDisplayCityName(document.getElementById("t2Title").value.trim()) || "Tappa di Luglio";
+        const t2Dates = document.getElementById("t2Dates").value.trim();
         const t2Target = document.getElementById("t2Target").value;
-        const t2Coords = resolveCityCoordinates(t2Title, state.trips?.julyLat ?? null, state.trips?.julyLng ?? null);
 
-        const newTrips = {
+        const t1Coords = resolveCityCoordinates(t1Title);
+        const t2Coords = resolveCityCoordinates(t2Title);
+        const enrichedExtras = draftExtras.map((dep) => {
+          const c = resolveCityCoordinates(dep.title, dep.lat, dep.lng);
+          return c ? { ...dep, lat: c.lat, lng: c.lng } : { ...dep };
+        });
+
+        const updatedTrips = {
           budapestTitle: t1Title,
-          budapestDates: document.getElementById("t1Dates").value.trim(),
+          budapestDates: t1Dates,
           budapestTargetDate: t1Target,
-          budapestLat: t1Coords ? t1Coords.lat : null,
-          budapestLng: t1Coords ? t1Coords.lng : null,
+          ...(t1Coords ? { budapestLat: t1Coords.lat, budapestLng: t1Coords.lng } : {}),
           julyTitle: t2Title,
-          julyDates: document.getElementById("t2Dates").value.trim(),
+          julyDates: t2Dates,
           julyTargetDate: t2Target,
-          julyLat: t2Coords ? t2Coords.lat : null,
-          julyLng: t2Coords ? t2Coords.lng : null,
-          extraDepartures: draftExtras
+          ...(t2Coords ? { julyLat: t2Coords.lat, julyLng: t2Coords.lng } : {}),
+          extraDepartures: enrichedExtras
         };
+
         await safeCloudSave({
-          saveFn: () => setDoc(metaDocRef, { trips: newTrips }, { merge: true }),
+          saveFn: () => setDoc(metaDocRef, { trips: updatedTrips }, { merge: true }),
           backupTag: "trips",
-          backupPayload: newTrips,
+          backupPayload: updatedTrips,
           successMessage: "Tappe aggiornate ✓",
           errorMessage: "Salvataggio tappe non riuscito"
         });
-        resolveMissingTripCoordinatesInBackground();
         closeModal();
+        resolveMissingTripCoordinatesInBackground();
       };
     }
 
     function openWorkoutLogModal(dateKey) {
       if (!currentUser) return;
-      const ownName = getDisplayName(currentUser);
-      const currentRec = getWorkoutDayRecord(currentUser, dateKey);
-      const formattedDate = formatIsoDateItalianLong(dateKey);
+      const myRecord = getWorkoutDayRecord(currentUser, dateKey);
+      const dateTitle = formatIsoDateItalianLong(dateKey);
 
       openModal(`
-        <h3 style="margin-bottom: 4px;">Allenamento di ${escapeHtml(ownName)}</h3>
-        <p style="font-size:0.84rem; color:var(--sage); font-weight:600; margin-bottom:14px; text-transform:capitalize;">${escapeHtml(formattedDate)}</p>
+        <h3 style="margin-bottom: 4px;">Allenamento di ${escapeHtml(getDisplayName(currentUser))}</h3>
+        <p style="font-size:0.84rem; color:var(--ink-muted); margin-bottom:14px; text-transform:capitalize;">${escapeHtml(dateTitle)}</p>
 
-        <label style="display:flex; align-items:center; gap:9px; cursor:pointer; font-size:0.9rem; color:var(--ink); margin-bottom:12px;">
-          <input type="checkbox" id="workoutTrainedCheck" ${currentRec.trained ? "checked" : ""} style="width:17px; height:17px; accent-color:var(--sage);" />
-          <span>Ho fatto allenamento in questo giorno</span>
-        </label>
+        <div style="margin-bottom:12px;">
+          <label style="display:flex; align-items:center; gap:9px; font-size:0.94rem; color:var(--ink); cursor:pointer;">
+            <input type="checkbox" id="workoutTrainedCheck" ${myRecord.trained ? "checked" : ""} style="width:18px; height:18px; accent-color:var(--sage);" />
+            <span>Mi sono allenato/a oggi</span>
+          </label>
+        </div>
 
         <div>
-          <label for="workoutFocusInput">Dettagli allenamento (gruppi muscolari, scheda o sensazioni)</label>
-          <textarea id="workoutFocusInput" placeholder="Es. Gambe + glutei, 45 min...">${escapeHtml(currentRec.focus)}</textarea>
+          <label for="workoutFocusInput">Cosa hai allenato o note (opzionale)</label>
+          <textarea id="workoutFocusInput" style="min-height:85px;" placeholder="Es. Gambe e glutei, 45 min corsa, schiena e bicipiti...">${escapeHtml(myRecord.focus)}</textarea>
         </div>
 
         <div class="modal-actions">
-          <button type="button" id="cancelWorkoutModalBtn" class="btn btn-secondary btn-sm">Annulla</button>
-          <button type="button" id="saveWorkoutModalBtn" class="btn btn-sage btn-sm">Salva</button>
+          <button type="button" id="cancelWorkoutBtn" class="btn btn-secondary btn-sm">Annulla</button>
+          <button type="button" id="saveWorkoutBtn" class="btn btn-sage btn-sm">Salva</button>
         </div>
       `);
 
@@ -7102,71 +7140,82 @@ window.L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       const focusEl = document.getElementById("workoutFocusInput");
 
       focusEl.addEventListener("input", () => {
-        if (focusEl.value.trim().length > 0 && !checkEl.checked) {
+        if (focusEl.value.trim().length > 0) {
           checkEl.checked = true;
         }
       });
 
-      document.getElementById("cancelWorkoutModalBtn").onclick = closeModal;
-      document.getElementById("saveWorkoutModalBtn").onclick = async () => {
+      document.getElementById("cancelWorkoutBtn").onclick = closeModal;
+      document.getElementById("saveWorkoutBtn").onclick = async () => {
         const focusVal = focusEl.value.trim();
-        const trainedVal = checkEl.checked || focusVal.length > 0;
+        const isTrained = checkEl.checked || focusVal.length > 0;
 
         const nextPersonWorkouts = {
           ...((state.workouts && state.workouts[currentUser]) || {})
         };
 
-        if (trainedVal) {
+        if (!isTrained && !focusVal) {
+          delete nextPersonWorkouts[dateKey];
+        } else {
           nextPersonWorkouts[dateKey] = {
             trained: true,
             focus: focusVal,
             updatedAt: Date.now()
           };
-        } else {
-          delete nextPersonWorkouts[dateKey];
         }
 
-        const nextWorkouts = {
+        const nextWorkoutsState = {
           chiara: currentUser === "chiara" ? nextPersonWorkouts : ((state.workouts && state.workouts.chiara) || {}),
           samuele: currentUser === "samuele" ? nextPersonWorkouts : ((state.workouts && state.workouts.samuele) || {})
         };
 
-        state.workouts = nextWorkouts;
+        state.workouts = nextWorkoutsState;
         gymSelectedDateKey = dateKey;
         refreshWorkoutsWidgetOnly();
         closeModal();
 
         await safeCloudSave({
-          saveFn: () => setDoc(metaDocRef, {
-            workouts: {
-              [currentUser]: trainedVal
-                ? { [dateKey]: { trained: true, focus: focusVal, updatedAt: Date.now() } }
-                : { [dateKey]: deleteField() }
-            }
-          }, { merge: true }),
-          backupTag: `workouts_${currentUser}`,
-          backupPayload: nextPersonWorkouts,
-          successMessage: trainedVal ? "Allenamento registrato ✓" : "Giorno aggiornato ✓",
+          saveFn: () => setDoc(metaDocRef, { workouts: nextWorkoutsState }, { merge: true }),
+          backupTag: `workouts_${currentUser}_${dateKey}`,
+          backupPayload: nextPersonWorkouts[dateKey] || null,
+          successMessage: "Allenamento salvato ✓",
           errorMessage: "Salvataggio allenamento non riuscito"
         });
       };
     }
 
-    function renderWorkoutDetailCard(dateKey) {
+    function renderWorkoutDetailPanelHtml(dateKey) {
       if (!dateKey) return "";
-      const cRec = getWorkoutDayRecord("chiara", dateKey);
-      const sRec = getWorkoutDayRecord("samuele", dateKey);
-      const ownRec = currentUser ? getWorkoutDayRecord(currentUser, dateKey) : { trained: false, focus: "" };
-      const cShowDetails = canSeePersonWorkoutDetails("chiara");
-      const sShowDetails = canSeePersonWorkoutDetails("samuele");
+      const chiaraRec = getWorkoutDayRecord("chiara", dateKey);
+      const samuRec = getWorkoutDayRecord("samuele", dateKey);
+      const dateTitle = formatIsoDateItalianLong(dateKey);
+
+      const canSeeChiaraDetails = canSeePersonWorkoutDetails("chiara");
+      const canSeeSamuDetails = canSeePersonWorkoutDetails("samuele");
+
+      const chiaraFocusHtml = !chiaraRec.trained
+        ? `<div class="gym-person-focus empty">Nessun dettaglio registrato.</div>`
+        : !canSeeChiaraDetails
+          ? `<div class="gym-person-focus empty">Dettagli allenamento privati</div>`
+          : chiaraRec.focus
+            ? `<div class="gym-person-focus">${escapeHtml(chiaraRec.focus)}</div>`
+            : `<div class="gym-person-focus empty">Allenamento registrato senza note.</div>`;
+
+      const samuFocusHtml = !samuRec.trained
+        ? `<div class="gym-person-focus empty">Nessun dettaglio registrato.</div>`
+        : !canSeeSamuDetails
+          ? `<div class="gym-person-focus empty">Dettagli allenamento privati</div>`
+          : samuRec.focus
+            ? `<div class="gym-person-focus">${escapeHtml(samuRec.focus)}</div>`
+            : `<div class="gym-person-focus empty">Allenamento registrato senza note.</div>`;
 
       return `
         <div class="gym-expanded-detail">
           <div class="gym-expanded-head">
-            <div class="gym-expanded-title">${escapeHtml(formatIsoDateItalianLong(dateKey))}</div>
+            <div class="gym-expanded-title">${escapeHtml(dateTitle)}</div>
             <div style="display:flex; gap:6px; align-items:center;">
-              <button type="button" class="btn btn-sage btn-sm" data-open-workout-modal="${dateKey}">
-                ${ownRec.trained ? "Modifica mio allenamento" : "+ Segna mio allenamento"}
+              <button type="button" id="editSelectedGymDayBtn" class="btn btn-sage btn-sm" data-date-key="${dateKey}">
+                Segna / Modifica il mio
               </button>
               <button type="button" id="closeGymDetailBtn" class="btn btn-secondary btn-sm" title="Chiudi">✕</button>
             </div>
@@ -7175,64 +7224,61 @@ window.L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
           <div class="gym-person-line">
             <div class="gym-person-top">
               <strong><span class="gym-dot-chiara"></span> Chiara</strong>
-              <span class="gym-person-status ${cRec.trained ? "trained" : "rest"}">
-                ${cRec.trained ? "Allenata ✓" : "Riposo"}
+              <span class="gym-person-status ${chiaraRec.trained ? "trained" : "rest"}">
+                ${chiaraRec.trained ? "Allenata ✓" : "Riposo"}
               </span>
             </div>
-            ${cShowDetails
-              ? (cRec.focus
-                  ? `<div class="gym-person-focus">${escapeHtml(cRec.focus)}</div>`
-                  : `<div class="gym-person-focus empty">${cRec.trained ? "Allenamento registrato senza dettagli aggiuntivi." : "Nessun allenamento segnato."}</div>`)
-              : `<div class="gym-person-focus empty">${cRec.trained ? "Dettagli allenamento privati." : "Nessun allenamento segnato."}</div>`
-            }
+            ${chiaraFocusHtml}
           </div>
 
           <div class="gym-person-line">
             <div class="gym-person-top">
               <strong><span class="gym-dot-samu"></span> Samuele</strong>
-              <span class="gym-person-status ${sRec.trained ? "trained" : "rest"}">
-                ${sRec.trained ? "Allenato ✓" : "Riposo"}
+              <span class="gym-person-status ${samuRec.trained ? "trained" : "rest"}">
+                ${samuRec.trained ? "Allenato ✓" : "Riposo"}
               </span>
             </div>
-            ${sShowDetails
-              ? (sRec.focus
-                  ? `<div class="gym-person-focus">${escapeHtml(sRec.focus)}</div>`
-                  : `<div class="gym-person-focus empty">${sRec.trained ? "Allenamento registrato senza dettagli aggiuntivi." : "Nessun allenamento segnato."}</div>`)
-              : `<div class="gym-person-focus empty">${sRec.trained ? "Dettagli allenamento privati." : "Nessun allenamento segnato."}</div>`
-            }
+            ${samuFocusHtml}
           </div>
         </div>
       `;
     }
 
-    function renderWorkoutMonthDrawer() {
+    function renderGymMonthDrawerHtml() {
       if (!gymMonthOpen) return "";
-      const todayIso = getTodayIsoKey();
-      const firstDay = new Date(gymViewYear, gymViewMonth, 1, 12, 0, 0);
+
+      const isAtMinMonth = gymViewYear === MIN_TRACK_YEAR && gymViewMonth === MIN_TRACK_MONTH;
+      const firstDayObj = new Date(gymViewYear, gymViewMonth, 1, 12, 0, 0);
+      const jsFirstWeekday = firstDayObj.getDay();
+      const startOffset = jsFirstWeekday === 0 ? 6 : jsFirstWeekday - 1;
       const daysInMonth = new Date(gymViewYear, gymViewMonth + 1, 0).getDate();
-      const startOffset = (firstDay.getDay() + 6) % 7;
-      const canGoPrev = !(gymViewYear === MIN_TRACK_YEAR && gymViewMonth <= MIN_TRACK_MONTH);
+      const todayIso = getTodayIsoKey();
 
       const cells = [];
       for (let i = 0; i < startOffset; i++) {
         cells.push(`<div class="gym-month-cell is-empty"></div>`);
       }
 
-      for (let day = 1; day <= daysInMonth; day++) {
-        const isoKey = toDateKey(gymViewYear, gymViewMonth, day);
+      for (let d = 1; d <= daysInMonth; d++) {
+        const isoKey = toDateKey(gymViewYear, gymViewMonth, d);
         const cRec = getWorkoutDayRecord("chiara", isoKey);
         const sRec = getWorkoutDayRecord("samuele", isoKey);
-        const hasVisibleNote =
-          (canSeePersonWorkoutDetails("chiara") && Boolean(cRec.focus)) ||
-          (canSeePersonWorkoutDetails("samuele") && Boolean(sRec.focus));
+        const hasFocusText = Boolean(
+          (canSeePersonWorkoutDetails("chiara") && cRec.focus) ||
+          (canSeePersonWorkoutDetails("samuele") && sRec.focus)
+        );
         const isToday = isoKey === todayIso;
         const isSelected = isoKey === gymSelectedDateKey;
 
         cells.push(`
-          <button type="button" class="gym-month-cell ${isToday ? "is-today" : ""} ${isSelected ? "is-selected" : ""}" data-gym-select-date="${isoKey}">
+          <button
+            type="button"
+            class="gym-month-cell ${isToday ? "is-today" : ""} ${isSelected ? "is-selected" : ""}"
+            data-gym-date="${isoKey}"
+          >
             <div class="gym-month-day-top">
-              <span>${day}</span>
-              ${hasVisibleNote ? `<span class="gym-detail-dot" title="Dettagli presenti"></span>` : ""}
+              <span>${d}</span>
+              ${hasFocusText ? `<span class="gym-detail-dot" title="Con dettagli"></span>` : ""}
             </div>
             <div class="gym-dots-row">
               ${cRec.trained ? `<span class="gym-dot chiara" title="Chiara"></span>` : ""}
@@ -7247,14 +7293,13 @@ window.L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
           <div class="gym-month-head">
             <div class="gym-month-label">${escapeHtml(formatMonthTitle(gymViewYear, gymViewMonth))}</div>
             <div class="gym-nav-group">
-              <button type="button" id="gymPrevMonthBtn" class="btn btn-secondary btn-sm" ${canGoPrev ? "" : "disabled"}>← Precedente</button>
-              <button type="button" id="gymTodayMonthBtn" class="btn btn-secondary btn-sm">Oggi</button>
-              <button type="button" id="gymNextMonthBtn" class="btn btn-secondary btn-sm">Successivo →</button>
+              <button type="button" id="gymPrevMonthBtn" class="btn btn-secondary btn-sm" ${isAtMinMonth ? "disabled" : ""} title="Mese precedente">‹</button>
+              <button type="button" id="gymNextMonthBtn" class="btn btn-secondary btn-sm" title="Mese successivo">›</button>
             </div>
           </div>
 
           <div class="gym-weekdays">
-            ${WEEK_DAYS.map((d) => `<div>${d.short}</div>`).join("")}
+            ${WEEK_DAYS.map((w) => `<div>${w.short}</div>`).join("")}
           </div>
 
           <div class="gym-month-grid">
@@ -7267,7 +7312,36 @@ window.L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     function renderWorkoutsInnerHtml() {
       const weekDates = getCurrentWeekDates();
       const todayIso = getTodayIsoKey();
-      const ownTodayRec = currentUser ? getWorkoutDayRecord(currentUser, todayIso) : { trained: false, focus: "" };
+
+      const weekPillsHtml = weekDates.map((wd) => {
+        const cRec = getWorkoutDayRecord("chiara", wd.isoKey);
+        const sRec = getWorkoutDayRecord("samuele", wd.isoKey);
+        const hasFocusText = Boolean(
+          (canSeePersonWorkoutDetails("chiara") && cRec.focus) ||
+          (canSeePersonWorkoutDetails("samuele") && sRec.focus)
+        );
+        const isToday = wd.isoKey === todayIso;
+        const isSelected = wd.isoKey === gymSelectedDateKey;
+
+        return `
+          <button
+            type="button"
+            class="gym-week-pill ${isToday ? "is-today" : ""} ${isSelected ? "active" : ""}"
+            data-gym-date="${wd.isoKey}"
+            title="${escapeAttr(wd.full)} ${wd.dayNum}"
+          >
+            <div class="gym-week-day-top">
+              <span>${wd.short}</span>
+              ${hasFocusText ? `<span class="gym-detail-dot"></span>` : ""}
+            </div>
+            <div class="gym-week-day-num">${wd.dayNum}</div>
+            <div class="gym-dots-row">
+              ${cRec.trained ? `<span class="gym-dot chiara"></span>` : ""}
+              ${sRec.trained ? `<span class="gym-dot samuele"></span>` : ""}
+            </div>
+          </button>
+        `;
+      }).join("");
 
       return `
         <div class="gym-legend">
@@ -7275,47 +7349,23 @@ window.L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
             <span class="gym-legend-item"><span class="gym-dot-chiara"></span> Chiara</span>
             <span class="gym-legend-item"><span class="gym-dot-samu"></span> Samuele</span>
           </div>
-          <button type="button" class="btn btn-sage btn-sm" data-open-workout-modal="${todayIso}">
-            ${ownTodayRec.trained ? "Modifica oggi ✓" : "+ Allenamento oggi"}
-          </button>
+          <span>Tocca un giorno per i dettagli</span>
         </div>
 
         <div class="gym-week-strip">
-          ${weekDates.map((wd) => {
-            const cRec = getWorkoutDayRecord("chiara", wd.isoKey);
-            const sRec = getWorkoutDayRecord("samuele", wd.isoKey);
-            const hasVisibleNote =
-              (canSeePersonWorkoutDetails("chiara") && Boolean(cRec.focus)) ||
-              (canSeePersonWorkoutDetails("samuele") && Boolean(sRec.focus));
-            const isToday = wd.isoKey === todayIso;
-            const isSelected = wd.isoKey === gymSelectedDateKey;
-
-            return `
-              <button type="button" class="gym-week-pill ${isToday ? "is-today" : ""} ${isSelected ? "active" : ""}" data-gym-select-date="${wd.isoKey}">
-                <div class="gym-week-day-top">
-                  <span>${wd.short}</span>
-                  ${hasVisibleNote ? `<span class="gym-detail-dot" title="Dettagli allenamento"></span>` : ""}
-                </div>
-                <span class="gym-week-day-num">${wd.dayNum}</span>
-                <div class="gym-dots-row">
-                  ${cRec.trained ? `<span class="gym-dot chiara" title="Chiara"></span>` : ""}
-                  ${sRec.trained ? `<span class="gym-dot samuele" title="Samuele"></span>` : ""}
-                </div>
-              </button>
-            `;
-          }).join("")}
+          ${weekPillsHtml}
         </div>
 
-        ${gymSelectedDateKey ? renderWorkoutDetailCard(gymSelectedDateKey) : ""}
+        ${renderWorkoutDetailPanelHtml(gymSelectedDateKey)}
 
         <div class="gym-archive-toggle-row">
-          <span>Tocca un giorno per i dettagli</span>
+          <span>Storico completo (da Nov 2026)</span>
           <button type="button" id="toggleGymMonthBtn" class="btn btn-secondary btn-sm">
-            ${gymMonthOpen ? "Chiudi calendario mensile" : "Vedi tutto il mese"}
+            ${gymMonthOpen ? "Chiudi calendario" : "Apri calendario"}
           </button>
         </div>
 
-        ${renderWorkoutMonthDrawer()}
+        ${renderGymMonthDrawerHtml()}
       `;
     }
 
@@ -7323,8 +7373,11 @@ window.L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       return `
         <section class="widget-card" data-widget="workouts">
           <div class="widget-head">
-            <h2 class="widget-title">Palestra</h2>
-            ${renderWidgetControls("workouts", index, total)}
+            <h2 class="widget-title">Palestra & Allenamenti</h2>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <button type="button" id="quickLogTodayWorkoutBtn" class="btn btn-sage btn-sm">Segna oggi</button>
+              ${renderWidgetControls("workouts", index, total)}
+            </div>
           </div>
           <div id="workoutsWidgetBody">
             ${renderWorkoutsInnerHtml()}
@@ -7335,28 +7388,34 @@ window.L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
 
     function refreshWorkoutsWidgetOnly() {
       const container = document.getElementById("workoutsWidgetBody");
-      if (!container) {
-        renderApp(true);
-        return;
-      }
+      if (!container) return;
       container.innerHTML = renderWorkoutsInnerHtml();
-      bindWorkoutEvents();
+      attachWorkoutsSubListeners();
     }
 
-    function bindWorkoutEvents() {
-      document.querySelectorAll("[data-gym-select-date]").forEach((btn) => {
+    function attachWorkoutsSubListeners() {
+      const quickTodayBtn = document.getElementById("quickLogTodayWorkoutBtn");
+      if (quickTodayBtn) {
+        quickTodayBtn.onclick = () => {
+          const todayIso = getTodayIsoKey();
+          gymSelectedDateKey = todayIso;
+          refreshWorkoutsWidgetOnly();
+          openWorkoutLogModal(todayIso);
+        };
+      }
+
+      document.querySelectorAll("[data-gym-date]").forEach((btn) => {
         btn.onclick = () => {
-          const clickedKey = btn.dataset.gymSelectDate;
+          const clickedKey = btn.dataset.gymDate;
           gymSelectedDateKey = gymSelectedDateKey === clickedKey ? null : clickedKey;
           refreshWorkoutsWidgetOnly();
         };
       });
 
-      document.querySelectorAll("[data-open-workout-modal]").forEach((btn) => {
-        btn.onclick = () => {
-          openWorkoutLogModal(btn.dataset.openWorkoutModal);
-        };
-      });
+      const editDayBtn = document.getElementById("editSelectedGymDayBtn");
+      if (editDayBtn) {
+        editDayBtn.onclick = () => openWorkoutLogModal(editDayBtn.dataset.dateKey);
+      }
 
       const closeDetailBtn = document.getElementById("closeGymDetailBtn");
       if (closeDetailBtn) {
@@ -7377,7 +7436,7 @@ window.L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       const prevMonthBtn = document.getElementById("gymPrevMonthBtn");
       if (prevMonthBtn) {
         prevMonthBtn.onclick = () => {
-          if (gymViewYear === MIN_TRACK_YEAR && gymViewMonth <= MIN_TRACK_MONTH) return;
+          if (gymViewYear === MIN_TRACK_YEAR && gymViewMonth === MIN_TRACK_MONTH) return;
           if (gymViewMonth === 0) {
             gymViewMonth = 11;
             gymViewYear -= 1;
@@ -7400,190 +7459,325 @@ window.L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
           refreshWorkoutsWidgetOnly();
         };
       }
+    }
 
-      const todayMonthBtn = document.getElementById("gymTodayMonthBtn");
-      if (todayMonthBtn) {
-        todayMonthBtn.onclick = () => {
-          const nowRome = getRomeDateParts();
-          gymViewYear = nowRome.year;
-          gymViewMonth = nowRome.month - 1;
-          gymSelectedDateKey = getTodayIsoKey();
-          refreshWorkoutsWidgetOnly();
+    async function mutateOwnDailyStudyLog(isoKey, deltaMinutes, newNoteValue = undefined) {
+      if (!currentUser || !/^\d{4}-\d{2}-\d{2}$/.test(isoKey)) return false;
+
+      const ownData = studyData[currentUser] || createEmptyStudyPerson();
+      const nextDailyLogs = { ...(ownData.dailyLogs || {}) };
+      const existing = nextDailyLogs[isoKey] || { minutes: 0, note: "" };
+
+      const updatedMinutes = Math.max(0, Math.round(Number(existing.minutes || 0) + Number(deltaMinutes || 0)));
+      const updatedNote = newNoteValue !== undefined
+        ? String(newNoteValue || "").trim()
+        : String(existing.note || "").trim();
+
+      if (updatedMinutes <= 0 && !updatedNote) {
+        delete nextDailyLogs[isoKey];
+      } else {
+        nextDailyLogs[isoKey] = {
+          minutes: updatedMinutes,
+          note: updatedNote
         };
+      }
+
+      studyData[currentUser] = {
+        ...ownData,
+        dailyLogs: nextDailyLogs
+      };
+      refreshStudyWidgetOnly();
+
+      const ownRef = currentUser === "chiara" ? studyChiaraDocRef : studySamuDocRef;
+      return await safeCloudSave({
+        saveFn: () => setDoc(ownRef, { dailyLogs: nextDailyLogs }),
+        backupTag: `study_${currentUser}_${isoKey}`,
+        backupPayload: nextDailyLogs[isoKey] || null,
+        successMessage: "Studio aggiornato ✓",
+        errorMessage: "Salvataggio studio non riuscito"
+      });
+    }
+
+    async function startFocusSession() {
+      if (!currentUser || studyActionBusy) return;
+      const ownData = studyData[currentUser] || createEmptyStudyPerson();
+      if (hasActiveFocusSession(ownData)) return;
+
+      studyActionBusy = true;
+      refreshStudyWidgetOnly();
+
+      try {
+        const now = Date.now();
+        const ownRef = currentUser === "chiara" ? studyChiaraDocRef : studySamuDocRef;
+        await safeCloudSave({
+          saveFn: () => setDoc(ownRef, {
+            focusStartedAt: now,
+            focusPausedElapsedMs: 0,
+            focusIsPaused: false
+          }, { merge: true }),
+          backupTag: `focusStart_${currentUser}`,
+          backupPayload: { focusStartedAt: now },
+          errorMessage: "Avvio sessione Focus non riuscito"
+        });
+        focusFullscreenOpen = true;
+        updateFocusFullscreenUi();
+      } finally {
+        studyActionBusy = false;
+        refreshStudyWidgetOnly();
       }
     }
 
-    function openStudyDayLogModal(isoKey) {
-      if (!currentUser) return;
-      const ownName = getDisplayName(currentUser);
-      const currentEntry = getPersonDayLog(currentUser, isoKey);
-      const formattedDate = formatIsoDateItalianLong(isoKey);
-      const initHours = Math.floor(currentEntry.minutes / 60);
-      const initMins = currentEntry.minutes % 60;
+    async function pauseFocusSession() {
+      if (!currentUser || studyActionBusy) return;
+      const ownData = studyData[currentUser] || createEmptyStudyPerson();
+      if (!ownData.focusStartedAt || ownData.focusIsPaused) return;
 
-      openModal(`
-        <h3 style="margin-bottom: 4px;">Studio di ${escapeHtml(ownName)}</h3>
-        <p style="font-size:0.84rem; color:var(--sage); font-weight:600; margin-bottom:14px; text-transform:capitalize;">${escapeHtml(formattedDate)}</p>
+      studyActionBusy = true;
+      refreshStudyWidgetOnly();
 
-        <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px;">
-          <div>
-            <label for="modalStudyHoursInput">Ore studiate</label>
-            <input type="number" id="modalStudyHoursInput" min="0" max="24" value="${initHours}" />
-          </div>
-          <div>
-            <label for="modalStudyMinsInput">Minuti</label>
-            <input type="number" id="modalStudyMinsInput" min="0" max="59" value="${initMins}" />
-          </div>
-        </div>
-
-        <div>
-          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px;">
-            <label for="modalStudyNoteInput" style="margin-bottom:0;">Materie / argomenti studiati</label>
-            <span class="private-inline-tag">Visibile solo a te</span>
-          </div>
-          <textarea id="modalStudyNoteInput" placeholder="Es. Diritto penale (3h), ripasso appunti...">${escapeHtml(currentEntry.note)}</textarea>
-        </div>
-
-        <div class="modal-actions">
-          <button type="button" id="cancelStudyLogModalBtn" class="btn btn-secondary btn-sm">Annulla</button>
-          <button type="button" id="saveStudyLogModalBtn" class="btn btn-sage btn-sm">Salva</button>
-        </div>
-      `);
-
-      document.getElementById("cancelStudyLogModalBtn").onclick = closeModal;
-      document.getElementById("saveStudyLogModalBtn").onclick = async () => {
-        const h = Math.max(0, Math.min(24, Number(document.getElementById("modalStudyHoursInput").value || 0)));
-        const m = Math.max(0, Math.min(59, Number(document.getElementById("modalStudyMinsInput").value || 0)));
-        const totalMins = Math.round(h * 60 + m);
-        const note = document.getElementById("modalStudyNoteInput").value.trim();
-
+      try {
+        const accumulatedMs = getFocusSessionElapsedMs(ownData, Date.now());
         const ownRef = currentUser === "chiara" ? studyChiaraDocRef : studySamuDocRef;
-        const ownData = studyData[currentUser] || createEmptyStudyPerson();
-        const nextDailyLogs = { ...(ownData.dailyLogs || {}) };
+        await safeCloudSave({
+          saveFn: () => setDoc(ownRef, {
+            focusStartedAt: null,
+            focusPausedElapsedMs: accumulatedMs,
+            focusIsPaused: true
+          }, { merge: true }),
+          backupTag: `focusPause_${currentUser}`,
+          backupPayload: { focusPausedElapsedMs: accumulatedMs },
+          errorMessage: "Pausa sessione Focus non riuscita"
+        });
+      } finally {
+        studyActionBusy = false;
+        refreshStudyWidgetOnly();
+      }
+    }
 
-        if (totalMins > 0 || note) {
-          nextDailyLogs[isoKey] = { minutes: totalMins, note };
-        } else {
-          delete nextDailyLogs[isoKey];
+    async function resumeFocusSession() {
+      if (!currentUser || studyActionBusy) return;
+      const ownData = studyData[currentUser] || createEmptyStudyPerson();
+      if (!ownData.focusIsPaused) return;
+
+      studyActionBusy = true;
+      refreshStudyWidgetOnly();
+
+      try {
+        const now = Date.now();
+        const ownRef = currentUser === "chiara" ? studyChiaraDocRef : studySamuDocRef;
+        await safeCloudSave({
+          saveFn: () => setDoc(ownRef, {
+            focusStartedAt: now,
+            focusIsPaused: false
+          }, { merge: true }),
+          backupTag: `focusResume_${currentUser}`,
+          backupPayload: { focusStartedAt: now },
+          errorMessage: "Ripresa sessione Focus non riuscita"
+        });
+      } finally {
+        studyActionBusy = false;
+        refreshStudyWidgetOnly();
+      }
+    }
+
+    async function stopFocusSession() {
+      if (!currentUser || studyActionBusy) return;
+      const ownData = studyData[currentUser] || createEmptyStudyPerson();
+      if (!hasActiveFocusSession(ownData)) return;
+
+      studyActionBusy = true;
+      closeFocusFullscreen();
+      refreshStudyWidgetOnly();
+
+      try {
+        const elapsedMs = getFocusSessionElapsedMs(ownData, Date.now());
+        const ownRef = currentUser === "chiara" ? studyChiaraDocRef : studySamuDocRef;
+
+        if (elapsedMs < MIN_SESSION_SAVE_MS) {
+          await safeCloudSave({
+            saveFn: () => setDoc(ownRef, {
+              focusStartedAt: null,
+              focusPausedElapsedMs: 0,
+              focusIsPaused: false
+            }, { merge: true }),
+            backupTag: `focusReset_${currentUser}`,
+            backupPayload: { resetAt: Date.now() },
+            errorMessage: "Chiusura sessione non riuscita"
+          });
+          showToast("Sessione inferiore a 1 minuto non conteggiata.");
+          return;
         }
 
-        studyData[currentUser] = normalizeStudyPersonDoc({ ...ownData, dailyLogs: nextDailyLogs });
-        studySelectedDateKey = isoKey;
-        refreshStudyWidgetOnly();
-        closeModal();
+        const earnedMinutes = Math.max(1, Math.round(elapsedMs / 60000));
+        const todayIso = getTodayIsoKey();
+        const nextDailyLogs = { ...(ownData.dailyLogs || {}) };
+        const existingToday = nextDailyLogs[todayIso] || { minutes: 0, note: "" };
+
+        nextDailyLogs[todayIso] = {
+          minutes: Math.max(0, Number(existingToday.minutes || 0)) + earnedMinutes,
+          note: String(existingToday.note || "").trim()
+        };
 
         await safeCloudSave({
           saveFn: () => setDoc(ownRef, {
-            dailyLogs: (totalMins > 0 || note)
-              ? { [isoKey]: { minutes: totalMins, note } }
-              : { [isoKey]: deleteField() },
-            updatedAt: Date.now()
-          }, { merge: true }),
-          backupTag: `study_${currentUser}`,
-          backupPayload: nextDailyLogs,
-          successMessage: "Registro studio salvato ✓",
-          errorMessage: "Salvataggio registro studio non riuscito"
+            dailyLogs: nextDailyLogs,
+            focusStartedAt: null,
+            focusPausedElapsedMs: 0,
+            focusIsPaused: false
+          }),
+          backupTag: `focusStop_${currentUser}_${todayIso}`,
+          backupPayload: nextDailyLogs[todayIso],
+          successMessage: `Sessione salvata: +${formatDuration(earnedMinutes)} ✓`,
+          errorMessage: "Salvataggio sessione Focus non riuscito"
         });
+      } finally {
+        studyActionBusy = false;
+        refreshStudyWidgetOnly();
+      }
+    }
+
+    function openStudyNoteModal(isoKey) {
+      if (!currentUser) return;
+      const ownLog = getPersonDayLog(currentUser, isoKey);
+      const dateTitle = formatIsoDateItalianLong(isoKey);
+
+      openModal(`
+        <h3 style="margin-bottom: 4px;">Nota studio di ${escapeHtml(getDisplayName(currentUser))}</h3>
+        <p style="font-size:0.84rem; color:var(--ink-muted); margin-bottom:6px; text-transform:capitalize;">${escapeHtml(dateTitle)}</p>
+        <p style="font-size:0.78rem; color:var(--sage); margin-bottom:14px;">Visibile solo a te · Tempo registrato: <strong>${formatDuration(ownLog.minutes)}</strong></p>
+
+        <div>
+          <label for="studyDayNoteInput">Materia, argomento o riassunto del giorno</label>
+          <textarea id="studyDayNoteInput" placeholder="Es. Diritto costituzionale - ripasso fonti del diritto, 40 pagine...">${escapeHtml(ownLog.note)}</textarea>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" id="cancelStudyNoteBtn" class="btn btn-secondary btn-sm">Annulla</button>
+          <button type="button" id="saveStudyNoteBtn" class="btn btn-sage btn-sm">Salva nota</button>
+        </div>
+      `);
+
+      document.getElementById("cancelStudyNoteBtn").onclick = closeModal;
+      document.getElementById("saveStudyNoteBtn").onclick = async () => {
+        const noteText = document.getElementById("studyDayNoteInput").value.trim();
+        await mutateOwnDailyStudyLog(isoKey, 0, noteText);
+        closeModal();
       };
     }
 
-    function renderStudyDayInspector(isoKey) {
-      if (!isoKey) return "";
-      const cLog = getPersonDayLog("chiara", isoKey);
-      const sLog = getPersonDayLog("samuele", isoKey);
-      const ownLog = currentUser ? getPersonDayLog(currentUser, isoKey) : { minutes: 0, note: "" };
-      const cShowMinutes = canSeePersonStudyMinutes("chiara");
-      const sShowMinutes = canSeePersonStudyMinutes("samuele");
-      const cShowNotes = canSeePersonStudyNotes("chiara");
-      const sShowNotes = canSeePersonStudyNotes("samuele");
+    function renderStudyDayEditorHtml(isoKey) {
+      const targetIso = isoKey || getTodayIsoKey();
+      const cLog = getPersonDayLog("chiara", targetIso);
+      const sLog = getPersonDayLog("samuele", targetIso);
+      const dateTitle = formatIsoDateItalianLong(targetIso);
+
+      const canSeeChiaraMins = canSeePersonStudyMinutes("chiara");
+      const canSeeSamuMins = canSeePersonStudyMinutes("samuele");
+      const canSeeChiaraNote = canSeePersonStudyNotes("chiara");
+      const canSeeSamuNote = canSeePersonStudyNotes("samuele");
+
+      const chiaraRightSide = canSeeChiaraMins
+        ? `<strong>${formatDuration(cLog.minutes)}</strong>
+           ${currentUser === "chiara" ? `
+             <button type="button" class="btn btn-secondary btn-sm" data-cal-delta="-15" data-cal-iso="${targetIso}">−15m</button>
+             <button type="button" class="btn btn-secondary btn-sm" data-cal-delta="15" data-cal-iso="${targetIso}">+15m</button>
+             <button type="button" class="btn btn-sage btn-sm" data-edit-study-note="${targetIso}">${cLog.note ? "Modifica nota" : "Aggiungi nota"}</button>
+           ` : ""}`
+        : `<span class="study-hours-private">Minuti privati</span>`;
+
+      const samuRightSide = canSeeSamuMins
+        ? `<strong>${formatDuration(sLog.minutes)}</strong>
+           ${currentUser === "samuele" ? `
+             <button type="button" class="btn btn-secondary btn-sm" data-cal-delta="-15" data-cal-iso="${targetIso}">−15m</button>
+             <button type="button" class="btn btn-secondary btn-sm" data-cal-delta="15" data-cal-iso="${targetIso}">+15m</button>
+             <button type="button" class="btn btn-sage btn-sm" data-edit-study-note="${targetIso}">${sLog.note ? "Modifica nota" : "Aggiungi nota"}</button>
+           ` : ""}`
+        : `<span class="study-hours-private">Minuti privati</span>`;
+
+      const chiaraNoteBlock = canSeeChiaraNote
+        ? (cLog.note
+          ? `<div class="study-person-log-note">${escapeHtml(cLog.note)}</div>`
+          : `<div class="study-person-log-note empty">Nessuna nota salvata per questo giorno.</div>`)
+        : `<div class="study-person-log-note empty">Note di studio private</div>`;
+
+      const samuNoteBlock = canSeeSamuNote
+        ? (sLog.note
+          ? `<div class="study-person-log-note">${escapeHtml(sLog.note)}</div>`
+          : `<div class="study-person-log-note empty">Nessuna nota salvata per questo giorno.</div>`)
+        : `<div class="study-person-log-note empty">Note di studio private</div>`;
 
       return `
         <div class="study-day-editor-card">
           <div class="study-day-editor-head">
-            <div class="study-day-editor-title">${escapeHtml(formatIsoDateItalianLong(isoKey))}</div>
-            <button type="button" class="btn btn-sage btn-sm" data-open-study-modal="${isoKey}">
-              ${ownLog.minutes > 0 || ownLog.note ? "Modifica mio studio" : "+ Aggiungi mio studio"}
-            </button>
+            <div class="study-day-editor-title">${escapeHtml(dateTitle)}</div>
+            <span style="font-size:0.78rem; color:var(--ink-muted);">Note private per ciascuno</span>
           </div>
 
           <div class="study-person-log-box">
             <div class="study-person-log-top">
-              <strong>Chiara</strong>
-              <span style="color:var(--sage); font-weight:700;">${cShowMinutes ? formatDuration(cLog.minutes) : "Minuti privati"}</span>
+              <strong><span class="gym-dot-chiara"></span> Chiara</strong>
+              <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                ${chiaraRightSide}
+              </div>
             </div>
-            ${cShowNotes
-              ? `<div style="margin-bottom:4px;"><span class="private-inline-tag">Visibile solo a te</span></div>` +
-                (cLog.note
-                  ? `<div class="study-person-log-note">${escapeHtml(cLog.note)}</div>`
-                  : `<div class="study-person-log-note empty">Nessuna materia o nota registrata per questo giorno.</div>`)
-              : `<div class="study-person-log-note empty">Note e materie visibili solo all'autrice.</div>`
-            }
+            ${chiaraNoteBlock}
           </div>
 
           <div class="study-person-log-box">
             <div class="study-person-log-top">
-              <strong>Samuele</strong>
-              <span style="color:var(--accent); font-weight:700;">${sShowMinutes ? formatDuration(sLog.minutes) : "Minuti privati"}</span>
+              <strong><span class="gym-dot-samu"></span> Samuele</strong>
+              <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                ${samuRightSide}
+              </div>
             </div>
-            ${sShowNotes
-              ? `<div style="margin-bottom:4px;"><span class="private-inline-tag">Visibile solo a te</span></div>` +
-                (sLog.note
-                  ? `<div class="study-person-log-note">${escapeHtml(sLog.note)}</div>`
-                  : `<div class="study-person-log-note empty">Nessuna materia o nota registrata per questo giorno.</div>`)
-              : `<div class="study-person-log-note empty">Note e materie visibili solo all'autore.</div>`
-            }
+            ${samuNoteBlock}
           </div>
         </div>
       `;
     }
 
-    function renderStudyWeekdayOccurrencesList(weekdayKey) {
-      const wdIndex = WEEK_DAYS.findIndex((w) => w.key === weekdayKey);
-      if (wdIndex < 0) return "";
-      const targetJsDay = (wdIndex + 1) % 7;
-      const daysInMonth = new Date(studyViewYear, studyViewMonth + 1, 0).getDate();
+    function renderStudyWeekdayOccurrencesHtml(year, monthIndex, weekdayKey) {
+      const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
+      const targetIdx = WEEK_DAYS.findIndex((d) => d.key === weekdayKey);
       const matchingDates = [];
-      const cShowMinutes = canSeePersonStudyMinutes("chiara");
-      const sShowMinutes = canSeePersonStudyMinutes("samuele");
-      const cShowNotes = canSeePersonStudyNotes("chiara");
-      const sShowNotes = canSeePersonStudyNotes("samuele");
 
-      for (let day = 1; day <= daysInMonth; day++) {
-        const dt = new Date(studyViewYear, studyViewMonth, day, 12, 0, 0);
-        if (dt.getDay() === targetJsDay) {
-          matchingDates.push(toDateKey(studyViewYear, studyViewMonth, day));
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dt = new Date(year, monthIndex, d, 12, 0, 0);
+        const jsDay = dt.getDay();
+        const normIdx = jsDay === 0 ? 6 : jsDay - 1;
+        if (normIdx === targetIdx) {
+          matchingDates.push(toDateKey(year, monthIndex, d));
         }
       }
 
-      if (!matchingDates.length) {
-        return `<div class="empty-state" style="padding:14px;">Nessun giorno trovato in questo mese.</div>`;
-      }
+      const canSeeChiaraMins = canSeePersonStudyMinutes("chiara");
+      const canSeeSamuMins = canSeePersonStudyMinutes("samuele");
+      const canSeeChiaraNote = canSeePersonStudyNotes("chiara");
+      const canSeeSamuNote = canSeePersonStudyNotes("samuele");
 
       return `
         <div class="weekday-occurrence-list">
           ${matchingDates.map((isoKey) => {
             const cLog = getPersonDayLog("chiara", isoKey);
             const sLog = getPersonDayLog("samuele", isoKey);
+            const dateLabel = formatIsoDateItalianLong(isoKey);
+
+            const chiaraLine = !canSeeChiaraMins
+              ? `<strong><span class="gym-dot-chiara"></span> Chiara:</strong> <span style="color:var(--ink-muted); font-style:italic;">privato</span>`
+              : `<strong><span class="gym-dot-chiara"></span> Chiara:</strong> ${formatDuration(cLog.minutes)}${canSeeChiaraNote && cLog.note ? ` — ${escapeHtml(cLog.note)}` : ""}`;
+
+            const samuLine = !canSeeSamuMins
+              ? `<strong><span class="gym-dot-samu"></span> Samuele:</strong> <span style="color:var(--ink-muted); font-style:italic;">privato</span>`
+              : `<strong><span class="gym-dot-samu"></span> Samuele:</strong> ${formatDuration(sLog.minutes)}${canSeeSamuNote && sLog.note ? ` — ${escapeHtml(sLog.note)}` : ""}`;
+
             return `
               <div class="weekday-occurrence-card">
                 <div class="weekday-occurrence-head">
-                  <div class="weekday-occurrence-date">${escapeHtml(formatIsoDateItalianLong(isoKey))}</div>
-                  <button type="button" class="btn btn-secondary btn-sm" data-open-study-modal="${isoKey}">Modifica mio</button>
+                  <div class="weekday-occurrence-date">${escapeHtml(dateLabel)}</div>
+                  <button type="button" class="btn btn-secondary btn-sm" data-open-study-day="${isoKey}">Apri giorno</button>
                 </div>
-                <div class="weekday-occurrence-line">
-                  <strong style="color:var(--sage);">Chiara (${cShowMinutes ? formatDuration(cLog.minutes) : "privati"}):</strong>
-                  ${cShowNotes
-                    ? (cLog.note ? escapeHtml(cLog.note) : `<span style="color:var(--ink-muted); font-style:italic;">Nessuna nota</span>`)
-                    : `<span style="color:var(--ink-muted); font-style:italic;">Note private (visibili solo a Chiara)</span>`
-                  }
-                </div>
-                <div class="weekday-occurrence-line">
-                  <strong style="color:var(--accent);">Samuele (${sShowMinutes ? formatDuration(sLog.minutes) : "privati"}):</strong>
-                  ${sShowNotes
-                    ? (sLog.note ? escapeHtml(sLog.note) : `<span style="color:var(--ink-muted); font-style:italic;">Nessuna nota</span>`)
-                    : `<span style="color:var(--ink-muted); font-style:italic;">Note private (visibili solo a Samuele)</span>`
-                  }
-                </div>
+                <div class="weekday-occurrence-line">${chiaraLine}</div>
+                <div class="weekday-occurrence-line">${samuLine}</div>
               </div>
             `;
           }).join("")}
@@ -7591,43 +7785,79 @@ window.L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       `;
     }
 
-    function renderStudyCalendarDrawer() {
+    function renderStudyCalendarDrawerHtml() {
       if (!studyCalendarOpen) return "";
 
-      const todayIso = getTodayIsoKey();
-      const firstDay = new Date(studyViewYear, studyViewMonth, 1, 12, 0, 0);
+      const isAtMinMonth = studyViewYear === MIN_TRACK_YEAR && studyViewMonth === MIN_TRACK_MONTH;
+      const firstDayObj = new Date(studyViewYear, studyViewMonth, 1, 12, 0, 0);
+      const jsFirstWeekday = firstDayObj.getDay();
+      const startOffset = jsFirstWeekday === 0 ? 6 : jsFirstWeekday - 1;
       const daysInMonth = new Date(studyViewYear, studyViewMonth + 1, 0).getDate();
-      const startOffset = (firstDay.getDay() + 6) % 7;
-      const canGoPrev = !(studyViewYear === MIN_TRACK_YEAR && studyViewMonth <= MIN_TRACK_MONTH);
-      const cShowMinutes = canSeePersonStudyMinutes("chiara");
-      const sShowMinutes = canSeePersonStudyMinutes("samuele");
+      const todayIso = getTodayIsoKey();
 
-      const cells = [];
-      for (let i = 0; i < startOffset; i++) {
-        cells.push(`<div class="study-cal-cell is-empty"></div>`);
-      }
+      const canSeeChiaraMins = canSeePersonStudyMinutes("chiara");
+      const canSeeSamuMins = canSeePersonStudyMinutes("samuele");
+      const ownIsChiara = currentUser === "chiara";
 
-      for (let day = 1; day <= daysInMonth; day++) {
-        const isoKey = toDateKey(studyViewYear, studyViewMonth, day);
-        const cLog = getPersonDayLog("chiara", isoKey);
-        const sLog = getPersonDayLog("samuele", isoKey);
-        const ownLog = currentUser ? getPersonDayLog(currentUser, isoKey) : { note: "" };
-        const hasOwnNote = Boolean(ownLog.note);
-        const isToday = isoKey === todayIso;
-        const isSelected = isoKey === studySelectedDateKey;
+      const filterButtonsHtml = `
+        <div class="weekday-filter-bar">
+          <button type="button" class="weekday-filter-btn ${studyWeekdayFilter === "all" ? "active" : ""}" data-study-wd="all">Mese intero</button>
+          ${WEEK_DAYS.map((wd) => `
+            <button type="button" class="weekday-filter-btn ${studyWeekdayFilter === wd.key ? "active" : ""}" data-study-wd="${wd.key}">
+              Tutti i ${wd.full.toLowerCase()}
+            </button>
+          `).join("")}
+        </div>
+      `;
 
-        cells.push(`
-          <button type="button" class="study-cal-cell ${isToday ? "is-today" : ""} ${isSelected ? "is-selected" : ""}" data-study-cal-date="${isoKey}">
-            <div class="study-cal-cell-top">
-              <span>${day}</span>
-              ${hasOwnNote ? `<span class="study-note-dot" title="Nota presente (visibile solo a te)"></span>` : ""}
-            </div>
-            <div class="study-cal-times">
-              ${cShowMinutes && cLog.minutes > 0 ? `<span class="study-cal-time-c">C ${formatDuration(cLog.minutes)}</span>` : ""}
-              ${sShowMinutes && sLog.minutes > 0 ? `<span class="study-cal-time-s">S ${formatDuration(sLog.minutes)}</span>` : ""}
-            </div>
-          </button>
-        `);
+      let mainBodyHtml = "";
+
+      if (studyWeekdayFilter !== "all") {
+        mainBodyHtml = renderStudyWeekdayOccurrencesHtml(studyViewYear, studyViewMonth, studyWeekdayFilter);
+      } else {
+        const cells = [];
+        for (let i = 0; i < startOffset; i++) {
+          cells.push(`<div class="study-cal-cell is-empty"></div>`);
+        }
+
+        for (let d = 1; d <= daysInMonth; d++) {
+          const isoKey = toDateKey(studyViewYear, studyViewMonth, d);
+          const cLog = getPersonDayLog("chiara", isoKey);
+          const sLog = getPersonDayLog("samuele", isoKey);
+          const hasOwnNote = ownIsChiara ? Boolean(cLog.note) : Boolean(sLog.note);
+          const isToday = isoKey === todayIso;
+          const isSelected = isoKey === studySelectedDateKey;
+
+          const showC = canSeeChiaraMins && cLog.minutes > 0;
+          const showS = canSeeSamuMins && sLog.minutes > 0;
+
+          cells.push(`
+            <button
+              type="button"
+              class="study-cal-cell ${isToday ? "is-today" : ""} ${isSelected ? "is-selected" : ""}"
+              data-study-cal-date="${isoKey}"
+            >
+              <div class="study-cal-cell-top">
+                <span>${d}</span>
+                ${hasOwnNote ? `<span class="study-note-dot" title="Nota presente"></span>` : ""}
+              </div>
+              <div class="study-cal-times">
+                ${showC ? `<span class="study-cal-time-c">C: ${formatDuration(cLog.minutes)}</span>` : ""}
+                ${showS ? `<span class="study-cal-time-s">S: ${formatDuration(sLog.minutes)}</span>` : ""}
+              </div>
+            </button>
+          `);
+        }
+
+        mainBodyHtml = `
+          <div class="gym-weekdays">
+            ${WEEK_DAYS.map((w) => `<div>${w.short}</div>`).join("")}
+          </div>
+          <div class="study-cal-grid">
+            ${cells.join("")}
+          </div>
+          ${renderStudyDayEditorHtml(studySelectedDateKey)}
+        `;
       }
 
       return `
@@ -7635,93 +7865,62 @@ window.L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
           <div class="study-cal-header">
             <div class="study-cal-month-title">${escapeHtml(formatMonthTitle(studyViewYear, studyViewMonth))}</div>
             <div class="gym-nav-group">
-              <button type="button" id="studyPrevMonthBtn" class="btn btn-secondary btn-sm" ${canGoPrev ? "" : "disabled"}>← Precedente</button>
-              <button type="button" id="studyTodayMonthBtn" class="btn btn-secondary btn-sm">Oggi</button>
-              <button type="button" id="studyNextMonthBtn" class="btn btn-secondary btn-sm">Successivo →</button>
+              <button type="button" id="studyPrevMonthBtn" class="btn btn-secondary btn-sm" ${isAtMinMonth ? "disabled" : ""} title="Mese precedente">‹</button>
+              <button type="button" id="studyNextMonthBtn" class="btn btn-secondary btn-sm" title="Mese successivo">›</button>
             </div>
           </div>
 
-          <div class="weekday-filter-bar">
-            <button type="button" class="weekday-filter-btn ${studyWeekdayFilter === "all" ? "active" : ""}" data-study-wd-filter="all">Tutto il mese</button>
-            ${WEEK_DAYS.map((d) => `
-              <button type="button" class="weekday-filter-btn ${studyWeekdayFilter === d.key ? "active" : ""}" data-study-wd-filter="${d.key}">${d.short}</button>
-            `).join("")}
-          </div>
-
-          ${studyWeekdayFilter === "all"
-            ? `
-              <div class="gym-weekdays">
-                ${WEEK_DAYS.map((d) => `<div>${d.short}</div>`).join("")}
-              </div>
-              <div class="study-cal-grid">
-                ${cells.join("")}
-              </div>
-              ${renderStudyDayInspector(studySelectedDateKey)}
-            `
-            : renderStudyWeekdayOccurrencesList(studyWeekdayFilter)
-          }
+          ${filterButtonsHtml}
+          ${mainBodyHtml}
         </div>
       `;
     }
 
-    function renderUniversityScheduleDrawer() {
-      if (!uniScheduleOpen || !currentUser) return "";
-
-      const ownName = getDisplayName(currentUser);
-      const ownSchedule = getPersonUniversitySchedule(currentUser);
+    function renderUniversityScheduleDrawerHtml() {
+      if (!uniScheduleOpen) return "";
+      const schedule = getPersonUniversitySchedule(currentUser);
+      const ownerLabel = getDisplayName(currentUser);
 
       return `
         <div class="university-schedule-drawer">
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
-            <strong style="font-size:0.88rem;">Il mio orario universitario · ${escapeHtml(ownName)}</strong>
-            <span class="private-inline-tag">Personale · solo tuo</span>
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px; flex-wrap:wrap;">
+            <div>
+              <strong style="font-size:0.88rem; color:var(--ink);">Orario lezioni di ${escapeHtml(ownerLabel)} (Lun–Ven)</strong>
+              <span style="font-size:0.75rem; color:var(--ink-muted); margin-left:6px;">Personale e riservato</span>
+            </div>
+            ${editingUniLessonId ? `<span style="font-size:0.75rem; color:var(--accent); font-weight:600;">Modifica lezione in corso</span>` : ""}
           </div>
 
-          <form id="uniAddLessonForm" class="uni-schedule-form">
-            <select id="uniDaySelect" aria-label="Giorno">
+          <form id="uniLessonForm" class="uni-schedule-form">
+            <select id="uniDaySelect" aria-label="Giorno della settimana">
               ${UNI_WEEK_DAYS.map((d) => `<option value="${d.key}">${d.full}</option>`).join("")}
             </select>
-            <input type="text" id="uniSubjectInput" placeholder="Materia (es. Diritto costituzionale)" required />
-            <input type="text" id="uniSlotInput" placeholder="Fascia oraria (es. 09:00 - 11:00)" />
-            <button type="submit" class="btn btn-sage btn-sm">Aggiungi</button>
+            <input type="text" id="uniSubjectInput" placeholder="Materia (es. Diritto penale)" required />
+            <input type="text" id="uniSlotInput" placeholder="Fascia oraria (es. 09:00–11:00)" />
+            <div style="display:flex; gap:5px;">
+              <button type="submit" class="btn btn-sage btn-sm">${editingUniLessonId ? "Salva" : "Aggiungi"}</button>
+              ${editingUniLessonId ? `<button type="button" id="cancelEditUniBtn" class="btn btn-secondary btn-sm">Annulla</button>` : ""}
+            </div>
           </form>
 
           <div class="uni-week-grid">
             ${UNI_WEEK_DAYS.map((d) => {
-              const lessons = ownSchedule[d.key] || [];
+              const lessons = Array.isArray(schedule[d.key]) ? schedule[d.key] : [];
               return `
                 <div class="uni-day-col">
-                  <div class="uni-day-head">${d.full}</div>
-                  ${lessons.length
-                    ? lessons.map((les) => {
-                        const isEditing = editingUniDay === d.key && editingUniLessonId === les.id;
-                        if (isEditing) {
-                          return `
-                            <div class="uni-lesson-card" style="flex-direction:column; gap:5px;">
-                              <input type="text" id="editUniSubject_${les.id}" value="${escapeAttr(les.subject)}" placeholder="Materia" style="padding:5px 7px; font-size:0.76rem;" />
-                              <input type="text" id="editUniSlot_${les.id}" value="${escapeAttr(les.slot)}" placeholder="Fascia oraria" style="padding:5px 7px; font-size:0.74rem;" />
-                              <div style="display:flex; gap:4px; justify-content:flex-end; width:100%;">
-                                <button type="button" class="uni-mini-btn" data-uni-cancel-edit="1">Annulla</button>
-                                <button type="button" class="uni-mini-btn" style="color:var(--sage); font-weight:700;" data-uni-save-edit="${d.key}" data-lesson-id="${les.id}">Salva</button>
-                              </div>
-                            </div>
-                          `;
-                        }
-                        return `
-                          <div class="uni-lesson-card">
-                            <div>
-                              ${les.slot ? `<span class="uni-lesson-slot">${escapeHtml(les.slot)}</span>` : ""}
-                              <strong>${escapeHtml(les.subject)}</strong>
-                            </div>
-                            <div class="uni-lesson-actions">
-                              <button type="button" class="uni-mini-btn" title="Modifica" data-uni-edit="${d.key}" data-lesson-id="${les.id}">✎</button>
-                              <button type="button" class="uni-mini-btn" title="Rimuovi" data-uni-delete="${d.key}" data-lesson-id="${les.id}">✕</button>
-                            </div>
-                          </div>
-                        `;
-                      }).join("")
-                    : `<div style="font-size:0.75rem; color:var(--ink-muted); font-style:italic;">Nessuna lezione</div>`
-                  }
+                  <div class="uni-day-head">${d.short}</div>
+                  ${lessons.length ? lessons.map((lesson) => `
+                    <div class="uni-lesson-card">
+                      <div style="min-width:0;">
+                        ${lesson.slot ? `<span class="uni-lesson-slot">${escapeHtml(lesson.slot)}</span>` : ""}
+                        <strong style="word-break:break-word;">${escapeHtml(lesson.subject)}</strong>
+                      </div>
+                      <div class="uni-lesson-actions">
+                        <button type="button" class="uni-mini-btn" data-edit-uni-day="${d.key}" data-edit-uni-id="${escapeAttr(lesson.id)}" title="Modifica">✎</button>
+                        <button type="button" class="uni-mini-btn" data-del-uni-day="${d.key}" data-del-uni-id="${escapeAttr(lesson.id)}" title="Elimina">✕</button>
+                      </div>
+                    </div>
+                  `).join("") : `<div style="font-size:0.74rem; color:var(--ink-muted); font-style:italic;">Libero</div>`}
                 </div>
               `;
             }).join("")}
@@ -7731,142 +7930,176 @@ window.L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     }
 
     function renderStudyInnerHtml() {
-      const samuStats = getPersonCurrentWeekStats("samuele");
-      const chiaraStats = getPersonCurrentWeekStats("chiara");
-      const samuMins = samuStats.totalMinutes;
-      const chiaraMins = chiaraStats.totalMinutes;
-      const samuShowMinutes = canSeePersonStudyMinutes("samuele");
-      const chiaraShowMinutes = canSeePersonStudyMinutes("chiara");
-      const samuShowStatus = canSeePersonStudyStatus("samuele");
-      const chiaraShowStatus = canSeePersonStudyStatus("chiara");
+      const samuData = studyData.samuele || createEmptyStudyPerson();
+      const chiaraData = studyData.chiara || createEmptyStudyPerson();
 
-      const visibleSamuMins = samuShowMinutes ? samuMins : 0;
-      const visibleChiaraMins = chiaraShowMinutes ? chiaraMins : 0;
-      const totalMins = visibleSamuMins + visibleChiaraMins;
+      const samuWeek = getPersonCurrentWeekStats("samuele");
+      const chiaraWeek = getPersonCurrentWeekStats("chiara");
 
-      const samuPct = totalMins === 0 ? 50 : Math.round((visibleSamuMins / totalMins) * 100);
-      const chiaraPct = totalMins === 0 ? 50 : 100 - samuPct;
+      const samuMinutes = samuWeek.totalMinutes;
+      const chiaraMinutes = chiaraWeek.totalMinutes;
 
-      let leaderText = "Parità perfetta questa settimana!";
-      if (samuShowMinutes && chiaraShowMinutes) {
-        if (samuMins > chiaraMins) {
-          leaderText = `Samuele avanti di ${formatDuration(samuMins - chiaraMins)}`;
-        } else if (chiaraMins > samuMins) {
-          leaderText = `Chiara avanti di ${formatDuration(chiaraMins - samuMins)}`;
-        }
-      } else if (!samuShowMinutes || !chiaraShowMinutes) {
-        leaderText = "Confronto settimanale parziale (minuti privati)";
-      }
+      const canSeeSamuStatus = canSeePersonStudyStatus("samuele");
+      const canSeeChiaraStatus = canSeePersonStudyStatus("chiara");
+      const canSeeSamuMins = canSeePersonStudyMinutes("samuele");
+      const canSeeChiaraMins = canSeePersonStudyMinutes("chiara");
 
-      const samuStreak = computeQuietStudyStreak(samuStats.byDayKey);
-      const chiaraStreak = computeQuietStudyStreak(chiaraStats.byDayKey);
+      const samuVisibleMins = canSeeSamuMins ? samuMinutes : 0;
+      const chiaraVisibleMins = canSeeChiaraMins ? chiaraMinutes : 0;
+      const totalVisible = samuVisibleMins + chiaraVisibleMins;
+      const samuPct = totalVisible > 0 ? Math.round((samuVisibleMins / totalVisible) * 100) : 50;
+      const chiaraPct = totalVisible > 0 ? 100 - samuPct : 50;
 
-      const renderPlayerCard = (personKey, personLabel, weekMinutes, streakDays) => {
-        const isSelf = currentUser === personKey;
-        const pData = studyData[personKey] || createEmptyStudyPerson();
-        const isActive = hasActiveFocusSession(pData);
-        const isPaused = Boolean(pData.focusIsPaused && !pData.focusStartedAt);
+      const samuFocusActive = hasActiveFocusSession(samuData);
+      const chiaraFocusActive = hasActiveFocusSession(chiaraData);
+      const samuPaused = Boolean(samuData.focusIsPaused && !samuData.focusStartedAt);
+      const chiaraPaused = Boolean(chiaraData.focusIsPaused && !chiaraData.focusStartedAt);
+
+      const samuStreak = computeQuietStudyStreak(samuWeek.byDayKey);
+      const chiaraStreak = computeQuietStudyStreak(chiaraWeek.byDayKey);
+
+      const todayKey = getTodayDayKey();
+      const activeDayObj = selectedDayKey
+        ? (samuWeek.weekDates.find((d) => d.key === selectedDayKey) || null)
+        : null;
+
+      function renderPlayerCard(personKey, label, totalMins, pData, isFocusActive, isPaused, streakDays) {
+        const isOwner = currentUser === personKey;
+        const statusVisible = canSeePersonStudyStatus(personKey);
+        const minsVisible = canSeePersonStudyMinutes(personKey);
+
         const elapsedMs = getFocusSessionElapsedMs(pData);
-        const isLongSession = isActive && elapsedMs >= LONG_SESSION_MS;
-        const showStatusForCard = isSelf || canSeePersonStudyStatus(personKey);
-        const showMinutesForCard = isSelf || canSeePersonStudyMinutes(personKey);
+        const isLongSession = elapsedMs >= LONG_SESSION_MS;
 
-        const cardVisualClass = showStatusForCard && isActive
-          ? (isPaused ? "is-paused" : "is-focusing")
-          : "";
+        let statusPillHtml = "";
+        if (isFocusActive && statusVisible) {
+          if (isPaused) {
+            statusPillHtml = `
+              <div class="focus-live-pill paused">
+                <span>⏸ In pausa</span>
+                ${!isOwner ? `<span>(${formatDurationMs(elapsedMs)})</span>` : ""}
+              </div>
+            `;
+          } else {
+            statusPillHtml = `
+              <div class="focus-live-pill">
+                <span class="focus-pulse"></span>
+                <span>In Focus dalle ${formatClockTime(Number(pData.focusStartedAt))}</span>
+              </div>
+            `;
+          }
+        }
 
-        let focusAreaHtml = "";
-        if (isSelf) {
-          if (isActive) {
-            focusAreaHtml = `
+        let focusControlsHtml = "";
+        if (isOwner) {
+          if (isFocusActive) {
+            focusControlsHtml = `
               <div class="focus-active-strip">
                 <div class="focus-box-top">
-                  <span style="font-size:0.78rem; font-weight:700; color:${isPaused ? "#8c6628" : "var(--sage)"};">
-                    ${isPaused ? "⏸ In pausa" : "● Focus attivo"}
+                  <span style="font-size:0.78rem; font-weight:600; color:var(--ink-muted);">
+                    ${isPaused ? "In pausa" : "Timer attivo"}
                   </span>
                   <span class="focus-timer-text ${isPaused ? "paused" : ""}" data-focus-person="${personKey}">${formatDurationMs(elapsedMs)}</span>
                 </div>
                 ${isLongSession ? `
                   <div class="long-session-warning">
-                    Sessione oltre 8 ore: verifica prima di salvare.
+                    Superate le 8 ore: verifica se hai lasciato il timer acceso per errore.
                   </div>
                 ` : ""}
                 <div class="focus-controls-row">
-                  <button type="button" id="togglePauseFocusBtn" class="btn btn-secondary btn-sm">
+                  <button type="button" id="openFocusFullscreenBtn" class="btn btn-secondary btn-sm">Schermo intero</button>
+                  <button type="button" id="togglePauseFocusBtn" class="btn btn-secondary btn-sm" ${studyActionBusy ? "disabled" : ""}>
                     ${isPaused ? "Riprendi" : "Pausa"}
                   </button>
-                  <button type="button" id="openFullscreenFocusBtn" class="btn btn-secondary btn-sm">Schermo intero</button>
-                  <button type="button" id="stopFocusBtn" class="btn btn-sage btn-sm">Termina</button>
+                  <button type="button" id="stopFocusBtn" class="btn btn-sage btn-sm" ${studyActionBusy ? "disabled" : ""}>
+                    Termina
+                  </button>
                 </div>
               </div>
             `;
           } else {
-            focusAreaHtml = `
+            focusControlsHtml = `
               <div class="focus-compact-row">
-                <button type="button" id="startFocusBtn" class="btn btn-sage btn-sm">Avvia Focus</button>
-                <input type="number" id="manualHoursInput" min="0" max="24" placeholder="Ore" aria-label="Ore" style="width:58px; padding:5px 7px; font-size:0.82rem; text-align:center;" />
-                <input type="number" id="manualMinsInput" min="0" max="59" placeholder="Min" aria-label="Minuti" style="width:58px; padding:5px 7px; font-size:0.82rem; text-align:center;" />
-                <button type="button" id="addStudyBtn" class="btn btn-secondary btn-sm">+ Oggi</button>
+                <button type="button" id="startFocusBtn" class="btn btn-sage btn-sm" ${studyActionBusy ? "disabled" : ""}>
+                  Avvia Focus
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm" data-study-delta="-15" ${totalMins < 15 ? "disabled" : ""}>−15m</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-study-delta="15">+15m</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-study-delta="60">+1h</button>
               </div>
             `;
           }
-        } else if (showStatusForCard && isActive) {
-          focusAreaHtml = `
-            <div class="focus-live-pill ${isPaused ? "paused" : ""}">
-              ${isPaused ? `<span>⏸ In pausa</span>` : `<span class="focus-pulse"></span><span>Sta studiando ora</span>`}
-              <span data-focus-person="${personKey}" style="font-variant-numeric: tabular-nums; font-weight:700;">${formatDurationMs(elapsedMs)}</span>
-            </div>
-          `;
         }
 
+        const showCardActiveHighlight = isFocusActive && statusVisible;
+        const cardHighlightClass = showCardActiveHighlight
+          ? (isPaused ? "is-paused" : "is-focusing")
+          : "";
+
         return `
-          <div class="study-player ${cardVisualClass}">
+          <div class="study-player ${cardHighlightClass}">
             <div class="study-player-top">
               <div class="study-name-group">
-                <strong>${personLabel}</strong>
-                ${showMinutesForCard && streakDays >= 2 ? `<span class="quiet-streak-tag">${streakDays} gg di fila</span>` : ""}
+                <strong>${label}</strong>
+                ${minsVisible && streakDays >= 2 ? `<span class="quiet-streak-tag">nel ritmo · ${streakDays}g</span>` : ""}
               </div>
-              ${showMinutesForCard
-                ? `<span class="study-hours-big">${formatDuration(weekMinutes)}</span>`
+              ${minsVisible
+                ? `<span class="study-hours-big">${formatDuration(totalMins)}</span>`
                 : `<span class="study-hours-private">Minuti privati</span>`
               }
             </div>
-            ${focusAreaHtml}
+            ${statusPillHtml}
+            ${focusControlsHtml}
+            ${isOwner ? `
+              <form id="manualStudyForm" class="manual-study-row">
+                <input type="number" id="manualHoursInput" min="0" max="24" step="1" placeholder="0" aria-label="Ore" />
+                <span class="manual-unit">h</span>
+                <input type="number" id="manualMinsInput" min="0" max="59" step="5" placeholder="30" aria-label="Minuti" />
+                <span class="manual-unit">m</span>
+                <button type="submit" class="btn btn-secondary btn-sm">+ Oggi</button>
+              </form>
+            ` : ""}
           </div>
         `;
-      };
+      }
 
-      const weekDates = samuStats.weekDates;
-      const todayKey = getTodayDayKey();
-      const selectedWdObj = selectedDayKey ? weekDates.find((d) => d.key === selectedDayKey) : null;
-      const selectedSamuMins = selectedDayKey ? (samuStats.byDayKey[selectedDayKey] || 0) : 0;
-      const selectedChiaraMins = selectedDayKey ? (chiaraStats.byDayKey[selectedDayKey] || 0) : 0;
+      const samuRaceLabel = canSeeSamuMins
+        ? `Samuele: ${formatDuration(samuMinutes)}`
+        : `Samuele: privato`;
+      const chiaraRaceLabel = canSeeChiaraMins
+        ? `Chiara: ${formatDuration(chiaraMinutes)}`
+        : `Chiara: privato`;
 
       return `
         <div class="study-grid">
-          ${renderPlayerCard("samuele", "Samuele", samuMins, samuStreak)}
-          ${renderPlayerCard("chiara", "Chiara", chiaraMins, chiaraStreak)}
+          ${renderPlayerCard("samuele", "Samuele", samuMinutes, samuData, samuFocusActive, samuPaused, samuStreak)}
+          ${renderPlayerCard("chiara", "Chiara", chiaraMinutes, chiaraData, chiaraFocusActive, chiaraPaused, chiaraStreak)}
         </div>
 
         <div class="race-box">
           <div class="race-header">
-            <span>${escapeHtml(leaderText)}</span>
-            <span style="color:var(--ink-muted); font-size:0.8rem;">Totale condiviso: ${formatDuration(totalMins)}</span>
+            <span>${samuRaceLabel}</span>
+            <span>${chiaraRaceLabel}</span>
           </div>
           <div class="race-bar-track">
-            <div class="race-bar-samu" style="width:${samuPct}%;"></div>
-            <div class="race-bar-chiara" style="width:${chiaraPct}%;"></div>
+            <div class="race-bar-samu" style="width: ${samuPct}%"></div>
+            <div class="race-bar-chiara" style="width: ${chiaraPct}%"></div>
           </div>
 
           <div class="days-strip">
-            ${weekDates.map((d) => {
-              const cDayMins = chiaraShowMinutes ? (chiaraStats.byDayKey[d.key] || 0) : 0;
-              const sDayMins = samuShowMinutes ? (samuStats.byDayKey[d.key] || 0) : 0;
-              const daySum = cDayMins + sDayMins;
-              const isSelected = selectedDayKey === d.key;
+            ${samuWeek.weekDates.map((d) => {
+              const sDayMins = canSeeSamuMins ? Number(samuWeek.byDayKey[d.key] || 0) : 0;
+              const cDayMins = canSeeChiaraMins ? Number(chiaraWeek.byDayKey[d.key] || 0) : 0;
+              const dayTotal = sDayMins + cDayMins;
               const isToday = d.key === todayKey;
+              const isActive = selectedDayKey === d.key;
               return `
-                <button type="button" class="day-pill ${daySum > 0 ? "has-hours" : ""} ${isSelected ? "active" : ""} ${isToday ? "is-today" : ""}" data-day="${d.key}" title="Tocca per vedere i dettagli di ${d.full}">
+                <button
+                  type="button"
+                  class="day-pill ${dayTotal > 0 ? "has-hours" : ""} ${isToday ? "is-today" : ""} ${isActive ? "active" : ""}"
+                  data-day-key="${d.key}"
+                  title="${d.full}"
+                >
                   <span>${d.short}</span>
                   <span class="day-pill-dot"></span>
                 </button>
@@ -7874,37 +8107,47 @@ window.L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
             }).join("")}
           </div>
 
-          ${selectedWdObj ? `
-            <div class="day-detail-box">
-              <div class="day-detail-top">
-                <span><strong>${selectedWdObj.full} ${selectedWdObj.dayNum}</strong></span>
-                <button type="button" class="btn btn-secondary btn-sm" data-open-study-modal="${selectedWdObj.isoKey}">Modifica mio</button>
-              </div>
-              <div class="day-detail-people">
-                <div class="day-detail-person-chip">
-                  <span>Chiara</span>
-                  <strong style="color:var(--sage);">${chiaraShowMinutes ? formatDuration(selectedChiaraMins) : "Privati"}</strong>
+          ${activeDayObj ? (() => {
+            const sDayMins = Number(samuWeek.byDayKey[activeDayObj.key] || 0);
+            const cDayMins = Number(chiaraWeek.byDayKey[activeDayObj.key] || 0);
+            return `
+              <div class="day-detail-box">
+                <div class="day-detail-top">
+                  <strong>${activeDayObj.full} ${activeDayObj.dayNum}</strong>
+                  <button type="button" class="btn btn-secondary btn-sm" data-open-study-day="${activeDayObj.isoKey}">Nota / dettagli</button>
                 </div>
-                <div class="day-detail-person-chip">
-                  <span>Samuele</span>
-                  <strong style="color:var(--accent);">${samuShowMinutes ? formatDuration(selectedSamuMins) : "Privati"}</strong>
+                <div class="day-detail-people">
+                  <div class="day-detail-person-chip">
+                    <span><span class="gym-dot-samu"></span> Samuele</span>
+                    ${canSeeSamuMins
+                      ? `<strong>${formatDuration(sDayMins)}</strong>`
+                      : `<span style="color:var(--ink-muted); font-style:italic;">privato</span>`
+                    }
+                  </div>
+                  <div class="day-detail-person-chip">
+                    <span><span class="gym-dot-chiara"></span> Chiara</span>
+                    ${canSeeChiaraMins
+                      ? `<strong>${formatDuration(cDayMins)}</strong>`
+                      : `<span style="color:var(--ink-muted); font-style:italic;">privato</span>`
+                    }
+                  </div>
                 </div>
               </div>
-            </div>
-          ` : ""}
-        </div>
+            `;
+          })() : ""}
 
-        <div class="study-archive-toggle-row">
-          <button type="button" id="toggleUniScheduleBtn" class="btn btn-secondary btn-sm">
-            ${uniScheduleOpen ? "Chiudi il mio orario" : "Il mio orario universitario"}
-          </button>
-          <button type="button" id="toggleStudyCalendarBtn" class="btn btn-secondary btn-sm">
-            ${studyCalendarOpen ? "Chiudi calendario studio" : "Apri calendario studio"}
-          </button>
-        </div>
+          <div class="study-archive-toggle-row">
+            <button type="button" id="toggleUniScheduleBtn" class="btn btn-secondary btn-sm">
+              ${uniScheduleOpen ? "Chiudi orario" : "Orario universitario"}
+            </button>
+            <button type="button" id="toggleStudyCalendarBtn" class="btn btn-secondary btn-sm">
+              ${studyCalendarOpen ? "Chiudi calendario" : "Calendario studio"}
+            </button>
+          </div>
 
-        ${renderUniversityScheduleDrawer()}
-        ${renderStudyCalendarDrawer()}
+          ${renderUniversityScheduleDrawerHtml()}
+          ${renderStudyCalendarDrawerHtml()}
+        </div>
       `;
     }
 
@@ -7912,7 +8155,7 @@ window.L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       return `
         <section class="widget-card" data-widget="study">
           <div class="widget-head">
-            <h2 class="widget-title">Sfida di Studio Settimanale</h2>
+            <h2 class="widget-title">Ore di studio (Settimana)</h2>
             ${renderWidgetControls("study", index, total)}
           </div>
           <div id="studyWidgetBody">
@@ -7924,195 +8167,288 @@ window.L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
 
     function refreshStudyWidgetOnly() {
       const container = document.getElementById("studyWidgetBody");
-      if (!container) {
-        renderApp(true);
-        return;
-      }
+      if (!container) return;
       container.innerHTML = renderStudyInnerHtml();
-      bindStudyEvents();
+      attachStudySubListeners();
     }
 
-    async function handleStartFocusSession() {
-      if (!currentUser || studyActionBusy) return;
-      const ownData = studyData[currentUser] || createEmptyStudyPerson();
-      if (hasActiveFocusSession(ownData)) {
-        openFocusFullscreen();
-        return;
-      }
+    function attachStudySubListeners() {
+      const startFocusBtn = document.getElementById("startFocusBtn");
+      if (startFocusBtn) startFocusBtn.onclick = startFocusSession;
 
-      studyActionBusy = true;
-      const now = Date.now();
-      const ownRef = currentUser === "chiara" ? studyChiaraDocRef : studySamuDocRef;
+      const openFsBtn = document.getElementById("openFocusFullscreenBtn");
+      if (openFsBtn) openFsBtn.onclick = openFocusFullscreen;
 
-      try {
-        await safeCloudSave({
-          saveFn: () => setDoc(ownRef, {
-            focusStartedAt: now,
-            focusPausedElapsedMs: 0,
-            focusIsPaused: false,
-            updatedAt: now
-          }, { merge: true }),
-          backupTag: `focusState_${currentUser}`,
-          backupPayload: { focusStartedAt: now, focusPausedElapsedMs: 0, focusIsPaused: false },
-          successMessage: "Focus avviato ✓",
-          errorMessage: "Impossibile avviare il Focus"
-        });
-        studyData[currentUser] = normalizeStudyPersonDoc({
-          ...ownData,
-          focusStartedAt: now,
-          focusPausedElapsedMs: 0,
-          focusIsPaused: false
-        });
-        syncFocusTicker();
-        refreshStudyWidgetOnly();
-        openFocusFullscreen();
-      } finally {
-        studyActionBusy = false;
-      }
-    }
-
-    async function handleTogglePauseFocusSession() {
-      if (!currentUser || studyActionBusy) return;
-      const ownData = studyData[currentUser] || createEmptyStudyPerson();
-      if (!hasActiveFocusSession(ownData)) return;
-
-      studyActionBusy = true;
-      const now = Date.now();
-      const ownRef = currentUser === "chiara" ? studyChiaraDocRef : studySamuDocRef;
-      const isPaused = Boolean(ownData.focusIsPaused && !ownData.focusStartedAt);
-
-      try {
-        if (!isPaused) {
-          const totalElapsedMs = getFocusSessionElapsedMs(ownData, now);
-          await safeCloudSave({
-            saveFn: () => setDoc(ownRef, {
-              focusStartedAt: null,
-              focusPausedElapsedMs: totalElapsedMs,
-              focusIsPaused: true,
-              updatedAt: now
-            }, { merge: true }),
-            backupTag: `focusState_${currentUser}`,
-            backupPayload: { focusStartedAt: null, focusPausedElapsedMs: totalElapsedMs, focusIsPaused: true },
-            successMessage: "Sessione in pausa",
-            errorMessage: "Impossibile mettere in pausa"
-          });
-          studyData[currentUser] = normalizeStudyPersonDoc({
-            ...ownData,
-            focusStartedAt: null,
-            focusPausedElapsedMs: totalElapsedMs,
-            focusIsPaused: true
-          });
-        } else {
-          await safeCloudSave({
-            saveFn: () => setDoc(ownRef, {
-              focusStartedAt: now,
-              focusIsPaused: false,
-              updatedAt: now
-            }, { merge: true }),
-            backupTag: `focusState_${currentUser}`,
-            backupPayload: { focusStartedAt: now, focusIsPaused: false },
-            successMessage: "Sessione ripresa ✓",
-            errorMessage: "Impossibile riprendere la sessione"
-          });
-          studyData[currentUser] = normalizeStudyPersonDoc({
-            ...ownData,
-            focusStartedAt: now,
-            focusIsPaused: false
-          });
-        }
-        syncFocusTicker();
-        updateFocusFullscreenUi();
-        refreshStudyWidgetOnly();
-      } finally {
-        studyActionBusy = false;
-      }
-    }
-
-    async function handleStopFocusSession() {
-      if (!currentUser || studyActionBusy) return;
-      const ownData = studyData[currentUser] || createEmptyStudyPerson();
-      if (!hasActiveFocusSession(ownData)) return;
-
-      studyActionBusy = true;
-      const now = Date.now();
-      const elapsedMs = getFocusSessionElapsedMs(ownData, now);
-      const ownRef = currentUser === "chiara" ? studyChiaraDocRef : studySamuDocRef;
-      const todayIso = getTodayIsoKey();
-
-      try {
-        if (elapsedMs < MIN_SESSION_SAVE_MS) {
-          await safeCloudSave({
-            saveFn: () => setDoc(ownRef, {
-              focusStartedAt: null,
-              focusPausedElapsedMs: 0,
-              focusIsPaused: false,
-              updatedAt: now
-            }, { merge: true }),
-            backupTag: `focusState_${currentUser}`,
-            backupPayload: { focusStartedAt: null, focusPausedElapsedMs: 0, focusIsPaused: false },
-            successMessage: "Sessione sotto 1 minuto annullata",
-            errorMessage: "Errore chiusura sessione"
-          });
-          studyData[currentUser] = normalizeStudyPersonDoc({
-            ...ownData,
-            focusStartedAt: null,
-            focusPausedElapsedMs: 0,
-            focusIsPaused: false
-          });
-          closeFocusFullscreen();
-          syncFocusTicker();
-          refreshStudyWidgetOnly();
-          return;
-        }
-
-        const earnedMinutes = Math.max(1, Math.round(elapsedMs / 60000));
-        const prevDayLog = getPersonDayLog(currentUser, todayIso);
-        const nextDayMins = prevDayLog.minutes + earnedMinutes;
-        const nextDailyLogs = {
-          ...(ownData.dailyLogs || {}),
-          [todayIso]: { minutes: nextDayMins, note: prevDayLog.note || "" }
+      const togglePauseBtn = document.getElementById("togglePauseFocusBtn");
+      if (togglePauseBtn) {
+        togglePauseBtn.onclick = () => {
+          const ownData = studyData[currentUser];
+          if (ownData && ownData.focusIsPaused) {
+            resumeFocusSession();
+          } else {
+            pauseFocusSession();
+          }
         };
-
-        await safeCloudSave({
-          saveFn: () => setDoc(ownRef, {
-            dailyLogs: {
-              [todayIso]: { minutes: nextDayMins, note: prevDayLog.note || "" }
-            },
-            focusStartedAt: null,
-            focusPausedElapsedMs: 0,
-            focusIsPaused: false,
-            updatedAt: now
-          }, { merge: true }),
-          backupTag: `study_${currentUser}`,
-          backupPayload: nextDailyLogs,
-          successMessage: `Sessione salvata (+${formatDuration(earnedMinutes)}) ✓`,
-          errorMessage: "Salvataggio sessione non riuscito"
-        });
-
-        studyData[currentUser] = normalizeStudyPersonDoc({
-          ...ownData,
-          dailyLogs: nextDailyLogs,
-          focusStartedAt: null,
-          focusPausedElapsedMs: 0,
-          focusIsPaused: false
-        });
-        closeFocusFullscreen();
-        syncFocusTicker();
-        refreshStudyWidgetOnly();
-      } finally {
-        studyActionBusy = false;
       }
+
+      const stopFocusBtn = document.getElementById("stopFocusBtn");
+      if (stopFocusBtn) stopFocusBtn.onclick = stopFocusSession;
+
+      document.querySelectorAll("[data-study-delta]").forEach((btn) => {
+        btn.onclick = async () => {
+          const deltaMins = Number(btn.dataset.studyDelta);
+          await mutateOwnDailyStudyLog(getTodayIsoKey(), deltaMins);
+        };
+      });
+
+      const manualForm = document.getElementById("manualStudyForm");
+      if (manualForm) {
+        manualForm.onsubmit = async (e) => {
+          e.preventDefault();
+          const hVal = Math.max(0, Math.floor(Number(document.getElementById("manualHoursInput").value || 0)));
+          const mVal = Math.max(0, Math.floor(Number(document.getElementById("manualMinsInput").value || 0)));
+          const totalDeltaMins = (hVal * 60) + mVal;
+          if (totalDeltaMins <= 0) return;
+          document.getElementById("manualHoursInput").value = "";
+          document.getElementById("manualMinsInput").value = "";
+          await mutateOwnDailyStudyLog(getTodayIsoKey(), totalDeltaMins);
+        };
+      }
+
+      document.querySelectorAll("[data-day-key]").forEach((pill) => {
+        pill.onclick = () => {
+          const clicked = pill.dataset.dayKey;
+          selectedDayKey = selectedDayKey === clicked ? null : clicked;
+          refreshStudyWidgetOnly();
+        };
+      });
+
+      const toggleUniBtn = document.getElementById("toggleUniScheduleBtn");
+      if (toggleUniBtn) {
+        toggleUniBtn.onclick = () => {
+          uniScheduleOpen = !uniScheduleOpen;
+          if (!uniScheduleOpen) {
+            editingUniDay = null;
+            editingUniLessonId = null;
+          }
+          refreshStudyWidgetOnly();
+        };
+      }
+
+      const uniForm = document.getElementById("uniLessonForm");
+      if (uniForm && currentUser) {
+        const daySel = document.getElementById("uniDaySelect");
+        const subjInp = document.getElementById("uniSubjectInput");
+        const slotInp = document.getElementById("uniSlotInput");
+        const personSchedule = getPersonUniversitySchedule(currentUser);
+
+        if (editingUniDay && editingUniLessonId) {
+          daySel.value = editingUniDay;
+          const existing = (personSchedule[editingUniDay] || []).find((l) => l.id === editingUniLessonId);
+          if (existing) {
+            subjInp.value = existing.subject || "";
+            slotInp.value = existing.slot || "";
+          }
+        }
+
+        const cancelEditUniBtn = document.getElementById("cancelEditUniBtn");
+        if (cancelEditUniBtn) {
+          cancelEditUniBtn.onclick = () => {
+            editingUniDay = null;
+            editingUniLessonId = null;
+            refreshStudyWidgetOnly();
+          };
+        }
+
+        uniForm.onsubmit = async (e) => {
+          e.preventDefault();
+          const targetDay = daySel.value;
+          const subjectVal = subjInp.value.trim();
+          const slotVal = slotInp.value.trim();
+          if (!subjectVal) return;
+
+          const currentOwnSched = getPersonUniversitySchedule(currentUser);
+          const nextOwnSchedule = {
+            lun: [...(currentOwnSched.lun || [])],
+            mar: [...(currentOwnSched.mar || [])],
+            mer: [...(currentOwnSched.mer || [])],
+            gio: [...(currentOwnSched.gio || [])],
+            ven: [...(currentOwnSched.ven || [])]
+          };
+
+          if (editingUniDay && editingUniLessonId) {
+            nextOwnSchedule[editingUniDay] = nextOwnSchedule[editingUniDay].filter((l) => l.id !== editingUniLessonId);
+            nextOwnSchedule[targetDay].push({
+              id: editingUniLessonId,
+              subject: subjectVal,
+              slot: slotVal
+            });
+          } else {
+            nextOwnSchedule[targetDay].push({
+              id: `${targetDay}_${Date.now()}`,
+              subject: subjectVal,
+              slot: slotVal
+            });
+          }
+
+          const nextAllSchedules = {
+            chiara: currentUser === "chiara" ? nextOwnSchedule : getPersonUniversitySchedule("chiara"),
+            samuele: currentUser === "samuele" ? nextOwnSchedule : getPersonUniversitySchedule("samuele")
+          };
+
+          editingUniDay = null;
+          editingUniLessonId = null;
+          state.universitySchedules = nextAllSchedules;
+          refreshStudyWidgetOnly();
+
+          await safeCloudSave({
+            saveFn: () => setDoc(metaDocRef, { universitySchedules: nextAllSchedules }, { merge: true }),
+            backupTag: `universitySchedules_${currentUser}`,
+            backupPayload: nextOwnSchedule,
+            successMessage: "Orario aggiornato ✓",
+            errorMessage: "Salvataggio orario non riuscito"
+          });
+        };
+      }
+
+      document.querySelectorAll("[data-edit-uni-day]").forEach((btn) => {
+        btn.onclick = () => {
+          editingUniDay = btn.dataset.editUniDay;
+          editingUniLessonId = btn.dataset.editUniId;
+          refreshStudyWidgetOnly();
+        };
+      });
+
+      document.querySelectorAll("[data-del-uni-day]").forEach((btn) => {
+        btn.onclick = async () => {
+          if (!currentUser) return;
+          const dayKey = btn.dataset.delUniDay;
+          const lessonId = btn.dataset.delUniId;
+          const currentOwnSched = getPersonUniversitySchedule(currentUser);
+          const nextOwnSchedule = {
+            lun: [...(currentOwnSched.lun || [])],
+            mar: [...(currentOwnSched.mar || [])],
+            mer: [...(currentOwnSched.mer || [])],
+            gio: [...(currentOwnSched.gio || [])],
+            ven: [...(currentOwnSched.ven || [])]
+          };
+          nextOwnSchedule[dayKey] = nextOwnSchedule[dayKey].filter((l) => l.id !== lessonId);
+          if (editingUniLessonId === lessonId) {
+            editingUniDay = null;
+            editingUniLessonId = null;
+          }
+
+          const nextAllSchedules = {
+            chiara: currentUser === "chiara" ? nextOwnSchedule : getPersonUniversitySchedule("chiara"),
+            samuele: currentUser === "samuele" ? nextOwnSchedule : getPersonUniversitySchedule("samuele")
+          };
+
+          state.universitySchedules = nextAllSchedules;
+          refreshStudyWidgetOnly();
+
+          await safeCloudSave({
+            saveFn: () => setDoc(metaDocRef, { universitySchedules: nextAllSchedules }, { merge: true }),
+            backupTag: `universitySchedules_${currentUser}`,
+            backupPayload: nextOwnSchedule,
+            successMessage: "Lezione rimossa ✓",
+            errorMessage: "Aggiornamento orario non riuscito"
+          });
+        };
+      });
+
+      const toggleStudyCalBtn = document.getElementById("toggleStudyCalendarBtn");
+      if (toggleStudyCalBtn) {
+        toggleStudyCalBtn.onclick = () => {
+          studyCalendarOpen = !studyCalendarOpen;
+          refreshStudyWidgetOnly();
+        };
+      }
+
+      const prevStudyMonthBtn = document.getElementById("studyPrevMonthBtn");
+      if (prevStudyMonthBtn) {
+        prevStudyMonthBtn.onclick = () => {
+          if (studyViewYear === MIN_TRACK_YEAR && studyViewMonth === MIN_TRACK_MONTH) return;
+          if (studyViewMonth === 0) {
+            studyViewMonth = 11;
+            studyViewYear -= 1;
+          } else {
+            studyViewMonth -= 1;
+          }
+          refreshStudyWidgetOnly();
+        };
+      }
+
+      const nextStudyMonthBtn = document.getElementById("studyNextMonthBtn");
+      if (nextStudyMonthBtn) {
+        nextStudyMonthBtn.onclick = () => {
+          if (studyViewMonth === 11) {
+            studyViewMonth = 0;
+            studyViewYear += 1;
+          } else {
+            studyViewMonth += 1;
+          }
+          refreshStudyWidgetOnly();
+        };
+      }
+
+      document.querySelectorAll("[data-study-wd]").forEach((btn) => {
+        btn.onclick = () => {
+          studyWeekdayFilter = btn.dataset.studyWd;
+          refreshStudyWidgetOnly();
+        };
+      });
+
+      document.querySelectorAll("[data-study-cal-date]").forEach((btn) => {
+        btn.onclick = () => {
+          studySelectedDateKey = btn.dataset.studyCalDate;
+          refreshStudyWidgetOnly();
+        };
+      });
+
+      document.querySelectorAll("[data-open-study-day]").forEach((btn) => {
+        btn.onclick = () => {
+          const targetIso = btn.dataset.openStudyDay;
+          const [y, m] = targetIso.split("-").map(Number);
+          studyViewYear = y;
+          studyViewMonth = m - 1;
+          studySelectedDateKey = targetIso;
+          studyWeekdayFilter = "all";
+          studyCalendarOpen = true;
+          refreshStudyWidgetOnly();
+        };
+      });
+
+      document.querySelectorAll("[data-cal-delta]").forEach((btn) => {
+        btn.onclick = async () => {
+          const deltaMins = Number(btn.dataset.calDelta);
+          const isoKey = btn.dataset.calIso;
+          await mutateOwnDailyStudyLog(isoKey, deltaMins);
+        };
+      });
+
+      document.querySelectorAll("[data-edit-study-note]").forEach((btn) => {
+        btn.onclick = () => openStudyNoteModal(btn.dataset.editStudyNote);
+      });
     }
 
-    fsPauseResumeBtn.addEventListener("click", handleTogglePauseFocusSession);
+    fsPauseResumeBtn.addEventListener("click", () => {
+      const ownData = studyData[currentUser];
+      if (!ownData) return;
+      if (ownData.focusIsPaused) {
+        resumeFocusSession();
+      } else {
+        pauseFocusSession();
+      }
+    });
+
     fsMinimizeBtn.addEventListener("click", closeFocusFullscreen);
-    fsStopBtn.addEventListener("click", handleStopFocusSession);
+    fsStopBtn.addEventListener("click", stopFocusSession);
 
     if (fsAudioToggleBtn && focusRainVideo) {
       fsAudioToggleBtn.addEventListener("click", () => {
         focusRainVideo.muted = !focusRainVideo.muted;
         updateFocusFullscreenUi();
-        if (!focusRainVideo.muted && focusFullscreenOpen) {
+        if (!focusRainVideo.muted) {
           focusRainVideo.play().catch(() => {});
         }
       });
@@ -8125,261 +8461,6 @@ window.L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       });
     }
 
-    function bindStudyEvents() {
-      const startBtn = document.getElementById("startFocusBtn");
-      if (startBtn) startBtn.onclick = handleStartFocusSession;
-
-      const togglePauseBtn = document.getElementById("togglePauseFocusBtn");
-      if (togglePauseBtn) togglePauseBtn.onclick = handleTogglePauseFocusSession;
-
-      const openFsBtn = document.getElementById("openFullscreenFocusBtn");
-      if (openFsBtn) openFsBtn.onclick = openFocusFullscreen;
-
-      const stopBtn = document.getElementById("stopFocusBtn");
-      if (stopBtn) stopBtn.onclick = handleStopFocusSession;
-
-      const addStudyBtn = document.getElementById("addStudyBtn");
-      if (addStudyBtn) {
-        addStudyBtn.onclick = async () => {
-          if (!currentUser || studyActionBusy) return;
-          const hoursInput = document.getElementById("manualHoursInput");
-          const minsInput = document.getElementById("manualMinsInput");
-          const addedHours = Math.max(0, Number(hoursInput ? hoursInput.value : 0));
-          const addedMinsOnly = Math.max(0, Number(minsInput ? minsInput.value : 0));
-          const addedTotalMinutes = Math.round(addedHours * 60 + addedMinsOnly);
-          if (addedTotalMinutes <= 0) return;
-
-          studyActionBusy = true;
-          const ownRef = currentUser === "chiara" ? studyChiaraDocRef : studySamuDocRef;
-          const ownData = studyData[currentUser] || createEmptyStudyPerson();
-          const todayIso = getTodayIsoKey();
-          const prevLog = getPersonDayLog(currentUser, todayIso);
-          const nextMinutes = prevLog.minutes + addedTotalMinutes;
-          const nextDailyLogs = {
-            ...(ownData.dailyLogs || {}),
-            [todayIso]: { minutes: nextMinutes, note: prevLog.note || "" }
-          };
-
-          try {
-            await safeCloudSave({
-              saveFn: () => setDoc(ownRef, {
-                dailyLogs: {
-                  [todayIso]: { minutes: nextMinutes, note: prevLog.note || "" }
-                },
-                updatedAt: Date.now()
-              }, { merge: true }),
-              backupTag: `study_${currentUser}`,
-              backupPayload: nextDailyLogs,
-              successMessage: `Studio aggiunto (+${formatDuration(addedTotalMinutes)}) ✓`,
-              errorMessage: "Salvataggio studio non riuscito"
-            });
-            studyData[currentUser] = normalizeStudyPersonDoc({ ...ownData, dailyLogs: nextDailyLogs });
-            if (hoursInput) hoursInput.value = "";
-            if (minsInput) minsInput.value = "";
-            refreshStudyWidgetOnly();
-          } finally {
-            studyActionBusy = false;
-          }
-        };
-      }
-
-      document.querySelectorAll(".day-pill").forEach((btn) => {
-        btn.onclick = () => {
-          const clickedDay = btn.dataset.day;
-          selectedDayKey = selectedDayKey === clickedDay ? null : clickedDay;
-          refreshStudyWidgetOnly();
-        };
-      });
-
-      const toggleUniBtn = document.getElementById("toggleUniScheduleBtn");
-      if (toggleUniBtn) {
-        toggleUniBtn.onclick = () => {
-          uniScheduleOpen = !uniScheduleOpen;
-          editingUniDay = null;
-          editingUniLessonId = null;
-          refreshStudyWidgetOnly();
-        };
-      }
-
-      const uniAddForm = document.getElementById("uniAddLessonForm");
-      if (uniAddForm) {
-        uniAddForm.onsubmit = async (e) => {
-          e.preventDefault();
-          if (!currentUser) return;
-          const dayKey = document.getElementById("uniDaySelect").value;
-          const subject = document.getElementById("uniSubjectInput").value.trim();
-          const slot = document.getElementById("uniSlotInput").value.trim();
-          if (!subject) return;
-
-          const allSchedules = normalizeUniversitySchedules(state);
-          const ownSchedule = allSchedules[currentUser];
-          const newLesson = {
-            id: `${dayKey}_${Date.now()}`,
-            subject,
-            slot
-          };
-          ownSchedule[dayKey] = [...(ownSchedule[dayKey] || []), newLesson];
-          state.universitySchedules = allSchedules;
-          refreshStudyWidgetOnly();
-
-          await safeCloudSave({
-            saveFn: () => setDoc(metaDocRef, {
-              universitySchedules: {
-                [currentUser]: ownSchedule
-              }
-            }, { merge: true }),
-            backupTag: `universitySchedules_${currentUser}`,
-            backupPayload: ownSchedule,
-            successMessage: "Lezione aggiunta ✓",
-            errorMessage: "Salvataggio orario non riuscito"
-          });
-        };
-      }
-
-      document.querySelectorAll("[data-uni-edit]").forEach((btn) => {
-        btn.onclick = () => {
-          editingUniDay = btn.dataset.uniEdit;
-          editingUniLessonId = btn.dataset.lessonId;
-          refreshStudyWidgetOnly();
-        };
-      });
-
-      document.querySelectorAll("[data-uni-cancel-edit]").forEach((btn) => {
-        btn.onclick = () => {
-          editingUniDay = null;
-          editingUniLessonId = null;
-          refreshStudyWidgetOnly();
-        };
-      });
-
-      document.querySelectorAll("[data-uni-save-edit]").forEach((btn) => {
-        btn.onclick = async () => {
-          if (!currentUser) return;
-          const dayKey = btn.dataset.uniSaveEdit;
-          const lessonId = btn.dataset.lessonId;
-          const subInput = document.getElementById(`editUniSubject_${lessonId}`);
-          const slotInput = document.getElementById(`editUniSlot_${lessonId}`);
-          const nextSub = subInput ? subInput.value.trim() : "";
-          const nextSlot = slotInput ? slotInput.value.trim() : "";
-          if (!nextSub) return;
-
-          const allSchedules = normalizeUniversitySchedules(state);
-          const ownSchedule = allSchedules[currentUser];
-          ownSchedule[dayKey] = (ownSchedule[dayKey] || []).map((les) =>
-            les.id === lessonId ? { ...les, subject: nextSub, slot: nextSlot } : les
-          );
-          editingUniDay = null;
-          editingUniLessonId = null;
-          state.universitySchedules = allSchedules;
-          refreshStudyWidgetOnly();
-
-          await safeCloudSave({
-            saveFn: () => setDoc(metaDocRef, {
-              universitySchedules: {
-                [currentUser]: ownSchedule
-              }
-            }, { merge: true }),
-            backupTag: `universitySchedules_${currentUser}`,
-            backupPayload: ownSchedule,
-            successMessage: "Lezione aggiornata ✓",
-            errorMessage: "Modifica lezione non riuscita"
-          });
-        };
-      });
-
-      document.querySelectorAll("[data-uni-delete]").forEach((btn) => {
-        btn.onclick = async () => {
-          if (!currentUser) return;
-          const dayKey = btn.dataset.uniDelete;
-          const lessonId = btn.dataset.lessonId;
-          const allSchedules = normalizeUniversitySchedules(state);
-          const ownSchedule = allSchedules[currentUser];
-          ownSchedule[dayKey] = (ownSchedule[dayKey] || []).filter((les) => les.id !== lessonId);
-          state.universitySchedules = allSchedules;
-          refreshStudyWidgetOnly();
-
-          await safeCloudSave({
-            saveFn: () => setDoc(metaDocRef, {
-              universitySchedules: {
-                [currentUser]: ownSchedule
-              }
-            }, { merge: true }),
-            backupTag: `universitySchedules_${currentUser}`,
-            backupPayload: ownSchedule,
-            successMessage: "Lezione rimossa ✓",
-            errorMessage: "Rimozione lezione non riuscita"
-          });
-        };
-      });
-
-      const toggleCalBtn = document.getElementById("toggleStudyCalendarBtn");
-      if (toggleCalBtn) {
-        toggleCalBtn.onclick = () => {
-          studyCalendarOpen = !studyCalendarOpen;
-          refreshStudyWidgetOnly();
-        };
-      }
-
-      const prevStudyBtn = document.getElementById("studyPrevMonthBtn");
-      if (prevStudyBtn) {
-        prevStudyBtn.onclick = () => {
-          if (studyViewYear === MIN_TRACK_YEAR && studyViewMonth <= MIN_TRACK_MONTH) return;
-          if (studyViewMonth === 0) {
-            studyViewMonth = 11;
-            studyViewYear -= 1;
-          } else {
-            studyViewMonth -= 1;
-          }
-          refreshStudyWidgetOnly();
-        };
-      }
-
-      const nextStudyBtn = document.getElementById("studyNextMonthBtn");
-      if (nextStudyBtn) {
-        nextStudyBtn.onclick = () => {
-          if (studyViewMonth === 11) {
-            studyViewMonth = 0;
-            studyViewYear += 1;
-          } else {
-            studyViewMonth += 1;
-          }
-          refreshStudyWidgetOnly();
-        };
-      }
-
-      const todayStudyBtn = document.getElementById("studyTodayMonthBtn");
-      if (todayStudyBtn) {
-        todayStudyBtn.onclick = () => {
-          const nowRome = getRomeDateParts();
-          studyViewYear = nowRome.year;
-          studyViewMonth = nowRome.month - 1;
-          studySelectedDateKey = getTodayIsoKey();
-          studyWeekdayFilter = "all";
-          refreshStudyWidgetOnly();
-        };
-      }
-
-      document.querySelectorAll("[data-study-wd-filter]").forEach((btn) => {
-        btn.onclick = () => {
-          studyWeekdayFilter = btn.dataset.studyWdFilter;
-          refreshStudyWidgetOnly();
-        };
-      });
-
-      document.querySelectorAll("[data-study-cal-date]").forEach((btn) => {
-        btn.onclick = () => {
-          studySelectedDateKey = btn.dataset.studyCalDate;
-          refreshStudyWidgetOnly();
-        };
-      });
-
-      document.querySelectorAll("[data-open-study-modal]").forEach((btn) => {
-        btn.onclick = () => {
-          openStudyDayLogModal(btn.dataset.openStudyModal);
-        };
-      });
-    }
-
     function renderComposerWidget(index, total) {
       const userDrafts = getUserDrafts(currentUser);
       const draftsCount = userDrafts.length;
@@ -8387,83 +8468,91 @@ window.L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       return `
         <section class="widget-card" data-widget="composer">
           <div class="widget-head">
-            <h2 class="widget-title">Scrivi una nuova pagina</h2>
-            <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
-              ${draftsCount > 0 ? `
-                <button type="button" id="toggleDraftsDrawerBtn" class="btn btn-secondary btn-sm">
-                  Bozze (${draftsCount}) ${draftsDrawerOpen ? "▴" : "▾"}
-                </button>
-              ` : ""}
+            <h2 class="widget-title">Scrivi una pagina</h2>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <button type="button" id="toggleDraftsDrawerBtn" class="btn btn-secondary btn-sm">
+                Bozze (${draftsCount}) ${draftsDrawerOpen ? "▴" : "▾"}
+              </button>
               ${renderWidgetControls("composer", index, total)}
             </div>
           </div>
 
-          <form id="newEntryForm">
+          <form id="entryForm">
             <div style="margin-bottom: 12px;">
               <div class="composer-head-meta">
-                <label for="entryBodyInput" style="margin-bottom: 0;">Pensieri della giornata (come stai, cosa è successo)</label>
+                <label for="entryBodyInput" style="margin-bottom:0;">
+                  ${activeEditingDraftId ? "Modifica bozza in corso" : "Come va oggi? Pensieri, sfoghi, cose belle"}
+                </label>
                 <div class="composer-status-group">
-                  <span id="draftSavedIndicator" class="draft-status-note ${draftSavedNotice ? "" : "hidden"}">
-                    ${activeEditingDraftId ? "Modifica bozza · Salvataggio auto" : "Bozza locale attiva"}
-                  </span>
                   <span id="entryWordCountBadge" class="word-count-badge">${formatWordCounterText(draftBody)}</span>
+                  <span id="draftStatusNote" class="draft-status-note ${draftSavedNotice ? "" : "hidden"}">
+                    ${activeEditingDraftId ? "Bozza aperta" : "Bozza locale salvata"}
+                  </span>
                 </div>
               </div>
-              <textarea id="entryBodyInput" placeholder="Scrivi qui tutto quello che vuoi ricordare di oggi..." required>${escapeHtml(draftBody)}</textarea>
+              <textarea id="entryBodyInput" placeholder="Scrivi qui...">${escapeHtml(draftBody)}</textarea>
             </div>
 
-            <label>Piccoli obiettivi del giorno (facoltativi)</label>
-            <div class="goals-input-row">
-              <input type="text" id="goalTextInput" placeholder="Es. Finire il capitolo, andare in palestra..." />
-              <button type="button" id="addGoalBtn" class="btn btn-secondary btn-sm">Aggiungi</button>
+            <div style="margin-bottom: 12px;">
+              <label for="goalInput">Aggiungi un obiettivo / cosa da fare (opzionale)</label>
+              <div class="goals-input-row">
+                <input type="text" id="goalInput" placeholder="Es. Finire quel capitolo, bere più acqua, allenarmi..." />
+                <button type="button" id="addGoalBtn" class="btn btn-secondary btn-sm">+ Aggiungi</button>
+              </div>
+              <ul id="draftGoalsList" class="draft-goals-list"></ul>
             </div>
-            <ul id="draftGoalsList" class="draft-goals-list"></ul>
 
             <div class="composer-actions-row">
               <div class="composer-primary-btns">
                 <button type="submit" id="publishEntryBtn" class="btn">Salva nel taccuino</button>
-                <button type="button" id="saveDraftCloudBtn" class="btn btn-secondary btn-sm">Salva bozza</button>
+                <button type="button" id="saveDraftBtn" class="btn btn-secondary btn-sm">Salva bozza</button>
+                <button type="button" id="clearComposerBtn" class="btn btn-secondary btn-sm ${draftBody.trim() || draftGoals.length || activeEditingDraftId ? "" : "hidden"}">Svuota</button>
               </div>
-              ${(draftBody.trim() || draftGoals.length > 0 || activeEditingDraftId) ? `
-                <button type="button" id="clearComposerBtn" class="link-toggle" style="color:var(--ink-muted); font-weight:600;">
-                  ${activeEditingDraftId ? "Annulla modifica bozza" : "Svuota foglio"}
-                </button>
-              ` : ""}
             </div>
           </form>
 
-          ${draftsDrawerOpen && draftsCount > 0 ? `
+          ${draftsDrawerOpen ? `
             <div class="drafts-drawer">
               <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-                <strong style="font-size:0.88rem;">Le tue bozze salvate (${draftsCount})</strong>
-                <span style="font-size:0.75rem; color:var(--ink-muted);">Visibili solo a te</span>
+                <strong style="font-size:0.86rem; color:var(--ink);">Le tue bozze salvate (${draftsCount})</strong>
+                <span style="font-size:0.74rem; color:var(--ink-muted);">Private · solo sul tuo account</span>
               </div>
-              <div class="drafts-list">
-                ${userDrafts.map((d) => {
-                  const isArmed = armedDeleteDraftId === d.id;
-                  const previewText = d.body.trim() || "(Solo lista obiettivi senza testo)";
-                  return `
-                    <div class="draft-item-card">
-                      <div class="draft-item-head">
-                        <span>Salvata il ${escapeHtml(formatDraftTimestamp(d.updatedAt))}</span>
-                        <span>${formatWordCounterText(d.body)}</span>
-                      </div>
-                      <div class="draft-item-preview">${escapeHtml(previewText)}</div>
-                      ${d.goals.length ? `<div class="draft-item-goals">✓ ${d.goals.length} ${d.goals.length === 1 ? "obiettivo" : "obiettivi"}</div>` : ""}
-                      <div class="draft-item-actions">
-                        <button type="button" class="btn btn-sage btn-sm" data-resume-draft="${escapeAttr(d.id)}">Riprendi bozza</button>
-                        ${isArmed
-                          ? `
-                            <button type="button" class="btn btn-danger btn-sm" data-confirm-delete-draft="${escapeAttr(d.id)}">Conferma elimina</button>
-                            <button type="button" class="btn btn-secondary btn-sm" data-cancel-delete-draft="${escapeAttr(d.id)}">Annulla</button>
-                          `
-                          : `<button type="button" class="btn btn-secondary btn-sm" data-arm-delete-draft="${escapeAttr(d.id)}">Elimina</button>`
-                        }
-                      </div>
-                    </div>
-                  `;
-                }).join("")}
-              </div>
+              ${draftsCount === 0
+                ? `<div class="empty-state" style="padding:14px 6px; font-size:1.02rem;">Nessuna bozza salvata al momento.</div>`
+                : `<div class="drafts-list">
+                    ${userDrafts.map((d) => {
+                      const wordsCount = countWordsInText(d.body);
+                      const isArmedDel = armedDeleteDraftId === d.id;
+                      const isCurrentlyLoaded = activeEditingDraftId === d.id;
+                      return `
+                        <div class="draft-item-card">
+                          <div class="draft-item-head">
+                            <span>Aggiornata: ${escapeHtml(formatDraftTimestamp(d.updatedAt))}${isCurrentlyLoaded ? " · <strong>aperta ora</strong>" : ""}</span>
+                            <span>${wordsCount} ${wordsCount === 1 ? "parola" : "parole"}</span>
+                          </div>
+                          ${d.body.trim()
+                            ? `<div class="draft-item-preview">${escapeHtml(d.body)}</div>`
+                            : `<div class="draft-item-preview" style="font-style:italic; color:var(--ink-muted);">(Solo obiettivi salvati)</div>`
+                          }
+                          ${d.goals && d.goals.length
+                            ? `<div class="draft-item-goals">✓ ${d.goals.length} ${d.goals.length === 1 ? "obiettivo allegato" : "obiettivi allegati"}</div>`
+                            : ""
+                          }
+                          <div class="draft-item-actions">
+                            <button type="button" class="btn btn-sage btn-sm" data-open-draft="${escapeAttr(d.id)}">Riprendi</button>
+                            ${isArmedDel
+                              ? `
+                                <button type="button" class="btn btn-danger btn-sm" data-confirm-del-draft="${escapeAttr(d.id)}">Conferma elimina</button>
+                                <button type="button" class="btn btn-secondary btn-sm" data-cancel-del-draft="${escapeAttr(d.id)}">Annulla</button>
+                              `
+                              : `<button type="button" class="btn btn-secondary btn-sm" data-arm-del-draft="${escapeAttr(d.id)}">Elimina</button>`
+                            }
+                          </div>
+                        </div>
+                      `;
+                    }).join("")}
+                  </div>`
+              }
             </div>
           ` : ""}
         </section>
@@ -8474,50 +8563,62 @@ window.L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       return `
         <section class="widget-card" data-widget="entries">
           <div class="widget-head">
-            <h2 class="widget-title">Le nostre pagine</h2>
+            <h2 class="widget-title">Pagine del taccuino</h2>
             ${renderWidgetControls("entries", index, total)}
           </div>
           <div class="feed-toolbar">
-            <div class="filter-chips">
-              <button type="button" class="filter-chip ${authorFilter === "all" ? "active" : ""}" data-filter="all">Tutte</button>
-              <button type="button" class="filter-chip ${authorFilter === "samuele" ? "active" : ""}" data-filter="samuele">Di Samuele</button>
-              <button type="button" class="filter-chip ${authorFilter === "chiara" ? "active" : ""}" data-filter="chiara">Di Chiara</button>
+            <div class="filter-chips" id="authorFilterChips">
+              <button type="button" class="filter-chip ${authorFilter === "all" ? "active" : ""}" data-filter="all">Tutti</button>
+              <button type="button" class="filter-chip ${authorFilter === "samuele" ? "active" : ""}" data-filter="samuele">Samuele</button>
+              <button type="button" class="filter-chip ${authorFilter === "chiara" ? "active" : ""}" data-filter="chiara">Chiara</button>
             </div>
+            <span id="entriesCountLabel" style="font-size:0.82rem; color:var(--ink-muted);"></span>
           </div>
+
           <div class="search-box-row">
-            <input type="search" id="entriesSearchInput" placeholder="Cerca nei ricordi e negli obiettivi (es. praga, esame, budapest)..." value="${escapeAttr(searchQuery)}" />
-            <button type="button" id="clearSearchBtn" class="btn btn-secondary btn-sm ${searchQuery.trim() ? "" : "hidden"}">Pulisci</button>
+            <input
+              type="search"
+              id="entriesSearchInput"
+              placeholder="Cerca una parola nei pensieri o negli obiettivi..."
+              value="${escapeAttr(searchQuery)}"
+              aria-label="Cerca nelle pagine del taccuino"
+            />
+            <button
+              type="button"
+              id="clearSearchBtn"
+              class="btn btn-secondary btn-sm ${searchQuery.trim() ? "" : "hidden"}"
+            >Pulisci</button>
           </div>
-          <div id="entriesFeedList" class="entries-list"></div>
+
+          <div id="entriesList" class="entries-list"></div>
         </section>
       `;
     }
 
-    function getCurrentStructureSignature() {
-      const userDrafts = getUserDrafts(currentUser);
-      const draftsSig = userDrafts.map((d) => `${d.id}:${d.updatedAt}`).join(",");
-      return `${currentUser}|${state.widgetOrder.join(",")}|${authorFilter}|${draftsDrawerOpen ? "1" : "0"}|${armedDeleteDraftId || ""}|${activeEditingDraftId || ""}|${draftsSig}`;
+    function computeAppStructureSignature() {
+      const orderSig = state.widgetOrder.join(",");
+      const draftCount = getUserDrafts(currentUser).length;
+      return `${currentUser}|${orderSig}|${draftsDrawerOpen}|${draftCount}|${activeEditingDraftId || ""}|${armedDeleteDraftId || ""}`;
     }
 
-    function renderApp(forceRebuild = false) {
+    function renderApp() {
+      if (!currentUser) return;
       renderDedication();
 
-      const nextSignature = getCurrentStructureSignature();
-      if (!forceRebuild && renderedStructureSignature === nextSignature && widgetsContainer.children.length > 0) {
-        refreshWorldTourSectionOnly(null);
+      const nextSig = computeAppStructureSignature();
+      if (nextSig === renderedStructureSignature && widgetsContainer.children.length > 0) {
+        refreshWorldTourSectionOnly();
         refreshWorkoutsWidgetOnly();
         refreshStudyWidgetOnly();
         renderEntriesSection();
         return;
       }
 
-      renderedStructureSignature = nextSignature;
-      destroyVisitedMap();
-
+      renderedStructureSignature = nextSig;
       const order = state.widgetOrder;
       const total = order.length;
 
-      widgetsContainer.innerHTML = order.map((wid, idx) => {
+      const htmlParts = order.map((wid, idx) => {
         if (wid === "birthdays") return renderBirthdaysWidget(idx, total);
         if (wid === "worldTour") return renderWorldTourWidget(idx, total);
         if (wid === "workouts") return renderWorkoutsWidget(idx, total);
@@ -8525,331 +8626,115 @@ window.L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
         if (wid === "composer") return renderComposerWidget(idx, total);
         if (wid === "entries") return renderEntriesWidget(idx, total);
         return "";
-      }).join("");
+      });
 
-      bindWidgetEvents();
+      widgetsContainer.innerHTML = htmlParts.join("");
+      attachWidgetListeners();
+      initOrRefreshVisitedMap();
       renderDraftGoals();
       renderEntriesSection();
-      initOrRefreshVisitedMap(null);
     }
 
-    function renderDraftGoals() {
-      const listEl = document.getElementById("draftGoalsList");
-      if (!listEl) return;
-      listEl.innerHTML = draftGoals.map((g, idx) => `
-        <li class="draft-goal-item">
-          <span>• ${escapeHtml(g.text)}</span>
-          <button type="button" class="btn btn-secondary btn-sm" data-remove-goal="${idx}">Rimuovi</button>
-        </li>
-      `).join("");
-
-      listEl.querySelectorAll("[data-remove-goal]").forEach((btn) => {
-        btn.onclick = () => {
-          draftGoals.splice(Number(btn.dataset.removeGoal), 1);
-          persistDraftForUser();
-          renderDraftGoals();
-        };
-      });
-    }
-
-    function renderEntriesSection() {
-      const feedEl = document.getElementById("entriesFeedList");
-      if (!feedEl) return;
-
-      const byAuthor = authorFilter === "all"
-        ? entries
-        : entries.filter((item) => item.author === authorFilter);
-
-      const q = searchQuery.trim().toLowerCase();
-      const filtered = !q
-        ? byAuthor
-        : byAuthor.filter((item) => {
-            const bodyMatch = String(item.body || "").toLowerCase().includes(q);
-            const authorMatch = getDisplayName(item.author).toLowerCase().includes(q);
-            const dateMatch = String(item.dateLabel || "").toLowerCase().includes(q);
-            const goalsMatch = Array.isArray(item.goals) && item.goals.some((g) => String(g.text || "").toLowerCase().includes(q));
-            return bodyMatch || authorMatch || dateMatch || goalsMatch;
-          });
-
-      if (filtered.length === 0) {
-        feedEl.innerHTML = q
-          ? `<div class="empty-state">Nessuna pagina trovata per "${escapeHtml(searchQuery.trim())}".</div>`
-          : `<div class="empty-state">Ancora nessuna pagina scritta qui. Inizia tu!</div>`;
-        return;
-      }
-
-      feedEl.innerHTML = filtered.map((entry) => {
-        const goals = Array.isArray(entry.goals) ? entry.goals : [];
-        const reactions = entry.reactions || {};
-        const canDelete = currentUser === "chiara" || entry.author === currentUser;
-        const canEdit = entry.author === currentUser;
-        const isLong = isLongEntry(entry.body);
-        const forceExpandedForSearch = Boolean(q);
-        const isExpanded = forceExpandedForSearch || expandedEntryIds.has(entry.id);
-
-        return `
-          <article class="entry-card">
-            <div class="entry-top">
-              <div>
-                <span class="entry-author">${getDisplayName(entry.author)}</span>
-                <span class="entry-meta"> · ${escapeHtml(entry.dateLabel || "")}</span>
-              </div>
-              <div style="display:flex; gap:6px;">
-                ${canEdit ? `<button type="button" class="btn btn-secondary btn-sm" data-edit-entry="${entry.id}">Modifica</button>` : ""}
-                ${canDelete ? `<button type="button" class="btn btn-danger btn-sm" data-delete-entry="${entry.id}">Elimina</button>` : ""}
-              </div>
-            </div>
-
-            <div class="entry-body ${isLong && !isExpanded ? "compact" : ""}">${formatHighlightedText(entry.body, searchQuery)}</div>
-
-            ${isLong && !forceExpandedForSearch ? `
-              <div class="entry-expand-row">
-                <button type="button" class="link-toggle" data-toggle-entry="${entry.id}">
-                  ${isExpanded ? "Riduci" : "Leggi tutta"}
-                </button>
-              </div>
-            ` : ""}
-
-            ${goals.length > 0 ? `
-              <div class="entry-goals">
-                <div class="entry-goals-title">Obiettivi del giorno</div>
-                ${goals.map((g, gIdx) => `
-                  <label class="goal-check-item ${g.done ? "done" : ""}">
-                    <input type="checkbox" data-entry-id="${entry.id}" data-goal-idx="${gIdx}" ${g.done ? "checked" : ""} />
-                    <span>${formatHighlightedText(g.text, searchQuery)}</span>
-                  </label>
-                `).join("")}
-              </div>
-            ` : ""}
-
-            <div class="reactions-bar">
-              ${REACTIONS.map((label) => {
-                const usersReacted = Array.isArray(reactions[label]) ? reactions[label] : [];
-                const active = usersReacted.includes(currentUser);
-                const countText = usersReacted.length > 0 ? ` (${usersReacted.length})` : "";
-                return `
-                  <button type="button" class="reaction-pill ${active ? "active" : ""}" data-react-entry="${entry.id}" data-react-label="${escapeAttr(label)}">
-                    ${label}${countText}
-                  </button>
-                `;
-              }).join("")}
-            </div>
-          </article>
-        `;
-      }).join("");
-
-      feedEl.querySelectorAll("[data-toggle-entry]").forEach((btn) => {
-        btn.onclick = () => {
-          const eid = btn.dataset.toggleEntry;
-          if (expandedEntryIds.has(eid)) {
-            expandedEntryIds.delete(eid);
-          } else {
-            expandedEntryIds.add(eid);
-          }
-          renderEntriesSection();
-        };
-      });
-
-      feedEl.querySelectorAll('input[type="checkbox"][data-entry-id]').forEach((chk) => {
-        chk.onchange = async () => {
-          const eid = chk.dataset.entryId;
-          const gIdx = Number(chk.dataset.goalIdx);
-          const target = entries.find((e) => e.id === eid);
-          if (!target) return;
-          const updatedGoals = target.goals.map((g, idx) => idx === gIdx ? { ...g, done: chk.checked } : g);
-          await safeCloudSave({
-            saveFn: () => updateDoc(doc(db, "taccuino_entries", eid), { goals: updatedGoals }),
-            backupTag: `entryGoals_${eid}`,
-            backupPayload: updatedGoals,
-            successMessage: "Obiettivo aggiornato ✓",
-            errorMessage: "Aggiornamento obiettivo non riuscito"
-          });
-        };
-      });
-
-      feedEl.querySelectorAll("[data-react-entry]").forEach((btn) => {
-        btn.onclick = async () => {
-          const eid = btn.dataset.reactEntry;
-          const label = btn.dataset.reactLabel;
-          const target = entries.find((e) => e.id === eid);
-          if (!target) return;
-
-          const currentReactions = { ...(target.reactions || {}) };
-          const arr = Array.isArray(currentReactions[label]) ? [...currentReactions[label]] : [];
-          const pos = arr.indexOf(currentUser);
-          if (pos === -1) {
-            arr.push(currentUser);
-          } else {
-            arr.splice(pos, 1);
-          }
-          currentReactions[label] = arr;
-
-          await safeCloudSave({
-            saveFn: () => updateDoc(doc(db, "taccuino_entries", eid), { reactions: currentReactions }),
-            backupTag: `entryReactions_${eid}`,
-            backupPayload: currentReactions,
-            successMessage: "Reazione aggiornata ✓",
-            errorMessage: "Aggiornamento reazione non riuscito"
-          });
-        };
-      });
-
-      /* Eliminazione pagina del diario con conferma esplicita */
-      feedEl.querySelectorAll("[data-delete-entry]").forEach((btn) => {
-        btn.onclick = () => {
-          const eid = btn.dataset.deleteEntry;
-          const target = entries.find((e) => e.id === eid);
-          if (!target) return;
-          const snippet = String(target.body || "").trim().slice(0, 90);
-
-          openModal(`
-            <h3 style="margin-bottom: 8px;">Eliminare questa pagina del diario?</h3>
-            <p style="font-size:0.88rem; color:var(--ink-muted); margin-bottom:10px;">
-              Questa azione è definitiva e non può essere annullata.
-            </p>
-            ${snippet ? `
-              <div style="background:var(--bg-paper-alt); border:1px solid var(--border); border-radius:10px; padding:10px 12px; font-size:0.84rem; color:var(--ink); margin-bottom:12px;">
-                "${escapeHtml(snippet)}${target.body.trim().length > 90 ? "…" : ""}"
-              </div>
-            ` : ""}
-            <div class="modal-actions">
-              <button type="button" id="cancelDeleteEntryModalBtn" class="btn btn-secondary btn-sm">Annulla</button>
-              <button type="button" id="confirmDeleteEntryModalBtn" class="btn btn-danger btn-sm">Elimina definitivamente</button>
-            </div>
-          `);
-
-          document.getElementById("cancelDeleteEntryModalBtn").onclick = closeModal;
-          document.getElementById("confirmDeleteEntryModalBtn").onclick = async () => {
-            closeModal();
-            await safeCloudSave({
-              saveFn: () => deleteDoc(doc(db, "taccuino_entries", eid)),
-              backupTag: `deletedEntry_${eid}`,
-              backupPayload: { id: eid, deletedAt: Date.now() },
-              successMessage: "Pagina eliminata ✓",
-              errorMessage: "Eliminazione pagina non riuscita"
-            });
-          };
-        };
-      });
-
-      feedEl.querySelectorAll("[data-edit-entry]").forEach((btn) => {
-        btn.onclick = () => {
-          const eid = btn.dataset.editEntry;
-          const target = entries.find((e) => e.id === eid);
-          if (!target || target.author !== currentUser) return;
-          openModal(`
-            <h3 style="margin-bottom: 12px;">Modifica la tua pagina</h3>
-            <textarea id="editEntryTextarea">${escapeHtml(target.body)}</textarea>
-            <div class="modal-actions">
-              <button type="button" id="cancelEditEntryBtn" class="btn btn-secondary btn-sm">Annulla</button>
-              <button type="button" id="saveEditEntryBtn" class="btn btn-sm">Salva modifiche</button>
-            </div>
-          `);
-          document.getElementById("cancelEditEntryBtn").onclick = closeModal;
-          document.getElementById("saveEditEntryBtn").onclick = async () => {
-            const newText = document.getElementById("editEntryTextarea").value.trim();
-            if (newText) {
-              await safeCloudSave({
-                saveFn: () => updateDoc(doc(db, "taccuino_entries", eid), { body: newText }),
-                backupTag: `entryEdit_${eid}`,
-                backupPayload: newText,
-                successMessage: "Pagina aggiornata ✓",
-                errorMessage: "Modifica pagina non riuscita"
-              });
-            }
-            closeModal();
-          };
-        };
-      });
-    }
-
-    function bindWidgetEvents() {
+    function attachWidgetListeners() {
       document.querySelectorAll("[data-move]").forEach((btn) => {
         btn.onclick = () => moveWidget(btn.dataset.wid, btn.dataset.move);
       });
 
-      bindWorldTourSectionEvents();
-      bindWorkoutEvents();
-      bindStudyEvents();
+      const editTripsBtn = document.getElementById("editTripsBtn");
+      if (editTripsBtn) editTripsBtn.onclick = openEditTripsModal;
 
-      const bodyInput = document.getElementById("entryBodyInput");
-      const wordCountBadge = document.getElementById("entryWordCountBadge");
-      const draftSavedIndicator = document.getElementById("draftSavedIndicator");
-
-      if (bodyInput) {
-        bodyInput.addEventListener("input", () => {
-          draftBody = bodyInput.value;
-          persistDraftForUser();
-          if (wordCountBadge) {
-            wordCountBadge.textContent = formatWordCounterText(draftBody);
-          }
-          if (draftSavedIndicator) {
-            draftSavedIndicator.classList.toggle("hidden", !draftSavedNotice);
-          }
-        });
-      }
+      attachWorldTourSubListeners();
+      attachWorkoutsSubListeners();
+      attachStudySubListeners();
 
       const toggleDraftsBtn = document.getElementById("toggleDraftsDrawerBtn");
       if (toggleDraftsBtn) {
         toggleDraftsBtn.onclick = () => {
           draftsDrawerOpen = !draftsDrawerOpen;
           armedDeleteDraftId = null;
-          renderApp(true);
+          renderApp();
         };
       }
 
-      const saveDraftCloudBtn = document.getElementById("saveDraftCloudBtn");
-      if (saveDraftCloudBtn) {
-        saveDraftCloudBtn.onclick = async () => {
+      const entryBodyInput = document.getElementById("entryBodyInput");
+      const entryWordCountBadge = document.getElementById("entryWordCountBadge");
+      const draftStatusNote = document.getElementById("draftStatusNote");
+      const clearComposerBtn = document.getElementById("clearComposerBtn");
+
+      function updateComposerDraftIndicators() {
+        if (entryWordCountBadge) {
+          entryWordCountBadge.textContent = formatWordCounterText(draftBody);
+        }
+        const hasAny = Boolean(draftBody.trim() || draftGoals.length > 0 || activeEditingDraftId);
+        if (draftStatusNote) {
+          draftStatusNote.textContent = activeEditingDraftId ? "Bozza aperta" : "Bozza locale salvata";
+          draftStatusNote.classList.toggle("hidden", !hasAny);
+        }
+        if (clearComposerBtn) {
+          clearComposerBtn.classList.toggle("hidden", !hasAny);
+        }
+      }
+
+      if (entryBodyInput) {
+        entryBodyInput.addEventListener("input", () => {
+          draftBody = entryBodyInput.value;
+          persistDraftForUser();
+          updateComposerDraftIndicators();
+        });
+      }
+
+      const saveDraftBtn = document.getElementById("saveDraftBtn");
+      if (saveDraftBtn) {
+        saveDraftBtn.onclick = async () => {
           if (!currentUser) return;
           const cleanBody = draftBody.trim();
-          if (!cleanBody && draftGoals.length === 0) {
+          const cleanGoals = draftGoals.map((g) => ({ text: g.text, done: Boolean(g.done) }));
+          if (!cleanBody && cleanGoals.length === 0) {
             showToast("Scrivi qualcosa prima di salvare una bozza");
             return;
           }
 
-          saveDraftCloudBtn.disabled = true;
+          saveDraftBtn.disabled = true;
           try {
             const currentList = getUserDrafts(currentUser);
-            const draftObj = {
-              id: activeEditingDraftId || `draft_${Date.now()}`,
+            const targetId = activeEditingDraftId || `draft_${Date.now()}`;
+            const updatedDraftObj = {
+              id: targetId,
               body: draftBody,
-              goals: draftGoals.map((g) => ({ text: g.text, done: Boolean(g.done) })),
+              goals: cleanGoals,
               updatedAt: Date.now()
             };
 
-            const existingIdx = currentList.findIndex((d) => d.id === draftObj.id);
-            const nextList = [...currentList];
-            if (existingIdx >= 0) {
-              nextList[existingIdx] = draftObj;
-            } else {
-              nextList.unshift(draftObj);
-            }
+            const nextList = [
+              updatedDraftObj,
+              ...currentList.filter((d) => d.id !== targetId)
+            ];
 
             const ok = await saveUserDraftsToCloud(nextList);
             if (ok) {
               clearDraftForUser();
               draftsDrawerOpen = true;
-              renderApp(true);
+              renderApp();
             }
           } finally {
-            saveDraftCloudBtn.disabled = false;
+            if (document.body.contains(saveDraftBtn)) {
+              saveDraftBtn.disabled = false;
+            }
           }
         };
       }
 
-      const clearComposerBtn = document.getElementById("clearComposerBtn");
       if (clearComposerBtn) {
         clearComposerBtn.onclick = () => {
           clearDraftForUser();
-          renderApp(true);
+          renderApp();
         };
       }
 
-      document.querySelectorAll("[data-resume-draft]").forEach((btn) => {
+      document.querySelectorAll("[data-open-draft]").forEach((btn) => {
         btn.onclick = () => {
-          const did = btn.dataset.resumeDraft;
-          const found = getUserDrafts(currentUser).find((d) => d.id === did);
+          const dId = btn.dataset.openDraft;
+          const found = getUserDrafts(currentUser).find((d) => d.id === dId);
           if (!found) return;
           draftBody = found.body || "";
           draftGoals = Array.isArray(found.goals)
@@ -8858,44 +8743,42 @@ window.L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
           activeEditingDraftId = found.id;
           armedDeleteDraftId = null;
           persistDraftForUser();
-          renderApp(true);
-          const ta = document.getElementById("entryBodyInput");
-          if (ta) {
-            ta.focus();
-            ta.scrollIntoView({ behavior: "smooth", block: "center" });
-          }
+          renderApp();
+          const area = document.getElementById("entryBodyInput");
+          if (area) area.focus();
         };
       });
 
-      document.querySelectorAll("[data-arm-delete-draft]").forEach((btn) => {
+      document.querySelectorAll("[data-arm-del-draft]").forEach((btn) => {
         btn.onclick = () => {
-          armedDeleteDraftId = btn.dataset.armDeleteDraft;
-          renderApp(true);
+          armedDeleteDraftId = btn.dataset.armDelDraft;
+          renderApp();
         };
       });
 
-      document.querySelectorAll("[data-cancel-delete-draft]").forEach((btn) => {
+      document.querySelectorAll("[data-cancel-del-draft]").forEach((btn) => {
         btn.onclick = () => {
           armedDeleteDraftId = null;
-          renderApp(true);
+          renderApp();
         };
       });
 
-      document.querySelectorAll("[data-confirm-delete-draft]").forEach((btn) => {
+      document.querySelectorAll("[data-confirm-del-draft]").forEach((btn) => {
         btn.onclick = async () => {
-          const did = btn.dataset.confirmDeleteDraft;
-          const nextList = getUserDrafts(currentUser).filter((d) => d.id !== did);
-          if (activeEditingDraftId === did) {
+          const delId = btn.dataset.confirmDelDraft;
+          const nextList = getUserDrafts(currentUser).filter((d) => d.id !== delId);
+          if (activeEditingDraftId === delId) {
             activeEditingDraftId = null;
+            persistDraftForUser();
           }
           armedDeleteDraftId = null;
           await saveUserDraftsToCloud(nextList);
-          renderApp(true);
+          renderApp();
         };
       });
 
       const addGoalBtn = document.getElementById("addGoalBtn");
-      const goalInput = document.getElementById("goalTextInput");
+      const goalInput = document.getElementById("goalInput");
       if (addGoalBtn && goalInput) {
         const pushGoal = () => {
           const txt = goalInput.value.trim();
@@ -8903,6 +8786,7 @@ window.L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
           draftGoals.push({ text: txt, done: false });
           goalInput.value = "";
           persistDraftForUser();
+          updateComposerDraftIndicators();
           renderDraftGoals();
         };
         addGoalBtn.onclick = pushGoal;
@@ -8914,57 +8798,57 @@ window.L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
         });
       }
 
-      const entryForm = document.getElementById("newEntryForm");
+      const entryForm = document.getElementById("entryForm");
       if (entryForm) {
         entryForm.onsubmit = async (e) => {
           e.preventDefault();
           const bodyVal = draftBody.trim();
-          if (!bodyVal) return;
+          if (!bodyVal && draftGoals.length === 0) return;
 
           const publishBtn = document.getElementById("publishEntryBtn");
           if (publishBtn) publishBtn.disabled = true;
 
           try {
-            const goalsSnapshot = draftGoals.map((g) => ({ text: g.text, done: false }));
-            const publishedFromDraftId = activeEditingDraftId;
+            const goalsSnapshot = draftGoals.map((g) => ({ ...g }));
+            const publishedDraftId = activeEditingDraftId;
 
-            const saved = await safeCloudSave({
+            const savedOk = await safeCloudSave({
               saveFn: async () => {
                 await addDoc(entriesColRef, {
                   author: currentUser,
                   body: bodyVal,
                   goals: goalsSnapshot,
                   reactions: {},
-                  dateLabel: formatItalianDate(),
                   createdAt: Date.now()
                 });
+                if (publishedDraftId) {
+                  const remainingDrafts = getUserDrafts(currentUser).filter((d) => d.id !== publishedDraftId);
+                  await setDoc(metaDocRef, {
+                    drafts: { [currentUser]: remainingDrafts }
+                  }, { merge: true });
+                }
               },
-              backupTag: `entry_${currentUser}`,
+              backupTag: `entry_${currentUser}_${Date.now()}`,
               backupPayload: { author: currentUser, body: bodyVal, goals: goalsSnapshot },
               successMessage: "Pagina salvata nel taccuino ✓",
-              errorMessage: "Pubblicazione pagina non riuscita"
+              errorMessage: "Salvataggio pagina non riuscito"
             });
 
-            if (saved) {
-              if (publishedFromDraftId) {
-                const remainingDrafts = getUserDrafts(currentUser).filter((d) => d.id !== publishedFromDraftId);
-                await setDoc(metaDocRef, {
-                  drafts: { [currentUser]: remainingDrafts }
-                }, { merge: true }).catch(() => {});
-              }
+            if (savedOk) {
               clearDraftForUser();
-              renderApp(true);
+              renderApp();
             }
           } finally {
-            if (publishBtn) publishBtn.disabled = false;
+            if (publishBtn && document.body.contains(publishBtn)) publishBtn.disabled = false;
           }
         };
       }
 
-      document.querySelectorAll("[data-filter]").forEach((btn) => {
-        btn.onclick = () => {
-          authorFilter = btn.dataset.filter;
-          renderApp(true);
+      document.querySelectorAll("[data-filter]").forEach((chip) => {
+        chip.onclick = () => {
+          authorFilter = chip.dataset.filter;
+          document.querySelectorAll("[data-filter]").forEach((c) => c.classList.toggle("active", c.dataset.filter === authorFilter));
+          renderEntriesSection();
         };
       });
 
@@ -8979,6 +8863,7 @@ window.L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
           renderEntriesSection();
         });
       }
+
       if (clearSearchBtn && searchInput) {
         clearSearchBtn.onclick = () => {
           searchQuery = "";
@@ -8988,6 +8873,299 @@ window.L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
           searchInput.focus();
         };
       }
+    }
+
+    function renderDraftGoals() {
+      const list = document.getElementById("draftGoalsList");
+      if (!list) return;
+      list.innerHTML = draftGoals.map((g, idx) => `
+        <li class="draft-goal-item">
+          <span>${escapeHtml(g.text)}</span>
+          <button type="button" class="btn btn-secondary btn-sm" data-remove-goal="${idx}">Rimuovi</button>
+        </li>
+      `).join("");
+
+      list.querySelectorAll("[data-remove-goal]").forEach((btn) => {
+        btn.onclick = () => {
+          draftGoals.splice(Number(btn.dataset.removeGoal), 1);
+          persistDraftForUser();
+          const draftStatusNote = document.getElementById("draftStatusNote");
+          const clearComposerBtn = document.getElementById("clearComposerBtn");
+          const hasAny = Boolean(draftBody.trim() || draftGoals.length > 0 || activeEditingDraftId);
+          if (draftStatusNote) {
+            draftStatusNote.textContent = activeEditingDraftId ? "Bozza aperta" : "Bozza locale salvata";
+            draftStatusNote.classList.toggle("hidden", !hasAny);
+          }
+          if (clearComposerBtn) {
+            clearComposerBtn.classList.toggle("hidden", !hasAny);
+          }
+          renderDraftGoals();
+        };
+      });
+    }
+
+    function renderEntriesSection() {
+      const list = document.getElementById("entriesList");
+      const countLabel = document.getElementById("entriesCountLabel");
+      if (!list) return;
+
+      const qNorm = searchQuery.trim().toLowerCase();
+
+      const filtered = entries.filter((item) => {
+        if (authorFilter !== "all" && item.author !== authorFilter) return false;
+        if (!qNorm) return true;
+
+        const bodyMatch = String(item.body || "").toLowerCase().includes(qNorm);
+        const goalsMatch = Array.isArray(item.goals) && item.goals.some((g) => String(g.text || "").toLowerCase().includes(qNorm));
+        return bodyMatch || goalsMatch;
+      });
+
+      if (countLabel) {
+        countLabel.textContent = filtered.length === 1 ? "1 pagina" : `${filtered.length} pagine`;
+      }
+
+      if (filtered.length === 0) {
+        list.innerHTML = qNorm
+          ? `<div class="empty-state">Nessuna pagina trovata per "${escapeHtml(searchQuery.trim())}".</div>`
+          : `<div class="empty-state">Nessuna pagina scritta ancora qui. Il foglio è pronto per voi.</div>`;
+        return;
+      }
+
+      list.innerHTML = filtered.map((entry) => {
+        const dateStr = entry.createdAt
+          ? new Date(entry.createdAt).toLocaleString("it-IT", {
+              timeZone: APP_TIMEZONE,
+              day: "2-digit",
+              month: "short",
+              year: "numeric",
+              hour: "2-digit",
+              minute: "2-digit"
+            })
+          : "";
+
+        const long = isLongEntry(entry.body);
+        const goalHasSearchMatch = Boolean(
+          qNorm &&
+          Array.isArray(entry.goals) &&
+          entry.goals.some((g) => String(g.text || "").toLowerCase().includes(qNorm))
+        );
+        const expanded = expandedEntryIds.has(entry.id) || Boolean(qNorm && !goalHasSearchMatch);
+
+        const goalsHtml = Array.isArray(entry.goals) && entry.goals.length > 0
+          ? `
+            <div class="entry-goals">
+              <div class="entry-goals-title">Obiettivi di questa pagina</div>
+              ${entry.goals.map((g, gIdx) => `
+                <label class="goal-check-item ${g.done ? "done" : ""}">
+                  <input type="checkbox" data-entry-id="${entry.id}" data-goal-idx="${gIdx}" ${g.done ? "checked" : ""} />
+                  <span>${formatHighlightedText(g.text, searchQuery)}</span>
+                </label>
+              `).join("")}
+            </div>
+          `
+          : "";
+
+        const reactionsObj = entry.reactions || {};
+        const reactionsHtml = REACTIONS.map((rLabel) => {
+          const users = Array.isArray(reactionsObj[rLabel]) ? reactionsObj[rLabel] : [];
+          const iReacted = users.includes(currentUser);
+          const count = users.length;
+          return `
+            <button type="button" class="reaction-pill ${iReacted ? "active" : ""}" data-react-entry="${entry.id}" data-react-label="${escapeAttr(rLabel)}">
+              ${escapeHtml(rLabel)}${count > 0 ? ` · ${count}` : ""}
+            </button>
+          `;
+        }).join("");
+
+        return `
+          <article class="entry-card">
+            <div class="entry-top">
+              <div>
+                <span class="entry-author">${getDisplayName(entry.author)}</span>
+                <span class="entry-meta"> · ${dateStr}</span>
+              </div>
+              ${entry.author === currentUser ? `
+                <div style="display:flex; gap:6px; align-items:center;">
+                  <button type="button" class="btn btn-secondary btn-sm" data-edit-entry="${entry.id}" title="Modifica">Modifica</button>
+                  <button type="button" class="btn btn-secondary btn-sm" data-del-entry="${entry.id}" title="Elimina">Elimina</button>
+                </div>
+              ` : ""}
+            </div>
+            ${entry.body ? `
+              <div class="entry-body ${long && !expanded ? "compact" : ""}">${formatHighlightedText(entry.body, searchQuery)}</div>
+              ${long && !qNorm ? `
+                <div class="entry-expand-row">
+                  <button type="button" class="link-toggle" data-toggle-entry="${entry.id}">
+                    ${expanded ? "Mostra meno" : "Leggi tutto"}
+                  </button>
+                </div>
+              ` : ""}
+            ` : ""}
+            ${goalsHtml}
+            <div class="reactions-bar">${reactionsHtml}</div>
+          </article>
+        `;
+      }).join("");
+
+      list.querySelectorAll("[data-toggle-entry]").forEach((btn) => {
+        btn.onclick = () => {
+          const id = btn.dataset.toggleEntry;
+          if (expandedEntryIds.has(id)) expandedEntryIds.delete(id);
+          else expandedEntryIds.add(id);
+          renderEntriesSection();
+        };
+      });
+
+      list.querySelectorAll("[data-entry-id]").forEach((cb) => {
+        cb.onchange = async () => {
+          const entryId = cb.dataset.entryId;
+          const gIdx = Number(cb.dataset.goalIdx);
+          const target = entries.find((e) => e.id === entryId);
+          if (!target) return;
+          const updatedGoals = target.goals.map((g, i) => i === gIdx ? { ...g, done: cb.checked } : g);
+          await safeCloudSave({
+            saveFn: () => updateDoc(doc(db, "taccuino_entries", entryId), { goals: updatedGoals }),
+            backupTag: `entryGoals_${entryId}`,
+            backupPayload: updatedGoals,
+            errorMessage: "Aggiornamento obiettivo non riuscito"
+          });
+        };
+      });
+
+      list.querySelectorAll("[data-react-entry]").forEach((btn) => {
+        btn.onclick = async () => {
+          const entryId = btn.dataset.reactEntry;
+          const label = btn.dataset.reactLabel;
+          const target = entries.find((e) => e.id === entryId);
+          if (!target) return;
+          const reactions = { ...(target.reactions || {}) };
+          const curUsers = Array.isArray(reactions[label]) ? [...reactions[label]] : [];
+          if (curUsers.includes(currentUser)) {
+            reactions[label] = curUsers.filter((u) => u !== currentUser);
+          } else {
+            reactions[label] = [...curUsers, currentUser];
+          }
+          await safeCloudSave({
+            saveFn: () => updateDoc(doc(db, "taccuino_entries", entryId), { reactions }),
+            backupTag: `entryReactions_${entryId}`,
+            backupPayload: reactions,
+            errorMessage: "Aggiornamento reazione non riuscito"
+          });
+        };
+      });
+
+      list.querySelectorAll("[data-edit-entry]").forEach((btn) => {
+        btn.onclick = () => {
+          const entryId = btn.dataset.editEntry;
+          const target = entries.find((e) => e.id === entryId);
+          if (!target || target.author !== currentUser) return;
+
+          const modalGoals = Array.isArray(target.goals)
+            ? target.goals.map((g) => ({ text: g.text, done: Boolean(g.done) }))
+            : [];
+
+          openModal(`
+            <h3 style="margin-bottom: 12px;">Modifica pagina</h3>
+            <div style="margin-bottom: 12px;">
+              <label for="editEntryBodyInput">Testo</label>
+              <textarea id="editEntryBodyInput" placeholder="Scrivi qui...">${escapeHtml(target.body || "")}</textarea>
+            </div>
+            <div style="margin-bottom: 12px;">
+              <label for="editModalGoalInput">Obiettivi di questa pagina</label>
+              <div class="goals-input-row">
+                <input type="text" id="editModalGoalInput" placeholder="Aggiungi un obiettivo..." />
+                <button type="button" id="editModalAddGoalBtn" class="btn btn-secondary btn-sm">+ Aggiungi</button>
+              </div>
+              <ul id="editModalGoalsList" class="draft-goals-list"></ul>
+            </div>
+            <div class="modal-actions">
+              <button type="button" id="cancelEditEntryBtn" class="btn btn-secondary btn-sm">Annulla</button>
+              <button type="button" id="saveEditEntryBtn" class="btn btn-sm">Salva modifiche</button>
+            </div>
+          `);
+
+          function renderEditModalGoals() {
+            const gListEl = document.getElementById("editModalGoalsList");
+            if (!gListEl) return;
+            gListEl.innerHTML = modalGoals.map((g, idx) => `
+              <li class="draft-goal-item">
+                <span>${escapeHtml(g.text)}</span>
+                <button type="button" class="btn btn-secondary btn-sm" data-remove-edit-goal="${idx}">Rimuovi</button>
+              </li>
+            `).join("");
+            gListEl.querySelectorAll("[data-remove-edit-goal]").forEach((rBtn) => {
+              rBtn.onclick = () => {
+                modalGoals.splice(Number(rBtn.dataset.removeEditGoal), 1);
+                renderEditModalGoals();
+              };
+            });
+          }
+
+          renderEditModalGoals();
+
+          const editGoalInp = document.getElementById("editModalGoalInput");
+          const editAddGoalBtn = document.getElementById("editModalAddGoalBtn");
+          const addModalGoal = () => {
+            const txt = editGoalInp.value.trim();
+            if (!txt) return;
+            modalGoals.push({ text: txt, done: false });
+            editGoalInp.value = "";
+            renderEditModalGoals();
+          };
+          editAddGoalBtn.onclick = addModalGoal;
+          editGoalInp.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              addModalGoal();
+            }
+          });
+
+          document.getElementById("cancelEditEntryBtn").onclick = closeModal;
+          document.getElementById("saveEditEntryBtn").onclick = async () => {
+            const newBody = document.getElementById("editEntryBodyInput").value.trim();
+            if (!newBody && modalGoals.length === 0) return;
+
+            await safeCloudSave({
+              saveFn: () => updateDoc(doc(db, "taccuino_entries", entryId), {
+                body: newBody,
+                goals: modalGoals,
+                editedAt: Date.now()
+              }),
+              backupTag: `editedEntry_${entryId}`,
+              backupPayload: { id: entryId, body: newBody, goals: modalGoals },
+              successMessage: "Pagina modificata ✓",
+              errorMessage: "Modifica pagina non riuscita"
+            });
+            closeModal();
+          };
+        };
+      });
+
+      list.querySelectorAll("[data-del-entry]").forEach((btn) => {
+        btn.onclick = () => {
+          const entryId = btn.dataset.delEntry;
+          const target = entries.find((e) => e.id === entryId);
+          openModal(`
+            <h3 style="margin-bottom: 10px;">Eliminare questa pagina?</h3>
+            <p style="font-size:0.9rem; color:var(--ink-muted);">L'azione non può essere annullata.</p>
+            <div class="modal-actions">
+              <button type="button" id="cancelDelBtn" class="btn btn-secondary btn-sm">Annulla</button>
+              <button type="button" id="confirmDelBtn" class="btn btn-danger btn-sm">Elimina</button>
+            </div>
+          `);
+          document.getElementById("cancelDelBtn").onclick = closeModal;
+          document.getElementById("confirmDelBtn").onclick = async () => {
+            await safeCloudSave({
+              saveFn: () => deleteDoc(doc(db, "taccuino_entries", entryId)),
+              backupTag: `deletedEntry_${entryId}`,
+              backupPayload: target || { id: entryId, deletedAt: Date.now() },
+              successMessage: "Pagina eliminata ✓",
+              errorMessage: "Eliminazione pagina non riuscita"
+            });
+            closeModal();
+          };
+        };
+      });
     }
   </script>
 </body>
