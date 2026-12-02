@@ -4820,7 +4820,7 @@
       capsuleReadyDot.classList.toggle("hidden", !hasReadyLetter);
     }
 
-    function syncTimeCapsulesListener() {
+ function syncTimeCapsulesListener() {
       if (unsubCapsules) {
         unsubCapsules();
         unsubCapsules = null;
@@ -4829,19 +4829,34 @@
       updateCapsuleReadyIndicator();
       if (!currentUser || !currentAuthUid) return;
 
+      const handleCapsulesSnap = (snap) => {
+        const cloudItems = snap.docs
+          .map((d) => ({ id: d.id, ...d.data() }))
+          .filter((c) => c.ownerUid === currentAuthUid || c.ownerProfile === currentUser);
+
+        const cloudIds = new Set(cloudItems.map((c) => c.id));
+        const localOnly = timeCapsules.filter((c) => c._localPending && !cloudIds.has(c.id));
+
+        timeCapsules = [...cloudItems, ...localOnly]
+          .sort((a, b) => String(a.unlockDate || "").localeCompare(String(b.unlockDate || "")));
+
+        updateCapsuleReadyIndicator();
+        const countHeader = document.getElementById("capsuleCountHeader");
+        if (countHeader && typeof window._refreshOpenCapsuleModal === "function") {
+          window._refreshOpenCapsuleModal();
+        }
+      };
+
       const qCapsules = query(
         collection(db, "taccuino_time_capsules"),
         where("ownerUid", "==", currentAuthUid)
       );
 
-      unsubCapsules = onSnapshot(qCapsules, (snap) => {
-        timeCapsules = snap.docs
-          .map((d) => ({ id: d.id, ...d.data() }))
-          .filter((c) => c.ownerProfile === currentUser || c.ownerUid === currentAuthUid)
-          .sort((a, b) => String(a.unlockDate || "").localeCompare(String(b.unlockDate || "")));
-        updateCapsuleReadyIndicator();
-      }, (err) => {
-        console.warn("Capsula del tempo non disponibile:", err);
+      unsubCapsules = onSnapshot(qCapsules, handleCapsulesSnap, (err) => {
+        console.warn("Fallback lettura capsula:", err);
+        unsubCapsules = onSnapshot(collection(db, "taccuino_time_capsules"), handleCapsulesSnap, (err2) => {
+          console.warn("Capsula del tempo non disponibile:", err2);
+        });
       });
     }
 
