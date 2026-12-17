@@ -7772,7 +7772,20 @@
       }, 900);
     }
 
-    function saveWrappedCard(stats) {
+    async function saveWrappedCard(stats) {
+      const fileName = `ventanni-wrapped-${stats.year}.png`;
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent || "")
+        || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      let canShareFiles = false;
+      try {
+        canShareFiles = typeof navigator.share === "function"
+          && typeof navigator.canShare === "function"
+          && navigator.canShare({ files: [new File([""], fileName, { type: "image/png" })] });
+      } catch (_) {}
+      /* Su iOS senza condivisione file apriamo subito una scheda vuota
+         durante il tocco: dopo la generazione del PNG il popup blocker
+         potrebbe altrimenti impedirla. */
+      const fallbackWindow = isIOS && !canShareFiles ? window.open("", "_blank") : null;
       try {
         const W = 1080, H = 1350;
         const canvas = document.createElement("canvas");
@@ -7829,12 +7842,59 @@
           if (line) lines.push(line);
           lines.slice(0, 4).forEach((l, i) => ctx.fillText(l, 84, H - 190 + i * 56));
         }
+        const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+        if (!blob) throw new Error("PNG Wrapped non generato");
+        const file = new File([blob], fileName, { type: "image/png" });
+
+        /* iPhone/iPad: il download classico finisce in File, non in Foto.
+           La condivisione nativa con file mostra "Salva immagine", che
+           mette la card direttamente nella galleria. */
+        if (canShareFiles) {
+          try {
+            await navigator.share({
+              files: [file],
+              title: `Vent’anni Wrapped ${stats.year}`,
+              text: "Salva immagine per metterla in Foto"
+            });
+            return;
+          } catch (shareErr) {
+            if (shareErr && shareErr.name === "AbortError") return;
+            console.warn("Condivisione card Wrapped non riuscita, uso fallback:", shareErr);
+          }
+        }
+
+        const url = URL.createObjectURL(blob);
+        if (isIOS) {
+          const target = fallbackWindow && !fallbackWindow.closed
+            ? fallbackWindow : window.open("", "_blank");
+          if (target) {
+            target.document.open();
+            target.document.write(`<!doctype html><html lang="it"><head><meta charset="utf-8">
+              <meta name="viewport" content="width=device-width, initial-scale=1">
+              <title>Vent’anni Wrapped ${stats.year}</title>
+              <style>body{margin:0;padding:20px;background:#14301f;color:#faf7f0;
+              font:600 17px -apple-system,BlinkMacSystemFont,sans-serif;text-align:center}
+              img{display:block;width:100%;height:auto;border-radius:18px;margin-top:16px}</style>
+              </head><body>Tieni premuto sull’immagine e scegli “Salva in Foto”.
+              <img src="${url}" alt="Card Vent’anni Wrapped ${stats.year}"></body></html>`);
+            target.document.close();
+          } else {
+            window.location.href = url;
+          }
+          showToast("Tieni premuto sull’immagine e scegli Salva in Foto");
+          return;
+        }
+
         const a = document.createElement("a");
-        a.download = `ventanni-wrapped-${stats.year}.png`;
-        a.href = canvas.toDataURL("image/png");
+        a.download = fileName;
+        a.href = url;
+        document.body.appendChild(a);
         a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
         showToast("Card Wrapped salvata ✓");
       } catch (err) {
+        if (fallbackWindow && !fallbackWindow.closed) fallbackWindow.close();
         console.warn("Salvataggio card Wrapped non riuscito:", err);
         showToast("Non sono riuscito a salvare la card.");
       }
