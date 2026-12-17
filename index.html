@@ -6100,8 +6100,8 @@
 
 
     /* v16 Mappa nuova (anteprime approvate): chiaro crema, scuro
-       monocromo elegante C, pin piccoli verde bordo crema, prossima
-       tappa terracotta con etichetta, zoom piccolo discreto,
+       monocromo elegante C, pin piccoli verde bordo crema, zoom
+       piccolo discreto (v17: tappe future mai sulla mappa),
        attribution minuscola senza scritta Leaflet. */
     #visitedWorldMap .leaflet-tile-pane{filter:none}
     #visitedWorldMap .leaflet-tile{
@@ -6121,17 +6121,6 @@
     body[data-theme="dark"] .pin-marker:hover,
     body[data-theme="dark"] .pin-marker.active{background:#d8ddd2!important;
       box-shadow:0 0 0 4px rgba(216,221,210,.3),0 1px 5px rgba(0,0,0,.5)!important}
-    .pin-marker.is-next-trip{width:17px;height:17px;position:relative;
-      background:#c46b4a!important;border-color:#fffdf7;z-index:3}
-    body[data-theme="dark"] .pin-marker.is-next-trip{background:#d98a68!important}
-    .pin-marker.is-next-trip::after{content:"";position:absolute;inset:-9px;
-      border-radius:50%;border:2px solid #c46b4a;opacity:.45;pointer-events:none}
-    .leaflet-tooltip.next-trip-label{background:var(--card,#fffdf7);
-      border:1px solid var(--border,#e5dcc9);color:var(--ink,#20362a);
-      font-family:'Plus Jakarta Sans',sans-serif;font-size:10.5px;
-      font-weight:800;padding:3px 8px;border-radius:999px;white-space:nowrap;
-      box-shadow:0 1px 5px rgba(20,40,28,.25)}
-    .leaflet-tooltip.next-trip-label::before{display:none}
     #visitedWorldMap .leaflet-control-zoom{border:1px solid var(--border);
       border-radius:10px;overflow:hidden;box-shadow:none;margin:12px 0 0 12px}
     #visitedWorldMap .leaflet-control-zoom a{width:30px;height:30px;
@@ -11675,32 +11664,15 @@
       `;
     }
 
-    /* v16: prossima tappa sulla mappa (pin terracotta + etichetta),
-       separata dai posti visitati: non entra in conteggi/chip. */
-    function getNextTripMapPlace() {
-      const upcoming = getActiveUpcomingTrips()
-        .map((item) => ({ item, diff: daysUntilDate(item.targetDate) }))
-        .sort((a, b) => (a.diff === null ? Infinity : a.diff)
-          - (b.diff === null ? Infinity : b.diff));
-      for (const { item } of upcoming) {
-        const cityLabel = formatDisplayCityName(item.title);
-        const coords = resolveCityCoordinates(cityLabel, item.lat, item.lng);
-        if (!cityLabel || !coords) continue;
-        return {
-          id: "next-trip",
-          city: cityLabel,
-          period: formatTripPeriodLabel(item.dates, item.targetDate),
-          lat: coords.lat,
-          lng: coords.lng,
-          isNextTrip: true
-        };
-      }
-      return null;
-    }
+    /* v17 Regola tappe future (Chiara): una citta' futura NON compare
+       sulla mappa finche' non parte: prima solo countdown sotto, niente
+       pin ne' etichetta. Il giorno della partenza entra da sola tra le
+       visitate (getAllVisitedPlacesCombined: diff <= 0) ed esce dal
+       countdown (getActiveUpcomingTrips: diff > 0), con animazione
+       partenza esistente (evaluateDailyCelebration). Vale per ogni
+       partenza: Budapest, luglio, extra. Sulla mappa solo visitate. */
     function getMapPlaces() {
-      const places = getAllVisitedPlacesCombined();
-      const next = getNextTripMapPlace();
-      return next ? [...places, next] : places;
+      return getAllVisitedPlacesCombined();
     }
 
     function createPinDivIcon(placeId) {
@@ -11710,9 +11682,8 @@
         (state.placeMemories[placeId].note || state.placeMemories[placeId].highlight)
       );
       const isSelected = selectedPlaceId === placeId;
-      const isNextTrip = placeId === "next-trip";
-      const cls = `pin-marker ${hasMem ? "has-memory" : ""} ${isSelected ? "active" : ""} ${isNextTrip ? "is-next-trip" : ""}`.trim();
-      const size = isNextTrip ? 17 : 13;
+      const cls = `pin-marker ${hasMem ? "has-memory" : ""} ${isSelected ? "active" : ""}`.trim();
+      const size = 13;
       return window.L.divIcon({
         className: "taccuino-pin-icon",
         html: `<div class="${cls}"></div>`,
@@ -11922,16 +11893,7 @@
             <div class="map-popup-city">${escapeHtml(place.city)}</div>
             <div class="map-popup-period">${escapeHtml(place.period)}</div>
           `);
-          if (place.isNextTrip && marker.bindTooltip) {
-            marker.bindTooltip(escapeHtml(place.city), {
-              permanent: true, direction: "top", offset: [0, -12],
-              className: "next-trip-label"
-            });
-          }
-
-          marker.on("click", () => {
-            if (!place.isNextTrip) selectVisitedPlace(place.id, false);
-          });
+          marker.on("click", () => selectVisitedPlace(place.id, false));
 
           leafletMarkersById[place.id] = marker;
           if (!visitedMapIntroDone) animateVisitedMarker(marker, 120 + Object.keys(leafletMarkersById).length * 95);
@@ -11968,15 +11930,7 @@
               <div class="map-popup-city">${escapeHtml(place.city)}</div>
               <div class="map-popup-period">${escapeHtml(place.period)}</div>
             `);
-            if (place.isNextTrip && marker.bindTooltip) {
-              marker.bindTooltip(escapeHtml(place.city), {
-                permanent: true, direction: "top", offset: [0, -12],
-                className: "next-trip-label"
-              });
-            }
-            marker.on("click", () => {
-              if (!place.isNextTrip) selectVisitedPlace(place.id, false);
-            });
+            marker.on("click", () => selectVisitedPlace(place.id, false));
             leafletMarkersById[place.id] = marker;
             animateVisitedMarker(marker, 80);
             addedMarker = true;
@@ -11984,9 +11938,6 @@
             const marker = leafletMarkersById[place.id];
             marker.setIcon(createPinDivIcon(place.id));
             if (marker.setLatLng) marker.setLatLng([place.lat, place.lng]);
-            if (place.isNextTrip && marker.getTooltip && marker.getTooltip()) {
-              marker.setTooltipContent(escapeHtml(place.city));
-            }
           }
         });
         if (addedMarker) {
