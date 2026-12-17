@@ -3216,20 +3216,28 @@
     }
 
     .bp-header {
-      background: var(--accent);
-      color: #fffaf2;
-      padding: 11px 18px;
+      background: #a9c6a4;
+      color: #10281b;
+      padding: 14px 16px;
       display: flex;
+      flex-wrap: nowrap;
       align-items: center;
       justify-content: space-between;
-      font-size: 0.74rem;
-      font-weight: 700;
-      letter-spacing: 0.08em;
+      gap: 10px;
+      white-space: nowrap;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.07em;
       text-transform: uppercase;
     }
 
+    .bp-header span {
+      color: #10281b;
+      white-space: nowrap;
+    }
+
     .bp-body {
-      padding: 20px 20px 16px;
+      padding: 34px 20px 38px;
       position: relative;
     }
 
@@ -3314,39 +3322,44 @@
       color: var(--accent);
     }
 
+    .bp-today {
+      position: relative;
+      text-align: right;
+    }
+
     .bp-stamp {
       position: absolute;
-      right: 18px;
-      top: 16px;
-      border: 2.5px solid var(--sage);
-      color: var(--sage);
-      background: rgba(251, 246, 236, 0.88);
-      border-radius: 8px;
-      padding: 5px 11px;
-      font-family: 'Plus Jakarta Sans', sans-serif;
-      font-size: 0.78rem;
-      font-weight: 800;
-      letter-spacing: 0.09em;
-      text-transform: uppercase;
-      box-shadow: inset 0 0 0 1px rgba(77, 99, 82, 0.28);
+      left: 50%;
+      top: 50%;
+      z-index: 3;
+      width: 82px;
+      height: 82px;
+      color: #d47a55;
       opacity: 0;
-      transform: scale(2.1) rotate(-18deg);
+      transform: translate(-50%, -50%) scale(2.1) rotate(-18deg);
       animation: stampThud 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.55s forwards;
       pointer-events: none;
+    }
+
+    .bp-stamp svg {
+      width: 82px;
+      height: 82px;
+      display: block;
+      overflow: visible;
     }
 
     @keyframes stampThud {
       0% {
         opacity: 0;
-        transform: scale(2.1) rotate(-18deg);
+        transform: translate(-50%, -50%) scale(2.1) rotate(-18deg);
       }
       72% {
-        opacity: 1;
-        transform: scale(0.94) rotate(-8deg);
+        opacity: 0.92;
+        transform: translate(-50%, -50%) scale(0.94) rotate(-8deg);
       }
       100% {
-        opacity: 0.95;
-        transform: scale(1) rotate(-10deg);
+        opacity: 0.92;
+        transform: translate(-50%, -50%) scale(1) rotate(-10deg);
       }
     }
 
@@ -9777,7 +9790,6 @@
             <span>✈ Volo Diretto</span>
           </div>
           <div class="bp-body">
-            <div class="bp-stamp">Partenza oggi</div>
             <div class="bp-route-row">
               <div class="bp-city-col">
                 <span class="bp-label">Partenza</span>
@@ -9796,9 +9808,20 @@
                 <span class="bp-label">Date del viaggio</span>
                 <div class="bp-dates-val">${escapeHtml(tripDatesLabel)}</div>
               </div>
-              <div style="text-align:right;">
+              <div class="bp-today">
                 <span class="bp-label">Data odierna</span>
                 <div style="font-size:0.78rem; color:var(--ink-muted); text-transform:capitalize;">${escapeHtml(todayFormatted)}</div>
+                <div class="bp-stamp" aria-label="Partenza oggi">
+                  <svg viewBox="0 0 100 100" role="img" aria-label="Partenza oggi">
+                    <defs><path id="bpStampCircle" d="M50,50 m-36,0 a36,36 0 1,1 72,0 a36,36 0 1,1 -72,0"/></defs>
+                    <circle cx="50" cy="50" r="47" fill="rgba(212,122,85,0.16)" stroke="#d47a55" stroke-width="2.4"/>
+                    <circle cx="50" cy="50" r="27" fill="none" stroke="#d47a55" stroke-width="1.2" opacity="0.75"/>
+                    <text font-size="12.5" font-weight="800" letter-spacing="3.4" fill="#e08a63" font-family="inherit">
+                      <textPath href="#bpStampCircle" startOffset="1%">✦ PARTENZA OGGI ✦</textPath>
+                    </text>
+                    <text x="50" y="59" text-anchor="middle" font-size="24" fill="#e08a63">✈</text>
+                  </svg>
+                </div>
               </div>
             </div>
           </div>
