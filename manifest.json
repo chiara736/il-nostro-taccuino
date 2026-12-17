@@ -1,0 +1,58 @@
+{
+  "background_color": "#f7f3ea",
+  "description": "Il nostro taccuino privato",
+  "display": "standalone",
+  "icons": [
+    {
+      "sizes": "192x192",
+      "src": "icon-192.PNG?v=2",
+      "type": "image/png"
+    }
+  ],
+  "name": "Vent'anni — Il Nostro Taccuino",
+  "orientation": "any",
+  "short_name": "Vent'anni",
+  "start_url": "./",
+  "theme_color": "#f7f3ea",
+  "shortcuts": [
+    {
+      "name": "Nuova nota",
+      "short_name": "Nuova nota",
+      "description": "Scrivi una nuova pagina del taccuino",
+      "url": "./?azione=nuova-nota",
+      "icons": [
+        {
+          "src": "icon-192.PNG?v=2",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Apri scheda",
+      "short_name": "Scheda",
+      "description": "Apri la tua scheda allenamento",
+      "url": "./?azione=apri-scheda",
+      "icons": [
+        {
+          "src": "icon-192.PNG?v=2",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Respiro",
+      "short_name": "Respiro",
+      "description": "Apri lo schermo calma e respiro guidato",
+      "url": "./?azione=respiro",
+      "icons": [
+        {
+          "src": "icon-192.PNG?v=2",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ]
+}
