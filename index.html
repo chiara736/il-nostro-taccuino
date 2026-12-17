@@ -5864,7 +5864,7 @@
       border-radius:18px}
     .profile-menu-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;
       overflow-x:hidden;overscroll-behavior:contain;
-      -webkit-overflow-scrolling:touch;padding:6px 16px 8px;
+      -webkit-overflow-scrolling:touch;padding:6px 16px 16px;
       scrollbar-width:thin}
     .profile-menu-footer{flex:0 0 auto;display:flex;align-items:center;
       justify-content:space-between;gap:12px;
@@ -6039,6 +6039,33 @@
     html{touch-action:manipulation}
     .bottom-nav,.bottom-nav button,button,a,[role="button"],
     input,select,textarea,label{touch-action:manipulation}
+    /* v13 iPhone orizzontale: pannello preferenze doppia colonna dentro
+       il viewport. Prima era ancorato alla colonna centrata (left:0 del
+       top-bar) con larghezza da 100vw: destra tagliata (Grande/Sistema/
+       Esci fuori). Ora fixed centrato sul viewport, colonne minmax(0,1fr)
+       e controlli che vanno a capo invece di uscire. */
+    @media (orientation:landscape) and (min-width:640px){
+      #profileMenu{position:fixed;left:0;right:0;margin-inline:auto;
+        top:calc(64px + env(safe-area-inset-top,0px));
+        width:min(880px,calc(100vw - 28px
+          - env(safe-area-inset-left,0px)
+          - env(safe-area-inset-right,0px)));
+        max-height:calc(100dvh - 72px
+          - env(safe-area-inset-top,0px))}
+      .profile-menu .preferences-panel-body{
+        grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+      .profile-menu .pref-segmented,.profile-menu .theme-options{
+        flex-wrap:wrap;justify-content:flex-end;max-width:100%;
+        min-width:0;box-sizing:border-box}
+      .profile-menu .pref-seg-btn,.profile-menu .theme-option{
+        min-width:0;white-space:nowrap}
+      .profile-menu-footer{min-width:0}
+      .profile-menu #logoutBtn{flex:0 0 auto}
+      /* Sezione scorciatoie mai a filo bordo/footer: respiro sotto. */
+      .profile-menu-scroll{padding-bottom:16px}
+      .profile-menu .shortcuts-pref-row{margin-bottom:4px;
+        scroll-margin-bottom:16px}
+    }
 
   </style>
 </head>
@@ -7369,12 +7396,19 @@
       return (lastSpace > 60 ? cut.slice(0, lastSpace) : cut).trim() + "…";
     }
 
+    /* Chiusura Wrapped: mai la dedica di compleanno della Home.
+       Testo scelto da Chiara per il 2026, uguale nei due Wrapped
+       separati; negli anni dopo cambia solo l'anno. */
+    function wrappedClosingDedication(year, person) {
+      return `Il ${Number(year)} finisce, Vent'anni continua`;
+    }
+
     function computeWrappedStats(year, person) {
       const y = Number(year);
       if (!Number.isFinite(y) || y < WRAPPED_FIRST_YEAR) {
         return { year: y, person, name: getDisplayName(person), pages: [],
           topReaction: null, places: [], nextTrip: null, studyMinutes: 0,
-          workouts: 0, capsulesOpened: 0, dedication: "" };
+          workouts: 0, capsulesOpened: 0, closingDedication: "" };
       }
       const yearPrefix = String(y) + "-";
       const todayIso = getTodayIsoKey();
@@ -7457,7 +7491,7 @@
         studyMinutes,
         workouts: workoutDays.size,
         capsulesOpened,
-        dedication: wrappedExcerpt(state.dedication, 220)
+        closingDedication: wrappedClosingDedication(y, person)
       };
     }
 
@@ -7577,7 +7611,7 @@
             <div class="wrapped-summary-value">${it.value}</div>
             <div class="wrapped-summary-label">${escapeHtml(it.label)}</div>
           </div>`).join("")}</div>` : ""}
-        ${stats.dedication ? `<p class="wrapped-dedication">“${escapeHtml(wrappedExcerpt(stats.dedication, 170))}”</p>` : ""}
+        ${stats.closingDedication ? `<p class="wrapped-dedication">“${escapeHtml(stats.closingDedication)}”</p>` : ""}
         <button type="button" class="wrapped-save" id="wrappedSaveBtn">Salva questa card</button>
         <div class="wrapped-seeyou">${year >= getRomeDateParts().year
           ? `Ci vediamo il 31 dicembre ${year + 1} ✦`
@@ -7751,10 +7785,10 @@
           ctx.font = "800 27px 'Plus Jakarta Sans', sans-serif";
           ctx.fillText(label, x, y + 48);
         });
-        if (stats.dedication) {
+        if (stats.closingDedication) {
           ctx.fillStyle = "#f3ebd8";
           ctx.font = "italic 44px 'Cormorant Garamond', Georgia, serif";
-          const words = `“${stats.dedication}”`.split(" ");
+          const words = `“${stats.closingDedication}”`.split(" ");
           const lines = []; let line = "";
           words.forEach((w) => {
             if (ctx.measureText(line + " " + w).width > W - 168 && line) {
