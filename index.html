@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
   <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400;1,600&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400;1,600&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
   <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <style>
@@ -6098,15 +6098,159 @@
     body[data-theme="dark"] .gym-detail-apphead .today-stamp{
       color:#fff8e8!important}
 
+
+    /* v16 Mappa nuova (anteprime approvate): chiaro crema, scuro
+       monocromo elegante C, pin piccoli verde bordo crema, prossima
+       tappa terracotta con etichetta, zoom piccolo discreto,
+       attribution minuscola senza scritta Leaflet. */
+    #visitedWorldMap .leaflet-tile-pane{filter:none}
+    #visitedWorldMap .leaflet-tile{
+      filter:saturate(.5) sepia(.22) contrast(1.02) brightness(1.03)}
+    body[data-theme="dark"] #visitedWorldMap .leaflet-tile{
+      filter:invert(.92) grayscale(1) brightness(.92) contrast(1.08)}
+    #visitedWorldMap,.leaflet-container{background:#eef0e2!important}
+    body[data-theme="dark"] #visitedWorldMap,
+    body[data-theme="dark"] .leaflet-container{background:#222!important}
+    .pin-marker{width:13px;height:13px;box-sizing:border-box;
+      background:#1e4634!important;border:2.5px solid #fffdf7;
+      box-shadow:0 1px 5px rgba(20,40,28,.35)!important}
+    body[data-theme="dark"] .pin-marker{background:#d8ddd2!important;
+      border-color:#f2ecdd}
+    .pin-marker:hover,.pin-marker.active{background:#1e4634!important;
+      box-shadow:0 0 0 4px rgba(30,70,52,.28),0 1px 5px rgba(20,40,28,.35)!important}
+    body[data-theme="dark"] .pin-marker:hover,
+    body[data-theme="dark"] .pin-marker.active{background:#d8ddd2!important;
+      box-shadow:0 0 0 4px rgba(216,221,210,.3),0 1px 5px rgba(0,0,0,.5)!important}
+    .pin-marker.is-next-trip{width:17px;height:17px;position:relative;
+      background:#c46b4a!important;border-color:#fffdf7;z-index:3}
+    body[data-theme="dark"] .pin-marker.is-next-trip{background:#d98a68!important}
+    .pin-marker.is-next-trip::after{content:"";position:absolute;inset:-9px;
+      border-radius:50%;border:2px solid #c46b4a;opacity:.45;pointer-events:none}
+    .leaflet-tooltip.next-trip-label{background:var(--card,#fffdf7);
+      border:1px solid var(--border,#e5dcc9);color:var(--ink,#20362a);
+      font-family:'Plus Jakarta Sans',sans-serif;font-size:10.5px;
+      font-weight:800;padding:3px 8px;border-radius:999px;white-space:nowrap;
+      box-shadow:0 1px 5px rgba(20,40,28,.25)}
+    .leaflet-tooltip.next-trip-label::before{display:none}
+    #visitedWorldMap .leaflet-control-zoom{border:1px solid var(--border);
+      border-radius:10px;overflow:hidden;box-shadow:none;margin:12px 0 0 12px}
+    #visitedWorldMap .leaflet-control-zoom a{width:30px;height:30px;
+      line-height:30px;font-size:17px;font-weight:600;border:0;
+      background:var(--card,#fffdf7);color:var(--ink)}
+    #visitedWorldMap .leaflet-control-zoom a + a{
+      border-top:1px solid var(--border)}
+    #visitedWorldMap .leaflet-control-attribution{font-size:9px;line-height:1.5;
+      padding:1px 6px;border-radius:6px 0 0 0;
+      background:rgba(255,253,247,.78);color:#7a7d72}
+    #visitedWorldMap .leaflet-control-attribution a{color:#7a7d72}
+    body[data-theme="dark"] #visitedWorldMap .leaflet-control-attribution{
+      background:rgba(15,36,26,.78);color:rgba(243,235,216,.65)}
+    body[data-theme="dark"] #visitedWorldMap .leaflet-control-attribution a{
+      color:rgba(243,235,216,.75)}
+
+    /* v16b Header nitido: niente testi sottili/tenui in alto.
+       Nome e sync piu' grandi e pieni, data Playfair italic 600
+       (non Cormorant sottile), colori solidi opachi chiaro/scuro,
+       nessun blur/mask/ombra/trasformazioni su header e antenati. */
+    .top-bar,.top-bar *,.gym-detail-apphead,.gym-detail-apphead *{
+      backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+      filter:none!important;text-shadow:none!important;
+      mask:none!important;-webkit-mask:none!important;
+      opacity:1!important;will-change:auto!important}
+    .top-bar,.gym-detail-apphead{transform:none!important;animation:none!important}
+    .top-bar .profile-badge,.gym-detail-apphead .profile-badge{
+      background:#fffdf8!important;border:1px solid #d8cbb2!important;
+      box-shadow:none!important}
+    body[data-theme="dark"] .top-bar .profile-badge,
+    body[data-theme="dark"] .gym-detail-apphead .profile-badge{
+      background:#1e3a2b!important;border-color:#3d5c48!important}
+    #currentUserName{font-size:16px!important;font-weight:700!important;
+      color:#1d2b21!important;letter-spacing:0!important}
+    body[data-theme="dark"] #currentUserName{color:#f7f1de!important}
+    .top-bar .sync-badge{font-size:12px!important;font-weight:600!important;
+      color:#44543f!important}
+    body[data-theme="dark"] .top-bar .sync-badge{color:#cfe0c4!important}
+    .top-bar .sync-badge[data-state="pending"]{color:#7a5514!important}
+    .top-bar .sync-badge[data-state="offline"]{color:#5c5648!important}
+    body[data-theme="dark"] .top-bar .sync-badge[data-state="pending"]{color:#e8c98f!important}
+    body[data-theme="dark"] .top-bar .sync-badge[data-state="offline"]{color:#d8d2c0!important}
+    .top-bar .today-stamp,.gym-detail-apphead .today-stamp{
+      font-family:'Playfair Display',Georgia,serif!important;
+      font-style:italic!important;font-weight:600!important;
+      font-size:16px!important;line-height:1.3!important;
+      color:#2e2a20!important;background:transparent!important}
+    body[data-theme="dark"] .top-bar .today-stamp,
+    body[data-theme="dark"] .gym-detail-apphead .today-stamp{
+      color:#f7f1de!important}
+    /* Striscia safe-area superiore solida: il contenuto che scorre
+       sotto status bar/Dynamic Island non si vede sfocato (niente
+       scroll edge effect iOS con viewport-fit=cover). */
+    body::before{content:"";position:fixed;top:0;left:0;right:0;
+      height:env(safe-area-inset-top,0px);background:#faf7f0;
+      z-index:4000;pointer-events:none}
+    body[data-theme="dark"]::before{background:#0f1f17}
+
+    /* v16c Copertina avvio verde: copre tutto finche' auth risponde */
+    #bootCover{position:fixed;inset:0;z-index:5000;background:#1e4634;
+      color:#f7f3ea;display:flex;flex-direction:column;align-items:center;
+      justify-content:center;text-align:center;overflow:hidden;
+      padding:calc(24px + env(safe-area-inset-top,0px)) 24px
+        calc(24px + env(safe-area-inset-bottom,0px));
+      transition:opacity .45s ease}
+    #bootCover.is-hidden{opacity:0;pointer-events:none}
+    #bootCover .boot-topo{position:absolute;inset:0;width:100%;height:100%;
+      pointer-events:none}
+    #bootCover .boot-inner{position:relative;display:flex;flex-direction:column;
+      align-items:center}
+    #bootCover .boot-hourglass{width:34px;height:44px;color:#e8d9b8}
+    #bootCover .boot-names{margin-top:34px;font-size:13px;font-weight:700;
+      letter-spacing:.34em;text-indent:.34em;color:#d9b878}
+    #bootCover .boot-title{margin-top:14px;font-family:'Playfair Display',Georgia,serif;
+      font-size:clamp(52px,15vw,84px);font-weight:600;line-height:1.05;color:#f7f3ea}
+    #bootCover .boot-rule{margin-top:30px;width:64px;height:1px;background:#d9b878}
+    #bootCover .boot-sub{margin-top:26px;font-size:14px;font-weight:500;
+      letter-spacing:.3em;text-indent:.3em;color:#cfe0cf}
+    #bootCover .boot-dot{margin-top:54px;width:7px;height:7px;border-radius:50%;
+      background:#c46b4a;animation:bootDotPulse 1.2s ease-in-out infinite}
+    @keyframes bootDotPulse{0%,100%{opacity:.35;transform:scale(.8)}
+      50%{opacity:1;transform:scale(1.15)}}
+    @media (prefers-reduced-motion:reduce){
+      #bootCover{transition:none}#bootCover .boot-dot{animation:none}}
   </style>
 </head>
 <body>
+  <div id="bootCover" role="status" aria-label="Vent'anni, il nostro taccuino">
+    <svg class="boot-topo" viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice" aria-hidden="true" fill="none" stroke="rgba(247,243,234,.13)" stroke-width="1.2">
+      <circle cx="360" cy="90" r="90"/><circle cx="360" cy="90" r="140"/>
+      <circle cx="360" cy="90" r="195"/><circle cx="360" cy="90" r="255"/>
+      <path d="M-20 170 C 90 130, 180 215, 300 180 S 430 150, 470 175"/>
+      <path d="M-20 225 C 90 185, 180 270, 300 235 S 430 205, 470 230"/>
+      <path d="M-20 280 C 90 240, 180 325, 300 290 S 430 260, 470 285"/>
+      <circle cx="10" cy="760" r="95"/><circle cx="10" cy="760" r="150"/>
+      <circle cx="10" cy="760" r="210"/>
+      <path d="M-20 610 C 90 570, 180 655, 300 620 S 430 590, 470 615"/>
+      <path d="M-20 665 C 90 625, 180 710, 300 675 S 430 645, 470 670"/>
+      <path d="M-20 720 C 90 680, 180 765, 300 730 S 430 700, 470 725"/>
+    </svg>
+    <div class="boot-inner">
+      <svg class="boot-hourglass" viewBox="0 0 34 44" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+        <path d="M5 3h24M5 41h24"/>
+        <path d="M8 3c0 9 9 11 9 19 0 8-9 10-9 19M26 3c0 9-9 11-9 19 0 8 9 10 9 19"/>
+        <ellipse cx="17" cy="36.5" rx="4" ry="1.6" fill="currentColor" stroke="none"/>
+      </svg>
+      <div class="boot-names">CHIARA &amp; SAMU</div>
+      <div class="boot-title">Vent&rsquo;anni</div>
+      <div class="boot-rule"></div>
+      <div class="boot-sub">IL NOSTRO TACCUINO</div>
+      <div class="boot-dot" aria-hidden="true"></div>
+    </div>
+  </div>
   <div id="wideMarginDecor" aria-hidden="true">
     <div class="margin-decor-panel left" data-decor-panel="left"></div>
     <div class="margin-decor-panel right" data-decor-panel="right"></div>
   </div>
 
-  <section id="loginScreen" class="gate-wrap">
+  <section id="loginScreen" class="gate-wrap hidden">
     <div class="gate-hero">
       <div class="gate-eyebrow">Taccuino · Accesso riservato</div>
       <h1 class="gate-title">Vent'anni</h1>
@@ -10755,6 +10899,20 @@
       ensureOwnPersonalData();
     }
 
+    /* v16c: via la copertina appena auth ha deciso (Home o login). */
+    function hideBootCover() {
+      const cover = document.getElementById("bootCover");
+      if (!cover || cover.classList.contains("is-hidden")) return;
+      cover.classList.add("is-hidden");
+      setTimeout(() => cover.remove(), 600);
+    }
+    setTimeout(() => {
+      if (document.getElementById("bootCover") && !currentUser) {
+        loginScreen.classList.remove("hidden");
+        hideBootCover();
+      }
+    }, 10000);
+
     onAuthStateChanged(auth, async (user) => {
       if (user) {
         const emailLower = (user.email || "").trim().toLowerCase();
@@ -10841,6 +10999,7 @@
         entrySortOrder = "newest";
         appScreen.classList.add("hidden");
         loginScreen.classList.remove("hidden");
+        hideBootCover();
       }
     });
 
@@ -10995,6 +11154,7 @@
     function enterApp() {
       loginScreen.classList.add("hidden");
       appScreen.classList.remove("hidden");
+      hideBootCover();
       const displayName = getDisplayName(currentUser);
       if (currentUserName) currentUserName.textContent = displayName;
       updateProfilePhotoUi();
@@ -11515,6 +11675,34 @@
       `;
     }
 
+    /* v16: prossima tappa sulla mappa (pin terracotta + etichetta),
+       separata dai posti visitati: non entra in conteggi/chip. */
+    function getNextTripMapPlace() {
+      const upcoming = getActiveUpcomingTrips()
+        .map((item) => ({ item, diff: daysUntilDate(item.targetDate) }))
+        .sort((a, b) => (a.diff === null ? Infinity : a.diff)
+          - (b.diff === null ? Infinity : b.diff));
+      for (const { item } of upcoming) {
+        const cityLabel = formatDisplayCityName(item.title);
+        const coords = resolveCityCoordinates(cityLabel, item.lat, item.lng);
+        if (!cityLabel || !coords) continue;
+        return {
+          id: "next-trip",
+          city: cityLabel,
+          period: formatTripPeriodLabel(item.dates, item.targetDate),
+          lat: coords.lat,
+          lng: coords.lng,
+          isNextTrip: true
+        };
+      }
+      return null;
+    }
+    function getMapPlaces() {
+      const places = getAllVisitedPlacesCombined();
+      const next = getNextTripMapPlace();
+      return next ? [...places, next] : places;
+    }
+
     function createPinDivIcon(placeId) {
       const hasMem = Boolean(
         state.placeMemories &&
@@ -11522,12 +11710,14 @@
         (state.placeMemories[placeId].note || state.placeMemories[placeId].highlight)
       );
       const isSelected = selectedPlaceId === placeId;
-      const cls = `pin-marker ${hasMem ? "has-memory" : ""} ${isSelected ? "active" : ""}`.trim();
+      const isNextTrip = placeId === "next-trip";
+      const cls = `pin-marker ${hasMem ? "has-memory" : ""} ${isSelected ? "active" : ""} ${isNextTrip ? "is-next-trip" : ""}`.trim();
+      const size = isNextTrip ? 17 : 13;
       return window.L.divIcon({
         className: "taccuino-pin-icon",
         html: `<div class="${cls}"></div>`,
-        iconSize: [18, 18],
-        iconAnchor: [9, 9],
+        iconSize: [size, size],
+        iconAnchor: [size / 2, size / 2],
         popupAnchor: [0, -10]
       });
     }
@@ -11668,7 +11858,7 @@
         destroyVisitedMap();
       }
 
-      const allPlaces = getAllVisitedPlacesCombined();
+      const allPlaces = getMapPlaces();
 
       if (!leafletMapInstance) {
         const worldBounds = window.L.latLngBounds(
@@ -11690,11 +11880,14 @@
           boxZoom: true,
           keyboard: true,
           zoomControl: true,
-          scrollWheelZoom: true
+          scrollWheelZoom: true,
+          attributionControl: true
         });
+        /* v16: niente scritta Leaflet; resta il credito OpenStreetMap. */
+        if (leafletMapInstance.attributionControl) leafletMapInstance.attributionControl.setPrefix(false);
 
         const tileLayer = window.L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-          attribution: "© OpenStreetMap contributors",
+          attribution: "© OpenStreetMap",
           maxZoom: 19,
           maxNativeZoom: 19,
           noWrap: true,
@@ -11729,9 +11922,15 @@
             <div class="map-popup-city">${escapeHtml(place.city)}</div>
             <div class="map-popup-period">${escapeHtml(place.period)}</div>
           `);
+          if (place.isNextTrip && marker.bindTooltip) {
+            marker.bindTooltip(escapeHtml(place.city), {
+              permanent: true, direction: "top", offset: [0, -12],
+              className: "next-trip-label"
+            });
+          }
 
           marker.on("click", () => {
-            selectVisitedPlace(place.id, false);
+            if (!place.isNextTrip) selectVisitedPlace(place.id, false);
           });
 
           leafletMarkersById[place.id] = marker;
@@ -11769,12 +11968,25 @@
               <div class="map-popup-city">${escapeHtml(place.city)}</div>
               <div class="map-popup-period">${escapeHtml(place.period)}</div>
             `);
-            marker.on("click", () => selectVisitedPlace(place.id, false));
+            if (place.isNextTrip && marker.bindTooltip) {
+              marker.bindTooltip(escapeHtml(place.city), {
+                permanent: true, direction: "top", offset: [0, -12],
+                className: "next-trip-label"
+              });
+            }
+            marker.on("click", () => {
+              if (!place.isNextTrip) selectVisitedPlace(place.id, false);
+            });
             leafletMarkersById[place.id] = marker;
             animateVisitedMarker(marker, 80);
             addedMarker = true;
           } else {
-            leafletMarkersById[place.id].setIcon(createPinDivIcon(place.id));
+            const marker = leafletMarkersById[place.id];
+            marker.setIcon(createPinDivIcon(place.id));
+            if (marker.setLatLng) marker.setLatLng([place.lat, place.lng]);
+            if (place.isNextTrip && marker.getTooltip && marker.getTooltip()) {
+              marker.setTooltipContent(escapeHtml(place.city));
+            }
           }
         });
         if (addedMarker) {
@@ -16870,6 +17082,10 @@
         const dark = mode === 'dark' || (mode === 'system' && media && media.matches);
         document.body.dataset.theme = dark ? 'dark' : 'light';
         document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+        /* v16b: barra di stato coerente col tema (niente velo chiaro
+           sopra la pagina scura che sbiadisce la parte superiore). */
+        var tc = document.querySelector('meta[name="theme-color"]');
+        if (tc) tc.setAttribute('content', dark ? '#0f1f17' : '#f7f3ea');
         document.querySelectorAll('[data-theme-mode]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.themeMode === mode)));
       }
       function accountChanged() {
