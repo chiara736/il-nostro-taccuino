@@ -5851,6 +5851,186 @@
       background:var(--card);color:var(--ink);font:inherit;font-size:15px}
     .future-exam-form input[type="date"]{-webkit-appearance:none;appearance:none}
 
+    /* ===== Quarto giro (v12a): punti 24-28, 38, 39, 41 ===== */
+    /* 24 Tendina profilo/preferenze: un solo scroll interno fluido,
+       footer fisso con Esci sempre raggiungibile, header nitido sopra
+       (fondi solidi, niente blur/trasformazioni), pagina sotto ferma
+       mentre la tendina e' aperta (niente doppio scroll). */
+    .top-bar{position:relative;z-index:170}
+    #profileMenu{top:calc(100% + 6px);left:0;z-index:170;
+      width:min(92vw,384px);max-width:calc(100vw - 24px);
+      max-height:min(82dvh,calc(100dvh - 92px));
+      display:flex;flex-direction:column;overflow:hidden;padding:0;
+      border-radius:18px}
+    .profile-menu-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;
+      overflow-x:hidden;overscroll-behavior:contain;
+      -webkit-overflow-scrolling:touch;padding:6px 16px 8px;
+      scrollbar-width:thin}
+    .profile-menu-footer{flex:0 0 auto;display:flex;align-items:center;
+      justify-content:space-between;gap:12px;
+      padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));
+      border-top:1px dashed var(--border);background:#fffdf8}
+    body[data-theme="dark"] .profile-menu-footer{background:#1b3327}
+    .profile-menu-brand{font-size:11.5px;color:var(--ink-muted);
+      white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .profile-menu #logoutBtn{display:inline-flex!important;width:auto;
+      min-width:96px;justify-content:center;border-radius:999px;
+      padding:8px 18px;color:#9c4a2f;font-weight:700}
+    body[data-theme="dark"] .profile-menu #logoutBtn{color:#eec39f}
+    html.profile-menu-open,body.profile-menu-open{overflow:hidden}
+    .profile-menu .preferences-panel-body{padding:8px 0 4px;border-top:0}
+    /* Ordine righe preferenze (anteprima doppia colonna approvata) */
+    .pref-row[data-pref-row="foto"]{order:1}
+    .pref-row[data-pref-row="testo"]{order:2}
+    .pref-row[data-pref-row="stato"]{order:3}
+    .pref-row[data-pref-row="aspetto"]{order:4}
+    .pref-row[data-pref-row="minuti"]{order:5}
+    .pref-row[data-pref-row="dettagli"]{order:6}
+    .wrapped-pref-card[data-pref-row="wrapped"]{order:7}
+    .pref-row[data-pref-row="scorciatoie"]{order:8}
+    .theme-options{flex-shrink:0}
+    .theme-option{padding:6px 14px;min-height:32px;font-size:.77rem}
+    .theme-option[aria-pressed="true"]{background:var(--forest);
+      color:#f7f3ea;border-color:var(--forest)}
+    body[data-theme="dark"] .theme-option[aria-pressed="true"]{
+      background:#f3ebd8;color:#173626;border-color:#f3ebd8}
+    /* 26 Riga compatta scorciatoie (anteprima approvata) */
+    .shortcuts-pref-row{background:#f4eedb;border:1px solid #e6dcc0;
+      border-radius:14px;padding:12px 14px}
+    body[data-theme="dark"] .shortcuts-pref-row{background:#213d2f;
+      border-color:var(--border)}
+    .btn-shortcuts{background:var(--forest);color:#f7f3ea;
+      border:1px solid var(--forest);border-radius:999px;
+      padding:8px 16px;font:700 13px 'Plus Jakarta Sans',sans-serif;
+      cursor:pointer;flex-shrink:0}
+    body[data-theme="dark"] .btn-shortcuts{background:#a9c99b;
+      color:#173626;border-color:#a9c99b}
+    /* 25 Indicatore sincronizzazione: verde / salvataggio / terracotta */
+    .sync-badge[data-state="ok"]{color:var(--ink-muted);background:transparent}
+    .sync-badge[data-state="ok"] .sync-dot{background:#5d8a4a}
+    body[data-theme="dark"] .sync-badge[data-state="ok"] .sync-dot{background:#9fbf8f}
+    .sync-badge[data-state="pending"]{color:#8c6628;background:transparent}
+    .sync-badge[data-state="pending"] .sync-dot{background:#c59b57}
+    .sync-badge[data-state="offline"]{color:#a85a38;background:transparent}
+    .sync-badge[data-state="offline"] .sync-dot{background:#b06a45}
+    body[data-theme="dark"] .sync-badge[data-state="offline"]{color:#e2a67f}
+    body[data-theme="dark"] .sync-badge[data-state="offline"] .sync-dot{background:#e2a67f}
+    .sync-badge[data-state="error"]{color:#9c3d34;background:transparent}
+    .sync-badge[data-state="error"] .sync-dot{background:#9c3d34}
+    /* 27 Doppia colonna in landscape: PC, tablet e iPhone orizzontale.
+       In verticale (telefono/tablet) resta la colonna singola. */
+    @media (orientation:landscape) and (min-width:640px){
+      #profileMenu{width:min(880px,calc(100vw - 28px));
+        max-height:calc(100dvh - 92px)}
+      .profile-menu .preferences-panel-body{display:grid;
+        grid-template-columns:1fr 1fr;column-gap:38px;row-gap:12px}
+      .profile-menu .pref-row{min-width:0}
+      .profile-menu .pref-info{min-width:0}
+      .profile-menu .wrapped-pref-card,
+      .profile-menu .shortcuts-pref-row{grid-column:1/-1}
+    }
+    /* 26 Editor/elenco scorciatoie (anteprima scorciatoie-editor) */
+    .sc-modal{position:relative;text-align:center;padding-top:6px}
+    .sc-tape{position:absolute;top:-26px;left:50%;width:92px;height:22px;
+      margin-left:-46px;background:rgba(169,201,155,.55);
+      transform:rotate(-2deg);border-radius:2px;pointer-events:none}
+    .sc-kicker{font-size:11px;font-weight:800;letter-spacing:.22em;
+      color:var(--terra)}
+    .sc-title{font-family:'Playfair Display',Georgia,serif;font-weight:650;
+      font-size:27px;line-height:1.15;color:var(--forest);margin:6px 0 8px}
+    body[data-theme="dark"] .sc-title{color:var(--ink)}
+    .sc-sub{font-size:13.5px;line-height:1.45;color:var(--ink-muted);
+      margin:0 auto 14px;max-width:360px}
+    .sc-close{position:absolute;top:-6px;right:-6px;width:32px;height:32px;
+      border-radius:50%;border:1px solid var(--border);
+      background:var(--bg-paper);color:var(--ink);font-size:15px;
+      line-height:1;cursor:pointer}
+    .sc-list{text-align:left}
+    .sc-row{display:flex;align-items:center;gap:10px;padding:11px 2px;
+      border-bottom:1px solid var(--border)}
+    .sc-row:last-child{border-bottom:0}
+    .sc-row-label{flex:1;min-width:0;font-weight:700;font-size:14.5px;
+      color:var(--ink)}
+    .sc-key{min-width:34px;text-align:center;padding:5px 9px;
+      border:1px solid #e0d3b4;border-bottom-width:2px;border-radius:8px;
+      background:#f6efdc;color:var(--forest);font-weight:800;font-size:13px}
+    body[data-theme="dark"] .sc-key{background:#213d2f;color:var(--ink);
+      border-color:var(--border)}
+    .sc-key.is-waiting{background:#e4e9d2;border-color:#a9bd97;
+      font-weight:650;font-size:12px}
+    body[data-theme="dark"] .sc-key.is-waiting{background:#2c4a38}
+    .sc-change{border:0;border-radius:999px;background:#dfe8cf;
+      color:var(--forest);font:700 13px 'Plus Jakarta Sans',sans-serif;
+      padding:7px 14px;cursor:pointer;flex-shrink:0}
+    body[data-theme="dark"] .sc-change{background:#2c4a38;color:#cfe3c2}
+    .sc-change.is-waiting{background:var(--forest);color:#f7f3ea}
+    .sc-foot{display:flex;align-items:center;justify-content:space-between;
+      gap:12px;border-top:1px dashed var(--border);margin-top:8px;
+      padding-top:14px}
+    .sc-reset{background:none;border:0;padding:6px 2px;cursor:pointer;
+      font:650 13px 'Plus Jakarta Sans',sans-serif;color:var(--ink-muted);
+      text-align:left}
+    .sc-done{background:var(--forest);color:#f7f3ea;border:0;
+      border-radius:999px;padding:10px 26px;
+      font:700 14px 'Plus Jakarta Sans',sans-serif;cursor:pointer}
+    body[data-theme="dark"] .sc-done{background:#a9c99b;color:#173626}
+
+
+    /* ===== Quarto giro (v12b): punti 29, 33, 35, 36, 37 ===== */
+    /* 36 Riordino personale (Chiara e Samu) anche su Studio/Allenamenti:
+       niente callout/selezione durante la pressione prolungata sui blocchi,
+       sollevamento visivo uguale alle sezioni Home. */
+    body.can-reorder-widgets[data-view="study"] [data-block],
+    body.can-reorder-widgets[data-view="workouts"] [data-block]{
+      -webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+    .widget-drag-lifted{background:var(--card);border-radius:16px;
+      box-shadow:0 18px 44px rgba(30,70,52,.28);opacity:.98;cursor:grabbing;
+      transform:scale(1.015);box-sizing:border-box}
+    body[data-theme="dark"] .widget-drag-lifted{background:#1b3327;
+      box-shadow:0 18px 44px rgba(0,0,0,.55)}
+    /* Distacchi coerenti qualunque sia l'ordine dei blocchi. */
+    #studyWidgetBody>[data-block]{margin-bottom:18px}
+    #workoutsWidgetBody>[data-block]{margin-top:0;margin-bottom:14px}
+    #workoutsWidgetBody>[data-block="archive"] .gym-archive-toggle-row{margin-top:0}
+
+
+    /* ===== Quarto giro (v12c): punti 30, 31, 32, 34, 40 ===== */
+    /* 30 Allenamenti: Segna oggi + Scheda accanto al titolo, margine
+       destro, proporzioni anteprima allenamenti-header-e (titolo 32px,
+       pulsanti 31px/12px, allineati in basso, niente riga separata).
+       Titolo fluido e pulsanti compatti sugli schermi stretti: stessa
+       riga sempre, senza overflow. */
+    body[data-view="workouts"] [data-widget="workouts"]>.widget-head{
+      flex-wrap:nowrap;align-items:flex-end;gap:10px;margin-bottom:12px}
+    .gym-head-title{min-width:0;flex:0 1 auto}
+    body[data-view="workouts"] [data-widget="workouts"] .widget-title{
+      font-size:clamp(22px,calc(20.2vw - 46.8px),32px);
+      line-height:1.05;white-space:nowrap}
+    .gym-head-actions{display:flex;flex-wrap:nowrap;align-items:center;
+      gap:6px;margin-left:auto;padding-bottom:2px;flex:0 0 auto}
+    .gym-head-actions .btn{display:inline-flex;align-items:center;
+      justify-content:center;box-sizing:border-box;height:31px;
+      min-height:31px;padding:0 11px;font-size:12px;line-height:1;
+      white-space:nowrap;border-radius:999px}
+    @media (max-width:359px){
+      body[data-view="workouts"] [data-widget="workouts"]>.widget-head{gap:8px}
+      .gym-head-actions{gap:5px;padding-bottom:1px}
+      .gym-head-actions .btn{height:28px;min-height:28px;
+        padding:0 8px;font-size:11px}
+    }
+    /* Testo grande (zoom): stessa riga, proporzioni ridotte. */
+    body[data-text-size="large"][data-view="workouts"]
+      [data-widget="workouts"] .widget-title{
+      font-size:clamp(21px,6.8vw,26px)}
+    body[data-text-size="large"] .gym-head-actions .btn{
+      height:28px;min-height:28px;padding:0 9px;font-size:11px}
+    /* 32 Distacchi scheda di oggi / Le tue schede / elenco (header-e):
+       ~18px sopra il titolo (margine blocco 14 + padding sezione 3 (+1 di mezza interlinea titolo),
+       vale con qualunque ordine dei blocchi), ~13px sotto il titolo. */
+    #workoutsWidgetBody>[data-block="sheets"]{padding-top:3px}
+    .gym-sheets-head{margin:0 0 12px}
+    .gym-sheets-title{margin:0;line-height:1.15}
+
   </style>
 </head>
 <body>
@@ -5892,7 +6072,7 @@
           <span id="currentUserInitial" class="profile-avatar" aria-hidden="true"></span>
           <span class="profile-text">
             <span id="currentUserName"></span>
-            <span class="sync-badge" id="syncBadge" data-state="ok" role="status"><span class="sync-dot"></span><span id="syncBadgeText">Nessuna modifica in sospeso</span></span>
+            <span class="sync-badge" id="syncBadge" data-state="ok" role="status"><span class="sync-dot"></span><span id="syncBadgeText">Sincronizzato</span></span>
           </span>
         </span>
       </div>
@@ -6237,6 +6417,46 @@
       textSize: "normal",
       wrappedSeenYears: []
     };
+
+    /* 26 Scorciatoie tastiera PC personalizzabili (quarto giro).
+       Salvate per account nel campo aggiuntivo `shortcuts` del documento
+       preferenze esistente (merge mirato, nessuna collezione nuova). */
+    const SHORTCUT_ACTIONS = [
+      { key: "newNote", label: "Nuova nota" },
+      { key: "home", label: "Home" },
+      { key: "study", label: "Studio" },
+      { key: "workouts", label: "Allenamenti" },
+      { key: "help", label: "Elenco scorciatoie" },
+      { key: "close", label: "Chiudi" }
+    ];
+    const DEFAULT_SHORTCUTS = {
+      newNote: "n", home: "1", study: "2", workouts: "3",
+      help: "?", close: "Escape"
+    };
+    function normalizeShortcutKey(raw) {
+      if (raw === "Escape") return "Escape";
+      if (typeof raw !== "string" || raw.length !== 1) return "";
+      if (raw === " " || raw.charCodeAt(0) < 33) return "";
+      return raw.toLowerCase();
+    }
+    function normalizeShortcuts(raw) {
+      const src = raw && typeof raw === "object" ? raw : {};
+      const out = { ...DEFAULT_SHORTCUTS };
+      SHORTCUT_ACTIONS.forEach(({ key }) => {
+        const value = normalizeShortcutKey(src[key]);
+        if (value) out[key] = value;
+      });
+      /* Niente doppioni: in caso di conflitto si ripiega su un tasto
+         predefinito libero (l'editor comunque scambia i tasti). */
+      const seen = new Set();
+      SHORTCUT_ACTIONS.forEach(({ key }) => {
+        if (!seen.has(out[key])) { seen.add(out[key]); return; }
+        const fallback = Object.values(DEFAULT_SHORTCUTS)
+          .find((candidate) => !seen.has(candidate));
+        if (fallback) { out[key] = fallback; seen.add(fallback); }
+      });
+      return out;
+    }
 
     const BASE_VISITED_PLACES = [
       { id: "praga", city: "Praga", period: "13–19 aprile 2023", lat: 50.0755, lng: 14.4378 },
@@ -6741,6 +6961,9 @@
     let leafletMapInstance = null;
     let leafletMarkersById = {};
     let visitedMapIntroDone = false;
+    let mapRecenterTimer = null;
+    let mapRecenterObserver = null;
+    const mapActivePointers = new Set();
 
     function animateVisitedMarker(marker, delay = 0) {
       setTimeout(() => {
@@ -6892,9 +7115,56 @@
     const stickyNoteStatus = document.getElementById("stickyNoteStatus");
     const stickyNoteClearBtn = document.getElementById("stickyNoteClearBtn");
 
+    /* 36 Ordini personali dei blocchi (quarto giro): Home/Studio/
+       Allenamenti, separati per account e sezione, nel campo aggiuntivo
+       `widgetOrders` del documento preferenze esistente. Presente SOLO se
+       gia' salvato (come themeMode/shortcuts), cosi' i salvataggi con
+       spread+merge non lo azzerano mai da un altro dispositivo. */
+    const SECTION_BLOCK_IDS = {
+      home: ["birthdays", "worldTour", "workouts", "study", "entries"],
+      study: ["exam", "focus", "week", "calendar"],
+      workouts: ["week", "today", "sheets", "archive"]
+    };
+    function normalizeSectionOrder(raw, section) {
+      const valid = SECTION_BLOCK_IDS[section] || [];
+      const out = [];
+      (Array.isArray(raw) ? raw : []).forEach((id) => {
+        if (valid.includes(id) && !out.includes(id)) out.push(id);
+      });
+      valid.forEach((id) => { if (!out.includes(id)) out.push(id); });
+      return out;
+    }
+    function normalizeWidgetOrders(raw) {
+      if (!raw || typeof raw !== "object") return null;
+      const out = {};
+      ["home", "study", "workouts"].forEach((section) => {
+        if (Array.isArray(raw[section]) && raw[section].length) {
+          out[section] = normalizeSectionOrder(raw[section], section);
+        }
+      });
+      return Object.keys(out).length ? out : null;
+    }
+    /* Ordine effettivo per chi guarda. Migrazione Home: senza ordine
+       personale vale l'ordine condiviso esistente (state.widgetOrder,
+       quello impostato da Chiara finora), cosi' non si perde; appena
+       qualcuno riordina, il suo ordine personale prende il posto e
+       l'altro account resta sul proprio (o sul condiviso congelato). */
+    function getSectionOrder(section, personKey) {
+      const person = personKey || currentUser;
+      const personal = person ? getPersonPreferences(person).widgetOrders : null;
+      if (personal && personal[section]) {
+        return normalizeSectionOrder(personal[section], section);
+      }
+      if (section === "home") {
+        return normalizeSectionOrder(state.widgetOrder, "home");
+      }
+      return [...(SECTION_BLOCK_IDS[section] || [])];
+    }
+
     /* Helper visibilità preferenze per persona */
     function normalizePreferencesObj(raw) {
       const src = raw && typeof raw === "object" ? raw : {};
+      const widgetOrders = normalizeWidgetOrders(src.widgetOrders);
       return {
         studyStatusVisible: src.studyStatusVisible !== undefined ? Boolean(src.studyStatusVisible) : true,
         studyMinutesVisible: src.studyMinutesVisible !== undefined ? Boolean(src.studyMinutesVisible) : true,
@@ -6903,7 +7173,15 @@
         /* 20: il Wrapped esiste solo dal 2026, anni precedenti scartati */
         wrappedSeenYears: Array.isArray(src.wrappedSeenYears)
           ? [...new Set(src.wrappedSeenYears.map(Number).filter((y) => y >= 2026 && y <= 2100))].slice(-20)
-          : []
+          : [],
+        /* 41 tema sincronizzato per account e 26 scorciatoie: campi
+           aggiuntivi presenti SOLO se gia' salvati, cosi' i salvataggi
+           con spread+merge non li azzerano mai da un altro dispositivo. */
+        ...(["light", "dark", "system"].includes(src.themeMode)
+          ? { themeMode: src.themeMode } : {}),
+        ...(src.shortcuts && typeof src.shortcuts === "object"
+          ? { shortcuts: normalizeShortcuts(src.shortcuts) } : {}),
+        ...(widgetOrders ? { widgetOrders } : {})
       };
     }
 
@@ -6956,7 +7234,8 @@
         const letter = currentUser ? getDisplayName(currentUser).charAt(0).toUpperCase() : "";
         if (currentUserInitial.textContent !== letter) currentUserInitial.textContent = letter;
       }
-      document.body.classList.toggle("can-reorder-widgets", currentUser === "chiara");
+      document.body.classList.toggle("can-reorder-widgets",
+        currentUser === "chiara" || currentUser === "samuele");
     }
 
     async function compressProfilePhotoFile(file) {
@@ -7509,6 +7788,308 @@
       });
     })();
 
+
+    /* ===== Quarto giro (v12a): 26 scorciatoie + 41 tema sincronizzato =====
+       Entrambi salvati SOLO come campi aggiuntivi (shortcuts / themeMode)
+       nel documento preferenze esistente taccuino_preferences/<account>,
+       con merge mirato: nessun altro campo viene riscritto da qui.
+       La grandezza testo resta com'era (non toccata da questo giro). */
+    let shortcutCaptureActive = false;
+    let themeSeedAttemptedFor = null;
+
+    function getShortcuts() {
+      return normalizeShortcuts(
+        currentUser ? getPersonPreferences(currentUser).shortcuts : null);
+    }
+    function shortcutKeyLabel(key) {
+      return key === "Escape" ? "Esc" : String(key || "").toUpperCase();
+    }
+    function cacheOwnPreferencesLocally() {
+      if (!currentUser) return;
+      try {
+        localStorage.setItem(getPreferencesLocalStorageKey(currentUser),
+          JSON.stringify(userPreferences[currentUser]));
+      } catch (_) {}
+    }
+    function saveShortcutsPreference(shortcuts) {
+      if (!currentUser) return Promise.resolve(false);
+      const owner = currentUser;
+      const clean = normalizeShortcuts(shortcuts);
+      userPreferences[owner] = normalizePreferencesObj({
+        ...getPersonPreferences(owner), shortcuts: clean });
+      cacheOwnPreferencesLocally();
+      renderPreferencesPanel();
+      return safeCloudSave({
+        saveFn: () => setDoc(doc(db, "taccuino_preferences", owner), {
+          shortcuts: clean,
+          ownerUid: currentAuthUid || null,
+          profile: owner,
+          updatedAt: Date.now()
+        }, { merge: true }),
+        backupTag: `shortcuts_${owner}`,
+        backupPayload: clean,
+        successMessage: "",
+        errorMessage: "Salvataggio scorciatoie non riuscito"
+      });
+    }
+    /* 41: il tema scelto su un dispositivo vale per lo stesso account
+       ovunque; l'altro account resta indipendente. */
+    function saveThemeModePreference(mode) {
+      if (!currentUser || !["light", "dark", "system"].includes(mode)) {
+        return Promise.resolve(false);
+      }
+      const owner = currentUser;
+      userPreferences[owner] = normalizePreferencesObj({
+        ...getPersonPreferences(owner), themeMode: mode });
+      cacheOwnPreferencesLocally();
+      return safeCloudSave({
+        saveFn: () => setDoc(doc(db, "taccuino_preferences", owner), {
+          themeMode: mode,
+          ownerUid: currentAuthUid || null,
+          profile: owner,
+          updatedAt: Date.now()
+        }, { merge: true }),
+        backupTag: `themeMode_${owner}`,
+        backupPayload: { themeMode: mode },
+        successMessage: "",
+        errorMessage: "Salvataggio tema non riuscito"
+      });
+    }
+    window.__saveThemeModePreference = saveThemeModePreference;
+
+    /* Snapshot preferenze proprie (ascolto gia' esistente): applica anche
+       tema sincronizzato e scorciatoie arrivati da un altro dispositivo.
+       Se il documento non ha ancora themeMode ma su QUESTO dispositivo
+       l'account aveva gia' scelto un tema in locale, lo si semina una
+       volta sola, cosi' la sincronizzazione parte senza ri-toccare. */
+    function applyOwnPreferencesSnapshot(data) {
+      if (!currentUser || !data || typeof data !== "object") return;
+      const prevOrders = JSON.stringify(
+        getPersonPreferences(currentUser).widgetOrders || null);
+      profilePhotos[currentUser] = sanitizeProfilePhoto(data.profilePhoto);
+      updateProfilePhotoUi();
+      userPreferences[currentUser] = normalizePreferencesObj(data);
+      applyTextSizePreference(userPreferences[currentUser].textSize);
+      cacheOwnPreferencesLocally();
+      try {
+        localStorage.setItem("taccuino_text_size_guest",
+          userPreferences[currentUser].textSize);
+      } catch (_) {}
+      const syncedTheme = userPreferences[currentUser].themeMode;
+      if (syncedTheme) {
+        if (typeof window.__applySyncedThemeMode === "function") {
+          window.__applySyncedThemeMode(syncedTheme);
+        }
+      } else if (themeSeedAttemptedFor !== currentUser
+          && typeof window.__getExplicitLocalThemeMode === "function") {
+        const localMode = window.__getExplicitLocalThemeMode();
+        if (localMode) {
+          themeSeedAttemptedFor = currentUser;
+          saveThemeModePreference(localMode);
+        }
+      }
+      renderPreferencesPanel();
+      /* 36: ordini personali arrivati da un altro dispositivo dello
+         stesso account: applica subito (durante un trascinamento il
+         re-render e' rimandato da renderApp). */
+      const nextOrders = JSON.stringify(
+        getPersonPreferences(currentUser).widgetOrders || null);
+      if (prevOrders !== nextOrders) {
+        renderApp();
+      } else {
+        refreshStudyWidgetOnly();
+        refreshWorkoutsWidgetOnly();
+      }
+    }
+
+    function shortcutsRowsHtml(editable, capturingAction) {
+      const shortcuts = getShortcuts();
+      return SHORTCUT_ACTIONS.map(({ key, label }) => `
+        <div class="sc-row">
+          <span class="sc-row-label">${escapeHtml(label)}</span>
+          <span class="sc-key${capturingAction === key ? " is-waiting" : ""}">${
+            capturingAction === key ? "Premi un tasto…" : escapeHtml(shortcutKeyLabel(shortcuts[key]))}</span>
+          ${editable ? `<button type="button" class="sc-change${capturingAction === key ? " is-waiting" : ""}" data-sc-change="${key}">${capturingAction === key ? "Esc annulla" : "Cambia"}</button>` : ""}
+        </div>`).join("");
+    }
+    function openShortcutsHelp() {
+      shortcutCaptureActive = false;
+      openModal(`
+        <div class="sc-modal">
+          <span class="sc-tape" aria-hidden="true"></span>
+          <button type="button" class="sc-close" id="scHelpCloseBtn" aria-label="Chiudi elenco scorciatoie">×</button>
+          <div class="sc-kicker">SCORCIATOIE TASTIERA</div>
+          <div class="sc-title">Scorciatoie</div>
+          <p class="sc-sub">Da computer, senza lasciare la tastiera.
+            Non attive mentre scrivi in un campo di testo.</p>
+          <div class="sc-list">${shortcutsRowsHtml(false, "")}</div>
+          <div class="sc-foot">
+            <button type="button" class="sc-reset" id="scHelpPersonalizeBtn">Personalizza i tasti</button>
+            <button type="button" class="sc-done" id="scHelpDoneBtn">Fatto</button>
+          </div>
+        </div>`);
+      document.getElementById("scHelpCloseBtn").onclick = closeModal;
+      document.getElementById("scHelpDoneBtn").onclick = closeModal;
+      document.getElementById("scHelpPersonalizeBtn").onclick =
+        () => openShortcutsEditor();
+    }
+    function openShortcutsEditor() {
+      let capturingAction = "";
+      const onCaptureKey = (e) => {
+        if (!capturingAction) return;
+        if (!modalBackdrop || modalBackdrop.classList.contains("hidden")) {
+          capturingAction = "";
+          shortcutCaptureActive = false;
+          document.removeEventListener("keydown", onCaptureKey, true);
+          return;
+        }
+        e.preventDefault();
+        e.stopPropagation();
+        if (e.key === "Escape") { capturingAction = ""; shortcutCaptureActive = false; render(); return; }
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        const key = normalizeShortcutKey(
+          e.key && e.key.length === 1 ? e.key : "");
+        if (!key) return; /* tasti speciali: si resta in attesa */
+        const next = { ...getShortcuts() };
+        const previousKey = next[capturingAction];
+        const other = SHORTCUT_ACTIONS.find(
+          (a) => a.key !== capturingAction && next[a.key] === key);
+        if (other) next[other.key] = previousKey; /* scambio, niente doppioni */
+        next[capturingAction] = key;
+        capturingAction = "";
+        shortcutCaptureActive = false;
+        saveShortcutsPreference(next);
+        render();
+      };
+      const cleanup = () => {
+        capturingAction = "";
+        shortcutCaptureActive = false;
+        document.removeEventListener("keydown", onCaptureKey, true);
+      };
+      const render = () => {
+        modalCard.innerHTML = `
+        <div class="sc-modal">
+          <span class="sc-tape" aria-hidden="true"></span>
+          <button type="button" class="sc-close" id="scEditorCloseBtn" aria-label="Chiudi editor scorciatoie">×</button>
+          <div class="sc-kicker">SCORCIATOIE TASTIERA</div>
+          <div class="sc-title">Personalizza i tasti</div>
+          <p class="sc-sub">Tocca “Cambia” e premi il nuovo tasto sulla tastiera.
+            Le modifiche valgono solo per te.</p>
+          <div class="sc-list">${shortcutsRowsHtml(true, capturingAction)}</div>
+          <div class="sc-foot">
+            <button type="button" class="sc-reset" id="scResetBtn">Ripristina quelle predefinite</button>
+            <button type="button" class="sc-done" id="scEditorDoneBtn">Fatto</button>
+          </div>
+        </div>`;
+        document.getElementById("scEditorCloseBtn").onclick = () => { cleanup(); closeModal(); };
+        document.getElementById("scEditorDoneBtn").onclick = () => { cleanup(); closeModal(); };
+        document.getElementById("scResetBtn").onclick = () => {
+          capturingAction = "";
+          shortcutCaptureActive = false;
+          saveShortcutsPreference({ ...DEFAULT_SHORTCUTS });
+          render();
+        };
+        modalCard.querySelectorAll("[data-sc-change]").forEach((btn) => {
+          btn.onclick = () => {
+            capturingAction = capturingAction === btn.dataset.scChange
+              ? "" : btn.dataset.scChange;
+            shortcutCaptureActive = Boolean(capturingAction);
+            render();
+          };
+        });
+      };
+      document.addEventListener("keydown", onCaptureKey, true);
+      openModal("");
+      render();
+    }
+
+    function closeTopmostForShortcut() {
+      if (wrappedState) { closeWrapped(); return true; }
+      if (modalBackdrop && !modalBackdrop.classList.contains("hidden")) {
+        closeModal(); return true;
+      }
+      if (gymSheetOpen && gymSheetOpenMenu) {
+        gymSheetOpenMenu = ""; renderGymSheet(); return true;
+      }
+      if (gymSheetOpen) { closeGymSheet(); return true; }
+      if (stickyNoteBackdrop && !stickyNoteBackdrop.classList.contains("hidden")) {
+        closeStickyNote(); return true;
+      }
+      if (celebrationOverlay && !celebrationOverlay.classList.contains("hidden")) {
+        closeCelebrationOverlay(); return true;
+      }
+      if (calmFullscreen && !calmFullscreen.classList.contains("hidden")) {
+        closeCalmFullscreen(); return true;
+      }
+      if (composerOpen) {
+        composerOpen = false;
+        document.getElementById("composerOverlay")?.classList.add("hidden");
+        return true;
+      }
+      const menu = document.getElementById("profileMenu");
+      if (menu && !menu.classList.contains("hidden")) {
+        if (typeof window.__closeProfileMenu === "function") {
+          window.__closeProfileMenu();
+        } else { menu.classList.add("hidden"); }
+        return true;
+      }
+      return false;
+    }
+    function anyOverlayOpenForShortcut() {
+      return Boolean(wrappedState || composerOpen || gymSheetOpen
+        || (modalBackdrop && !modalBackdrop.classList.contains("hidden"))
+        || (stickyNoteBackdrop && !stickyNoteBackdrop.classList.contains("hidden"))
+        || (celebrationOverlay && !celebrationOverlay.classList.contains("hidden"))
+        || (calmFullscreen && !calmFullscreen.classList.contains("hidden")));
+    }
+    /* 26 Handler scorciatoie: fase di cattura, cosi' "Chiudi" (Esc di
+       default) chiude SOLO lo strato superiore senza doppie chiusure
+       dagli handler Esc preesistenti. Mai attive mentre si scrive. */
+    document.addEventListener("keydown", (e) => {
+      if (!currentUser || shortcutCaptureActive || e.defaultPrevented
+          || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+      const target = e.target;
+      if (target && (target.isContentEditable
+          || (target.closest && target.closest(
+            "input, textarea, select, [contenteditable='true']")))) return;
+      const key = e.key === "Escape" ? "Escape"
+        : normalizeShortcutKey(e.key && e.key.length === 1 ? e.key : "");
+      if (!key) return;
+      const shortcuts = getShortcuts();
+      const action = SHORTCUT_ACTIONS.find((a) => shortcuts[a.key] === key);
+      if (!action) return;
+      if (action.key === "close") {
+        if (closeTopmostForShortcut()) { e.preventDefault(); e.stopPropagation(); }
+        return;
+      }
+      if (anyOverlayOpenForShortcut()) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (action.key === "help") { openShortcutsHelp(); return; }
+      if (action.key === "newNote") {
+        const menu = document.getElementById("profileMenu");
+        if (menu && !menu.classList.contains("hidden")
+            && typeof window.__closeProfileMenu === "function") {
+          window.__closeProfileMenu();
+        }
+        if (document.body.dataset.view !== "home") {
+          document.querySelector('#bottomNav button[data-view="home"]')?.click();
+        }
+        let attempts = 0;
+        const tryOpen = () => {
+          const btn = document.getElementById("openComposerBtn");
+          if (btn) { btn.click(); return; }
+          if (++attempts < 20) setTimeout(tryOpen, 120);
+        };
+        tryOpen();
+        return;
+      }
+      const view = { home: "home", study: "study", workouts: "workouts" }[action.key];
+      if (view) {
+        document.querySelector(`#bottomNav button[data-view="${view}"]`)?.click();
+      }
+    }, true);
+
     function renderPreferencesPanel() {
       if (!currentUser || !preferencesPanelBody) return;
       const ownName = getDisplayName(currentUser);
@@ -7541,18 +8122,17 @@
         return;
       }
       lastPreferencesRenderSignature = renderSignature;
-      const profileMenuEl = document.getElementById("profileMenu");
+      const profileMenuEl = document.querySelector(".profile-menu-scroll");
       const keepMenuScrollTop = profileMenuEl ? profileMenuEl.scrollTop : 0;
 
       preferencesPanelBody.classList.remove("hidden");
       const ownPhoto = sanitizeProfilePhoto(profilePhotos[currentUser]);
       preferencesPanelBody.innerHTML = `
-        <div class="pref-row">
+        <div class="pref-row" data-pref-row="foto">
           <div class="profile-photo-row">
             <span class="profile-photo-preview" aria-hidden="true">${ownPhoto ? `<img src="${ownPhoto}" alt="" />` : escapeHtml(ownName.charAt(0))}</span>
             <div class="pref-info">
               <div class="pref-label">Foto profilo</div>
-              <div class="pref-desc">Compare solo dove la tua icona c'è già. Viene ridotta a 200×200 prima del salvataggio.</div>
               <div class="profile-photo-actions">
                 <button type="button" id="changeProfilePhotoBtn" class="btn btn-secondary btn-sm">${ownPhoto ? "Cambia foto" : "Scegli foto"}</button>
                 ${ownPhoto ? `<button type="button" id="removeProfilePhotoBtn" class="btn btn-secondary btn-sm">Rimuovi</button>` : ""}
@@ -7562,7 +8142,7 @@
           </div>
         </div>
 
-        <div class="pref-row pref-text-size-row">
+        <div class="pref-row pref-text-size-row" data-pref-row="testo">
           <div class="pref-info">
             <div class="pref-label">Grandezza testo</div>
             <div class="pref-desc">Vale per tutta l'app, solo per te su questo account.</div>
@@ -7574,7 +8154,7 @@
           </div>
         </div>
 
-        <div class="pref-row">
+        <div class="pref-row" data-pref-row="stato">
           <div class="pref-info">
             <div class="pref-label">Stato studio</div>
             <div class="pref-desc">Se impostato su Non visibile, ${escapeHtml(partnerName)} non vede quando sei in sessione Focus o in pausa.</div>
@@ -7585,7 +8165,19 @@
           </div>
         </div>
 
-        <div class="pref-row">
+        <div class="pref-row" id="themePreferenceRow" data-pref-row="aspetto">
+          <div class="pref-info">
+            <div class="pref-label">Aspetto</div>
+            <div class="pref-desc">Tema sincronizzato su tutti i tuoi dispositivi.</div>
+          </div>
+          <div class="theme-options" role="group" aria-label="Tema dell'app">
+            <button type="button" class="theme-option" data-theme-mode="light" aria-pressed="${prefs.themeMode === "light"}">Chiaro</button>
+            <button type="button" class="theme-option" data-theme-mode="dark" aria-pressed="${prefs.themeMode === "dark"}">Scuro</button>
+            <button type="button" class="theme-option" data-theme-mode="system" aria-pressed="${prefs.themeMode === "system"}">Sistema</button>
+          </div>
+        </div>
+
+        <div class="pref-row" data-pref-row="minuti">
           <div class="pref-info">
             <div class="pref-label">Minuti di studio</div>
             <div class="pref-desc">Se impostato su Privati, i tuoi minuti e le tue ore non vengono mostrati a ${escapeHtml(partnerName)}.</div>
@@ -7596,7 +8188,18 @@
           </div>
         </div>
 
-        <div class="wrapped-pref-card">
+        <div class="pref-row" data-pref-row="dettagli">
+          <div class="pref-info">
+            <div class="pref-label">Dettagli allenamenti</div>
+            <div class="pref-desc">Se impostato su Privati, resta visibile il pallino del giorno allenato ma le note restano nascoste a ${escapeHtml(partnerName)}.</div>
+          </div>
+          <div class="pref-segmented" role="group" aria-label="Visibilità dettagli allenamenti">
+            <button type="button" class="pref-seg-btn ${prefs.workoutDetailsVisible ? "active" : ""}" data-pref-key="workoutDetailsVisible" data-pref-val="true">Visibili</button>
+            <button type="button" class="pref-seg-btn ${!prefs.workoutDetailsVisible ? "active" : ""}" data-pref-key="workoutDetailsVisible" data-pref-val="false">Privati</button>
+          </div>
+        </div>
+
+        <div class="wrapped-pref-card" data-pref-row="wrapped">
           <div class="wrapped-pref-kicker">✦ VENT'ANNI WRAPPED</div>
           <div class="wrapped-pref-title">I tuoi anni in Vent'anni</div>
           <div class="wrapped-pref-sub">${wrappedYears.length
@@ -7608,37 +8211,23 @@
           </div>
         </div>
 
-        <div class="pref-row">
+        <div class="pref-row shortcuts-pref-row" data-pref-row="scorciatoie">
           <div class="pref-info">
-            <div class="pref-label">Note e materie di studio</div>
-            <div class="pref-desc">La gestione delle materie e delle note resta invariata rispetto alla condivisione dei dati dello Studio.</div>
+            <div class="pref-label">Scorciatoie tastiera</div>
+            <div class="pref-desc">Muoviti nel taccuino senza lasciare la tastiera. Solo da computer.</div>
           </div>
-          <span class="pref-fixed-pill">Condivisione invariata</span>
-        </div>
-
-        <div class="pref-row">
-          <div class="pref-info">
-            <div class="pref-label">Dettagli allenamenti</div>
-            <div class="pref-desc">Se impostato su Privati, resta visibile il pallino del giorno allenato ma le note restano nascoste a ${escapeHtml(partnerName)}.</div>
-          </div>
-          <div class="pref-segmented" role="group" aria-label="Visibilità dettagli allenamenti">
-            <button type="button" class="pref-seg-btn ${prefs.workoutDetailsVisible ? "active" : ""}" data-pref-key="workoutDetailsVisible" data-pref-val="true">Visibili</button>
-            <button type="button" class="pref-seg-btn ${!prefs.workoutDetailsVisible ? "active" : ""}" data-pref-key="workoutDetailsVisible" data-pref-val="false">Privati</button>
-          </div>
-        </div>
-
-        <div class="pref-row">
-          <div class="pref-info">
-            <div class="pref-label">Respiro</div>
-            <div class="pref-desc">Spazio personale di calma: nessun dato o stato viene salvato o condiviso.</div>
-          </div>
-          <span class="pref-fixed-pill">Libero · non tracciato</span>
+          <button type="button" id="openShortcutsEditorBtn" class="btn-shortcuts">Personalizza</button>
         </div>
       `;
 
       preferencesPanelBody.querySelectorAll("[data-wrapped-year]").forEach((btn) => {
         btn.onclick = () => openWrapped(Number(btn.dataset.wrappedYear), { auto: false });
       });
+
+      const shortcutsEditorBtn = document.getElementById("openShortcutsEditorBtn");
+      if (shortcutsEditorBtn) {
+        shortcutsEditorBtn.onclick = () => openShortcutsEditor();
+      }
 
       const photoInput = document.getElementById("profilePhotoInput");
       const changePhotoBtn = document.getElementById("changeProfilePhotoBtn");
@@ -7764,23 +8353,7 @@
       }).catch(() => {});
 
       unsubOwnPreferences = onSnapshot(ownPrefRef, (snap) => {
-        if (snap.exists()) {
-          profilePhotos[currentUser] = sanitizeProfilePhoto(snap.data().profilePhoto);
-          updateProfilePhotoUi();
-          userPreferences[currentUser] = normalizePreferencesObj(snap.data());
-          applyTextSizePreference(userPreferences[currentUser].textSize);
-          try {
-            localStorage.setItem(
-              getPreferencesLocalStorageKey(currentUser),
-              JSON.stringify(userPreferences[currentUser])
-            );
-            localStorage.setItem("taccuino_text_size_guest",
-              userPreferences[currentUser].textSize);
-          } catch (_) {}
-          renderPreferencesPanel();
-          refreshStudyWidgetOnly();
-          refreshWorkoutsWidgetOnly();
-        }
+        if (snap.exists()) applyOwnPreferencesSnapshot(snap.data());
       });
 
       unsubPartnerPreferences = onSnapshot(partnerPrefRef, (snap) => {
@@ -9946,6 +10519,12 @@
     }
 
     function destroyVisitedMap() {
+      cancelMapRecenter();
+      if (mapRecenterObserver) {
+        mapRecenterObserver.disconnect();
+        mapRecenterObserver = null;
+      }
+      mapActivePointers.clear();
       if (leafletMapInstance) {
         leafletMapInstance.remove();
         leafletMapInstance = null;
@@ -10353,6 +10932,7 @@
         writeLocalBackup(backupTag, backupPayload);
       }
       pendingCloudSaves += 1;
+      updateSyncBadge();
       try {
         await saveFn();
         // Le scritture Firestore offline possono risolversi localmente prima del server.
@@ -10383,36 +10963,54 @@
       }
     });
 
-    async function saveWidgetOrder(order) {
-      state.widgetOrder = [...order];
-      await safeCloudSave({
-        saveFn: () => setDoc(metaDocRef, { widgetOrder: order }, { merge: true }),
-        backupTag: "widgetOrder",
-        backupPayload: order,
+    /* 36 Salva SOLO l'ordine della sezione riordinata, nel campo
+       aggiuntivo widgetOrders del documento preferenze esistente del
+       proprio account (merge mirato: nessun altro campo riscritto,
+       l'altro account e le altre sezioni non vengono toccati). */
+    async function saveSectionOrder(section, order) {
+      if (!currentUser) return false;
+      const owner = currentUser;
+      const clean = normalizeSectionOrder(order, section);
+      const nextOrders = {
+        ...(getPersonPreferences(owner).widgetOrders || {}),
+        [section]: clean
+      };
+      userPreferences[owner] = normalizePreferencesObj({
+        ...getPersonPreferences(owner), widgetOrders: nextOrders });
+      cacheOwnPreferencesLocally();
+      return safeCloudSave({
+        saveFn: () => setDoc(doc(db, "taccuino_preferences", owner), {
+          widgetOrders: nextOrders,
+          ownerUid: currentAuthUid || null,
+          profile: owner,
+          updatedAt: Date.now()
+        }, { merge: true }),
+        backupTag: `widgetOrders_${owner}_${section}`,
+        backupPayload: { [section]: clean },
         successMessage: "Ordine salvato ✓",
         errorMessage: "Salvataggio ordine non riuscito"
       });
     }
 
-    /* Riordino widget con trascinamento (modifica 9): niente frecce.
-       Solo Chiara (permesso esistente invariato), solo in Home, solo dopo
-       pressione prolungata sulla testata della sezione con sollevamento
-       visivo. Scorrimento normale protetto: se il dito si muove prima del
-       sollevamento, il timer si annulla e la pagina scorre come sempre.
-       Annullamento: rilasciare fuori dalla colonna o riportare la sezione
-       alla posizione di partenza. */
+    /* Riordino con trascinamento (modifica 9 + 36): niente frecce.
+       Personale per entrambi (Chiara e Samu), Home/Studio/Allenamenti,
+       solo dopo pressione prolungata con sollevamento visivo (in Home
+       sulla testata della sezione, in Studio/Allenamenti sul blocco,
+       fuori dai controlli). Scorrimento normale protetto: se il dito si
+       muove prima del sollevamento, il timer si annulla e la pagina
+       scorre come sempre. Annullamento: rilasciare fuori dalla colonna,
+       riportare alla posizione di partenza o Esc. */
     function renderWidgetControls() {
       return "";
     }
 
-    function attachWidgetDragReorder() {
-      const container = document.getElementById("widgetsContainer");
+    function attachDragReorder(container, section, itemSelector, idAttr, headOnly) {
       if (!container || container.dataset.dragBound) return;
       container.dataset.dragBound = "1";
       let press = null;
       let drag = null;
 
-      const visibleWidgets = () => [...container.querySelectorAll("[data-widget]")]
+      const visibleItems = () => [...container.querySelectorAll(itemSelector)]
         .filter((el) => el !== (drag && drag.el)
           && getComputedStyle(el).display !== "none");
 
@@ -10451,16 +11049,17 @@
         const placeholder = document.createElement("div");
         placeholder.className = "widget-drag-placeholder";
         placeholder.style.height = `${rect.height}px`;
+        const cs = getComputedStyle(el);
+        placeholder.style.marginTop = cs.marginTop;
+        placeholder.style.marginBottom = cs.marginBottom;
         el.parentNode.insertBefore(placeholder, el);
         drag = {
           el, placeholder,
           pointerId: press.pointerId,
           startX: press.startX, startY: press.startY,
           originalRect: rect,
-          originalIndex: visibleWidgets().length
-            ? [...container.querySelectorAll("[data-widget]")]
-                .filter((w) => getComputedStyle(w).display !== "none").indexOf(el)
-            : 0,
+          originalIndex: [...container.querySelectorAll(itemSelector)]
+            .filter((w) => getComputedStyle(w).display !== "none").indexOf(el),
           lastClientY: press.startY
         };
         el.classList.add("widget-drag-lifted");
@@ -10487,7 +11086,7 @@
 
       function movePlaceholder(clientY) {
         if (!drag) return;
-        const others = visibleWidgets();
+        const others = visibleItems();
         let inserted = false;
         for (const other of others) {
           const r = other.getBoundingClientRect();
@@ -10504,14 +11103,20 @@
       }
 
       container.addEventListener("pointerdown", (e) => {
-        if (currentUser !== "chiara" || drag) return;
-        if (document.body.dataset.view !== "home") return;
+        if (!currentUser || drag) return;
+        if (document.body.dataset.view !== section) return;
         if (e.pointerType === "mouse" && e.button !== 0) return;
-        const head = e.target.closest ? e.target.closest(".widget-head") : null;
-        if (!head) return;
+        if (!e.target.closest) return;
         if (e.target.closest("button, input, textarea, select, a, label, [contenteditable]")) return;
-        const el = head.closest("[data-widget]");
-        if (!el) return;
+        let el = null;
+        if (headOnly) {
+          const head = e.target.closest(".widget-head");
+          if (!head) return;
+          el = head.closest(itemSelector);
+        } else {
+          el = e.target.closest(itemSelector);
+        }
+        if (!el || el.parentNode !== container) return;
         cancelPress();
         press = {
           el, pointerId: e.pointerId, startX: e.clientX, startY: e.clientY,
@@ -10543,10 +11148,10 @@
           || e.clientX > containerRect.right + 24;
         const visibleNow = [...container.children]
           .filter((node) => node === drag.placeholder
-            || (node !== drag.el && node.dataset && node.dataset.widget
+            || (node !== drag.el && node.dataset && node.dataset[idAttr]
               && getComputedStyle(node).display !== "none"));
         const newIndex = visibleNow.indexOf(drag.placeholder);
-        const draggedId = drag.el.dataset.widget;
+        const draggedId = drag.el.dataset[idAttr];
 
         const suppressClick = (ev) => { ev.preventDefault(); ev.stopPropagation(); };
         document.addEventListener("click", suppressClick, { capture: true, once: true });
@@ -10556,15 +11161,17 @@
           cleanupDrag(true);
           return;
         }
+        /* I blocchi non visibili/assenti (es. scheda di oggi senza scheda,
+           Studio/Allenamenti in Home) conservano il loro posto nell'ordine. */
         const visibleIds = visibleNow.map((node) =>
-          node === drag.placeholder ? draggedId : node.dataset.widget);
-        const order = [...state.widgetOrder];
+          node === drag.placeholder ? draggedId : node.dataset[idAttr]);
+        const order = [...getSectionOrder(section)];
         const visibleSlots = order
           .map((wid, idx) => (visibleIds.includes(wid) ? idx : -1))
           .filter((idx) => idx >= 0);
         visibleSlots.forEach((slot, i) => { order[slot] = visibleIds[i]; });
         cleanupDrag(false);
-        saveWidgetOrder(order).then(() => renderApp());
+        saveSectionOrder(section, order).then(() => renderApp());
       }
 
       window.addEventListener("pointerup", (e) => endDrag(e, false));
@@ -10577,11 +11184,23 @@
         }
       });
       container.addEventListener("contextmenu", (e) => {
-        if (currentUser === "chiara" && e.target.closest
-            && e.target.closest(".widget-head")) e.preventDefault();
+        if (currentUser && e.target.closest
+            && !e.target.closest("button, input, textarea, select, a, label, [contenteditable]")
+            && e.target.closest(headOnly ? ".widget-head" : itemSelector)) {
+          e.preventDefault();
+        }
       });
       window.addEventListener("scroll", () => { if (press) cancelPress(); },
         { passive: true });
+    }
+
+    function attachWidgetDragReorder() {
+      attachDragReorder(document.getElementById("widgetsContainer"),
+        "home", "[data-widget]", "widget", true);
+      attachDragReorder(document.getElementById("studyWidgetBody"),
+        "study", "[data-block]", "block", false);
+      attachDragReorder(document.getElementById("workoutsWidgetBody"),
+        "workouts", "[data-block]", "block", false);
     }
 
     function renderBirthdaysWidget(index, total) {
@@ -10743,7 +11362,7 @@
           <div class="widget-head">
             <h2 class="widget-title">Il nostro giro del mondo</h2>
             <div style="display:flex; gap:6px; align-items:center;">
-              ${canEditTrips ? `<button type="button" id="addTripBtn" class="btn btn-secondary btn-sm trip-add-btn" aria-label="Aggiungi una tappa" title="Aggiungi una tappa">+</button><button type="button" id="editTripsBtn" class="btn btn-secondary btn-sm" aria-label="Modifica tappe" title="Modifica tappe" style="padding:6px 8px;line-height:0;"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4L16.500 4.500a2 2 0 013 3L8 19l-4 1z"/></svg></button>` : ""}
+              ${canEditTrips ? `<button type="button" id="editTripsBtn" class="btn btn-secondary btn-sm" aria-label="Gestisci tappe: aggiungi o modifica" title="Gestisci tappe" style="padding:6px 8px;line-height:0;"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4L16.500 4.500a2 2 0 013 3L8 19l-4 1z"/></svg></button>` : ""}
               ${renderWidgetControls("worldTour", index, total)}
             </div>
           </div>
@@ -10807,6 +11426,85 @@
           leafletMapInstance.setView([place.lat, place.lng], Math.max(leafletMapInstance.getZoom(), 5), { animate: true });
         }
         leafletMarkersById[placeId].openPopup();
+      }
+    }
+
+    /* 37 Ricentramento automatico mappa (quarto giro): 3 secondi dopo
+       l'ultima interazione con la mappa la vista torna sui pin (stesso
+       fitBounds iniziale); ogni nuovo tocco azzera il timer e durante
+       pan/zoom attivo non si disturba. Se scorrendo la mappa esce dal
+       viewport, ricentra subito in silenzio (senza animazione), cosi'
+       quando ricompare e' gia' centrata. Solo fitBounds/setView sul nodo
+       Leaflet esistente: nessuna ricreazione, niente flicker. */
+    function recenterVisitedMap(animate) {
+      if (!leafletMapInstance || !window.L) return;
+      const markers = Object.values(leafletMarkersById);
+      if (markers.length) {
+        const bounds = window.L.featureGroup(markers).getBounds();
+        if (bounds.isValid()) {
+          leafletMapInstance.fitBounds(bounds.pad(0.18),
+            { maxZoom: 3, animate });
+          return;
+        }
+      }
+      leafletMapInstance.setView([48.5, 5.0], 3, { animate });
+    }
+    function cancelMapRecenter() {
+      if (mapRecenterTimer) {
+        clearTimeout(mapRecenterTimer);
+        mapRecenterTimer = null;
+      }
+    }
+    function scheduleMapRecenter() {
+      cancelMapRecenter();
+      mapRecenterTimer = setTimeout(() => {
+        mapRecenterTimer = null;
+        /* Pan/zoom ancora attivo (dito giu' o inerzia): rimanda. */
+        if (mapActivePointers.size) { scheduleMapRecenter(); return; }
+        const dragging = leafletMapInstance && leafletMapInstance.dragging;
+        if (dragging && typeof dragging.moving === "function"
+            && dragging.moving()) {
+          scheduleMapRecenter();
+          return;
+        }
+        recenterVisitedMap(true);
+      }, 3000);
+    }
+    function setupMapAutoRecenter(mapEl) {
+      if (!mapEl || mapEl.dataset.recenterBound) return;
+      mapEl.dataset.recenterBound = "1";
+      mapEl.addEventListener("pointerdown", (e) => {
+        mapActivePointers.add(e.pointerId);
+        cancelMapRecenter();
+      }, true);
+      const endPointer = (e) => {
+        if (mapActivePointers.delete(e.pointerId)
+            && !mapActivePointers.size) {
+          scheduleMapRecenter();
+        }
+      };
+      window.addEventListener("pointerup", endPointer, true);
+      window.addEventListener("pointercancel", endPointer, true);
+      mapEl.addEventListener("wheel", () => scheduleMapRecenter(),
+        { passive: true, capture: true });
+      mapEl.addEventListener("keydown", () => cancelMapRecenter(), true);
+      mapEl.addEventListener("keyup", () => scheduleMapRecenter(), true);
+      mapEl.addEventListener("touchstart", () => cancelMapRecenter(),
+        { passive: true, capture: true });
+      mapEl.addEventListener("touchend", () => {
+        if (!mapActivePointers.size) scheduleMapRecenter();
+      }, { passive: true, capture: true });
+      if (window.IntersectionObserver) {
+        if (mapRecenterObserver) mapRecenterObserver.disconnect();
+        mapRecenterObserver = new IntersectionObserver((entries) => {
+          entries.forEach((entry) => {
+            if (!entry.isIntersecting) {
+              cancelMapRecenter();
+              recenterVisitedMap(false);
+            }
+          });
+        }, { threshold: 0 });
+        mapRecenterObserver.observe(mapEl);
       }
     }
 
@@ -10906,6 +11604,7 @@
           if (!visitedMapIntroDone) animateVisitedMarker(marker, 120 + Object.keys(leafletMarkersById).length * 95);
         });
         visitedMapIntroDone = true;
+        setupMapAutoRecenter(mapEl);
 
         setTimeout(() => {
           if (!leafletMapInstance) return;
@@ -11908,7 +12607,7 @@
       let workoutMain = "";
       let workoutSub = "";
       if (!summary.sheetDays.length) {
-        workoutMain = summary.trainedToday ? "Allenamento fatto ✓" : "Riposo";
+        workoutMain = summary.trainedToday ? "Allenamento fatto" : "Riposo";
         workoutSub = summary.trainedToday ? "" : "nessuna scheda inserita";
       } else if (summary.trainedToday) {
         const doneIdx = ((summary.trainedCount - 1) % summary.sheetDays.length
@@ -11917,7 +12616,7 @@
         const shortName = doneName.includes(":")
           ? doneName.split(":").slice(1).join(":").trim() : doneName;
         workoutMain = "Allenamento fatto";
-        workoutSub = `${shortName} ✓`;
+        workoutSub = shortName;
       } else if (summary.trainedCount >= summary.total) {
         workoutMain = "Riposo";
         workoutSub = "settimana completa";
@@ -12006,8 +12705,9 @@
       const todaySheet = todaySheetIdx >= 0 ? sheetDays[todaySheetIdx] : null;
       const todaySheetLetter = todaySheet ? String.fromCharCode(65 + (todaySheetIdx % 26)) : "";
 
-      return `
-        <section class="workout-week-section" aria-label="Calendario settimanale degli allenamenti">
+      const workoutBlocks = {
+        week: `
+        <section class="workout-week-section" data-block="week" aria-label="Calendario settimanale degli allenamenti">
         <div class="gym-week-card">
           <div class="gym-week-top">
             <div>
@@ -12025,23 +12725,18 @@
           <div class="gym-week-strip">
             ${weekPillsHtml}
           </div>
-          <div class="gym-week-summary-line">
-            <span>${weekTotal ? `${ownTrainedCount} di ${weekTotal} ` : `${ownTrainedCount} `}${ownTrainedCount === 1 ? "allenamento completato" : "allenamenti completati"} questa settimana</span>
-            <div class="gym-week-bar"><span style="width:${ringPct}%"></span></div>
-          </div>
           ${renderWorkoutDetailPanelHtml(gymSelectedDateKey)}
         </div>
-        </section>
-
-        ${todaySheet ? `
-        <section class="gym-today-card ${trainedToday ? "is-done" : ""}" aria-label="${trainedToday ? "Scheda fatta oggi" : "Scheda di oggi"}">
+        </section>`,
+        today: todaySheet ? `
+        <section class="gym-today-card ${trainedToday ? "is-done" : ""}" data-block="today" aria-label="${trainedToday ? "Scheda fatta oggi" : "Scheda di oggi"}">
           <div class="gym-today-top"><div class="gym-today-kicker">${trainedToday ? "Scheda fatta oggi ✓" : "Scheda di oggi"}</div><span class="gym-today-count">☰ ${todaySheet.exercises.length} esercizi</span></div>
           <div class="gym-today-name">${escapeHtml(todaySheet.name.replace(/^Scheda [A-Z] · /, ""))}</div>
           ${todaySheet.exercises.length ? `<div class="gym-today-chips">${todaySheet.exercises.map((ex) => `<span class="gym-today-chip">${escapeHtml(ex.name || "Esercizio")}</span>`).join("")}</div>` : `<div class="gym-today-empty">Nessun esercizio inserito.</div>`}
           <div class="gym-today-watermark" aria-hidden="true">${todaySheetLetter}</div>
-        </section>` : ""}
-
-        <section class="gym-sheets-section" aria-label="Le tue schede">
+        </section>` : "",
+        sheets: `
+        <section class="gym-sheets-section" data-block="sheets" aria-label="Le tue schede">
           <div class="gym-sheets-head">
             <h3 class="gym-sheets-title">Le tue schede</h3>
             <button type="button" id="viewAllGymSheetsBtn" class="gym-view-all-btn">Vedi tutte ›</button>
@@ -12057,9 +12752,9 @@
               <span class="gym-sheet-chevron" aria-hidden="true">›</span>
             </button>`).join("")}</div>`
           : `<div class="empty-state">Nessuna scheda ancora. Tocca “Vedi tutte” per crearla.</div>`}
-        </section>
-
-
+        </section>`,
+        archive: `
+        <section data-block="archive" aria-label="Calendario allenamenti">
         <div class="gym-archive-toggle-row">
           <button type="button" id="toggleGymMonthBtn" class="btn btn-secondary btn-sm">
             ${gymMonthOpen ? "Chiudi calendario" : "Apri calendario"}
@@ -12067,18 +12762,21 @@
         </div>
 
         ${renderGymMonthDrawerHtml()}
-      `;
+        </section>`
+      };
+      return getSectionOrder("workouts")
+        .map((id) => workoutBlocks[id] || "").join("");
     }
 
     function renderWorkoutsWidget(index, total) {
       return `
         <section class="widget-card" data-widget="workouts">
           <div class="widget-head">
-            <div>
+            <div class="gym-head-title">
               <div class="gym-eyebrow">Taccuino</div>
               <h2 class="widget-title">Allenamenti</h2>
             </div>
-            <div style="display:flex; gap:6px; align-items:center;">
+            <div class="gym-head-actions">
               <button type="button" id="quickLogTodayWorkoutBtn" class="btn btn-sage btn-sm gym-segna-btn">✓ Segna oggi</button>
               <button type="button" id="openGymSheetBtn" class="btn btn-secondary btn-sm">Scheda</button>
               ${renderWidgetControls("workouts", index, total)}
@@ -12420,7 +13118,7 @@
       const exams = getFutureExams();
       if (!exams.length) {
         return `
-          <section class="exam-card exam-card-empty" aria-label="Esami">
+          <section class="exam-card exam-card-empty" data-block="exam" aria-label="Esami">
             <div class="exam-kicker">Esami</div>
             <div class="exam-empty-text">Nessun esame inserito: aggiungi i tuoi per vedere quanti giorni mancano.</div>
             <button type="button" id="editNextExamBtn" class="btn exam-add-btn">+ Aggiungi il tuo esame</button>
@@ -12440,7 +13138,7 @@
               <button type="button" id="futureExamNextBtn" class="exam-future-arrow" aria-label="Esame successivo" ${idx === exams.length - 1 ? "disabled" : ""}>›</button>
             </span>` : "";
       return `
-        <section class="exam-card" aria-label="Esami">
+        <section class="exam-card" data-block="exam" aria-label="Esami">
           <div class="exam-card-top">
             <div class="exam-kicker">Esami</div>
             ${navHtml}
@@ -12675,7 +13373,7 @@
             ${selectedLessons.length ? selectedLessons.map((l) => lessonRow(selectedDay, l)).join("") : `<div class="uni-free-day">${selectedKey === todayKey ? "Nessuna lezione oggi." : `Nessuna lezione ${selectedDay.full.toLowerCase()}.`}</div>`}
           `}
 
-          ${!(uniScheduleEditing || editingUniLessonId) ? `<button type="button" id="addUniLessonBtn" class="uni-add-lesson-btn">+ Aggiungi lezione</button>` : ""}
+          ${!(uniScheduleEditing || editingUniLessonId) ? `<button type="button" id="addUniLessonBtn" class="uni-add-lesson-btn">Modifica orario</button>` : ""}
         </div>
       `;
     }
@@ -12858,7 +13556,6 @@
           </div>
           <div class="exam-hero-bar"><span style="width:${pct}%"></span></div>
         </section>
-        <p class="v10-hint">Lode conteggiata 31. Voto di partenza = media ponderata × 110/30${stats.startExact === null ? "" : ` (${formatItNumber(stats.startExact)} → ${stats.startRounded})`}, arrotondato all'intero (da 0,51 in su). Le idoneità contano nei CFU ma non nelle medie.</p>
         <div>
           ${sorted.length ? sorted.map((e) => `
             <button type="button" class="exam-list-row" data-edit-exam="${escapeAttr(e.id)}"
@@ -14390,9 +15087,10 @@
         const isToday = iso === getTodayIsoKey();
         calCells.push(`<button type="button" class="study-cal-cell ${studied ? "is-studied" : ""} ${isToday ? "is-today" : ""} ${iso > getTodayIsoKey() ? "is-future" : ""}" data-cal-iso="${iso}" title="Nota / dettagli ${d}">${d}</button>`);
       }
-      return `
-        ${renderNextExamCardHtml()}
-        <section class="study-day-section" aria-label="Riepilogo giornaliero">
+      const studyBlocks = {
+        exam: renderNextExamCardHtml(),
+        focus: `
+        <section class="study-day-section" data-block="focus" aria-label="Riepilogo giornaliero">
           <div class="study-section-kicker">Focus e sessioni</div>
           <div class="study-grid">
             <div class="study-focus-card">
@@ -14426,9 +15124,9 @@
           </form>
           ${partnerFocusActive && canSeePersonStudyStatus(partnerKey) ? `<div class="focus-live-pill study-partner-pill"><span class="focus-pulse"></span><span>${escapeHtml(getDisplayName(partnerKey))} in Focus</span></div>` : ""}
           ${flashcardRowHtml()}
-        </section>
-
-        <section class="study-week-section" aria-label="Riepilogo settimanale">
+        </section>`,
+        week: `
+        <section class="study-week-section" data-block="week" aria-label="Riepilogo settimanale">
           <div class="study-section-kicker">Totale settimanale</div>
           <div class="study-total-card">
             ${totalRows.map((r) => `
@@ -14446,9 +15144,9 @@
             </button>
           </div>
           ${renderUniversityScheduleDrawerHtml()}
-        </section>
-
-        <section class="study-calendar-section" aria-label="Calendario studio">
+        </section>`,
+        calendar: `
+        <section class="study-calendar-section" data-block="calendar" aria-label="Calendario studio">
           <div class="study-section-kicker">Calendario studio</div>
           <div class="study-cal-month">${escapeHtml(calMonthLabel)}</div>
           <div class="study-cal-card">
@@ -14456,8 +15154,10 @@
             <div class="study-cal-grid">${calCells.join("")}</div>
             <div class="study-cal-legend"><span><span class="study-cal-dot studied"></span> Studiato</span><span><span class="study-cal-dot today"></span> Oggi</span></div>
           </div>
-        </section>
-      `;
+        </section>`
+      };
+      return getSectionOrder("study")
+        .map((id) => studyBlocks[id] || "").join("");
     }
 
     function renderStudyWidget(index, total) {
@@ -14930,7 +15630,8 @@
     }
 
     function computeAppStructureSignature() {
-      const orderSig = state.widgetOrder.join(",");
+      const orderSig = ["home", "study", "workouts"]
+        .map((section) => getSectionOrder(section).join(".")).join("|");
       const draftCount = getUserDrafts(currentUser).length;
       return `${currentUser}|${orderSig}|${draftsDrawerOpen}|${draftCount}|${activeEditingDraftId || ""}|${armedDeleteDraftId || ""}|${entryFiltersOpen}|${authorFilter}|${entryDateFilter}`;
     }
@@ -14952,7 +15653,7 @@
       }
 
       renderedStructureSignature = nextSig;
-      const order = state.widgetOrder;
+      const order = getSectionOrder("home");
       const total = order.length;
 
       const htmlParts = order.map((wid, idx) => {
@@ -15006,8 +15707,6 @@
 
       const editTripsBtn = document.getElementById("editTripsBtn");
       if (editTripsBtn) editTripsBtn.onclick = () => openEditTripsModal();
-      const addTripBtn = document.getElementById("addTripBtn");
-      if (addTripBtn) addTripBtn.onclick = () => openEditTripsModal("add");
 
       attachWorldTourSubListeners();
       attachWorkoutsSubListeners();
@@ -15837,12 +16536,14 @@
     function updateSyncBadge() {
       const badge = document.getElementById("syncBadge"), text = document.getElementById("syncBadgeText");
       if (!badge || !text) return;
-      let st = "ok", label = "Nessuna modifica in sospeso";
+      /* 25: Sincronizzato (pallino verde) / Salvataggio... mentre un
+         salvataggio reale e' in corso o in coda / Offline (terracotta).
+         Stato reale: pendingCloudSaves + coda scheda + navigator.onLine. */
+      let st = "ok", label = "Sincronizzato";
       const queued = !!readPendingGymSheetSync();
-      if (hasSyncErrors()) { st = "error"; label = "Errore: modifica non confermata"; }
-      else if (!navigator.onLine) { st = "offline"; label = queued || pendingCloudSaves > 0 ? "Offline · modifiche in attesa" : "Offline"; }
-      else if (queued) { st = "pending"; label = "In attesa di conferma"; }
-      else if (pendingCloudSaves > 0) { st = "pending"; label = "Sincronizzazione…"; }
+      if (hasSyncErrors()) { st = "error"; label = "Errore di sincronizzazione"; }
+      else if (!navigator.onLine) { st = "offline"; label = "Offline"; }
+      else if (queued || pendingCloudSaves > 0) { st = "pending"; label = "Salvataggio..."; }
       if (badge.dataset.state !== st) badge.dataset.state = st;
       if (text.textContent !== label) text.textContent = label;
     }
@@ -15919,7 +16620,29 @@
         try { if (typeof leafletMapInstance !== "undefined" && leafletMapInstance) leafletMapInstance.invalidateSize(); } catch (_) {}
       }
     }
-    document.querySelectorAll("#bottomNav button").forEach((b) => b.addEventListener("click", () => setView(b.dataset.view)));
+    /* 35 Doppio tocco sulla tab della sezione gia' aperta (Home, Studio,
+       Allenamenti): torna in cima con scroll dolce, come Instagram.
+       Tocco singolo sulla stessa sezione: niente, come prima. Tocco su
+       sezione diversa: navigazione normale immediata. */
+    let lastTabTap = { view: "", at: 0 };
+    document.querySelectorAll("#bottomNav button").forEach((b) => b.addEventListener("click", () => {
+      const view = b.dataset.view;
+      if (view !== currentView) {
+        lastTabTap = { view: "", at: 0 };
+        setView(view);
+        return;
+      }
+      const now = Date.now();
+      if (lastTabTap.view === view && now - lastTabTap.at <= 400) {
+        lastTabTap = { view: "", at: 0 };
+        viewScroll[view] = 0;
+        const reduceMotion = window.matchMedia
+          && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
+      } else {
+        lastTabTap = { view, at: now };
+      }
+    }));
     /* v7: ogni apertura nuova (caricamento o ripristino da bfcache dopo
        chiusura scheda) parte dalla Home. Il semplice passaggio temporaneo
        a un'altra app (visibilitychange) NON resetta la vista. */
@@ -15949,15 +16672,38 @@
       if (!badge || !top || !prefs || !logout) return;
       var menu = document.createElement("div");
       menu.id = "profileMenu"; menu.className = "profile-menu hidden";
-      var sep = document.createElement("div"); sep.className = "profile-menu-sep";
-      menu.appendChild(prefs); menu.appendChild(sep); menu.appendChild(logout);
+      /* 24: un solo scroll interno + footer fisso con Esci sempre
+         raggiungibile, anche su telefono con pannello lungo. */
+      var scroll = document.createElement("div");
+      scroll.className = "profile-menu-scroll";
+      var footer = document.createElement("div");
+      footer.className = "profile-menu-footer";
+      var brand = document.createElement("span");
+      brand.className = "profile-menu-brand";
+      brand.textContent = "Vent'anni · Il Nostro Taccuino";
+      footer.appendChild(brand); footer.appendChild(logout);
+      scroll.appendChild(prefs);
+      menu.appendChild(scroll); menu.appendChild(footer);
       top.appendChild(menu);
       badge.setAttribute("role", "button"); badge.setAttribute("tabindex", "0"); badge.setAttribute("aria-haspopup", "true"); badge.setAttribute("aria-expanded", "false");
+      function syncMenuLock() {
+        var open = !menu.classList.contains("hidden");
+        document.documentElement.classList.toggle("profile-menu-open", open);
+        document.body.classList.toggle("profile-menu-open", open);
+        badge.setAttribute("aria-expanded", String(open));
+      }
       function setOpen(open) {
         menu.classList.toggle("hidden", !open);
-        badge.setAttribute("aria-expanded", String(open));
+        syncMenuLock();
         if (open && toggle && toggle.getAttribute("aria-expanded") === "false") toggle.click();
       }
+      window.__closeProfileMenu = function () { setOpen(false); };
+      /* Anche le chiusure dirette (es. Nota personale) sbloccano la pagina */
+      if (window.MutationObserver) {
+        new MutationObserver(syncMenuLock)
+          .observe(menu, { attributes: true, attributeFilter: ["class"] });
+      }
+      logout.addEventListener("click", function () { setOpen(false); });
       badge.addEventListener("click", function (e) { e.stopPropagation(); setOpen(menu.classList.contains("hidden")); });
       badge.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setOpen(menu.classList.contains("hidden")); } });
       document.addEventListener("click", function (e) { if (e.target && !e.target.isConnected) return; if (!menu.classList.contains("hidden") && !menu.contains(e.target) && !badge.contains(e.target)) setOpen(false); });
@@ -15966,7 +16712,10 @@
   </script>
 
   <script>
-    /* Preferenza tema locale e indipendente per account: non modifica Firestore. */
+    /* 41 Tema sincronizzato per account tra dispositivi: scelta locale
+       immediata + campo themeMode nel documento preferenze esistente
+       (merge mirato dal modulo principale); gli aggiornamenti dagli
+       altri dispositivi arrivano dallo snapshot preferenze. */
     (function () {
       const badge = document.getElementById('currentUserBadge');
       const nameNode = document.getElementById('currentUserName');
@@ -16000,17 +16749,43 @@
         if (!panel || !document.getElementById('profileMenu')) return;
         let row = document.getElementById('themePreferenceRow');
         if (!row) {
-          row = document.createElement('div'); row.id = 'themePreferenceRow'; row.className = 'theme-preference';
-          row.innerHTML = '<div class="theme-preference-title">Aspetto</div><div class="theme-options" role="group" aria-label="Tema dell’app"><button type="button" class="theme-option" data-theme-mode="light">Chiaro</button><button type="button" class="theme-option" data-theme-mode="dark">Scuro</button><button type="button" class="theme-option" data-theme-mode="system">Sistema</button></div>';
+          row = document.createElement('div'); row.id = 'themePreferenceRow';
+          row.className = 'pref-row'; row.dataset.prefRow = 'aspetto';
+          row.innerHTML = '<div class="pref-info"><div class="pref-label">Aspetto</div><div class="pref-desc">Tema sincronizzato su tutti i tuoi dispositivi.</div></div><div class="theme-options" role="group" aria-label="Tema dell’app"><button type="button" class="theme-option" data-theme-mode="light">Chiaro</button><button type="button" class="theme-option" data-theme-mode="dark">Scuro</button><button type="button" class="theme-option" data-theme-mode="system">Sistema</button></div>';
           panel.appendChild(row);
+        }
+        if (!row.dataset.themeBound) {
+          row.dataset.themeBound = '1';
           row.querySelectorAll('[data-theme-mode]').forEach(b => b.addEventListener('click', () => {
             mode = b.dataset.themeMode;
             try { localStorage.setItem(keyFor(), mode); localStorage.setItem('taccuino_theme_guest', mode); } catch (_) {}
             apply();
+            if (typeof window.__saveThemeModePreference === 'function') {
+              window.__saveThemeModePreference(mode);
+            }
           }));
         }
         apply();
       }
+      /* Tema arrivato da un altro dispositivo dello stesso account */
+      window.__applySyncedThemeMode = function (next) {
+        if (!['light','dark','system'].includes(next) || next === mode) {
+          if (next === mode) ensureThemeControl();
+          return;
+        }
+        mode = next;
+        try { localStorage.setItem(keyFor(), mode); localStorage.setItem('taccuino_theme_guest', mode); } catch (_) {}
+        apply();
+        ensureThemeControl();
+      };
+      /* Solo una scelta esplicita gia' fatta su questo dispositivo puo'
+         seminare la sincronizzazione al primo avvio dopo l'aggiornamento */
+      window.__getExplicitLocalThemeMode = function () {
+        try {
+          const stored = localStorage.getItem(keyFor());
+          return ['light','dark','system'].includes(stored) ? stored : null;
+        } catch (_) { return null; }
+      };
       if (media) media.addEventListener ? media.addEventListener('change', () => { if (mode === 'system') apply(); }) : media.addListener(() => { if (mode === 'system') apply(); });
       if (badge && window.MutationObserver) {
         const observer = new MutationObserver(accountChanged);
@@ -16058,7 +16833,9 @@
           if (window.__openStickyNote) window.__openStickyNote();
         };
         wrap.appendChild(b2);
-        menu.insertBefore(wrap, menu.firstChild);
+        var menuScroll = menu.querySelector(".profile-menu-scroll");
+        if (menuScroll) menuScroll.insertBefore(wrap, menuScroll.firstChild);
+        else menu.insertBefore(wrap, menu.firstChild);
       }
       document.addEventListener("click", function (e) {
         var card = e.target.closest ? e.target.closest(".study-today-card") : null;
