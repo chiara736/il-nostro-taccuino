@@ -5796,6 +5796,61 @@
     .wrapped-year-btn:first-child{background:#faf7f0;color:#1e4634;border-color:#faf7f0}
     @media (prefers-reduced-motion:reduce){.wrapped-overlay{animation:none}}
 
+
+    /* ===== Terzo giro (v11): punti 20-23 ===== */
+    /* 21 Pannello preferenze nitido su iPhone: fondi solidi, niente
+       blur/backdrop-filter/trasformazioni/filtri/animazioni sul pannello
+       e sull'header che lo contiene, ombra statica leggera, scroll
+       contenuto nel pannello (niente rimbalzo sulla pagina sotto).
+       La card Wrapped nel pannello perde gradiente e anelli con ombra:
+       durante lo scroll iOS li ridipingeva a ogni frame (testo sdoppiato). */
+    .top-bar,.profile-menu,.preferences-bar-wrap,.preferences-panel-body{
+      backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+      filter:none!important;transform:none!important;will-change:auto;
+      animation:none}
+    .profile-menu{background:#fffdf8;box-shadow:0 8px 24px rgba(48,59,41,.14);
+      overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+      -webkit-font-smoothing:auto;text-rendering:optimizeLegibility}
+    .profile-menu .preferences-panel-body{background:#fffdf8}
+    .profile-menu .btn:active{transform:none}
+    .profile-menu .wrapped-pref-card{background:#1e4634}
+    .profile-menu .wrapped-pref-card::after{content:none}
+    body[data-theme="dark"] .profile-menu{background:#1b3327;
+      box-shadow:0 8px 24px rgba(0,0,0,.40)}
+    body[data-theme="dark"] .profile-menu .preferences-panel-body{background:#1b3327}
+
+    /* 22 Esami futuri multipli: gruppo compatto in alto a destra come
+       anteprima esami-futuri-1c (indicatore n/N, freccette 22px, matita 24px) */
+    .exam-card-top{gap:4px}
+    .exam-future-nav{display:flex;align-items:center;gap:3px;margin-left:auto;
+      position:relative;z-index:3}
+    .exam-future-idx{font-size:10px;font-weight:600;letter-spacing:.08em;
+      color:#c9d8c5;margin-right:2px}
+    .exam-future-arrow{width:22px;height:22px;flex:0 0 22px;border-radius:50%;
+      border:1px solid rgba(247,243,234,.32);background:rgba(247,243,234,.10);
+      color:#f7f3ea;font-size:13px;line-height:1;display:flex;align-items:center;
+      justify-content:center;padding:0 0 2px;cursor:pointer;
+      -webkit-tap-highlight-color:transparent}
+    .exam-future-arrow:disabled{opacity:.35;cursor:default}
+    .exam-card .exam-edit-btn{width:24px;height:24px;flex:0 0 24px;margin-left:2px}
+    .exam-card .exam-edit-btn svg{width:11px;height:11px}
+    /* Editor esami futuri */
+    .future-exam-list{display:grid;gap:8px;margin:0 0 14px}
+    .future-exam-row{display:flex;align-items:center;gap:8px;
+      border:1px solid var(--border);border-radius:12px;padding:10px 12px;
+      background:var(--card)}
+    .future-exam-main{flex:1;min-width:0}
+    .future-exam-name{font-weight:700;overflow-wrap:anywhere}
+    .future-exam-meta{font-size:12.5px;color:var(--ink-muted);
+      text-transform:capitalize}
+    .future-exam-actions{display:flex;gap:6px;flex:0 0 auto}
+    .future-exam-form{display:grid;gap:10px}
+    .future-exam-form label{display:grid;gap:5px;font-size:13.5px;font-weight:650}
+    .future-exam-form input{width:100%;box-sizing:border-box;min-width:0;
+      padding:11px 12px;border:1px solid var(--border);border-radius:12px;
+      background:var(--card);color:var(--ink);font:inherit;font-size:15px}
+    .future-exam-form input[type="date"]{-webkit-appearance:none;appearance:none}
+
   </style>
 </head>
 <body>
@@ -6614,7 +6669,8 @@
         focusStartedAt: null,
         focusPausedElapsedMs: 0,
         focusIsPaused: false,
-        nextExam: null
+        nextExam: null,
+        futureExams: []
       };
     }
 
@@ -6623,7 +6679,39 @@
       const name = String(rawExam.name || "").trim().slice(0, 90);
       const date = String(rawExam.date || "").trim();
       if (!name || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+      const [yy, mm, dd] = date.split("-").map(Number);
+      const check = new Date(yy, mm - 1, dd, 12, 0, 0);
+      if (check.getFullYear() !== yy || check.getMonth() !== mm - 1
+          || check.getDate() !== dd) return null;
       return { name, date };
+    }
+
+    /* 22 Esami futuri multipli per persona: campo aggiuntivo futureExams
+       nel documento studio personale esistente (taccuino_study/<persona>,
+       lo stesso di nextExam), scritto con merge mirato insieme a nextExam
+       (primo esame, per compatibilita' con le versioni precedenti).
+       Lettura compatibile: se futureExams non e' un array (dati vecchi),
+       il nextExam esistente diventa l'unico elemento della lista, senza
+       perdere il dato; se futureExams e' un array (anche vuoto, dopo
+       aver eliminato tutto) vale solo lui e nextExam non risorge.
+       Ordinati per data, poi per nome; doppioni nome+data scartati. */
+    function normalizeFutureExams(rawList, legacyNextExam) {
+      const source = Array.isArray(rawList)
+        ? rawList
+        : (normalizeNextExam(legacyNextExam) ? [legacyNextExam] : []);
+      const seen = new Set();
+      const out = [];
+      source.forEach((raw) => {
+        const exam = normalizeNextExam(raw);
+        if (!exam) return;
+        const key = exam.name.toLowerCase() + "|" + exam.date;
+        if (seen.has(key)) return;
+        seen.add(key);
+        out.push(exam);
+      });
+      out.sort((a, b) => a.date.localeCompare(b.date)
+        || a.name.localeCompare(b.name, "it"));
+      return out.slice(0, 20);
     }
 
     let currentUser = null;
@@ -6634,6 +6722,12 @@
       samuele: { ...DEFAULT_USER_PREFERENCES }
     };
     let preferencesPanelOpen = false;
+    /* 21: firma dell'ultimo render del pannello preferenze. Gli snapshot
+       Firestore lo ri-renderizzavano anche a contenuto invariato mentre
+       Chiara scorreva su iPhone (innerHTML sostituito sotto le dita =
+       testo sdoppiato/sfocato). A firma uguale non si tocca il DOM;
+       a firma diversa si conserva la posizione di scroll del menu. */
+    let lastPreferencesRenderSignature = "";
     /* Foto profilo (modifica 6): campo aggiuntivo profilePhoto nel documento
        personale esistente taccuino_preferences/<persona> (letto anche per il
        partner, quindi l'icona esistente in Totale settimanale la mostra per
@@ -6806,8 +6900,9 @@
         studyMinutesVisible: src.studyMinutesVisible !== undefined ? Boolean(src.studyMinutesVisible) : true,
         workoutDetailsVisible: src.workoutDetailsVisible !== undefined ? Boolean(src.workoutDetailsVisible) : true,
         textSize: ["small", "normal", "large"].includes(src.textSize) ? src.textSize : "normal",
+        /* 20: il Wrapped esiste solo dal 2026, anni precedenti scartati */
         wrappedSeenYears: Array.isArray(src.wrappedSeenYears)
-          ? [...new Set(src.wrappedSeenYears.map(Number).filter((y) => y >= 2020 && y <= 2100))].slice(-20)
+          ? [...new Set(src.wrappedSeenYears.map(Number).filter((y) => y >= 2026 && y <= 2100))].slice(-20)
           : []
       };
     }
@@ -6955,7 +7050,9 @@
     } catch (_) { applyTextSizePreference("normal"); }
 
 
-    /* ===== 19 Vent’anni Wrapped (secondo giro) =====
+    /* ===== 19 Vent’anni Wrapped (secondo giro) + 20 solo dal 2026 =====
+       Primo Wrapped: 31/12/2026. Nessun anno precedente in elenco,
+       riapertura, statistiche o apertura automatica.
        Storia di fine anno PERSONALE: Chiara vede il suo, Samu il suo,
        nessun confronto. Dati SOLO dell'anno scelto (1 gen-31 dic): pagine
        di chi guarda, reazione più usata da chi guarda, posti/tappe di
@@ -6965,6 +7062,7 @@
        viene segnato visto (flag locale + campo aggiuntivo
        wrappedSeenYears nel documento preferenze esistente, merge) e non
        ricompare quel giorno. Riapribile dal pannello Le mie preferenze. */
+    const WRAPPED_FIRST_YEAR = 2026;
     let wrappedState = null;
     let wrappedAutoTimer = null;
     let wrappedAutoRetries = 0;
@@ -6985,6 +7083,11 @@
 
     function computeWrappedStats(year, person) {
       const y = Number(year);
+      if (!Number.isFinite(y) || y < WRAPPED_FIRST_YEAR) {
+        return { year: y, person, name: getDisplayName(person), pages: [],
+          topReaction: null, places: [], nextTrip: null, studyMinutes: 0,
+          workouts: 0, capsulesOpened: 0, dedication: "" };
+      }
       const yearPrefix = String(y) + "-";
       const todayIso = getTodayIsoKey();
 
@@ -7072,8 +7175,11 @@
 
     function getWrappedAvailableYears() {
       const currentYear = getRomeDateParts().year;
+      if (currentYear < WRAPPED_FIRST_YEAR) return [];
       const years = new Set([currentYear]);
-      const add = (y) => { if (y && y >= 2020 && y <= currentYear) years.add(y); };
+      const add = (y) => {
+        if (y && y >= WRAPPED_FIRST_YEAR && y <= currentYear) years.add(y);
+      };
       [...entries, ...privateEntries].forEach((e) => {
         if (e && e.author === currentUser) add(wrappedYearOfTs(e.createdAt));
       });
@@ -7215,7 +7321,7 @@
     }
 
     function openWrapped(year, { auto = false } = {}) {
-      if (!currentUser) return;
+      if (!currentUser || Number(year) < WRAPPED_FIRST_YEAR) return;
       const stats = computeWrappedStats(year, currentUser);
       wrappedState = { year: stats.year, auto, stats,
         slides: buildWrappedSlides(stats), idx: 0 };
@@ -7250,12 +7356,13 @@
     }
 
     async function markWrappedSeen(year) {
-      if (!currentUser) return;
+      if (!currentUser || Number(year) < WRAPPED_FIRST_YEAR) return;
       try {
         localStorage.setItem(`taccuino_wrapped_seen_${currentUser}_${year}`, "1");
       } catch (_) {}
       const prefs = getPersonPreferences(currentUser);
-      const years = [...new Set([...(prefs.wrappedSeenYears || []), year])].slice(-20);
+      const years = [...new Set([...(prefs.wrappedSeenYears || []), year])]
+        .filter((y) => y >= WRAPPED_FIRST_YEAR).slice(-20);
       userPreferences[currentUser] = normalizePreferencesObj({ ...prefs, wrappedSeenYears: years });
       try {
         localStorage.setItem(getPreferencesLocalStorageKey(currentUser),
@@ -7289,7 +7396,7 @@
     function maybeShowWrappedDec31() {
       if (!currentUser || wrappedState || wrappedAutoTimer) return;
       const { year, month, day } = getRomeDateParts();
-      if (month !== 12 || day !== 31) return;
+      if (year < WRAPPED_FIRST_YEAR || month !== 12 || day !== 31) return;
       if (isWrappedSeen(year)) return;
       /* Piccola attesa: lascia arrivare snapshot (pagine, studio, preferenze)
          così i numeri sono completi e il "visto" online viene letto. */
@@ -7418,11 +7525,24 @@
       if (!preferencesPanelOpen) {
         preferencesPanelBody.classList.add("hidden");
         preferencesPanelBody.innerHTML = "";
+        lastPreferencesRenderSignature = "";
         return;
       }
 
       const prefs = getPersonPreferences(currentUser);
       const partnerName = getDisplayName(currentUser === "chiara" ? "samuele" : "chiara");
+      const wrappedYears = getWrappedAvailableYears();
+      const { updatedAt: _prefsUpdatedAt, ...prefsSignatureData } = prefs;
+      const renderSignature = JSON.stringify([currentUser, prefsSignatureData,
+        profilePhotos[currentUser] || "", partnerName, wrappedYears]);
+      if (renderSignature === lastPreferencesRenderSignature
+          && preferencesPanelBody.children.length) {
+        preferencesPanelBody.classList.remove("hidden");
+        return;
+      }
+      lastPreferencesRenderSignature = renderSignature;
+      const profileMenuEl = document.getElementById("profileMenu");
+      const keepMenuScrollTop = profileMenuEl ? profileMenuEl.scrollTop : 0;
 
       preferencesPanelBody.classList.remove("hidden");
       const ownPhoto = sanitizeProfilePhoto(profilePhotos[currentUser]);
@@ -7479,9 +7599,11 @@
         <div class="wrapped-pref-card">
           <div class="wrapped-pref-kicker">✦ VENT'ANNI WRAPPED</div>
           <div class="wrapped-pref-title">I tuoi anni in Vent'anni</div>
-          <div class="wrapped-pref-sub">Rivedi la storia di ogni anno, quando vuoi.</div>
+          <div class="wrapped-pref-sub">${wrappedYears.length
+            ? "Rivedi la storia di ogni anno, quando vuoi."
+            : "Il primo arriva il 31 dicembre 2026."}</div>
           <div class="wrapped-pref-years">
-            ${getWrappedAvailableYears().map((y) =>
+            ${wrappedYears.map((y) =>
               `<button type="button" class="wrapped-year-btn" data-wrapped-year="${y}">${y}</button>`).join("")}
           </div>
         </div>
@@ -7605,6 +7727,10 @@
           });
         };
       });
+      /* 21: repaint senza salto: stessa posizione di scroll del menu */
+      if (profileMenuEl && keepMenuScrollTop > 0) {
+        profileMenuEl.scrollTop = keepMenuScrollTop;
+      }
     }
 
     if (togglePreferencesBtn) {
@@ -9382,7 +9508,8 @@
         focusStartedAt: startedAt,
         focusPausedElapsedMs: pausedElapsed,
         focusIsPaused: startedAt ? false : isPaused,
-        nextExam: normalizeNextExam(d.nextExam)
+        futureExams: normalizeFutureExams(d.futureExams, d.nextExam),
+        nextExam: normalizeFutureExams(d.futureExams, d.nextExam)[0] || null
       };
     }
 
@@ -9603,7 +9730,8 @@
             focusStartedAt: null,
             focusPausedElapsedMs: 0,
             focusIsPaused: false,
-            nextExam: null
+            nextExam: null,
+            futureExams: []
           });
         }
       } catch (err) {
@@ -12265,27 +12393,58 @@
     }
 
 
+    /* 22 Esami futuri multipli: card Studio con freccette + matita piccole
+       (anteprima esami-futuri-1c), indicatore n/N, countdown per ciascuno,
+       editor aggiungi/modifica/elimina. Separati per persona (documento
+       studio proprio), ordinati per data, mostrato per primo il piu'
+       vicino. Nessun countdown in Home (resta solo in Studio). */
+    let futureExamShownIndex = { chiara: 0, samuele: 0 };
+
+    function getFutureExams(personKey = currentUser) {
+      const ownData = studyData[personKey] || createEmptyStudyPerson();
+      return normalizeFutureExams(ownData.futureExams, ownData.nextExam);
+    }
+
+    function futureExamCountdownLabel(date) {
+      const diff = daysUntilDate(date);
+      if (diff === null) return "";
+      if (diff > 1) return `Mancano ${diff} giorni`;
+      if (diff === 1) return "Manca 1 giorno";
+      if (diff === 0) return "È oggi";
+      if (diff === -1) return "Era ieri";
+      return `Era ${Math.abs(diff)} giorni fa`;
+    }
+
     function renderNextExamCardHtml() {
       if (!currentUser) return "";
-      const ownData = studyData[currentUser] || createEmptyStudyPerson();
-      const exam = normalizeNextExam(ownData.nextExam);
-      if (!exam) {
+      const exams = getFutureExams();
+      if (!exams.length) {
         return `
           <section class="exam-card exam-card-empty" aria-label="Esami">
             <div class="exam-kicker">Esami</div>
-            <div class="exam-empty-text">Nessun esame inserito: aggiungi il tuo per vedere quanti giorni mancano.</div>
+            <div class="exam-empty-text">Nessun esame inserito: aggiungi i tuoi per vedere quanti giorni mancano.</div>
             <button type="button" id="editNextExamBtn" class="btn exam-add-btn">+ Aggiungi il tuo esame</button>
             ${examHistoryRowHtml()}
           </section>`;
       }
-      const diff = daysUntilDate(exam.date);
+      const idx = Math.min(Math.max(0, futureExamShownIndex[currentUser] || 0),
+        exams.length - 1);
+      futureExamShownIndex[currentUser] = idx;
+      const exam = exams[idx];
       const dateLabel = formatIsoDateItalianLong(exam.date);
-      const countdown = diff === null ? "" : diff > 1 ? `Mancano ${diff} giorni` : diff === 1 ? "Manca 1 giorno" : diff === 0 ? "È oggi" : diff === -1 ? "Era ieri" : `Era ${Math.abs(diff)} giorni fa`;
+      const countdown = futureExamCountdownLabel(exam.date);
+      const navHtml = exams.length > 1 ? `
+            <span class="exam-future-nav">
+              <span class="exam-future-idx" aria-label="Esame ${idx + 1} di ${exams.length}">${idx + 1}/${exams.length}</span>
+              <button type="button" id="futureExamPrevBtn" class="exam-future-arrow" aria-label="Esame precedente" ${idx === 0 ? "disabled" : ""}>‹</button>
+              <button type="button" id="futureExamNextBtn" class="exam-future-arrow" aria-label="Esame successivo" ${idx === exams.length - 1 ? "disabled" : ""}>›</button>
+            </span>` : "";
       return `
         <section class="exam-card" aria-label="Esami">
           <div class="exam-card-top">
             <div class="exam-kicker">Esami</div>
-            <button type="button" id="editNextExamBtn" class="exam-edit-btn" aria-label="Modifica il tuo esame" title="Modifica esame"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19l-4 1z"/></svg></button>
+            ${navHtml}
+            <button type="button" id="editNextExamBtn" class="exam-edit-btn" aria-label="Modifica i tuoi esami futuri" title="Modifica esami"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19l-4 1z"/></svg></button>
           </div>
           <h3 class="exam-name">${escapeHtml(exam.name)}</h3>
           <div class="exam-meta"><span class="exam-date">${escapeHtml(dateLabel)}</span>${countdown ? `<span class="exam-countdown">· ${escapeHtml(countdown)}</span>` : ""}</div>
@@ -12293,51 +12452,108 @@
         </section>`;
     }
 
-    function openNextExamModal() {
+    async function saveFutureExams(nextList, successMessage) {
+      const owner = currentUser;
+      const sorted = normalizeFutureExams(nextList, null);
+      const first = sorted[0] || null;
+      studyData[owner] = { ...(studyData[owner] || createEmptyStudyPerson()),
+        futureExams: sorted, nextExam: first };
+      futureExamShownIndex[owner] = Math.min(
+        Math.max(0, futureExamShownIndex[owner] || 0),
+        Math.max(0, sorted.length - 1));
+      refreshStudyWidgetOnly();
+      const ownRef = owner === "chiara" ? studyChiaraDocRef : studySamuDocRef;
+      await safeCloudSave({
+        saveFn: () => setDoc(ownRef,
+          { futureExams: sorted, nextExam: first }, { merge: true }),
+        backupTag: `futureExams_${owner}`,
+        backupPayload: sorted,
+        successMessage,
+        errorMessage: "Salvataggio esami non riuscito"
+      });
+      return sorted;
+    }
+
+    function openNextExamModal(editingIndex = -1) {
       if (!currentUser) return;
-      const ownData = studyData[currentUser] || createEmptyStudyPerson();
-      const exam = normalizeNextExam(ownData.nextExam);
+      const exams = getFutureExams();
+      const editing = editingIndex >= 0 ? exams[editingIndex] : null;
+      const rowsHtml = exams.length ? exams.map((exam, i) => `
+          <div class="future-exam-row">
+            <div class="future-exam-main">
+              <div class="future-exam-name">${escapeHtml(exam.name)}</div>
+              <div class="future-exam-meta">${escapeHtml(formatIsoDateItalianLong(exam.date))} · ${escapeHtml(futureExamCountdownLabel(exam.date))}</div>
+            </div>
+            <div class="future-exam-actions">
+              <button type="button" class="btn btn-secondary btn-sm" data-future-exam-edit="${i}">Modifica</button>
+              <button type="button" class="btn btn-danger btn-sm" data-future-exam-delete="${i}">Elimina</button>
+            </div>
+          </div>`).join("")
+        : `<p style="font-size:0.88rem;color:var(--ink-muted);margin:0 0 14px;">Nessun esame futuro inserito.</p>`;
       openModal(`
-        <h3 style="margin-bottom:4px;">Il tuo prossimo esame</h3>
-        <p style="font-size:0.84rem;color:var(--ink-muted);margin-bottom:14px;">Lo vedi e lo modifichi solo tu: ${escapeHtml(getDisplayName(currentUser))}.</p>
-        <div style="display:grid;gap:10px;">
-          <label for="nextExamNameInput">Nome dell'esame
-            <input type="text" id="nextExamNameInput" maxlength="90" placeholder="Es. Storia Contemporanea" value="${escapeAttr(exam?.name || "")}" />
+        <h3 style="margin-bottom:4px;">I tuoi esami futuri</h3>
+        <p style="font-size:0.84rem;color:var(--ink-muted);margin-bottom:14px;">Li vedi e li modifichi solo tu: ${escapeHtml(getDisplayName(currentUser))}. In Studio scorri tra loro con le freccette; il primo mostrato è il più vicino.</p>
+        <div class="future-exam-list">${rowsHtml}</div>
+        <form class="future-exam-form" id="futureExamForm">
+          <label for="futureExamNameInput">${editing ? "Modifica esame" : "Nuovo esame"}
+            <input type="text" id="futureExamNameInput" maxlength="90" placeholder="Es. Diritto penale" value="${escapeAttr(editing?.name || "")}" />
           </label>
-          <label for="nextExamDateInput">Data dell'esame
-            <input type="date" id="nextExamDateInput" value="${escapeAttr(exam?.date || "")}" />
+          <label for="futureExamDateInput">Data dell'esame
+            <input type="date" id="futureExamDateInput" value="${escapeAttr(editing?.date || "")}" />
           </label>
-        </div>
+          <div class="modal-actions">
+            ${editing ? `<button type="button" id="cancelFutureExamEditBtn" class="btn btn-secondary btn-sm">Annulla modifica</button>` : ""}
+            <button type="submit" id="saveFutureExamBtn" class="btn btn-sage btn-sm">${editing ? "Salva modifica" : "+ Aggiungi esame"}</button>
+          </div>
+        </form>
         <div class="modal-actions">
-          ${exam ? `<button type="button" id="deleteNextExamBtn" class="btn btn-danger btn-sm">Rimuovi</button>` : ""}
-          <button type="button" id="cancelNextExamBtn" class="btn btn-secondary btn-sm">Annulla</button>
-          <button type="button" id="saveNextExamBtn" class="btn btn-sage btn-sm">Salva</button>
+          <button type="button" id="closeFutureExamsBtn" class="btn btn-secondary btn-sm">Chiudi</button>
         </div>`);
-      document.getElementById("cancelNextExamBtn").onclick = closeModal;
-      const saveExam = async (nextExam) => {
-        studyData[currentUser] = { ...(studyData[currentUser] || createEmptyStudyPerson()), nextExam };
-        refreshStudyWidgetOnly();
-        const ownRef = currentUser === "chiara" ? studyChiaraDocRef : studySamuDocRef;
-        await safeCloudSave({
-          saveFn: () => setDoc(ownRef, { nextExam }, { merge: true }),
-          backupTag: `nextExam_${currentUser}`,
-          backupPayload: nextExam,
-          successMessage: nextExam ? "Esame salvato ✓" : "Esame rimosso ✓",
-          errorMessage: "Salvataggio esame non riuscito"
-        });
-        closeModal();
-      };
-      document.getElementById("saveNextExamBtn").onclick = async () => {
-        const name = document.getElementById("nextExamNameInput").value.trim();
-        const date = document.getElementById("nextExamDateInput").value.trim();
-        if (!name || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      document.getElementById("closeFutureExamsBtn").onclick = closeModal;
+      const cancelEditBtn = document.getElementById("cancelFutureExamEditBtn");
+      if (cancelEditBtn) cancelEditBtn.onclick = () => openNextExamModal(-1);
+      document.querySelectorAll("[data-future-exam-edit]").forEach((btn) => {
+        btn.onclick = () => openNextExamModal(Number(btn.dataset.futureExamEdit));
+      });
+      document.querySelectorAll("[data-future-exam-delete]").forEach((btn) => {
+        btn.onclick = async () => {
+          const i = Number(btn.dataset.futureExamDelete);
+          const next = getFutureExams().filter((_, k) => k !== i);
+          await saveFutureExams(next, "Esame eliminato ✓");
+          openNextExamModal(-1);
+        };
+      });
+      document.getElementById("futureExamForm").onsubmit = async (ev) => {
+        ev.preventDefault();
+        const name = document.getElementById("futureExamNameInput").value.trim().slice(0, 90);
+        const date = document.getElementById("futureExamDateInput").value.trim();
+        const candidate = normalizeNextExam({ name, date });
+        if (!candidate) {
           showToast("Inserisci nome e data dell'esame");
           return;
         }
-        await saveExam({ name: name.slice(0, 90), date });
+        const current = getFutureExams();
+        const duplicate = current.some((exam, i) => i !== editingIndex
+          && exam.name.toLowerCase() === candidate.name.toLowerCase()
+          && exam.date === candidate.date);
+        if (duplicate) {
+          showToast("Questo esame è già in elenco");
+          return;
+        }
+        const next = editing
+          ? current.map((exam, i) => (i === editingIndex ? candidate : exam))
+          : [...current, candidate];
+        const sorted = await saveFutureExams(next,
+          editing ? "Esame modificato ✓" : "Esame aggiunto ✓");
+        const shownIdx = sorted.findIndex((exam) =>
+          exam.name.toLowerCase() === candidate.name.toLowerCase()
+          && exam.date === candidate.date);
+        if (shownIdx >= 0) {
+          futureExamShownIndex[currentUser] = shownIdx;
+          refreshStudyWidgetOnly();
+        }
+        openNextExamModal(-1);
       };
-      const deleteBtn = document.getElementById("deleteNextExamBtn");
-      if (deleteBtn) deleteBtn.onclick = () => saveExam(null);
     }
 
     function isLessonInProgressNow(dayKey, slot) {
@@ -13067,51 +13283,192 @@
         { flashcardDecks: personalData.flashcardDecks }, options);
     }
 
-    /* Generazione con regole, nessuna fonte esterna: definizioni, titoli,
-       elenchi, completamenti (articoli/numeri/termini tra virgolette). */
+    /* Generazione con regole, nessuna fonte esterna (23 qualita'):
+       poche carte buone invece di tante da scartare.
+       - Niente domande su capitoli/paragrafi/titoli generici
+         ("di cosa parla il capitolo 1", "che cosa riguarda «Introduzione»").
+       - Soggetti validati: solo termini veri (sintagmi nominali brevi);
+         scartati verbi, pronomi, avverbi e frammenti tipo "si distingue in".
+       - Definizioni solo con risposta completa (almeno 5 parole, non un
+         frammento ne' una classificazione tipo "in due categorie").
+       - Completamenti solo con contesto chiaro intorno al vuoto e
+         risposta non gia' presente nella frase.
+       - Dedup su domanda e risposta normalizzate; tetto 40 proposte,
+         completamenti in minoranza. */
     function generateFlashcardProposals(rawText) {
       const text = String(rawText || "").replace(/\r\n?/g, "\n").slice(0, 200000);
       const proposals = [];
       const seenQ = new Set();
+      const seenA = new Set();
+      const normKey = (t) => String(t || "").toLowerCase()
+        .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        .replace(/[«»"“”'’.,;:!?()\[\]]/g, " ").replace(/\s+/g, " ").trim();
       const add = (q, a, kind) => {
         const question = String(q || "").trim().replace(/\s+/g, " ").slice(0, 600);
         const answer = String(a || "").trim().slice(0, 1800);
-        if (question.length < 8 || answer.length < 3) return;
-        const key = question.toLowerCase();
-        if (seenQ.has(key)) return;
-        seenQ.add(key);
+        if (question.length < 8 || answer.length < 3) return false;
+        const qKey = normKey(question);
+        const aKey = normKey(answer).slice(0, 140);
+        if (!qKey || seenQ.has(qKey) || (aKey && seenA.has(aKey))) return false;
+        seenQ.add(qKey);
+        if (aKey) seenA.add(aKey);
         proposals.push({ q: question, a: answer, kind });
+        return true;
       };
       const cleanSentence = (s) => s.trim().replace(/\s+/g, " ");
       const sentencesOf = (block) => cleanSentence(block)
         .split(/(?<=[.!?])\s+(?=[A-ZÀ-Þ"«(])/)
         .map((s) => s.trim()).filter((s) => s.length >= 25);
 
-      const lines = text.split("\n").map((l) => l.trim());
+      /* --- Validazione termine / risposta --- */
+      const VERBS = new Set(("distingue distinguono caratterizza caratterizzano prevede prevedono stabilisce stabiliscono disciplina disciplinano regola regolano contiene contengono comprende comprendono include includono riguarda riguardano tratta trattano parla parlano definisce definiscono indica indicano rappresenta rappresentano costituisce costituiscono forma formano produce producono determina determinano comporta comportano richiede richiedono consente consentono vieta vietano permette permettono attribuisce attribuiscono riconosce riconoscono tutela tutelano garantisce garantiscono impone impongono dispone dispongono sancisce afferma afferma sostiene sostengono ritiene ritengono considera considerano qualifica qualificano classifica classificano divide dividono suddivide articola compone compongono risulta risultano appare appaiono sembra sembrano diventa diventano resta restano rimane rimangono avviene avvengono accade sussiste sussistono esiste esistono manca mancano occorre bisogna deve devono puo possono vuole vogliono viene vengono va vanno fa fanno da dice dicono pone pongono mette mettono tiene tengono prende prendono svolge svolgono esercita esercitano opera operano agisce agiscono interviene intervengono incide incidono rileva rilevano emerge emergono deriva derivano dipende dipendono consegue segue seguono precede precedono scioglie sciolgono produce estingue estinguono crea creano genera generano modifica modificano trasferisce trasferiscono acquista acquistano perde perdono assume assumono esercita").split(" "));
+      const PRONOUNS = new Set(("si ci ne esso essa essi esse questo questa questi queste quello quella quelli quelle cio chi che cui quale quali quanto quanta quanti quante quando dove come perche se ma anche inoltre pertanto quindi invece tuttavia infatti cosi allora poi infine ovvero ossia cioe dunque percio mentre poiche affinche benche sebbene qualora laddove lui lei loro egli ella noi voi io tu").split(" "));
+      const STRUCTURAL = new Set(("capitolo paragrafo sezione pagina figura tabella esercizio esercizi introduzione premessa conclusione conclusioni sommario indice bibliografia appendice").split(" "));
+      const GENERIC_SINGLE = new Set(("parte titolo caso materia argomento tema esempio testo libro volume disposizione articolo comma punto elenco lista schema nota note ripasso domanda domande risposta risposte diritto legge codice norma regola principio concetto nozione istituto disciplina sistema ordinamento").split(" "));
+      const PREPS = new Set(("di a da in con su per tra fra del dello della dei degli delle al allo alla ai agli alle dal dallo dalla dai dagli dalle nel nello nella nei negli nelle sul sullo sulla sui sugli sulle col coi").split(" "));
+      const ARTICLES = new Set(("il lo la i gli le un uno una un' l'").split(" "));
+      const END_BAD = new Set([...PREPS, ...ARTICLES,
+        "e", "ed", "o", "che", "come", "se", "ma", "non", "piu", "anche"]);
+      const NOUN_EXCEPT = new Set(("potere dovere carattere cantiere mestiere pensiero").split(" "));
+      const coreWord = (w) => w.toLowerCase()
+        .replace(/[«»"“”.,;:!?()\[\]]/g, "")
+        .replace(/^(l|dell|nell|all|dall|sull|coll|quell|quest|un)'/, "");
+      const wordsOf = (t) => String(t || "").trim().split(/\s+/).filter(Boolean);
+
+      function isValidTerm(rawTerm) {
+        const term = String(rawTerm || "").trim()
+          .replace(/^[«"“]| [»"”]$/g, "").replace(/[«»"“”]/g, "")
+          .replace(/\.$/, "").trim();
+        if (term.length < 3 || term.length > 60) return false;
+        if (/[,;:()\[\]{}]/.test(term)) return false;
+        const words = wordsOf(term);
+        if (!words.length || words.length > 6) return false;
+        const cores = words.map(coreWord);
+        if (cores.some((c) => VERBS.has(c) || PRONOUNS.has(c)
+            || STRUCTURAL.has(c))) return false;
+        if (PREPS.has(cores[0]) || END_BAD.has(cores[cores.length - 1])) return false;
+        const content = cores.filter((c) => !PREPS.has(c) && !ARTICLES.has(c)
+          && c.length > 1);
+        if (!content.length) return false;
+        if (content.length === 1 && GENERIC_SINGLE.has(content[0])) return false;
+        if (Math.max(...content.map((c) => c.length)) < 4
+            && !(content.length === 1 && content[0].length === 3)) return false;
+        if (/\d/.test(term)
+            && !/^(il |lo |la |l')?(articolo|art\.|legge|decreto)\b/i.test(term)) return false;
+        /* Gerundi ovunque e infiniti come prima parola di contenuto:
+           "si distingue", "distinguere", "essere" non sono termini.
+           Gli aggettivi in -are/-ere a fine sintagma restano validi
+           (contratto preliminare, diritto penale). */
+        if (cores.some((c) => /(ando|endo)$/.test(c) && c.length > 5)) return false;
+        const first = content[0];
+        if (/(are|ere|ire)$/.test(first) && first.length > 4
+            && !NOUN_EXCEPT.has(first)) return false;
+        return true;
+      }
+
+      const ANSWER_START_BAD = new Set([...PREPS, ...PRONOUNS,
+        "nullo", "nulla", "valido", "valida", "efficace", "importante",
+        "necessario", "necessaria", "possibile", "obbligatorio",
+        "obbligatoria", "facoltativo", "facoltativa", "libero", "libera",
+        "certo", "certa", "generale", "speciale", "particolare",
+        "pubblico", "pubblica", "privato", "privata", "rilevante",
+        "ammesso", "ammessa", "vietato", "vietata", "consentito",
+        "imposta", "imposto", "disposta", "disposto", "posta", "posto",
+        "scritta", "scritto", "detta", "detto", "fatta", "fatto",
+        "aperta", "aperto", "chiusa", "chiuso", "presa", "preso",
+        "resa", "reso", "scelta", "scelto",
+        "consentita", "previsto", "prevista", "richiesto", "richiesta",
+        "non", "anche", "inoltre", "quindi", "pertanto", "invece",
+        "tuttavia", "infatti", "cosi", "poi", "allora"]);
+      const ANSWER_NOUN_EXCEPT = new Set(("mandato reato legato comodato").split(" "));
+      function isCompleteAnswer(rawAnswer) {
+        const answer = String(rawAnswer || "").trim();
+        const words = wordsOf(answer);
+        if (answer.length < 28 || words.length < 5) return false;
+        const cores = words.map(coreWord);
+        if (END_BAD.has(cores[cores.length - 1])) return false;
+        const first = cores[0];
+        if (ANSWER_START_BAD.has(first) || VERBS.has(first)) return false;
+        /* Participio iniziale = frammento ("imposta alle parti da..."),
+           salvo sostantivi veri tipo mandato/reato. */
+        if (/(ato|ata|ati|ate|uto|uta|uti|ute|ito|ita|iti|ite)$/.test(first)
+            && first.length > 4 && !ANSWER_NOUN_EXCEPT.has(first)) return false;
+        if (/\b(capitolo|paragrafo|sezione|pagina)\s+\d/i.test(answer)) return false;
+        return true;
+      }
+
+      function termQuestion(term, plural) {
+        const clean = String(term).trim().replace(/[«»"“”]/g, "");
+        const label = clean.charAt(0).toLowerCase() + clean.slice(1);
+        return plural ? `Che cosa sono ${label}?` : `Che cos'è ${label}?`;
+      }
+      const isPluralTerm = (term) => /^(i|le|gli)\s/i.test(String(term).trim());
+      const isSingularTerm = (term) => /^(il|lo|la|l')/i.test(String(term).trim());
+
+      function definitionFromSentence(s) {
+        if (!/[.!?]$/.test(s)) return null;
+        const patterns = [
+          /^con (?:il termine|la parola|il concetto di)\s+(.{2,60}?)\s+si (?:indica|intende)\s+(.+)$/i,
+          /^per\s+(.{2,60}?)\s+si intende\s+(.+)$/i,
+          /^(.{2,60}?)\s+si definisce come\s+(.+)$/i,
+          /^(.{2,60}?)\s+(è|sono)\s+(.+)$/i,
+          /^(.{2,60}?)\s+(?:consiste in|indica|rappresenta)\s+(.+)$/i,
+          /^([A-ZÀ-Þ][^:.;]{2,50}):\s+(.{25,})$/
+        ];
+        for (let p = 0; p < patterns.length; p++) {
+          const m = patterns[p].exec(s);
+          if (!m) continue;
+          const term = m[1].trim();
+          const verb = p === 3 ? m[2].toLowerCase() : "";
+          const answerRaw = (p === 3 ? m[3] : m[2]).trim();
+          if (!isValidTerm(term)) return null;
+          if (verb === "sono" && isSingularTerm(term)) return null;
+          if (verb === "è" && isPluralTerm(term)) return null;
+          if (!isCompleteAnswer(answerRaw)) return null;
+          const plural = verb === "sono" || isPluralTerm(term);
+          const label = term.charAt(0).toLowerCase() + term.slice(1);
+          const question = p === 0 ? `Che cosa si indica con ${label}?`
+            : p === 1 ? `Che cosa si intende per ${label}?`
+            : termQuestion(term, plural);
+          return { q: question,
+            a: answerRaw.replace(/^./, (c) => c.toUpperCase()),
+            kind: "definizione" };
+        }
+        return null;
+      }
+
+      const lines = text.split("\n").map((l) => l.trim())
+        .filter((l) => !/^\d{1,4}$/.test(l) && !/^pagina\s+\d+$/i.test(l));
       const isListLine = (l) => /^([-*•·]|\d{1,2}[.)]|[a-z][.)])\s+/.test(l);
       const listItemText = (l) => l.replace(/^([-*•·]|\d{1,2}[.)]|[a-z][.)])\s+/, "").trim();
+      const isStrongHeading = (l) =>
+        /^(\d+(\.\d+)*[.)]?\s+|capitolo\s+\d+|paragrafo|sezione|art\.\s*\d+)/i.test(l)
+        || (l.replace(/[^A-Za-zÀ-ÿ]/g, "").length >= 4
+          && l.replace(/[^A-Za-zÀ-ÿ]/g, "") === l.replace(/[^A-Za-zÀ-ÿ]/g, "").toUpperCase());
       const isHeading = (l) => {
         if (!l || l.length > 80 || isListLine(l)) return false;
         if (/[.!?;]$/.test(l)) return false;
         const words = l.split(/\s+/);
         if (words.length > 9) return false;
-        if (/^(\d+(\.\d+)*[.)]?\s+|capitolo\s+\d+|paragrafo|sezione|art\.\s*\d+)/i.test(l)) return true;
-        const letters = l.replace(/[^A-Za-zÀ-ÿ]/g, "");
-        if (letters.length >= 4 && letters === letters.toUpperCase()) return true;
+        if (isStrongHeading(l)) return true;
         const titleWords = words.filter((w) => /^[A-ZÀ-Þ]/.test(w)).length;
         return words.length >= 2 && titleWords / words.length >= 0.6;
       };
       const headingTitle = (l) => l
-        .replace(/^(\d+(\.\d+)*[.)]?\s+|capitolo\s+\d+\s*[-–:.]?\s*)/i, "").trim();
+        .replace(/^(\d+(\.\d+)*[.)]?\s+|(capitolo|paragrafo|sezione)\s+\d+\s*[-–:.]?\s*)/i, "")
+        .trim();
 
-      // 1) Elenchi puntati/numerati con la loro introduzione
+      // 1) Elenchi puntati/numerati con introduzione chiara e specifica.
+      //    Senza contesto (o con titolo generico) nessuna carta.
       for (let i = 0; i < lines.length; i++) {
         if (!isListLine(lines[i])) continue;
         const items = [];
         let j = i;
         while (j < lines.length && isListLine(lines[j])) {
-          const item = listItemText(lines[j]);
-          if (item.length >= 2 && item.length <= 220) items.push(item.replace(/[.;]$/, ""));
+          const item = listItemText(lines[j]).replace(/[.;]$/, "");
+          if (item.length >= 2 && item.length <= 120
+              && !/\b(capitolo|paragrafo|sezione)\s+\d/i.test(item)
+              && !items.some((x) => normKey(x) === normKey(item))) items.push(item);
           j++;
         }
         if (items.length >= 3) {
@@ -13119,38 +13476,50 @@
           for (let k = i - 1; k >= Math.max(0, i - 3); k--) {
             if (lines[k]) { intro = lines[k]; break; }
           }
-          let question = "";
           const introClean = intro.replace(/[:：]\s*$/, "").trim();
+          let question = "";
           const sonoMatch = /^(.{3,70}?)\s+(sono|è|comprende|comprendono|include|includono)\s*(i seguenti|le seguenti|quanto segue)?$/i
             .exec(introClean);
-          if (sonoMatch) {
-            const subject = sonoMatch[1].replace(/^(i|le|gli|il|la|lo)\s+/i, "");
-            question = `Quali sono ${/^(requisiti|elementi|caratteri|tipi|effetti|presupposti|principi)/i.test(subject) ? (/^[aeiouàèéìòù]/i.test(subject) ? "gli " : "i ") : ""}${subject.charAt(0).toLowerCase() + subject.slice(1)}?`;
-            if (!/^(requisiti|elementi|caratteri|tipi|effetti|presupposti|principi)/i.test(subject)) {
-              question = `Che cosa comprende ${subject.charAt(0).toLowerCase() + subject.slice(1)}?`;
-            }
-          } else if (introClean && introClean.length <= 80 && !/[.!?]$/.test(introClean)) {
+          if (sonoMatch && isValidTerm(sonoMatch[1].trim())) {
+            const subject = sonoMatch[1].trim().replace(/^(i|le|gli|il|la|lo)\s+/i, "");
+            question = /^(requisiti|elementi|caratteri|tipi|effetti|presupposti|principi|condizioni|cause|conseguenze)/i.test(subject)
+              ? `Quali sono ${/^[aeiouàèéìòù]/i.test(subject) ? "gli " : "i "}${subject.charAt(0).toLowerCase() + subject.slice(1)}?`
+              : `Che cosa comprende ${subject.charAt(0).toLowerCase() + subject.slice(1)}?`;
+          } else if (introClean && introClean.length <= 70
+              && !/[.!?]$/.test(introClean)
+              && isValidTerm(headingTitle(introClean))) {
             question = `Quali sono gli elementi di «${headingTitle(introClean)}»?`;
-          } else {
-            question = "Quali sono gli elementi di questo elenco?";
           }
-          add(question, items.map((item) => `• ${item}`).join("\n"), "elenco");
+          if (question) {
+            add(question, items.map((item) => `• ${item}`).join("\n"), "elenco");
+          }
         }
         i = j - 1;
       }
 
-      // Blocchi di testo (paragrafi) per definizioni, titoli, completamenti
+      // Blocchi di testo: nuovo blocco anche a un titolo forte, cosi' i
+      // titoli di capitolo non si incollano alle frasi successive.
       const blocks = [];
       let currentBlock = [];
       lines.forEach((line) => {
         if (!line) {
           if (currentBlock.length) blocks.push(currentBlock);
           currentBlock = [];
-        } else currentBlock.push(line);
+          return;
+        }
+        if (currentBlock.length && isHeading(line)
+            && (isStrongHeading(line)
+              || /[.!?]$/.test(currentBlock[currentBlock.length - 1]))) {
+          blocks.push(currentBlock);
+          currentBlock = [line];
+          return;
+        }
+        currentBlock.push(line);
       });
       if (currentBlock.length) blocks.push(currentBlock);
 
       const completionCandidates = [];
+      const usedSentences = new Set();
       blocks.forEach((blockLines) => {
         const firstLine = blockLines[0];
         const firstIsHeading = blockLines.length > 1 && !isListLine(firstLine)
@@ -13161,83 +13530,93 @@
         const bodyLines = blockLines.filter((l, idx) =>
           !isListLine(l) && !(firstIsHeading && idx === 0));
         const body = bodyLines.join(" ");
-        // 2) Titolo seguito da testo
-        if (firstIsHeading && bodyLines.length >= 1) {
+        const sentences = sentencesOf(body);
+
+        sentences.forEach((sentence) => {
+          const s = cleanSentence(sentence);
+          // 2) Definizioni validate
+          const def = definitionFromSentence(s);
+          if (def && add(def.q, def.a, def.kind)) {
+            usedSentences.add(s);
+            return;
+          }
+          if (def) { usedSentences.add(s); return; }
+          // 3) Elenco in linea: "I requisiti sono: a, b, c e d."
+          //    Solo con almeno due virgole (confini chiari tra voci).
+          const m = /^(.{3,70}?)\s+(sono|è|comprende|comprendono):\s+(.+)$/i.exec(s);
+          if (m && (m[3].match(/,/g) || []).length >= 2
+              && isValidTerm(m[1].trim())) {
+            const items = m[3].replace(/\.$/, "").split(/,\s*|\s+e\s+|\s+ed\s+/)
+              .map((x) => x.trim()).filter((x) => x.length >= 2 && x.length <= 50);
+            if (items.length >= 3 && items.length <= 8
+                && items.every((x) => !wordsOf(x).map(coreWord)
+                  .some((c) => VERBS.has(c) || PRONOUNS.has(c)))) {
+              const subject = m[1].trim().replace(/^(i|le|gli|il|la|lo)\s+/i, "");
+              if (add(`Quali sono ${subject.charAt(0).toLowerCase() + subject.slice(1)}?`,
+                  items.map((item) => `• ${item}`).join("\n"), "elenco")) {
+                usedSentences.add(s);
+                return;
+              }
+            }
+          }
+          // 4) Completamenti candidati: contesto chiaro intorno al vuoto
+          if (usedSentences.has(s) || s.length < 50 || s.length > 260) return;
+          if (!/[.!?]$/.test(s) || wordsOf(s).length < 9) return;
+          if (/\b(capitolo|paragrafo|sezione|pagina|figura|tabella|esercizio)\s+\d/i.test(s)) return;
+          const candidates = [];
+          const artMatch = /\bart(?:icolo)?\.?\s*(\d{1,4}(?:\s*(?:bis|ter|quater))?)/i.exec(s);
+          const quoteMatch = /[«"]([^«"]{3,50})[»"]/.exec(s);
+          const numMatch = /\b(\d{1,4}(?:[.,]\d+)?)\s*(%|anni|giorni|mesi|euro|€|volte)\b/i.exec(s);
+          if (artMatch) candidates.push({ match: artMatch,
+            q: s.replace(artMatch[0], "art. ____"),
+            a: artMatch[0].replace(/\s+/g, " ") });
+          else if (quoteMatch && wordsOf(quoteMatch[1]).length <= 5
+              && isValidTerm(quoteMatch[1].trim())) candidates.push({
+            match: quoteMatch, q: s.replace(quoteMatch[0], "«____»"),
+            a: quoteMatch[1].trim() });
+          else if (numMatch) candidates.push({ match: numMatch,
+            q: s.replace(numMatch[0], `____ ${numMatch[2]}`),
+            a: numMatch[0].replace(/\s+/g, " ") });
+          candidates.forEach((c) => {
+            const before = wordsOf(s.slice(0, c.match.index)).length;
+            const after = wordsOf(s.slice(c.match.index + c.match[0].length)).length;
+            const contextOk = (before >= 3 && after >= 2) || before >= 8;
+            const answerElsewhere = normKey(s.replace(c.match[0], ""))
+              .includes(normKey(c.a));
+            if (contextOk && !answerElsewhere) {
+              completionCandidates.push({ q: c.q, a: c.a, kind: "completamento" });
+            }
+          });
+        });
+
+        // 5) Titolo specifico (mai capitolo/titolo generico): solo se il
+        //    termine e' vero e la prima frase lo riguarda davvero.
+        if (firstIsHeading && sentences.length) {
           const title = headingTitle(firstLine);
-          const rest = bodyLines.join(" ");
-          const firstSentences = sentencesOf(rest).slice(0, 2).join(" ");
-          if (title.length >= 3 && firstSentences.length >= 30) {
-            add(`Che cosa riguarda «${title}»?`,
-              firstSentences.slice(0, 420), "titolo");
+          const first = cleanSentence(sentences[0]);
+          const titleCores = wordsOf(title).map(coreWord)
+            .filter((c) => c.length >= 4 && !PREPS.has(c) && !ARTICLES.has(c));
+          const firstLower = first.toLowerCase();
+          const overlaps = titleCores.some((c) =>
+            firstLower.includes(c.slice(0, Math.max(4, c.length - 2))));
+          if (isValidTerm(title) && overlaps
+              && first.length >= 40 && first.length <= 420
+              && /[.!?]$/.test(first) && !usedSentences.has(first)
+              && !ANSWER_START_BAD.has(coreWord(wordsOf(first)[0] || ""))) {
+            const question = /^(il|lo|la|i|le|gli|l')/i.test(title)
+              ? termQuestion(title, isPluralTerm(title))
+              : `Che cos'è «${title}»?`;
+            if (add(question, first, "titolo")) usedSentences.add(first);
           }
         }
-        sentencesOf(body).forEach((sentence) => {
-          const s = cleanSentence(sentence);
-          // 3) Definizioni
-          let m = /^per\s+(.{2,60}?)\s+si intende\s+(.+)$/i.exec(s);
-          if (m) {
-            add(`Che cosa si intende per ${m[1].trim()}?`,
-              m[2].trim().replace(/^./, (c) => c.toUpperCase()), "definizione");
-            return;
-          }
-          m = /^(.{2,60}?)\s+(è|sono|consiste in|si definisce|indica|rappresenta)\s+(.{15,})$/i.exec(s);
-          if (m && !/^(questo|questa|ciò|esso|essa|si|non|anche|inoltre|pertanto|quindi)\b/i.test(m[1])
-              && !/^di\s+\d/i.test(m[3].trim())
-              && !/[,:;]/.test(m[1]) && m[1].split(/\s+/).length <= 7) {
-            const term = m[1].trim();
-            const termLabel = term.charAt(0).toLowerCase() + term.slice(1);
-            const question = m[2].toLowerCase() === "sono"
-              ? `Che cosa sono ${termLabel}?` : `Che cos'è ${termLabel}?`;
-            add(question, m[3].trim().replace(/^./, (c) => c.toUpperCase()), "definizione");
-            return;
-          }
-          m = /^([A-ZÀ-Þ][^:.;]{2,50}):\s+(.{25,})$/.exec(s);
-          if (m && m[1].split(/\s+/).length <= 6) {
-            add(`Che cos'è ${m[1].trim().charAt(0).toLowerCase() + m[1].trim().slice(1)}?`,
-              m[2].trim(), "definizione");
-            return;
-          }
-          // 4) Elenco in linea: "I requisiti sono: a, b, c e d."
-          m = /^(.{3,70}?)\s+(sono|è|comprende|comprendono):\s+(.+)$/i.exec(s);
-          if (m) {
-            const items = m[3].replace(/\.$/, "").split(/,\s*|\s+e\s+|\s+ed\s+/)
-              .map((x) => x.trim()).filter((x) => x.length >= 2 && x.length <= 60);
-            if (items.length >= 3 && items.length <= 10) {
-              const subject = m[1].trim().replace(/^(i|le|gli|il|la|lo)\s+/i, "");
-              add(`Quali sono ${subject.charAt(0).toLowerCase() + subject.slice(1)}?`,
-                items.map((item) => `• ${item}`).join("\n"), "elenco");
-              return;
-            }
-          }
-          // 5) Completamenti (candidati, limitati dopo)
-          if (s.length >= 40 && s.length <= 320) {
-            const artMatch = /\bart(?:icolo)?\.?\s*(\d{1,4}(?:\s*(?:bis|ter|quater))?)/i.exec(s);
-            const quoteMatch = /[«"]([^«"]{3,50})[»"]/.exec(s);
-            const numMatch = /\b(\d{1,4}(?:[.,]\d+)?)\s*(%|anni|giorni|mesi|euro|€|volte)\b/i.exec(s);
-            if (artMatch) {
-              completionCandidates.push({
-                q: s.replace(artMatch[0], "art. ____"),
-                a: artMatch[0].replace(/\s+/g, " "), kind: "completamento"
-              });
-            } else if (quoteMatch && quoteMatch[1].split(/\s+/).length <= 5) {
-              completionCandidates.push({
-                q: s.replace(quoteMatch[0], "«____»"),
-                a: quoteMatch[1].trim(), kind: "completamento"
-              });
-            } else if (numMatch) {
-              completionCandidates.push({
-                q: s.replace(numMatch[0], `____ ${numMatch[2]}`),
-                a: numMatch[0].replace(/\s+/g, " "), kind: "completamento"
-              });
-            }
-          }
-        });
       });
 
       // I completamenti non devono sommergere le altre carte
-      const maxCompletions = Math.max(4, Math.round(proposals.length * 0.7));
-      completionCandidates.slice(0, maxCompletions).forEach((c) => add(c.q, c.a, c.kind));
-      return proposals.slice(0, 60);
+      const maxCompletions = Math.min(8,
+        Math.max(3, Math.round(proposals.length * 0.5)));
+      completionCandidates.slice(0, maxCompletions)
+        .forEach((c) => add(c.q, c.a, c.kind));
+      return proposals.slice(0, 40);
     }
 
     function openFlashcards() {
@@ -14117,7 +14496,20 @@
       const uniBackBtn = document.getElementById("uniBackBtn");
       if (uniBackBtn) uniBackBtn.onclick = () => document.getElementById("toggleUniScheduleBtn")?.click();
       const editNextExamBtn = document.getElementById("editNextExamBtn");
-      if (editNextExamBtn) editNextExamBtn.onclick = openNextExamModal;
+      if (editNextExamBtn) editNextExamBtn.onclick = () => openNextExamModal(-1);
+      const futureExamPrevBtn = document.getElementById("futureExamPrevBtn");
+      if (futureExamPrevBtn) futureExamPrevBtn.onclick = () => {
+        futureExamShownIndex[currentUser] =
+          Math.max(0, (futureExamShownIndex[currentUser] || 0) - 1);
+        refreshStudyWidgetOnly();
+      };
+      const futureExamNextBtn = document.getElementById("futureExamNextBtn");
+      if (futureExamNextBtn) futureExamNextBtn.onclick = () => {
+        futureExamShownIndex[currentUser] = Math.min(
+          getFutureExams().length - 1,
+          (futureExamShownIndex[currentUser] || 0) + 1);
+        refreshStudyWidgetOnly();
+      };
       const openExamHistoryBtn = document.getElementById("openExamHistoryBtn");
       if (openExamHistoryBtn) openExamHistoryBtn.onclick = async () => {
         if (!personalDataLoaded) await ensureOwnPersonalData();
