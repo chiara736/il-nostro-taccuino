@@ -6067,6 +6067,37 @@
         scroll-margin-bottom:16px}
     }
 
+    /* v14 Header sempre nitido: nessun effetto che iOS possa
+       rasterizzare sfocato, fondi solidi e contrasto pieno. */
+    .top-bar,.top-bar *,.gym-detail-apphead,.gym-detail-apphead *{
+      backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+      filter:none!important;text-shadow:none!important;
+      transform:none!important;animation:none!important;
+      opacity:1!important;will-change:auto!important;
+      -webkit-font-smoothing:antialiased;text-rendering:geometricPrecision}
+    .top-bar .profile-badge,.gym-detail-apphead .profile-badge{
+      background:#fffdf8!important;border:1px solid #d8c9aa!important;
+      box-shadow:none!important;color:#20211d!important}
+    .top-bar #currentUserName,.gym-detail-apphead .profile-text>span:first-child{
+      color:#20211d!important;font-weight:800}
+    .top-bar .sync-badge,.gym-detail-apphead .sync-badge{
+      color:#4f4a3d!important;font-weight:700}
+    .top-bar .today-stamp,.gym-detail-apphead .today-stamp{
+      color:#2f2b22!important;font-weight:700;opacity:1!important}
+    body[data-theme="dark"] .top-bar .profile-badge,
+    body[data-theme="dark"] .gym-detail-apphead .profile-badge{
+      background:#1e3a2b!important;border-color:#5b7563!important;
+      color:#fff8e8!important}
+    body[data-theme="dark"] .top-bar #currentUserName,
+    body[data-theme="dark"] .gym-detail-apphead .profile-text>span:first-child{
+      color:#fff8e8!important}
+    body[data-theme="dark"] .top-bar .sync-badge,
+    body[data-theme="dark"] .gym-detail-apphead .sync-badge{
+      color:#e8dfca!important}
+    body[data-theme="dark"] .top-bar .today-stamp,
+    body[data-theme="dark"] .gym-detail-apphead .today-stamp{
+      color:#fff8e8!important}
+
   </style>
 </head>
 <body>
