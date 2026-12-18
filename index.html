@@ -6249,6 +6249,150 @@
     .gym-sheet-overlay,.sticky-note-sheet,.wrapped-slide{
       overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
     .gym-sheet-overlay{height:100dvh}
+
+    /* ===== v23 Audit contrasto testi (chiaro + scuro) =====
+       Regola Chiara: tutte le scritte si devono leggere, anche i
+       pulsanti disabilitati (riconoscibili dal fondo smorzato e dal
+       cursore, mai dal testo trasparente). Niente opacity bassa sul
+       testo: colori espliciti con contrasto >= 4.5:1 anche per
+       micro-etichette, placeholder, date future e tab non attive. */
+    :root{--ink-muted:#5f594c;--terra:#96502f}
+    body[data-theme="dark"]{--ink-muted:rgba(243,235,216,.78)}
+
+    /* Placeholder leggibili in entrambi i temi */
+    input::placeholder,textarea::placeholder{
+      color:#6b6455;opacity:1;-webkit-text-fill-color:#6b6455}
+    body[data-theme="dark"] input::placeholder,
+    body[data-theme="dark"] textarea::placeholder{
+      color:rgba(243,235,216,.78);opacity:1;
+      -webkit-text-fill-color:rgba(243,235,216,.78)}
+
+    /* Disabilitati: mai testo trasparente */
+    button:disabled,input:disabled,select:disabled,textarea:disabled{
+      opacity:1!important;cursor:not-allowed}
+    button:disabled{color:#5c5648}
+    body[data-theme="dark"] button:disabled{color:#e8dfca}
+    input:disabled,select:disabled,textarea:disabled{
+      background:#f0eadb!important;color:#4f4a3d!important;
+      -webkit-text-fill-color:#4f4a3d;border-color:#d8cbb2!important}
+    body[data-theme="dark"] input:disabled,
+    body[data-theme="dark"] select:disabled,
+    body[data-theme="dark"] textarea:disabled{
+      background:#213d2f!important;color:#e8dfca!important;
+      -webkit-text-fill-color:#e8dfca;border-color:#43584a!important}
+    /* Primari disabilitati: fondo salvia smorzato, testo pieno */
+    .btn:disabled,.v10-primary:disabled,.flash-btn-keep:disabled,
+    .flash-btn-known:disabled,.gate-submit:disabled,.sc-done:disabled,
+    .btn-shortcuts:disabled,.capsule-unlock-open:disabled,
+    .wrapped-save:disabled{
+      background:#d8dfca!important;color:#33452f!important;
+      border:1px solid #aebc9c!important;box-shadow:none!important}
+    body[data-theme="dark"] .btn:disabled,
+    body[data-theme="dark"] .v10-primary:disabled,
+    body[data-theme="dark"] .flash-btn-keep:disabled,
+    body[data-theme="dark"] .flash-btn-known:disabled,
+    body[data-theme="dark"] .gate-submit:disabled,
+    body[data-theme="dark"] .sc-done:disabled,
+    body[data-theme="dark"] .btn-shortcuts:disabled,
+    body[data-theme="dark"] .capsule-unlock-open:disabled,
+    body[data-theme="dark"] .wrapped-save:disabled{
+      background:#40584a!important;color:#f3ebd8!important;
+      border:1px solid #6f8a76!important;box-shadow:none!important}
+    /* Secondari disabilitati */
+    .btn-secondary:disabled,.v10-secondary:disabled,
+    .flash-btn-discard:disabled,.flash-btn-edit:disabled,
+    .flash-btn-unknown:disabled,.v10-danger:disabled{
+      background:#eee7d6!important;color:#4f4a3d!important;
+      border-color:#cbbfa5!important;box-shadow:none!important}
+    body[data-theme="dark"] .btn-secondary:disabled,
+    body[data-theme="dark"] .v10-secondary:disabled,
+    body[data-theme="dark"] .flash-btn-discard:disabled,
+    body[data-theme="dark"] .flash-btn-edit:disabled,
+    body[data-theme="dark"] .flash-btn-unknown:disabled,
+    body[data-theme="dark"] .v10-danger:disabled{
+      background:#2c4a38!important;color:#f3ebd8!important;
+      border-color:#54705e!important;box-shadow:none!important}
+    .btn-danger:disabled{background:#f3ddd2!important;color:#7c3527!important;
+      border-color:#d9ae9c!important}
+    body[data-theme="dark"] .btn-danger:disabled{
+      background:#4a332c!important;color:#f6c9b4!important;
+      border-color:#7a5548!important}
+    /* Frecce e menu disabilitati */
+    .trips-arrow-btn:disabled,.gym-sheet-reorder-btn:disabled,
+    .gym-month-cell:disabled{
+      background:#eee7d6!important;color:#4f4a3d!important;
+      border-color:#cbbfa5!important;opacity:1!important}
+    body[data-theme="dark"] .trips-arrow-btn:disabled,
+    body[data-theme="dark"] .gym-sheet-reorder-btn:disabled,
+    body[data-theme="dark"] .gym-month-cell:disabled{
+      background:#2c4a38!important;color:#f3ebd8!important;
+      border-color:#54705e!important;opacity:1!important}
+    .gym-sheet-menu button:disabled{color:#5c5648!important;opacity:1!important}
+    body[data-theme="dark"] .gym-sheet-menu button:disabled{
+      color:#e8dfca!important;opacity:1!important}
+    .exam-future-arrow:disabled{opacity:1!important;
+      background:rgba(247,243,234,.20)!important;color:#ffffff!important;
+      border-color:rgba(247,243,234,.55)!important}
+
+    /* Micro-testi chiari: tab, calendario, avatar, orario */
+    .bottom-nav button{color:#6b6455}
+    body[data-theme="dark"] .bottom-nav button{
+      color:rgba(243,235,216,.78)}
+    .study-cal-weekdays{color:#6b6455}
+    body[data-theme="dark"] .study-cal-weekdays{
+      color:rgba(243,235,216,.78)}
+    .study-cal-cell.is-future{color:#756a58}
+    body[data-theme="dark"] .study-cal-cell.is-future{
+      color:rgba(243,235,216,.72)}
+    .study-total-avatar.samuele{color:#7a4a2e}
+    .uni-add-lesson-btn{color:#6f5138}
+    body[data-theme="dark"] .uni-add-lesson-btn{color:#f3ebd8}
+    .top-bar .sync-badge[data-state="error"]{color:#8c352c!important}
+    body[data-theme="dark"] .top-bar .sync-badge[data-state="error"]{
+      color:#f0b49a!important}
+    /* Attribution mappa minuscola ma leggibile */
+    #visitedWorldMap .leaflet-control-attribution{
+      background:rgba(255,253,247,.92);color:#4f5548}
+    #visitedWorldMap .leaflet-control-attribution a{color:#4f5548}
+    body[data-theme="dark"] #visitedWorldMap .leaflet-control-attribution{
+      background:rgba(15,36,26,.92);color:rgba(243,235,216,.85)}
+    body[data-theme="dark"] #visitedWorldMap .leaflet-control-attribution a{
+      color:rgba(243,235,216,.9)}
+    /* Margini PC: parole/date decorative leggibili */
+    .margin-decor-word{opacity:.8}
+    .margin-decor-date{opacity:.75}
+
+    /* Card verdi in scuro: gradiente piu' profondo sotto i testi crema
+       (prima l'estremo chiaro + anelli topografici scendeva sotto
+       4.5:1 per kicker, date e chip) */
+    body[data-theme="dark"] .hero-card,body[data-theme="dark"] .exam-card,
+    body[data-theme="dark"] .uni-hero-card,body[data-theme="dark"] .gym-today-card,
+    body[data-theme="dark"] .gym-detail-hero,body[data-theme="dark"] .gate-hero{
+      background:radial-gradient(ellipse 220px 130px at 94% -30%,transparent 58%,rgba(243,235,216,.06) 59%,transparent 60%),
+        radial-gradient(ellipse 280px 170px at 98% -35%,transparent 60%,rgba(243,235,216,.05) 61%,transparent 62%),
+        linear-gradient(135deg,#28543c,#214a35 60%,#1b4030)}
+    body[data-theme="dark"] .exam-kicker,body[data-theme="dark"] .gym-today-kicker,
+    body[data-theme="dark"] .gate-eyebrow{color:#e2f0d5}
+    body[data-theme="dark"] .exam-meta,body[data-theme="dark"] .uni-hero-meta,
+    body[data-theme="dark"] .gym-detail-hero-meta,
+    body[data-theme="dark"] .dedication-quote,body[data-theme="dark"] .gate-sub{
+      color:#f7f3ea}
+    body[data-theme="dark"] .gym-today-chip,
+    body[data-theme="dark"] .gym-exercise-chip{
+      background:rgba(247,243,234,.06);color:#ffffff}
+    .exam-future-idx{color:#e2f0d5}
+
+    /* Wrapped / capsula: kicker e hint leggibili su verde e crema */
+    .wrapped-kicker{color:#96502f}
+    .wrapped-overlay[data-variant="green"] .wrapped-kicker,
+    .wrapped-pref-kicker,.capsule-unlock-kicker{color:#e8b98f}
+    .wrapped-hint{opacity:.88}
+    .wrapped-reaction span{opacity:.92}
+    .wrapped-quote-meta{color:#96502f}
+    body[data-theme="dark"] .wrapped-quote-meta{color:#e8b98f}
+    .capsule-unlock-hint{color:#cfe0c0}
+    .wrapped-summary-label{color:#d3e2c2}
+    .wrapped-close-name,.wrapped-seeyou{color:#e2f0d5}
   </style>
 </head>
 <body>
