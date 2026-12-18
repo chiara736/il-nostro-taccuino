@@ -6215,6 +6215,40 @@
       50%{opacity:1;transform:scale(1.15)}}
     @media (prefers-reduced-motion:reduce){
       #bootCover{transition:none}#bootCover .boot-dot{animation:none}}
+
+    /* ===== v22 isolamento livelli =====
+       Una sola scheda attiva alla volta: il gestore JS assegna lo
+       z-index in base all'ordine di apertura, blocca la pagina sotto
+       (body fixed alla posizione salvata), rende inerte tutto il resto
+       e intrappola il focus. Qui: scala z coerente di riserva, niente
+       scroll chaining, un solo contenitore che scorre per livello. */
+    html.layer-lock,body.layer-lock{overflow:hidden!important;
+      overscroll-behavior:none!important}
+    body.layer-lock{position:fixed!important;left:0;right:0;width:100%}
+    [data-layer-inert="1"]{pointer-events:none!important}
+    #profileMenu{z-index:1800}
+    #stickyNoteBackdrop{z-index:1900}
+    #focusFullscreenOverlay{z-index:2000}
+    #calmFullscreen{z-index:2010}
+    #celebrationOverlay{z-index:2100}
+    #newYearOverlay{z-index:2110}
+    #gymSheetOverlay{z-index:2200}
+    #composerOverlay{z-index:2300}
+    #modalBackdrop{z-index:2400}
+    #capsuleUnlockOverlay{z-index:2500}
+    #wrappedOverlay{z-index:2600}
+    .toast-notice{z-index:4000!important}
+    body::before{z-index:1750!important}
+    #profileMenu,#stickyNoteBackdrop,#focusFullscreenOverlay,
+    #calmFullscreen,#celebrationOverlay,#newYearOverlay,
+    #gymSheetOverlay,#composerOverlay,#modalBackdrop,
+    #capsuleUnlockOverlay,#wrappedOverlay{
+      isolation:isolate;overscroll-behavior:contain}
+    .modal-backdrop,.composer-overlay{overflow:hidden!important}
+    .modal-card,.composer-panel,.profile-menu-scroll,
+    .gym-sheet-overlay,.sticky-note-sheet,.wrapped-slide{
+      overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+    .gym-sheet-overlay{height:100dvh}
   </style>
 </head>
 <body>
@@ -8019,7 +8053,8 @@
               font:600 17px -apple-system,BlinkMacSystemFont,sans-serif;text-align:center}
               img{display:block;width:100%;height:auto;border-radius:18px;margin-top:16px}</style>
               </head><body>Tieni premuto sull’immagine e scegli “Salva in Foto”.
-              <img src="${url}" alt="Card Vent’anni Wrapped ${stats.year}"></body></html>`);
+              <img src="${url}" alt="Card Vent’anni Wrapped ${stats.year}">
+</body></html>`);
             target.document.close();
           } else {
             window.location.href = url;
@@ -17949,6 +17984,256 @@
         var card = e.target.closest ? e.target.closest(".study-today-card") : null;
         if (card) document.body.classList.toggle("manual-open");
       });
+    })();
+  </script>
+  <script>
+    /* v22 isolamento livelli: modali, pannelli e schermate intere non
+       interferiscono piu' con la pagina sotto ne' tra loro.
+       Cause trovate: solo profilo e Respiro bloccavano lo scroll (e
+       Respiro lo sbloccava anche con altri livelli aperti), z-index
+       incoerenti (Focus 200 sotto nav/dock, nota 190, celebrazioni
+       260-280 sotto scheda 1400/composer 1450/modale 1600, capsula
+       3000/Wrapped 3200 sopra tutto), doppio scroll backdrop+card,
+       sfondo cliccabile/focalizzabile, focus libero di uscire.
+       Gestore unico: osserva apertura/chiusura di ogni livello noto
+       (anche ricreato dai render), pila in ordine di apertura con
+       z-index crescente, solo il livello superiore attivo, tutto il
+       resto inerte, pagina sotto bloccata e ripristinata alla
+       chiusura dell'ultimo livello, focus intrappolato e restituito. */
+    (function () {
+      var DEFS = [
+        { id: "profileMenu", focus: "container", allow: ["currentUserBadge"] },
+        { id: "stickyNoteBackdrop", focus: "textarea" },
+        { id: "focusFullscreenOverlay", focus: "container" },
+        { id: "calmFullscreen", focus: "container" },
+        { id: "celebrationOverlay", focus: "container" },
+        { id: "newYearOverlay", focus: "container" },
+        { id: "gymSheetOverlay", focus: "close" },
+        { id: "composerOverlay", focus: "textarea" },
+        { id: "modalBackdrop", focus: "field" },
+        { id: "capsuleUnlockOverlay", focus: "container" },
+        { id: "wrappedOverlay", focus: "container" }
+      ];
+      var stack = [];        /* [{id, el, opener}] in ordine di apertura */
+      var inerted = [];      /* [{el, inert, aria}] da ripristinare */
+      var savedScroll = null;
+      var syncQueued = false;
+
+      function isVisible(el) {
+        if (!el || !el.isConnected || el.classList.contains("hidden")) return false;
+        var cs = window.getComputedStyle(el);
+        return cs.display !== "none" && cs.visibility !== "hidden";
+      }
+      function defOf(id) { return DEFS.find(function (d) { return d.id === id; }); }
+      function topEntry() { return stack.length ? stack[stack.length - 1] : null; }
+
+      function clearInert() {
+        inerted.forEach(function (r) {
+          try { r.el.inert = r.inert; } catch (_) {}
+          if (r.aria === null) r.el.removeAttribute("aria-hidden");
+          else r.el.setAttribute("aria-hidden", r.aria);
+          r.el.removeAttribute("data-layer-inert");
+        });
+        inerted = [];
+      }
+      function applyInert(top) {
+        clearInert();
+        if (!top) return;
+        var allow = (defOf(top.id).allow || []).map(function (id) {
+          return document.getElementById(id);
+        }).filter(Boolean);
+        var node = top.el;
+        while (node && node !== document.body && node.parentElement) {
+          var parent = node.parentElement;
+          Array.prototype.forEach.call(parent.children, function (sib) {
+            if (sib === node) return;
+            var tag = sib.tagName;
+            if (tag === "SCRIPT" || tag === "STYLE" || tag === "LINK") return;
+            if (sib.id === "toastNotice" || sib.id === "bootCover"
+                || sib.id === "wideMarginDecor") return;
+            if (allow.some(function (a) { return sib === a || sib.contains(a); })) return;
+            inerted.push({ el: sib, inert: !!sib.inert,
+              aria: sib.getAttribute("aria-hidden") });
+            try { sib.inert = true; } catch (_) {}
+            sib.setAttribute("aria-hidden", "true");
+            sib.setAttribute("data-layer-inert", "1");
+          });
+          node = parent;
+        }
+      }
+
+      function focusables(el) {
+        return Array.prototype.filter.call(el.querySelectorAll(
+          'a[href],button:not([disabled]),input:not([disabled]),'
+          + 'select:not([disabled]),textarea:not([disabled]),'
+          + '[tabindex]:not([tabindex="-1"])'),
+          function (n) {
+            var cs = window.getComputedStyle(n);
+            return cs.display !== "none" && cs.visibility !== "hidden"
+              && n.offsetParent !== null || n === document.activeElement;
+          });
+      }
+      function focusInto(entry) {
+        var el = entry.el, mode = defOf(entry.id).focus, target = null;
+        if (mode === "textarea") target = el.querySelector("textarea");
+        else if (mode === "field") target = el.querySelector(
+          "[autofocus],input:not([type=hidden]),textarea,select");
+        else if (mode === "close") target = el.querySelector(
+          '[id^="close"],[aria-label^="Chiudi"]');
+        if (!target && mode !== "container") {
+          var f = focusables(el); target = f.length ? f[0] : null;
+        }
+        if (!target) {
+          if (!el.hasAttribute("tabindex")) el.setAttribute("tabindex", "-1");
+          target = el;
+        }
+        try { target.focus({ preventScroll: true }); } catch (_) { target.focus(); }
+      }
+
+      function lockPage() {
+        if (savedScroll) return;
+        savedScroll = { x: window.scrollX || 0, y: window.scrollY || 0 };
+        document.documentElement.classList.add("layer-lock");
+        document.body.classList.add("layer-lock");
+        document.body.style.top = (-savedScroll.y) + "px";
+      }
+      function unlockPage() {
+        if (!savedScroll) return;
+        var s = savedScroll; savedScroll = null;
+        document.documentElement.classList.remove("layer-lock");
+        document.body.classList.remove("layer-lock");
+        document.body.style.top = "";
+        window.scrollTo(s.x, s.y);
+      }
+
+      function sync() {
+        syncQueued = false;
+        var before = stack.slice();
+        var beforeTop = topEntry();
+        /* Aggiorna pila: rimuovi chiusi, aggiungi nuovi in fondo
+           (ordine DEFS solo se aperti nello stesso istante). */
+        stack = stack.filter(function (e) {
+          var el = document.getElementById(e.id);
+          if (!isVisible(el)) return false;
+          e.el = el; return true;
+        });
+        var opened = [];
+        DEFS.forEach(function (d) {
+          var el = document.getElementById(d.id);
+          if (isVisible(el) && !stack.some(function (e) { return e.id === d.id; })) {
+            var entry = { id: d.id, el: el,
+              opener: document.activeElement
+                && document.activeElement !== document.body
+                ? document.activeElement : null };
+            stack.push(entry); opened.push(entry);
+          }
+        });
+        var closed = before.filter(function (e) {
+          return !stack.some(function (s) { return s.id === e.id; });
+        });
+        var top = topEntry();
+
+        stack.forEach(function (e, i) {
+          e.el.style.zIndex = String(1800 + i * 20);
+          e.el.setAttribute("data-layer-top", e === top ? "1" : "0");
+        });
+        closed.forEach(function (e) {
+          if (e.el && e.el.isConnected) {
+            e.el.style.zIndex = ""; e.el.removeAttribute("data-layer-top");
+          }
+        });
+
+        if (stack.length) lockPage(); else unlockPage();
+
+        var topChanged = (beforeTop && beforeTop.id) !== (top && top.id);
+        if (top && (opened.length || topChanged)) {
+          /* Focus nel nuovo livello superiore prima di rendere inerte
+             il resto (mai aria-hidden sul nodo focalizzato). */
+          clearInert();
+          if (!top.el.contains(document.activeElement)) focusInto(top);
+          applyInert(top);
+        } else if (top) {
+          applyInert(top);
+        } else {
+          clearInert();
+          if (closed.length) {
+            var opener = null;
+            for (var i = closed.length - 1; i >= 0; i--) {
+              if (closed[i].opener && closed[i].opener.isConnected) {
+                opener = closed[i].opener; break;
+              }
+            }
+            if (opener) {
+              try { opener.focus({ preventScroll: true }); }
+              catch (_) { opener.focus(); }
+            }
+          }
+        }
+        window.__layerIsolationState = {
+          stack: stack.map(function (e) { return e.id; }),
+          top: top ? top.id : null,
+          locked: !!savedScroll,
+          savedScroll: savedScroll ? { x: savedScroll.x, y: savedScroll.y } : null
+        };
+      }
+      function queueSync() {
+        if (syncQueued) return;
+        syncQueued = true;
+        requestAnimationFrame(sync);
+      }
+
+      if (window.MutationObserver) {
+        new MutationObserver(queueSync).observe(document.body, {
+          childList: true, subtree: true,
+          attributes: true, attributeFilter: ["class"]
+        });
+      }
+      /* Niente scroll chaining: gesto fuori dal livello superiore
+         (o sul suo sfondo non scorrevole) non muove la pagina sotto. */
+      function guardScroll(e) {
+        var top = topEntry(); if (!top) return;
+        var t = e.target;
+        if (t && top.el.contains(t)) return;
+        var allow = defOf(top.id).allow || [];
+        if (t && allow.some(function (id) {
+          var a = document.getElementById(id);
+          return a && (a === t || a.contains(t));
+        })) return;
+        e.preventDefault();
+      }
+      document.addEventListener("touchmove", guardScroll,
+        { passive: false, capture: true });
+      document.addEventListener("wheel", guardScroll,
+        { passive: false, capture: true });
+
+      /* Focus intrappolato nel livello superiore. */
+      document.addEventListener("keydown", function (e) {
+        if (e.key !== "Tab") return;
+        var top = topEntry(); if (!top) return;
+        var f = focusables(top.el);
+        if (!f.length) { e.preventDefault(); focusInto(top); return; }
+        var first = f[0], last = f[f.length - 1];
+        var active = document.activeElement;
+        if (!top.el.contains(active)) {
+          e.preventDefault(); (e.shiftKey ? last : first).focus();
+        } else if (e.shiftKey && active === first) {
+          e.preventDefault(); last.focus();
+        } else if (!e.shiftKey && active === last) {
+          e.preventDefault(); first.focus();
+        }
+      }, true);
+      document.addEventListener("focusin", function (e) {
+        var top = topEntry(); if (!top) return;
+        if (top.el.contains(e.target)) return;
+        var allow = defOf(top.id).allow || [];
+        if (allow.some(function (id) {
+          var a = document.getElementById(id);
+          return a && (a === e.target || a.contains(e.target));
+        })) return;
+        focusInto(top);
+      }, true);
+
+      sync();
     })();
   </script>
 </body>
