@@ -6515,11 +6515,31 @@
     .review-wheel-card{background:var(--card);border:1px solid var(--border);
       border-radius:16px;padding:13px 14px;min-width:0}
     body[data-theme="dark"] .review-wheel-card{background:#1b3327}
-    .review-wheel-card h4{font-size:10px;letter-spacing:.2em;text-transform:uppercase;
-      margin:0 0 8px}
-    .review-wheel-card.done h4{color:#5d7a5a}
+    .review-wheel-card h4{font-size:10px;letter-spacing:.16em;text-transform:uppercase;
+      margin:0;white-space:nowrap}
+    .review-wheel-card.done h4{color:#4c6a4a}
     .review-wheel-card.todo h4{color:var(--terra)}
     body[data-theme="dark"] .review-wheel-card.done h4{color:#a9c99b}
+    body[data-theme="dark"] .review-wheel-card.todo h4{color:#e8b98f}
+    /* v25 icona copia elenchi (anteprima ruota-copia-icona): piccola e
+       discreta accanto al titolo, feedback "Copiato" temporaneo */
+    .review-wheel-card-head{display:flex;align-items:center;
+      justify-content:space-between;gap:4px;margin:0 0 8px;min-height:24px}
+    .review-wheel-copy{flex:none;display:inline-flex;align-items:center;gap:4px;
+      border:0;background:transparent;cursor:pointer;color:#5f594c;
+      padding:5px;margin:-5px -3px -5px 0;border-radius:8px;
+      font:700 10.5px 'Plus Jakarta Sans',sans-serif;white-space:nowrap}
+    .review-wheel-copy svg{width:15px;height:15px;display:block}
+    .review-wheel-copy:hover,.review-wheel-copy:focus-visible{color:var(--forest);
+      background:#eef2e2;outline:none}
+    .review-wheel-copy.is-copied{color:#4c6a4a}
+    .review-wheel-copy:disabled{color:#8a8271;cursor:not-allowed;background:transparent}
+    body[data-theme="dark"] .review-wheel-copy{color:#cfe0c0}
+    body[data-theme="dark"] .review-wheel-copy:hover,
+    body[data-theme="dark"] .review-wheel-copy:focus-visible{color:#e6f0dc;
+      background:#2c4a38}
+    body[data-theme="dark"] .review-wheel-copy.is-copied{color:#a9c99b}
+    body[data-theme="dark"] .review-wheel-copy:disabled{color:#9db3a4}
     .review-wheel-card ul{list-style:none;margin:0;padding:0}
     .review-wheel-card li{font-size:12.5px;line-height:1.35;padding:6px 0;
       border-bottom:1px solid var(--border);display:flex;gap:7px;align-items:flex-start;
@@ -16522,6 +16542,55 @@
       </svg>`;
     }
 
+    function reviewWheelCopyIconHtml() {
+      return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
+        aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"></rect>
+        <path d="M5 15V6a2 2 0 0 1 2-2h9"></path></svg>`;
+    }
+
+    async function copyReviewWheelList(btn, subjectName, label, topics) {
+      if (!btn || !topics.length) return;
+      const text = [`${subjectName} · ${label}`,
+        ...topics.map((t) => t.name)].join("\n");
+      let copied = false;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+          copied = true;
+        }
+      } catch (_) { copied = false; }
+      if (!copied) {
+        // Fallback iOS/browser senza Clipboard API: textarea temporanea.
+        const area = document.createElement("textarea");
+        area.value = text;
+        area.setAttribute("readonly", "");
+        area.style.cssText = "position:fixed;top:0;left:0;opacity:0";
+        (btn.closest(".modal-card") || document.body).appendChild(area);
+        area.focus();
+        area.select();
+        area.setSelectionRange(0, text.length);
+        try { copied = document.execCommand("copy"); } catch (_) { copied = false; }
+        area.remove();
+      }
+      if (!copied) {
+        showToast("Copia non riuscita: riprova");
+        return;
+      }
+      const original = btn.innerHTML;
+      btn.classList.add("is-copied");
+      btn.innerHTML = `<span aria-hidden="true">✓</span> Copiato`;
+      btn.setAttribute("aria-label", `Elenco ${label.toLowerCase()} copiato`);
+      clearTimeout(btn._copyTimer);
+      btn._copyTimer = setTimeout(() => {
+        if (!btn.isConnected) return;
+        btn.classList.remove("is-copied");
+        btn.innerHTML = original;
+        btn.setAttribute("aria-label",
+          `Copia elenco argomenti ${label.toLowerCase()}`);
+      }, 1800);
+    }
+
     function openReviewWheel(subjectName, options = {}) {
       if (!currentUser) return;
       reviewWheelSpinning = false;
@@ -16584,13 +16653,19 @@
         </div>
         <div class="review-wheel-cols">
           <section class="review-wheel-card done" aria-label="Argomenti ripetuti">
-            <h4>✓ Ripetuti</h4>
+            <div class="review-wheel-card-head"><h4>✓ Ripetuti</h4>
+              <button type="button" class="review-wheel-copy" id="reviewWheelCopyDoneBtn"
+                ${doneTopics.length ? "" : "disabled"}
+                aria-label="Copia elenco argomenti ripetuti" title="Copia elenco">${reviewWheelCopyIconHtml()}</button></div>
             ${doneTopics.length ? `<ul>${doneTopics.map((t) =>
               `<li><span class="review-wheel-tick">✓</span><span>${escapeHtml(t.name)}</span></li>`).join("")}</ul>`
               : `<div class="review-wheel-empty-list">Nessuno ancora.</div>`}
           </section>
           <section class="review-wheel-card todo" aria-label="Argomenti da ripetere">
-            <h4>Da ripetere</h4>
+            <div class="review-wheel-card-head"><h4>Da ripetere</h4>
+              <button type="button" class="review-wheel-copy" id="reviewWheelCopyTodoBtn"
+                ${todoTopics.length ? "" : "disabled"}
+                aria-label="Copia elenco argomenti da ripetere" title="Copia elenco">${reviewWheelCopyIconHtml()}</button></div>
             ${todoTopics.length ? `<ul>${todoTopics.map((t) =>
               `<li><span class="review-wheel-dot"></span><span>${escapeHtml(t.name)}</span></li>`).join("")}</ul>`
               : `<div class="review-wheel-empty-list">Niente: giro completo.</div>`}
@@ -16604,6 +16679,12 @@
       const editBtn = document.getElementById("reviewWheelEditBtn");
       if (editBtn) editBtn.onclick = () =>
         openReviewWheelEditor(subject ? subject.name : "");
+      const copyDoneBtn = document.getElementById("reviewWheelCopyDoneBtn");
+      if (copyDoneBtn && subject) copyDoneBtn.onclick = () =>
+        copyReviewWheelList(copyDoneBtn, subject.name, "Ripetuti", doneTopics);
+      const copyTodoBtn = document.getElementById("reviewWheelCopyTodoBtn");
+      if (copyTodoBtn && subject) copyTodoBtn.onclick = () =>
+        copyReviewWheelList(copyTodoBtn, subject.name, "Da ripetere", todoTopics);
       const select = document.getElementById("reviewWheelSubjectSelect");
       if (select) select.onchange = async () => {
         reviewWheelRotation = 0;
