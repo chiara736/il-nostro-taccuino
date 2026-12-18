@@ -2644,25 +2644,16 @@
     .study-recap-ring .progress { stroke:var(--sage); stroke-linecap:round; stroke-dasharray:283; stroke-dashoffset:283; animation:studyRingFill 1.35s .12s ease-out forwards; }
     .study-recap-duration { font-family:'Cormorant Garamond',Georgia,serif; font-size:1.55rem; font-weight:700; color:var(--ink); }
     @keyframes studyRingFill { to { stroke-dashoffset:0; } }
-    .new-year-overlay { position:fixed; inset:0; z-index:260; display:flex; align-items:center; justify-content:center; padding:22px; background:rgba(25,27,24,.82); overflow:hidden; animation:nyFade .35s ease both; }
+    .new-year-overlay { position:fixed; inset:0; z-index:260; display:flex; align-items:center; justify-content:center; padding:22px; overflow:hidden; color:#f7f3ea; background:linear-gradient(180deg,#08170f 0%,#10281b 55%,#0a1c12 100%); animation:nyFade .35s ease both; }
     .new-year-overlay.hidden { display:none; }
-    .new-year-card { position:relative; z-index:2; width:min(440px,100%); text-align:center; padding:34px 24px; border:1px solid rgba(220,190,130,.65); border-radius:20px; color:#fff8e9; background:linear-gradient(145deg,rgba(49,54,46,.97),rgba(30,36,32,.98)); box-shadow:0 22px 65px rgba(0,0,0,.35); animation:nyCardIn .6s .12s ease both; }
-    .new-year-card h2 { font-family:'Playfair Display',Georgia,serif; font-size:1.55rem; line-height:1.3; margin-bottom:13px; color:#fff4d8; }
-    .new-year-card p { color:#e7d8bd; font-size:1.18rem; margin-bottom:20px; }
-    .fireworks-layer { position:absolute; inset:0; pointer-events:none; overflow:hidden; }
-    .firework { --spark:#ffd45a; --spark-glow:rgba(255,212,90,.9); position:absolute; width:clamp(105px,17vw,190px); aspect-ratio:1; border-radius:50%; opacity:0; transform:scale(.08); background:repeating-conic-gradient(from -4deg, var(--spark) 0deg 1.8deg, transparent 2deg 15deg); -webkit-mask:radial-gradient(circle, transparent 0 11%, #000 14% 66%, transparent 70%); mask:radial-gradient(circle, transparent 0 11%, #000 14% 66%, transparent 70%); filter:drop-shadow(0 0 5px var(--spark-glow)); animation:fireworkBloom 2.25s cubic-bezier(.12,.65,.25,1) infinite; }
-    .firework::before { content:""; position:absolute; inset:39%; border-radius:50%; background:radial-gradient(circle, #fff 0 8%, var(--spark) 22%, transparent 72%); box-shadow:0 0 16px 7px var(--spark-glow); }
-    .firework::after { content:""; position:absolute; inset:5%; border-radius:50%; background:radial-gradient(circle,rgba(255,255,255,.95) 0 1.5px,transparent 2.5px); background-size:13px 13px; opacity:.8; -webkit-mask:radial-gradient(circle,transparent 0 27%,#000 34% 72%,transparent 79%); mask:radial-gradient(circle,transparent 0 27%,#000 34% 72%,transparent 79%); }
-    .firework:nth-child(1){--spark:#ffcf4a;--spark-glow:rgba(255,190,45,.95);left:9%;top:13%;animation-delay:0s}
-    .firework:nth-child(2){--spark:#ff4f91;--spark-glow:rgba(255,65,145,.9);left:70%;top:9%;width:clamp(115px,19vw,210px);animation-delay:.38s}
-    .firework:nth-child(3){--spark:#54d9ff;--spark-glow:rgba(65,205,255,.9);left:58%;top:57%;animation-delay:.82s}
-    .firework:nth-child(4){--spark:#a987ff;--spark-glow:rgba(160,115,255,.9);left:19%;top:58%;width:clamp(95px,15vw,165px);animation-delay:1.12s}
-    .firework:nth-child(5){--spark:#72f0a2;--spark-glow:rgba(85,240,150,.9);left:42%;top:2%;animation-delay:1.48s}
-    .firework:nth-child(6){--spark:#ff8755;--spark-glow:rgba(255,135,85,.95);left:82%;top:48%;width:clamp(90px,14vw,155px);animation-delay:.64s}
-    .firework:nth-child(7){--spark:#fff0a0;--spark-glow:rgba(255,240,160,.95);left:31%;top:32%;width:clamp(125px,20vw,220px);animation-delay:1.02s}
-    .firework:nth-child(8){--spark:#65a8ff;--spark-glow:rgba(101,168,255,.95);left:4%;top:73%;width:clamp(85px,13vw,145px);animation-delay:1.72s}
-    .firework:nth-child(9){--spark:#ff6b5f;--spark-glow:rgba(255,107,95,.95);left:78%;top:76%;width:clamp(100px,16vw,175px);animation-delay:1.31s}
-    @keyframes fireworkBloom { 0%{opacity:0;transform:scale(.06) rotate(0deg)} 9%{opacity:1} 34%{opacity:.95;transform:scale(1) rotate(12deg)} 72%{opacity:.55;transform:scale(1.18) rotate(24deg)} 100%{opacity:0;transform:scale(1.34) rotate(32deg)} }
+    .new-year-fireworks { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+    .new-year-veil { position:absolute; inset:0; pointer-events:none; background:radial-gradient(ellipse at 50% 42%,rgba(30,70,52,.18),rgba(6,18,12,.55) 78%); }
+    .new-year-card { position:relative; z-index:2; width:min(318px,100%); text-align:center; padding:34px 28px 28px; border:1px solid rgba(247,243,234,.22); border-radius:22px; color:#faf7f0; background:rgba(20,48,36,.88); box-shadow:0 24px 60px rgba(0,0,0,.45); animation:nyCardIn .6s .12s ease both; }
+    .new-year-eyebrow { font-size:10px; letter-spacing:.32em; font-weight:800; color:#c9a86a; text-transform:uppercase; margin-bottom:14px; }
+    .new-year-card h2 { font-family:'Playfair Display',Georgia,serif; font-weight:600; font-size:clamp(1.75rem,7.7vw,2.1rem); line-height:1.22; margin:0; color:#faf7f0; }
+    .new-year-card p { font-family:'Playfair Display',Georgia,serif; font-style:italic; color:#d8e6c8; font-size:1.31rem; margin:16px 0 24px; }
+    .new-year-enter { font:inherit; font-weight:700; font-size:15px; color:#173b2a; background:#f2ead8; border:0; border-radius:999px; padding:13px 26px; cursor:pointer; }
+    .new-year-enter:active { transform:scale(.98); }
     @keyframes nyFade { from{opacity:0}to{opacity:1} } @keyframes nyCardIn { from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:none} }
     .pin-marker.active, .pin-marker.intro { animation:pinSelectPulse .55s ease-out; }
     @keyframes pinSelectPulse { 0%{transform:scale(1)} 45%{transform:scale(1.65)} 100%{transform:scale(1.15)} }
@@ -3065,142 +3056,45 @@
       }
     }
 
-    .birthday-card-stage {
-      position: relative;
-      z-index: 2;
-      width: 100%;
-      max-width: 390px;
-      background: var(--bg-paper);
-      border: 1px solid var(--gold-border);
-      border-radius: 20px;
-      padding: 26px 22px 22px;
-      text-align: center;
-      box-shadow: 0 18px 44px rgba(44, 35, 28, 0.24);
-      animation: celebCardPop 4.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    .celebration-overlay.birthday-postcard-overlay { padding:0; background:#0d2318; backdrop-filter:none; -webkit-backdrop-filter:none; animation:birthdayOverlayLife 4.2s cubic-bezier(0.22,1,0.36,1) forwards; }
+    @keyframes birthdayOverlayLife { 0%{opacity:0} 10%{opacity:1} 88%{opacity:1} 100%{opacity:0} }
+    .birthday-postcard { position:absolute; inset:0; overflow:hidden; color:#faf5e9; font-family:'Plus Jakarta Sans',sans-serif; background:radial-gradient(ellipse 120% 55% at 50% -8%,rgba(233,201,133,.20),transparent 55%),radial-gradient(ellipse 90% 60% at 50% 42%,#27563d 0%,#173a28 48%,#0b2014 100%); animation:birthdayPostcardIn .7s cubic-bezier(.22,1,.36,1) both; }
+    @keyframes birthdayPostcardIn { from{opacity:0;transform:scale(1.015)} to{opacity:1;transform:none} }
+    .birthday-topo { position:absolute; inset:0; width:100%; height:100%; opacity:.10; }
+    .birthday-vignette { position:absolute; inset:0; z-index:8; pointer-events:none; background:radial-gradient(ellipse 105% 90% at 50% 45%,transparent 55%,rgba(4,14,8,.55) 100%); }
+    .birthday-frame { position:absolute; inset:18px; z-index:5; pointer-events:none; border:1px solid rgba(216,183,106,.55); }
+    .birthday-frame::before { content:""; position:absolute; inset:5px; border:1px solid rgba(247,243,234,.20); }
+    .birthday-corner { position:absolute; width:14px; height:14px; z-index:6; border-color:#d8b76a; border-style:solid; pointer-events:none; }
+    .birthday-corner.tl{top:14px;left:14px;border-width:1px 0 0 1px}.birthday-corner.tr{top:14px;right:14px;border-width:1px 1px 0 0}
+    .birthday-corner.bl{bottom:14px;left:14px;border-width:0 0 1px 1px}.birthday-corner.br{bottom:14px;right:14px;border-width:0 1px 1px 0}
+    .birthday-content { position:absolute; inset:0; z-index:4; display:flex; flex-direction:column; align-items:center; text-align:center; padding:clamp(38px,9.2dvh,78px) 40px clamp(30px,6.8dvh,58px); }
+    .birthday-kicker { font-size:10.5px; font-weight:700; letter-spacing:.34em; text-indent:.34em; text-transform:uppercase; color:rgba(233,201,133,.92); white-space:nowrap; }
+    .birthday-kicker .dot{color:rgba(247,243,234,.55)}
+    .birthday-rule-top { width:44px; height:1px; margin-top:16px; background:linear-gradient(90deg,transparent,#c9a45c,transparent); }
+    .birthday-age-num { font-family:'Cormorant Garamond',Georgia,serif; font-weight:500; font-size:min(208px,53vw,27dvh); line-height:.92; margin-top:clamp(14px,4dvh,34px); letter-spacing:-.01em; background:linear-gradient(168deg,#f6e3ae 0%,#e6c87e 30%,#b98c3e 52%,#e9cf92 72%,#a67c33 100%); -webkit-background-clip:text; background-clip:text; color:transparent; filter:drop-shadow(0 2px 3px rgba(0,0,0,.45)) drop-shadow(0 10px 22px rgba(0,0,0,.35)); }
+    .birthday-anni { font-family:'Cormorant Garamond',Georgia,serif; font-style:italic; font-size:21px; letter-spacing:.06em; color:rgba(247,243,234,.88); margin-top:2px; }
+    .birthday-heading { font-family:'Playfair Display',Georgia,serif; font-weight:500; font-size:clamp(30px,10vw,39px); line-height:1.16; color:#faf5e9; margin-top:clamp(20px,5dvh,42px); text-shadow:0 2px 14px rgba(0,0,0,.35); }
+    .birthday-heading em { font-family:'Cormorant Garamond',Georgia,serif; font-style:italic; font-weight:600; font-size:clamp(42px,14.4vw,56px); line-height:1.05; color:#f3e5bd; }
+    .birthday-orn { display:flex; align-items:center; gap:12px; margin-top:clamp(16px,3.5dvh,30px); }
+    .birthday-orn .line{width:52px;height:1px;background:linear-gradient(90deg,transparent,rgba(216,183,106,.85))}
+    .birthday-orn .line.r{background:linear-gradient(90deg,rgba(216,183,106,.85),transparent)}
+    .birthday-orn .dia{width:7px;height:7px;transform:rotate(45deg);background:linear-gradient(135deg,#f0d896,#b98c3e);box-shadow:0 0 8px rgba(233,201,133,.55)}
+    .birthday-sub { font-family:'Cormorant Garamond',Georgia,serif; font-style:italic; font-size:19.5px; line-height:1.45; color:rgba(247,243,234,.82); margin-top:22px; max-width:270px; }
+    .birthday-spacer{flex:1}
+    .birthday-date { font-size:10px; font-weight:700; letter-spacing:.30em; text-indent:.30em; text-transform:uppercase; color:rgba(247,243,234,.62); }
+    .birthday-confetti { position:absolute; inset:0; overflow:hidden; pointer-events:none; }
+    .birthday-confetti.back{z-index:2}.birthday-confetti.mid{z-index:6}.birthday-confetti.front{z-index:9}
+    .birthday-piece { position:absolute; will-change:transform,opacity; animation:birthdayConfettiFall var(--dur,3.8s) cubic-bezier(.25,.46,.45,.94) var(--delay,0s) forwards; }
+    @keyframes birthdayConfettiFall {
+      0%{transform:translate3d(0,-6dvh,0) rotate(0deg) skewX(var(--skew,0deg)) scaleY(var(--flip,.7));opacity:0}
+      10%{opacity:var(--op,.9)}
+      55%{transform:translate3d(var(--drift,18px),52dvh,0) rotate(calc(var(--rot,420deg)*.55)) skewX(calc(var(--skew,0deg)*-1)) scaleY(.28)}
+      100%{transform:translate3d(calc(var(--drift,18px)*-.45),112dvh,0) rotate(var(--rot,420deg)) skewX(var(--skew,0deg)) scaleY(var(--flip,.7));opacity:0}
     }
-
-    @keyframes celebCardPop {
-      0% { transform: translateY(14px) scale(0.94); opacity: 0; }
-      14% { transform: translateY(0) scale(1); opacity: 1; }
-      85% { transform: translateY(0) scale(1); opacity: 1; }
-      100% { transform: translateY(-8px) scale(0.98); opacity: 0; }
-    }
-
-    .candle-scene {
-      position: relative;
-      width: 96px;
-      height: 112px;
-      margin: 0 auto 10px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: flex-end;
-    }
-
-    .candle-halo {
-      position: absolute;
-      top: 4px;
-      left: 50%;
-      width: 68px;
-      height: 68px;
-      transform: translateX(-50%) scale(0.2);
-      border-radius: 50%;
-      background: radial-gradient(circle, rgba(245, 215, 142, 0.72) 0%, rgba(231, 198, 90, 0.18) 55%, transparent 75%);
-      opacity: 0;
-      animation: candleHaloIgnite 3.6s ease-out 0.35s forwards;
-    }
-
-    @keyframes candleHaloIgnite {
-      0% { opacity: 0; transform: translateX(-50%) scale(0.2); }
-      22% { opacity: 1; transform: translateX(-50%) scale(1.08); }
-      55% { opacity: 0.85; transform: translateX(-50%) scale(0.96); }
-      100% { opacity: 1; transform: translateX(-50%) scale(1.04); }
-    }
-
-    .candle-flame {
-      width: 18px;
-      height: 28px;
-      border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%;
-      background: radial-gradient(circle at 50% 72%, #fffaf0 0%, #f5d78e 42%, #d97a38 92%);
-      box-shadow: 0 0 14px rgba(231, 198, 90, 0.85);
-      transform-origin: bottom center;
-      transform: scale(0);
-      opacity: 0;
-      margin-bottom: -2px;
-      z-index: 2;
-      animation:
-        flameIgnite 1.45s cubic-bezier(0.34, 1.56, 0.64, 1) 0.32s forwards,
-        flameFlicker 1.65s ease-in-out 0.78s infinite alternate;
-    }
-
-    @keyframes flameIgnite {
-      0% { transform: scale(0); opacity: 0; }
-      70% { transform: scale(1.18); opacity: 1; }
-      100% { transform: scale(1); opacity: 1; }
-    }
-
-    @keyframes flameFlicker {
-      0% { transform: scale(1) rotate(-2.5deg); }
-      100% { transform: scale(1.06, 0.96) rotate(2.5deg); }
-    }
-
-    .candle-wick {
-      width: 2.5px;
-      height: 8px;
-      background: #2c231c;
-      border-radius: 2px;
-      z-index: 1;
-    }
-
-    .candle-body {
-      width: 28px;
-      height: 54px;
-      background: linear-gradient(180deg, #fffdf9 0%, #f1e6d3 100%);
-      border: 1px solid var(--border);
-      border-radius: 6px 6px 4px 4px;
-      position: relative;
-      overflow: hidden;
-      box-shadow: inset -4px 0 8px rgba(44, 35, 28, 0.06);
-    }
-
-    .candle-body::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background: repeating-linear-gradient(
-        -28deg,
-        transparent 0px,
-        transparent 8px,
-        rgba(122, 73, 56, 0.16) 8px,
-        rgba(122, 73, 56, 0.16) 13px
-      );
-    }
-
-    .candle-holder {
-      width: 48px;
-      height: 7px;
-      background: var(--gold-border);
-      border-radius: 999px;
-      margin-top: -1px;
-    }
-
-    .celeb-kicker {
-      font-size: 0.74rem;
-      font-weight: 700;
-      letter-spacing: 0.09em;
-      text-transform: uppercase;
-      color: var(--accent);
-      margin-bottom: 4px;
-    }
-
-    .celeb-heading {
-      font-family: 'Playfair Display', Georgia, serif;
-      font-size: 1.55rem;
-      font-weight: 700;
-      color: var(--ink);
-      line-height: 1.2;
-      margin-bottom: 6px;
-    }
+    .birthday-dust { position:absolute; border-radius:50%; background:radial-gradient(circle,rgba(246,227,174,.95),rgba(233,201,133,.35) 55%,transparent 72%); animation:birthdayDustDrift var(--dur,3.8s) ease-in-out var(--delay,0s) forwards; }
+    @keyframes birthdayDustDrift { 0%{transform:translateY(-4dvh);opacity:0} 18%{opacity:var(--op,.6)} 100%{transform:translateY(58dvh);opacity:0} }
+    .birthday-streamer { position:absolute; z-index:3; opacity:.8; filter:drop-shadow(0 3px 5px rgba(0,0,0,.35)); }
+    @media (prefers-reduced-motion: reduce) { .birthday-piece,.birthday-dust{animation:none;opacity:var(--op,.7)} .birthday-postcard{animation:none} }
 
     .boarding-pass-card {
       position: relative;
@@ -6474,7 +6368,7 @@
   </section>
 
   <div id="celebrationOverlay" class="celebration-overlay hidden" role="status" aria-live="polite"></div>
-  <div id="newYearOverlay" class="new-year-overlay hidden" role="dialog" aria-modal="true" aria-label="Auguri di buon anno"><div class="fireworks-layer" aria-hidden="true"><i class="firework"></i><i class="firework"></i><i class="firework"></i><i class="firework"></i><i class="firework"></i><i class="firework"></i><i class="firework"></i><i class="firework"></i><i class="firework"></i></div><div class="new-year-card"><h2>Un nuovo anno, nuovi ricordi da custodire</h2><p id="newYearGreeting">Buon 2027!</p><button type="button" id="closeNewYearBtn" class="btn btn-sage">Entra nel taccuino</button></div></div>
+  <div id="newYearOverlay" class="new-year-overlay hidden" role="dialog" aria-modal="true" aria-label="Auguri di buon anno"><canvas id="newYearFireworks" class="new-year-fireworks" aria-hidden="true"></canvas><div class="new-year-veil" aria-hidden="true"></div><div class="new-year-card"><div class="new-year-eyebrow">Vent'anni</div><h2>Un altro giro intorno al sole, insieme</h2><p id="newYearGreeting">Buon 2027!</p><button type="button" id="closeNewYearBtn" class="new-year-enter">Entra nel taccuino</button></div></div>
   <div id="toastNotice" class="toast-notice" role="status" aria-live="polite"></div>
 
   <div id="capsuleUnlockOverlay" class="capsule-unlock-overlay hidden" role="dialog" aria-modal="true" aria-label="Una capsula si è sbloccata">
@@ -9721,58 +9615,91 @@
       }
       if (celebrationOverlay) {
         celebrationOverlay.classList.add("hidden");
+        celebrationOverlay.classList.remove("birthday-postcard-overlay");
         celebrationOverlay.innerHTML = "";
       }
     }
 
-    function buildConfettiPiecesHtml() {
-      const colors = ["#e7c65a", "#7a4938", "#4d6352", "#6b8ea8", "#f5d78e", "#c95648"];
+    function buildBirthdayConfettiHtml(layer) {
+      const metals = [
+        "linear-gradient(135deg,#f7e7b4 0%,#e3c276 38%,#a87f36 62%,#ecd28c 100%)",
+        "linear-gradient(135deg,#e9cf92 0%,#c39a4a 45%,#8f6a2a 70%,#e6c87e 100%)",
+        "linear-gradient(135deg,#fdf3d0 0%,#ecd28c 40%,#b98c3e 75%,#f2dc9e 100%)",
+        "linear-gradient(135deg,#d9b96a 0%,#a87f36 50%,#e9cf92 100%)",
+        "linear-gradient(135deg,#f3e5bd 0%,#d8b76a 45%,#96702e 80%,#e3c276 100%)"
+      ];
+      const sage = "linear-gradient(135deg,#cfe0cf 0%,#8fae94 55%,#5f7f68 100%)";
+      const terra = "linear-gradient(135deg,#e8a583 0%,#c06a45 55%,#8f4526 100%)";
+      const conf = layer === "front"
+        ? { count: 7, dust: 0, w: [11, 19], op: [.5, .8], shadow: "0 10px 20px rgba(0,0,0,.5)", blur: 2.6, edgeOnly: true }
+        : layer === "mid"
+          ? { count: 56, dust: 20, w: [6, 11], op: [.8, 1], shadow: "0 3px 7px rgba(0,0,0,.45),inset 0 1px 1px rgba(255,250,230,.75)", avoidText: true }
+          : { count: 90, dust: 42, w: [4.5, 9], op: [.5, .85], shadow: "0 2px 5px rgba(0,0,0,.35)" };
       const pieces = [];
-      for (let i = 0; i < 34; i++) {
-        const left = ((i * 29 + 7) % 98) + 1;
-        const color = colors[i % colors.length];
-        const delay = ((i % 9) * 0.09).toFixed(2);
-        const dur = (2.35 + (i % 5) * 0.16).toFixed(2);
-        const drift = ((i % 2 === 0 ? 1 : -1) * (14 + (i % 4) * 9)) + "px";
-        const rot = ((i % 2 === 0 ? 1 : -1) * (320 + (i % 5) * 70)) + "deg";
-        pieces.push(
-          `<span class="confetti-piece" style="left:${left}%; background:${color}; --delay:${delay}s; --dur:${dur}s; --drift:${drift}; --rot:${rot};"></span>`
-        );
+      for (let i = 0; i < conf.count; i++) {
+        const shape = Math.random();
+        const w = conf.w[0] + Math.random() * (conf.w[1] - conf.w[0]);
+        const h = shape < .34 ? w : shape < .72 ? w * (1.7 + Math.random() * 1.1) : w * (.55 + Math.random() * .4);
+        const br = shape < .34 ? "50%" : "1.5px";
+        const pick = Math.random();
+        const bg = pick < .88 ? metals[Math.floor(Math.random() * metals.length)] : pick < .95 ? sage : terra;
+        let left = Math.random() * 97;
+        if (conf.edgeOnly) left = Math.random() < .5 ? Math.random() * 13 : 84 + Math.random() * 13;
+        else if (conf.avoidText && Math.random() < .55) left = Math.random() < .5 ? Math.random() * 18 : 80 + Math.random() * 17;
+        const top = -14 + Math.random() * 62;
+        const op = (conf.op[0] + Math.random() * (conf.op[1] - conf.op[0])).toFixed(2);
+        const dur = (3.8 + Math.random() * .9).toFixed(2);
+        const delay = (-Math.random() * 1.15).toFixed(2);
+        const drift = Math.round((Math.random() - .5) * 56) + "px";
+        const rot = Math.round((Math.random() < .5 ? -1 : 1) * (300 + Math.random() * 340)) + "deg";
+        const skew = Math.round(Math.random() * 36 - 18) + "deg";
+        const flip = (.25 + Math.random() * .75).toFixed(2);
+        pieces.push(`<span class="birthday-piece" style="left:${left.toFixed(1)}%;top:${top.toFixed(1)}%;width:${w.toFixed(1)}px;height:${h.toFixed(1)}px;border-radius:${br};background:${bg};box-shadow:${conf.shadow};${conf.blur ? `filter:blur(${conf.blur}px);` : ""}--op:${op};--dur:${dur}s;--delay:${delay}s;--drift:${drift};--rot:${rot};--skew:${skew};--flip:${flip}"></span>`);
+      }
+      for (let i = 0; i < conf.dust; i++) {
+        const size = (2 + Math.random() * 5).toFixed(1);
+        pieces.push(`<span class="birthday-dust" style="left:${(Math.random() * 98).toFixed(1)}%;top:${(-6 + Math.random() * 62).toFixed(1)}%;width:${size}px;height:${size}px;--op:${(.25 + Math.random() * .55).toFixed(2)};--dur:${(3.8 + Math.random() * .8).toFixed(2)}s;--delay:${(-Math.random() * 1.1).toFixed(2)}s"></span>`);
       }
       return pieces.join("");
+    }
+
+    function birthdayAgeWords(age) {
+      const words = { 18: "diciotto", 19: "diciannove", 20: "vent’anni", 21: "ventuno", 22: "ventidue", 23: "ventitré", 24: "ventiquattro", 25: "venticinque", 26: "ventisei", 27: "ventisette", 28: "ventotto", 29: "ventinove", 30: "trenta" };
+      if (age === 20) return "vent’anni, oggi";
+      return words[age] ? `${words[age]} anni, oggi` : `${age} anni, oggi`;
     }
 
     function triggerBirthdayCelebration(personName, ageNumber) {
       if (!celebrationOverlay) return;
       closeCelebrationOverlay();
-
-      const isBirthdayOwner =
-        (personName === "Samuele" && currentUser === "samuele") ||
-        (personName === "Chiara" && currentUser === "chiara");
       const displayPersonName = personName === "Samuele" ? "Samu" : personName;
-      const yearsLine = ageNumber
-        ? (isBirthdayOwner
-          ? `Oggi compi ${escapeHtml(ageNumber)} anni`
-          : `Oggi ${escapeHtml(displayPersonName)} compie ${escapeHtml(ageNumber)} anni`)
-        : "Oggi è un giorno speciale";
-
+      const dateLabel = personName === "Samuele" ? "6 dicembre" : "28 aprile";
       celebrationOverlay.innerHTML = `
-        <div class="confetti-layer" aria-hidden="true">
-          ${buildConfettiPiecesHtml()}
-        </div>
-        <div class="birthday-card-stage">
-          <div class="candle-scene" aria-hidden="true">
-            <div class="candle-halo"></div>
-            <div class="candle-flame"></div>
-            <div class="candle-wick"></div>
-            <div class="candle-body"></div>
-            <div class="candle-holder"></div>
+        <div class="birthday-postcard" role="img" aria-label="Buon compleanno ${escapeHtml(displayPersonName)}, ${escapeHtml(ageNumber)} anni">
+          <svg class="birthday-topo" viewBox="0 0 390 844" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="#b7d0ae" stroke-width="1"><path d="M-50 120 C70 40,180 170,300 90 S440 40,480 110"/><path d="M-50 168 C70 88,180 218,300 138 S440 88,480 158"/><path d="M-50 216 C70 136,180 266,300 186 S440 136,480 206"/><path d="M-50 640 C80 560,200 690,315 610 S440 560,480 630"/><path d="M-50 690 C80 610,200 740,315 660 S440 610,480 680"/><path d="M-50 740 C80 660,200 790,315 710 S440 660,480 730"/></g></svg>
+          <svg class="birthday-streamer" style="left:-14px;top:96px" width="120" height="240" viewBox="0 0 120 240" aria-hidden="true"><defs><linearGradient id="birthdayStreamerA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f2dc9e"/><stop offset=".5" stop-color="#c39a4a"/><stop offset="1" stop-color="#ecd28c"/></linearGradient></defs><path d="M18 0 C70 40,6 84,52 124 C92 158,30 196,66 240" fill="none" stroke="url(#birthdayStreamerA)" stroke-width="3.2" stroke-linecap="round"/></svg>
+          <svg class="birthday-streamer" style="right:-18px;top:51%" width="120" height="260" viewBox="0 0 120 260" aria-hidden="true"><defs><linearGradient id="birthdayStreamerB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ecd28c"/><stop offset=".55" stop-color="#b98c3e"/><stop offset="1" stop-color="#f2dc9e"/></linearGradient></defs><path d="M96 0 C44 46,108 92,62 134 C22 170,86 210,52 260" fill="none" stroke="url(#birthdayStreamerB)" stroke-width="3" stroke-linecap="round"/></svg>
+          <div class="birthday-confetti back" aria-hidden="true">${buildBirthdayConfettiHtml("back")}</div>
+          <div class="birthday-content">
+            <div class="birthday-kicker">Vent’anni <span class="dot">·</span> Il nostro taccuino</div>
+            <div class="birthday-rule-top"></div>
+            <div class="birthday-age-num">${escapeHtml(ageNumber)}</div>
+            <div class="birthday-anni">${escapeHtml(birthdayAgeWords(ageNumber))}</div>
+            <div class="birthday-heading">Buon compleanno<br><em>${escapeHtml(displayPersonName)}</em></div>
+            <div class="birthday-orn"><span class="line"></span><span class="dia"></span><span class="line r"></span></div>
+            <p class="birthday-sub">Un altro anno da custodire,<br>pagina dopo pagina, insieme.</p>
+            <div class="birthday-spacer"></div>
+            <div class="birthday-orn" style="margin:0 0 18px"><span class="line"></span><span class="dia" style="width:5px;height:5px"></span><span class="line r"></span></div>
+            <div class="birthday-date">${dateLabel}</div>
           </div>
-          <div class="celeb-kicker">${yearsLine}</div>
-          <div class="celeb-heading">Buon compleanno ${escapeHtml(displayPersonName)}!</div>
+          <div class="birthday-confetti mid" aria-hidden="true">${buildBirthdayConfettiHtml("mid")}</div>
+          <div class="birthday-frame" aria-hidden="true"></div>
+          <span class="birthday-corner tl"></span><span class="birthday-corner tr"></span><span class="birthday-corner bl"></span><span class="birthday-corner br"></span>
+          <div class="birthday-vignette" aria-hidden="true"></div>
+          <div class="birthday-confetti front" aria-hidden="true">${buildBirthdayConfettiHtml("front")}</div>
         </div>
       `;
-
+      celebrationOverlay.classList.add("birthday-postcard-overlay");
       celebrationOverlay.classList.remove("hidden");
       celebrationTimer = setTimeout(closeCelebrationOverlay, 4000);
     }
@@ -9834,6 +9761,157 @@
 
     celebrationOverlay.addEventListener("click", closeCelebrationOverlay);
 
+    let newYearFireworksStop = null;
+    let newYearCloseTimer = null;
+
+    function startNewYearFireworks(canvas) {
+      if (!canvas || !canvas.getContext) return null;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return null;
+      const palettes = [
+        ["#ffd98a", "#f2b95c", "#fff0c4", "#e59a3c"],
+        ["#a8d8a8", "#6fbf7f", "#dff2c8", "#3f9e63"],
+        ["#e89a6b", "#d96f43", "#ffc4a3", "#c75b39"],
+        ["#fff6df", "#f2ead8", "#e8d9b0"]
+      ];
+      let width = 0, height = 0, raf = 0, last = 0, elapsed = 0, nextLaunch = 0;
+      let stars = [], rockets = [], particles = [], flashes = [];
+      const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      function resize() {
+        const rect = canvas.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = Math.max(1, rect.width); height = Math.max(1, rect.height);
+        canvas.width = Math.round(width * dpr); canvas.height = Math.round(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        stars = Array.from({ length: 90 }, () => ({ x: Math.random() * width, y: Math.random() * height * .75, r: Math.random() * 1.1 + .3, a: .12 + Math.random() * .5 }));
+      }
+
+      function burst(cx, cy, palette, count, speed) {
+        for (let i = 0; i < count; i++) {
+          const angle = (i / count) * Math.PI * 2 + (Math.random() - .5) * .14;
+          const sp = speed * (.72 + Math.random() * .38);
+          particles.push({
+            x: cx, y: cy, vx: Math.cos(angle) * sp, vy: Math.sin(angle) * sp,
+            age: 0, life: .75 + Math.random() * .55,
+            color: palette[Math.floor(Math.random() * palette.length)],
+            width: 1.7 + Math.random() * .5, trail: [], sparkle: Math.random() < .3
+          });
+        }
+        flashes.push({ x: cx, y: cy, age: 0, color: palette[0] });
+      }
+
+      function launch() {
+        const palette = palettes[Math.floor(Math.random() * palettes.length)];
+        rockets.push({
+          x: width * (.12 + Math.random() * .76), y: height + 8,
+          targetY: height * (.1 + Math.random() * .62),
+          vy: -(height * (.78 + Math.random() * .22)), palette, sparks: []
+        });
+      }
+
+      function drawBackground() {
+        const g = ctx.createLinearGradient(0, 0, 0, height);
+        g.addColorStop(0, "#08170f"); g.addColorStop(.55, "#10281b"); g.addColorStop(1, "#0a1c12");
+        ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
+        ctx.fillStyle = g; ctx.fillRect(0, 0, width, height);
+        ctx.fillStyle = "#f7f3ea";
+        for (const star of stars) { ctx.globalAlpha = star.a; ctx.beginPath(); ctx.arc(star.x, star.y, star.r, 0, Math.PI * 2); ctx.fill(); }
+        ctx.globalAlpha = 1; ctx.globalCompositeOperation = "lighter"; ctx.lineCap = "round";
+      }
+
+      function frame(now) {
+        if (!last) last = now;
+        const dt = Math.min((now - last) / 1000, .05); last = now; elapsed += dt;
+        if (elapsed >= nextLaunch) { launch(); nextLaunch = elapsed + .65 + Math.random() * .35; }
+        drawBackground();
+
+        rockets = rockets.filter((rocket) => {
+          rocket.y += rocket.vy * dt;
+          rocket.sparks.push({ x: rocket.x + (Math.random() - .5) * 5, y: rocket.y + 4 + Math.random() * 10, age: 0 });
+          ctx.strokeStyle = rocket.palette[1]; ctx.globalAlpha = .9; ctx.lineWidth = 1.7;
+          ctx.beginPath(); ctx.moveTo(rocket.x, rocket.y + 12); ctx.lineTo(rocket.x, rocket.y); ctx.stroke();
+          ctx.fillStyle = "#fff6df"; ctx.shadowColor = rocket.palette[0]; ctx.shadowBlur = 12;
+          ctx.beginPath(); ctx.arc(rocket.x, rocket.y, 2.2, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+          rocket.sparks = rocket.sparks.filter((spark) => {
+            spark.age += dt; spark.y += 42 * dt;
+            const fade = Math.max(0, 1 - spark.age / .38);
+            if (!fade) return false;
+            ctx.globalAlpha = fade * .75; ctx.fillStyle = "#ffd98a";
+            ctx.beginPath(); ctx.arc(spark.x, spark.y, 1, 0, Math.PI * 2); ctx.fill();
+            return true;
+          });
+          if (rocket.y <= rocket.targetY) {
+            const scale = Math.min(width, height) / 390;
+            burst(rocket.x, rocket.targetY, rocket.palette, 82 + Math.floor(Math.random() * 34), (92 + Math.random() * 34) * Math.max(.72, scale));
+            return false;
+          }
+          return true;
+        });
+
+        flashes = flashes.filter((flash) => {
+          flash.age += dt;
+          const fade = Math.max(0, .8 - flash.age);
+          if (!fade) return false;
+          const fg = ctx.createRadialGradient(flash.x, flash.y, 0, flash.x, flash.y, 46);
+          fg.addColorStop(0, "rgba(255,246,223,.55)"); fg.addColorStop(1, "rgba(255,246,223,0)");
+          ctx.globalAlpha = fade; ctx.fillStyle = fg;
+          ctx.beginPath(); ctx.arc(flash.x, flash.y, 46, 0, Math.PI * 2); ctx.fill();
+          return true;
+        });
+
+        particles = particles.filter((particle) => {
+          particle.age += dt;
+          const fade = Math.max(0, 1 - particle.age / particle.life);
+          if (!fade) return false;
+          particle.trail.push({ x: particle.x, y: particle.y });
+          if (particle.trail.length > 7) particle.trail.shift();
+          particle.vy += 95 * dt; // gravita': le scintille ricadono
+          const drag = Math.pow(.86, dt * 3);
+          particle.vx *= drag; particle.vy *= drag;
+          particle.x += particle.vx * dt; particle.y += particle.vy * dt;
+          ctx.strokeStyle = particle.color;
+          for (let i = 1; i < particle.trail.length; i++) {
+            const t = i / particle.trail.length;
+            ctx.globalAlpha = fade * (.2 + .8 * t * t);
+            ctx.lineWidth = particle.width * (.4 + .6 * t);
+            ctx.beginPath(); ctx.moveTo(particle.trail[i - 1].x, particle.trail[i - 1].y);
+            ctx.lineTo(particle.trail[i].x, particle.trail[i].y); ctx.stroke();
+          }
+          ctx.globalAlpha = fade * .45; ctx.fillStyle = particle.color;
+          ctx.beginPath(); ctx.arc(particle.x, particle.y, 4, 0, Math.PI * 2); ctx.fill();
+          ctx.globalAlpha = fade; ctx.fillStyle = "#fff6df";
+          ctx.beginPath(); ctx.arc(particle.x, particle.y, 1.35, 0, Math.PI * 2); ctx.fill();
+          if (particle.sparkle) {
+            ctx.globalAlpha = fade * .8; ctx.strokeStyle = "#fff6df"; ctx.lineWidth = .8;
+            ctx.beginPath(); ctx.moveTo(particle.x - 4, particle.y); ctx.lineTo(particle.x + 4, particle.y);
+            ctx.moveTo(particle.x, particle.y - 4); ctx.lineTo(particle.x, particle.y + 4); ctx.stroke();
+          }
+          return true;
+        });
+        ctx.globalAlpha = 1;
+        raf = requestAnimationFrame(frame);
+      }
+
+      resize();
+      window.addEventListener("resize", resize);
+      // Esplosioni iniziali attorno alla card, come nell'anteprima approvata.
+      const scale = Math.max(.72, Math.min(width, height) / 390);
+      burst(width * .23, height * .2, palettes[0], 105, 118 * scale);
+      burst(width * .8, height * .16, palettes[1], 92, 104 * scale);
+      burst(width * .5, height * .1, palettes[3], 68, 76 * scale);
+      burst(width * .85, height * .76, palettes[2], 88, 96 * scale);
+      burst(width * .16, height * .79, palettes[0], 78, 88 * scale);
+      if (reduced) {
+        // Un solo fotogramma statico, senza animazione continua.
+        for (let i = 0; i < 28; i++) frame(performance.now() + i * 16);
+        cancelAnimationFrame(raf);
+      } else {
+        raf = requestAnimationFrame(frame);
+      }
+      return () => { cancelAnimationFrame(raf); window.removeEventListener("resize", resize); };
+    }
+
     function triggerNewYearCelebration(year) {
       const overlay = document.getElementById("newYearOverlay");
       const greeting = document.getElementById("newYearGreeting");
@@ -9841,8 +9919,16 @@
       if (!overlay || !greeting || !closeBtn) return;
       greeting.textContent = `Buon ${year}!`;
       overlay.classList.remove("hidden");
-      closeBtn.onclick = () => overlay.classList.add("hidden");
-      setTimeout(() => overlay.classList.add("hidden"), 4000);
+      if (newYearFireworksStop) newYearFireworksStop();
+      newYearFireworksStop = startNewYearFireworks(document.getElementById("newYearFireworks"));
+      const close = () => {
+        overlay.classList.add("hidden");
+        if (newYearFireworksStop) { newYearFireworksStop(); newYearFireworksStop = null; }
+        if (newYearCloseTimer) { clearTimeout(newYearCloseTimer); newYearCloseTimer = null; }
+      };
+      closeBtn.onclick = close;
+      if (newYearCloseTimer) clearTimeout(newYearCloseTimer);
+      newYearCloseTimer = setTimeout(close, 4000);
     }
 
     function evaluateDailyCelebration() {
