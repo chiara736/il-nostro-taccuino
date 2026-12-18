@@ -6393,6 +6393,174 @@
     .capsule-unlock-hint{color:#cfe0c0}
     .wrapped-summary-label{color:#d3e2c2}
     .wrapped-close-name,.wrapped-seeyou{color:#e2f0d5}
+    /* ===== v24 Ruota del ripasso + distanze Studio omogenee =====
+       Studio: un solo ritmo verticale (18px) tra TUTTE le sezioni,
+       qualunque sia l'ordine personale dei blocchi. Flashcard e Ruota
+       stanno sotto Totale settimanale (blocco "ripasso"), righe a 10px
+       tra loro come nell'anteprima studio-ruota-b approvata. */
+    #studyWidgetBody{display:flex;flex-direction:column;gap:18px}
+    #studyWidgetBody>[data-block]{margin-top:0!important;margin-bottom:0!important}
+    .study-review-section{display:grid;gap:10px;min-width:0}
+    .study-review-section .flashcard-row{margin-top:0}
+    .widget-card.uni-open .study-review-section{display:none}
+    .review-wheel-row-main{flex:1;min-width:0}
+    .review-wheel-row-icon{position:relative;flex:0 0 34px;width:34px;height:34px;
+      border-radius:50%;border:1.5px solid var(--forest);
+      box-shadow:3px 3px 0 #d8e2c2;
+      background:conic-gradient(from -20deg,#1e4634 0 45deg,#d8e2c2 45deg 90deg,
+        #b06a45 90deg 135deg,#eef2e2 135deg 180deg,#7d9b76 180deg 225deg,
+        #f0e4cf 225deg 270deg,#33523f 270deg 315deg,#c9d8c0 315deg 360deg)}
+    .review-wheel-row-icon::before{content:"";position:absolute;inset:11px;
+      border-radius:50%;background:#fffdf8;border:1.5px solid var(--forest)}
+    .review-wheel-row-icon::after{content:"";position:absolute;top:-5px;left:50%;
+      transform:translateX(-50%);width:0;height:0;border-left:5px solid transparent;
+      border-right:5px solid transparent;border-top:7px solid #b06a45}
+    .review-wheel-row-pill{flex:none;background:#eef2e6;color:var(--forest);
+      font-size:12.5px;font-weight:750;padding:6px 12px;border-radius:99px}
+    body[data-theme="dark"] .review-wheel-row-icon{border-color:#a9c99b;
+      box-shadow:3px 3px 0 rgba(169,201,155,.35)}
+    body[data-theme="dark"] .review-wheel-row-icon::before{background:#1b3327;
+      border-color:#a9c99b}
+    body[data-theme="dark"] .review-wheel-row-pill{background:#2c4a38;color:#cfe3c2}
+
+    /* Ruota: anteprime ruota-ripasso-1/-2, verde/crema anche in scuro */
+    .review-wheel-subject-row{display:flex;align-items:center;gap:10px;
+      justify-content:space-between;margin:14px 0 4px}
+    .review-wheel-subject-select{max-width:62%;min-width:0;appearance:none;
+      background:#e3ead9;color:#1e4634;border:1px solid #cbd8bd;border-radius:999px;
+      padding:8px 30px 8px 14px;font:700 13.5px 'Plus Jakarta Sans',sans-serif;
+      text-overflow:ellipsis;cursor:pointer;
+      background-image:linear-gradient(45deg,transparent 50%,#1e4634 50%),
+        linear-gradient(135deg,#1e4634 50%,transparent 50%);
+      background-position:calc(100% - 17px) 55%,calc(100% - 12px) 55%;
+      background-size:5px 5px;background-repeat:no-repeat}
+    body[data-theme="dark"] .review-wheel-subject-select{background-color:#2c4a38;
+      color:#e6f0dc;border-color:#54705e;
+      background-image:linear-gradient(45deg,transparent 50%,#cfe3c2 50%),
+        linear-gradient(135deg,#cfe3c2 50%,transparent 50%)}
+    .review-wheel-edit-link{flex:none;border:0;background:transparent;cursor:pointer;
+      font:750 13.5px 'Plus Jakarta Sans',sans-serif;color:var(--forest);padding:8px 2px}
+    body[data-theme="dark"] .review-wheel-edit-link{color:#cfe3c2}
+    .review-wheel-box{position:relative;width:min(296px,80vw);aspect-ratio:1;
+      margin:14px auto 4px}
+    .review-wheel-pointer{position:absolute;top:-3px;left:50%;z-index:3;
+      transform:translateX(-50%);width:0;height:0;border-left:11px solid transparent;
+      border-right:11px solid transparent;border-top:18px solid #b85c38;
+      filter:drop-shadow(0 2px 3px rgba(30,70,52,.25))}
+    .review-wheel-svg{display:block;width:100%;height:100%}
+    .review-wheel-rotor{transform-origin:161px 161px;
+      transition:transform 3.8s cubic-bezier(.12,.72,.08,1)}
+    .review-wheel-seg{stroke:#f7f3ea;stroke-width:2.5}
+    .review-wheel-seg.is-done{opacity:.36}
+    .review-wheel-seg-0{fill:#1e4634}.review-wheel-seg-1{fill:#a8bfa0}
+    .review-wheel-seg-2{fill:#e9dfc9}.review-wheel-seg-3{fill:#c98a63}
+    .review-wheel-seg-4{fill:#7d9b84}.review-wheel-seg-5{fill:#d8dfca}
+    .review-wheel-seg-6{fill:#5d7a5a}.review-wheel-seg-7{fill:#e3d3ae}
+    .review-wheel-label{font-family:'Plus Jakarta Sans',sans-serif;font-weight:700;
+      fill:#33452f;pointer-events:none}
+    .review-wheel-label.on-dark{fill:#f7f3ea}
+    .review-wheel-label.is-done{opacity:.62}
+    body[data-theme="dark"] .review-wheel-seg{stroke:#14261d}
+    body[data-theme="dark"] .review-wheel-seg-0{fill:#2c5a43}
+    body[data-theme="dark"] .review-wheel-seg-1{fill:#7d9b76}
+    body[data-theme="dark"] .review-wheel-seg-2{fill:#d8c9a3}
+    body[data-theme="dark"] .review-wheel-seg-3{fill:#b06a45}
+    body[data-theme="dark"] .review-wheel-seg-4{fill:#5d7a5a}
+    body[data-theme="dark"] .review-wheel-seg-5{fill:#a9bd93}
+    body[data-theme="dark"] .review-wheel-seg-6{fill:#3d6148}
+    body[data-theme="dark"] .review-wheel-seg-7{fill:#cbb98d}
+    .review-wheel-center{position:absolute;inset:0;margin:auto;width:104px;height:104px;
+      border-radius:50%;background:#1e4634;color:#f7f3ea;border:5px solid #f7f3ea;
+      display:flex;flex-direction:column;align-items:center;justify-content:center;
+      box-shadow:0 8px 22px rgba(30,70,52,.28);cursor:pointer;z-index:2;
+      font-family:inherit}
+    .review-wheel-center b{font-family:'Playfair Display',Georgia,serif;
+      font-size:27px;font-weight:600;line-height:1.05}
+    .review-wheel-center span{font-size:9px;letter-spacing:.22em;
+      text-transform:uppercase;color:#cfe0c8;font-weight:700;margin-top:2px}
+    .review-wheel-center:disabled{background:#40584a!important;color:#f3ebd8!important;
+      border-color:#f7f3ea!important;cursor:not-allowed}
+    body[data-theme="dark"] .review-wheel-center{background:#a9c99b;color:#173626;
+      border-color:#14261d}
+    body[data-theme="dark"] .review-wheel-center span{color:#33523f}
+    .review-wheel-progress{display:flex;align-items:center;gap:12px;margin:16px 2px 14px}
+    .review-wheel-progress .bar{flex:1;height:7px;border-radius:99px;
+      background:#e6ddcb;overflow:hidden}
+    .review-wheel-progress .bar i{display:block;height:100%;background:var(--forest);
+      border-radius:99px;transition:width .35s ease}
+    body[data-theme="dark"] .review-wheel-progress .bar{background:rgba(243,235,216,.18)}
+    body[data-theme="dark"] .review-wheel-progress .bar i{background:#a9c99b}
+    .review-wheel-progress span{font-size:12.5px;font-weight:700;color:var(--forest);
+      white-space:nowrap}
+    body[data-theme="dark"] .review-wheel-progress span{color:#cfe3c2}
+    .review-wheel-result{background:#eef2e2;border:1px solid #d8e2c2;border-radius:16px;
+      padding:14px 16px;margin:0 0 14px;text-align:center}
+    body[data-theme="dark"] .review-wheel-result{background:#213d2f;
+      border-color:rgba(169,201,155,.35)}
+    .review-wheel-result-kicker{font-size:10.5px;font-weight:800;letter-spacing:.2em;
+      text-transform:uppercase;color:var(--terra)}
+    .review-wheel-result-topic{font-family:'Playfair Display',Georgia,serif;
+      font-size:24px;font-weight:650;line-height:1.2;color:var(--ink);
+      margin:5px 0 12px;overflow-wrap:anywhere}
+    .review-wheel-result-actions{display:flex;gap:9px}
+    .review-wheel-result-actions button{flex:1;padding:13px 8px;border-radius:999px;
+      cursor:pointer;font:700 14.5px 'Plus Jakarta Sans',sans-serif}
+    .review-wheel-mark{background:var(--forest);border:1px solid var(--forest);
+      color:#f7f3ea;flex:1.3!important}
+    body[data-theme="dark"] .review-wheel-mark{background:#a9c99b;
+      border-color:#a9c99b;color:#173626}
+    .review-wheel-again{background:transparent;border:1px solid var(--border);
+      color:var(--ink)}
+    .review-wheel-cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .review-wheel-card{background:var(--card);border:1px solid var(--border);
+      border-radius:16px;padding:13px 14px;min-width:0}
+    body[data-theme="dark"] .review-wheel-card{background:#1b3327}
+    .review-wheel-card h4{font-size:10px;letter-spacing:.2em;text-transform:uppercase;
+      margin:0 0 8px}
+    .review-wheel-card.done h4{color:#5d7a5a}
+    .review-wheel-card.todo h4{color:var(--terra)}
+    body[data-theme="dark"] .review-wheel-card.done h4{color:#a9c99b}
+    .review-wheel-card ul{list-style:none;margin:0;padding:0}
+    .review-wheel-card li{font-size:12.5px;line-height:1.35;padding:6px 0;
+      border-bottom:1px solid var(--border);display:flex;gap:7px;align-items:flex-start;
+      overflow-wrap:anywhere}
+    .review-wheel-card li:last-child{border-bottom:0}
+    .review-wheel-card.done li{color:var(--ink-muted);text-decoration:line-through;
+      text-decoration-color:#a9bd97}
+    .review-wheel-tick{color:#5d7a5a;font-weight:800;text-decoration:none}
+    body[data-theme="dark"] .review-wheel-tick{color:#a9c99b}
+    .review-wheel-dot{width:7px;height:7px;border-radius:50%;background:#c46a4a;
+      margin-top:5px;flex:none}
+    .review-wheel-empty-list{color:var(--ink-muted);font-size:12.5px;padding:6px 0}
+    .review-wheel-editor-label{font-size:10.5px;font-weight:800;letter-spacing:.2em;
+      color:var(--terra);text-transform:uppercase;margin:18px 0 8px}
+    .review-wheel-editor select,.review-wheel-editor input[type="text"],
+    .review-wheel-editor textarea{width:100%;box-sizing:border-box;padding:12px 14px;
+      border:1px solid var(--border);border-radius:14px;background:var(--card);
+      color:var(--ink);font:inherit;font-size:15px}
+    body[data-theme="dark"] .review-wheel-editor select,
+    body[data-theme="dark"] .review-wheel-editor input[type="text"],
+    body[data-theme="dark"] .review-wheel-editor textarea{background:#1b3327}
+    .review-wheel-editor textarea{min-height:104px;resize:vertical;line-height:1.55}
+    .review-wheel-saved-title{font-family:'Playfair Display',Georgia,serif;
+      font-size:21px;font-weight:600;color:var(--ink);margin:20px 0 3px}
+    .review-wheel-topic-row{display:flex;align-items:center;gap:9px;
+      background:var(--card);border:1px solid var(--border);border-radius:14px;
+      padding:9px 11px;margin-bottom:9px}
+    body[data-theme="dark"] .review-wheel-topic-row{background:#1b3327}
+    .review-wheel-topic-row input[type="text"]{flex:1;min-width:0;border:0!important;
+      background:transparent!important;padding:5px 2px!important;font-weight:600}
+    .review-wheel-topic-status{flex:none;border:0;background:transparent;cursor:pointer;
+      font:800 10.5px 'Plus Jakarta Sans',sans-serif;letter-spacing:.06em;
+      text-transform:uppercase;padding:7px 4px;color:var(--terra)}
+    .review-wheel-topic-status.is-done{color:#5d7a5a}
+    body[data-theme="dark"] .review-wheel-topic-status.is-done{color:#a9c99b}
+    .review-wheel-topic-delete{flex:none;border:0;background:transparent;cursor:pointer;
+      color:var(--ink-muted);font-size:17px;padding:5px}
+    @media (prefers-reduced-motion:reduce){
+      .review-wheel-rotor{transition:none}
+      .review-wheel-progress .bar i{transition:none}}
+
   </style>
 </head>
 <body>
@@ -7278,7 +7446,8 @@
         focusPausedElapsedMs: 0,
         focusIsPaused: false,
         nextExam: null,
-        futureExams: []
+        futureExams: [],
+        reviewWheel: normalizeReviewWheel(null)
       };
     }
 
@@ -7320,6 +7489,49 @@
       out.sort((a, b) => a.date.localeCompare(b.date)
         || a.name.localeCompare(b.name, "it"));
       return out.slice(0, 20);
+    }
+
+    /* v24 Ruota del ripasso: campo aggiuntivo reviewWheel nel documento
+       studio personale esistente (taccuino_study/<persona>, lo stesso di
+       futureExams), scritto solo con merge mirato. Personale per materia:
+       argomenti inseriti una volta, stato ripetuto/da ripetere salvato
+       di volta in volta. Doppioni materia/argomento (maiuscole a parte)
+       scartati; tetti prudenti per non gonfiare il documento. */
+    function normalizeReviewWheel(raw) {
+      const src = raw && typeof raw === "object" ? raw : {};
+      const subjects = [];
+      const seenSubjects = new Set();
+      (Array.isArray(src.subjects) ? src.subjects : []).forEach((rawSubject, si) => {
+        if (!rawSubject || typeof rawSubject !== "object") return;
+        const name = String(rawSubject.name || "").trim().replace(/\s+/g, " ").slice(0, 90);
+        if (!name || seenSubjects.has(name.toLowerCase())) return;
+        seenSubjects.add(name.toLowerCase());
+        const topics = [];
+        const seenTopics = new Set();
+        (Array.isArray(rawSubject.topics) ? rawSubject.topics : []).forEach((rawTopic, ti) => {
+          if (!rawTopic || typeof rawTopic !== "object") return;
+          const topicName = String(rawTopic.name || "").trim().replace(/\s+/g, " ").slice(0, 140);
+          if (!topicName || seenTopics.has(topicName.toLowerCase())) return;
+          seenTopics.add(topicName.toLowerCase());
+          topics.push({
+            id: String(rawTopic.id || `topic_${si}_${ti}`).slice(0, 70),
+            name: topicName,
+            done: Boolean(rawTopic.done),
+            doneAt: Math.max(0, Number(rawTopic.doneAt || 0))
+          });
+        });
+        subjects.push({
+          id: String(rawSubject.id || `subject_${si}`).slice(0, 70),
+          name,
+          topics: topics.slice(0, 200),
+          updatedAt: Math.max(0, Number(rawSubject.updatedAt || 0))
+        });
+      });
+      const cleanSubjects = subjects.slice(0, 30);
+      const wanted = String(src.activeSubject || "").trim().toLowerCase();
+      const active = cleanSubjects.find((x) => x.name.toLowerCase() === wanted)
+        || cleanSubjects[0] || null;
+      return { activeSubject: active ? active.name : "", subjects: cleanSubjects };
     }
 
     let currentUser = null;
@@ -7510,7 +7722,7 @@
        spread+merge non lo azzerano mai da un altro dispositivo. */
     const SECTION_BLOCK_IDS = {
       home: ["birthdays", "worldTour", "workouts", "study", "entries"],
-      study: ["exam", "focus", "week", "calendar"],
+      study: ["exam", "focus", "week", "ripasso", "calendar"],
       workouts: ["week", "today", "sheets", "archive"]
     };
     function normalizeSectionOrder(raw, section) {
@@ -7519,7 +7731,14 @@
       (Array.isArray(raw) ? raw : []).forEach((id) => {
         if (valid.includes(id) && !out.includes(id)) out.push(id);
       });
-      valid.forEach((id) => { if (!out.includes(id)) out.push(id); });
+      valid.forEach((id) => {
+        if (out.includes(id)) return;
+        /* v24: chi aveva gia' un ordine Studio salvato trova il nuovo
+           blocco ripasso subito sotto Totale settimanale, non in fondo. */
+        if (section === "study" && id === "ripasso" && out.includes("week")) {
+          out.splice(out.indexOf("week") + 1, 0, id);
+        } else out.push(id);
+      });
       return out;
     }
     function normalizeWidgetOrders(raw) {
@@ -10740,7 +10959,8 @@
         focusPausedElapsedMs: pausedElapsed,
         focusIsPaused: startedAt ? false : isPaused,
         futureExams: normalizeFutureExams(d.futureExams, d.nextExam),
-        nextExam: normalizeFutureExams(d.futureExams, d.nextExam)[0] || null
+        nextExam: normalizeFutureExams(d.futureExams, d.nextExam)[0] || null,
+        reviewWheel: normalizeReviewWheel(d.reviewWheel)
       };
     }
 
@@ -10962,7 +11182,8 @@
             focusPausedElapsedMs: 0,
             focusIsPaused: false,
             nextExam: null,
-            futureExams: []
+            futureExams: [],
+            reviewWheel: normalizeReviewWheel(null)
           });
         }
       } catch (err) {
@@ -16196,6 +16417,422 @@
       if (retryBtn) retryBtn.onclick = () => startFlashSession(deck.id, wrongIds);
     }
 
+    /* ===== v24 Ruota del ripasso =====
+       Argomenti per materia salvati nel documento studio personale
+       (campo reviewWheel, merge mirato come futureExams). Gira solo tra
+       gli argomenti da ripetere; segnato ripetuto, l'argomento si spegne
+       sulla ruota e passa nell'elenco Ripetuti. Azzera per un nuovo giro. */
+    let reviewWheelRotation = 0;
+    let reviewWheelSpinning = false;
+
+    function getReviewWheel() {
+      const ownData = studyData[currentUser] || createEmptyStudyPerson();
+      return normalizeReviewWheel(ownData.reviewWheel);
+    }
+
+    function getReviewWheelSubject(data, name) {
+      const wheel = normalizeReviewWheel(data);
+      const wanted = String(name || wheel.activeSubject || "").trim().toLowerCase();
+      return wheel.subjects.find((x) => x.name.toLowerCase() === wanted)
+        || wheel.subjects[0] || null;
+    }
+
+    async function saveReviewWheel(next, successMessage) {
+      if (!currentUser) return false;
+      const owner = currentUser;
+      const clean = normalizeReviewWheel(next);
+      studyData[owner] = { ...(studyData[owner] || createEmptyStudyPerson()),
+        reviewWheel: clean };
+      refreshStudyWidgetOnly();
+      const ownRef = owner === "chiara" ? studyChiaraDocRef : studySamuDocRef;
+      return safeCloudSave({
+        saveFn: () => setDoc(ownRef, { reviewWheel: clean }, { merge: true }),
+        backupTag: `reviewWheel_${owner}`,
+        backupPayload: clean,
+        successMessage: successMessage || "",
+        errorMessage: "Salvataggio ruota del ripasso non riuscito"
+      });
+    }
+
+    function reviewWheelRowHtml() {
+      return `<button type="button" id="openReviewWheelBtn"
+          class="flashcard-row review-wheel-row"
+          aria-label="Apri la ruota del ripasso">
+          <span class="review-wheel-row-icon" aria-hidden="true"></span>
+          <span class="review-wheel-row-main"><b>Ruota del ripasso</b></span>
+          <span class="review-wheel-row-pill" aria-hidden="true">Gira</span>
+        </button>`;
+    }
+
+    function reviewWheelLabelLines(name) {
+      const clean = String(name || "").trim();
+      const words = clean.split(/\s+/).filter(Boolean);
+      if (words.length <= 1) return [clean.slice(0, 22)];
+      let best = [clean, ""], bestScore = Infinity;
+      for (let i = 1; i < words.length; i++) {
+        const a = words.slice(0, i).join(" "), b = words.slice(i).join(" ");
+        const score = Math.abs(a.length - b.length);
+        if (score < bestScore) { bestScore = score; best = [a, b]; }
+      }
+      return best.map((line) => line.length > 22 ? line.slice(0, 21) + "…" : line);
+    }
+
+    function reviewWheelSvgHtml(subject) {
+      const topics = subject ? subject.topics : [];
+      const n = topics.length;
+      if (!n) {
+        return `<svg class="review-wheel-svg" viewBox="0 0 322 322" aria-hidden="true">
+          <circle cx="161" cy="161" r="157" class="review-wheel-seg review-wheel-seg-5"></circle>
+          <circle cx="161" cy="161" r="156" fill="none" stroke="#1e4634" stroke-width="2"></circle>
+        </svg>`;
+      }
+      const cx = 161, cy = 161, r = 158;
+      const fontSize = n <= 8 ? 11.5 : n <= 14 ? 10 : n <= 24 ? 8.5 : 7.5;
+      const darkSegs = new Set([0, 3, 6]);
+      const parts = topics.map((topic, i) => {
+        const segClass = `review-wheel-seg review-wheel-seg-${i % 8}${topic.done ? " is-done" : ""}`;
+        let shape;
+        if (n === 1) {
+          shape = `<circle cx="${cx}" cy="${cy}" r="${r}" class="${segClass}"></circle>`;
+        } else {
+          const a0 = (i / n) * Math.PI * 2 - Math.PI / 2;
+          const a1 = ((i + 1) / n) * Math.PI * 2 - Math.PI / 2;
+          const large = (a1 - a0) > Math.PI ? 1 : 0;
+          shape = `<path class="${segClass}" d="M${cx},${cy} `
+            + `L${(cx + r * Math.cos(a0)).toFixed(1)},${(cy + r * Math.sin(a0)).toFixed(1)} `
+            + `A${r},${r} 0 ${large} 1 ${(cx + r * Math.cos(a1)).toFixed(1)},${(cy + r * Math.sin(a1)).toFixed(1)} Z"></path>`;
+        }
+        const mid = ((i + 0.5) / n) * Math.PI * 2 - Math.PI / 2;
+        const tx = cx + 104 * Math.cos(mid), ty = cy + 104 * Math.sin(mid);
+        let deg = mid * 180 / Math.PI;
+        if (deg > 90 || deg < -90) deg += 180;
+        const lines = reviewWheelLabelLines(topic.name);
+        const tspans = lines.map((line, j) =>
+          `<tspan x="${tx.toFixed(1)}" dy="${j === 0 ? (lines.length > 1 ? -2 : 4) : 14}">${escapeHtml(line)}</tspan>`).join("");
+        const labelClass = `review-wheel-label${darkSegs.has(i % 8) ? " on-dark" : ""}${topic.done ? " is-done" : ""}`;
+        return `${shape}<text class="${labelClass}" x="${tx.toFixed(1)}" y="${ty.toFixed(1)}"
+          text-anchor="middle" font-size="${fontSize}"
+          transform="rotate(${deg.toFixed(1)} ${tx.toFixed(1)} ${ty.toFixed(1)})">${tspans}</text>`;
+      }).join("");
+      return `<svg class="review-wheel-svg" viewBox="0 0 322 322" role="img"
+          aria-label="Ruota con ${n} argomenti di ${escapeAttr(subject.name)}">
+        <g class="review-wheel-rotor" id="reviewWheelRotor"
+          style="transform:rotate(${reviewWheelRotation}deg)">${parts}</g>
+        <circle cx="161" cy="161" r="157" fill="none" stroke="#1e4634" stroke-width="2"></circle>
+      </svg>`;
+    }
+
+    function openReviewWheel(subjectName, options = {}) {
+      if (!currentUser) return;
+      reviewWheelSpinning = false;
+      const wheel = getReviewWheel();
+      const subject = getReviewWheelSubject(wheel, subjectName);
+      const topics = subject ? subject.topics : [];
+      const doneTopics = topics.filter((t) => t.done);
+      const todoTopics = topics.filter((t) => !t.done);
+      const pct = topics.length ? Math.round(doneTopics.length / topics.length * 100) : 0;
+      const result = options.resultId
+        ? topics.find((t) => t.id === options.resultId) || null : null;
+      const subjectOptions = wheel.subjects.map((x) =>
+        `<option value="${escapeAttr(x.name)}" ${subject && x.name === subject.name ? "selected" : ""}>${escapeHtml(x.name)}</option>`).join("");
+      openModal(`
+        <div class="v10-head">
+          <button type="button" class="v10-back" id="reviewWheelBackBtn" aria-label="Torna allo Studio">‹</button>
+          <div class="v10-kicker">Studio · Ripasso</div>
+          <button type="button" class="v10-close" id="reviewWheelCloseBtn" aria-label="Chiudi">×</button>
+        </div>
+        <h3 class="v10-title">Ruota del ripasso</h3>
+        <p class="v10-sub">Gira la ruota e ripeti l'argomento che esce. Quelli già fatti si spengono.</p>
+        ${subject ? `
+        <div class="review-wheel-subject-row">
+          <select id="reviewWheelSubjectSelect" class="review-wheel-subject-select"
+            aria-label="Materia della ruota">${subjectOptions}</select>
+          <button type="button" class="review-wheel-edit-link" id="reviewWheelEditBtn">Argomenti ›</button>
+        </div>
+        <div class="review-wheel-box">
+          <div class="review-wheel-pointer" aria-hidden="true"></div>
+          ${reviewWheelSvgHtml(subject)}
+          <button type="button" class="review-wheel-center" id="reviewWheelSpinBtn"
+            ${todoTopics.length ? "" : "disabled"}
+            aria-label="${todoTopics.length ? "Gira la ruota" : "Tutti gli argomenti ripetuti"}">
+            <b>${todoTopics.length ? "Gira" : "Finito"}</b>
+            <span>${todoTopics.length ? "tocca" : "brava"}</span>
+          </button>
+        </div>
+        <div class="review-wheel-progress" aria-label="${doneTopics.length} di ${topics.length} ripetuti">
+          <div class="bar"><i style="width:${pct}%"></i></div>
+          <span>${doneTopics.length} di ${topics.length} ripetuti</span>
+        </div>
+        <div id="reviewWheelResult">
+        ${result ? `
+          <section class="review-wheel-result" aria-live="polite">
+            <div class="review-wheel-result-kicker">${result.done ? "Ripetuto ✓" : "Ripeti questo"}</div>
+            <div class="review-wheel-result-topic">${escapeHtml(result.name)}</div>
+            <div class="review-wheel-result-actions">
+              <button type="button" class="review-wheel-mark" id="reviewWheelMarkBtn"
+                ${result.done ? "disabled" : ""}>${result.done ? "Segnato ✓" : "Segna ripetuto"}</button>
+              ${todoTopics.length ? `<button type="button" class="review-wheel-again" id="reviewWheelAgainBtn">Gira ancora</button>` : ""}
+            </div>
+          </section>` : (!todoTopics.length && topics.length ? `
+          <section class="review-wheel-result" aria-live="polite">
+            <div class="review-wheel-result-kicker">Giro completo</div>
+            <div class="review-wheel-result-topic">Hai ripetuto tutto</div>
+            <div class="review-wheel-result-actions">
+              <button type="button" class="review-wheel-mark" id="reviewWheelResetBtn">Azzera ripetuti</button>
+            </div>
+          </section>` : "")}
+        </div>
+        <div class="review-wheel-cols">
+          <section class="review-wheel-card done" aria-label="Argomenti ripetuti">
+            <h4>✓ Ripetuti</h4>
+            ${doneTopics.length ? `<ul>${doneTopics.map((t) =>
+              `<li><span class="review-wheel-tick">✓</span><span>${escapeHtml(t.name)}</span></li>`).join("")}</ul>`
+              : `<div class="review-wheel-empty-list">Nessuno ancora.</div>`}
+          </section>
+          <section class="review-wheel-card todo" aria-label="Argomenti da ripetere">
+            <h4>Da ripetere</h4>
+            ${todoTopics.length ? `<ul>${todoTopics.map((t) =>
+              `<li><span class="review-wheel-dot"></span><span>${escapeHtml(t.name)}</span></li>`).join("")}</ul>`
+              : `<div class="review-wheel-empty-list">Niente: giro completo.</div>`}
+          </section>
+        </div>` : `
+        <p class="v10-sub">Nessuna materia ancora: inserisci gli argomenti di un esame, restano salvati per le prossime volte.</p>
+        <button type="button" class="v10-primary" id="reviewWheelEditBtn">+ Inserisci argomenti</button>`}
+      `);
+      document.getElementById("reviewWheelBackBtn").onclick = closeModal;
+      document.getElementById("reviewWheelCloseBtn").onclick = closeModal;
+      const editBtn = document.getElementById("reviewWheelEditBtn");
+      if (editBtn) editBtn.onclick = () =>
+        openReviewWheelEditor(subject ? subject.name : "");
+      const select = document.getElementById("reviewWheelSubjectSelect");
+      if (select) select.onchange = async () => {
+        reviewWheelRotation = 0;
+        await saveReviewWheel({ ...getReviewWheel(), activeSubject: select.value });
+        openReviewWheel(select.value);
+      };
+      const spin = () => {
+        if (reviewWheelSpinning || !subject) return;
+        const current = getReviewWheelSubject(getReviewWheel(), subject.name);
+        const eligible = current.topics
+          .map((topic, index) => ({ topic, index })).filter((x) => !x.topic.done);
+        if (!eligible.length) return;
+        const picked = eligible[Math.floor(Math.random() * eligible.length)];
+        const step = 360 / current.topics.length;
+        const targetMod = ((-(picked.index + 0.5) * step) % 360 + 360) % 360;
+        const currentMod = ((reviewWheelRotation % 360) + 360) % 360;
+        const delta = ((targetMod - currentMod) % 360 + 360) % 360;
+        reviewWheelRotation += 360 * 5 + delta;
+        reviewWheelSpinning = true;
+        const rotor = document.getElementById("reviewWheelRotor");
+        const center = document.getElementById("reviewWheelSpinBtn");
+        const resultBox = document.getElementById("reviewWheelResult");
+        if (center) {
+          center.disabled = true;
+          center.querySelector("b").textContent = "…";
+          center.querySelector("span").textContent = "gira";
+        }
+        if (resultBox) resultBox.innerHTML = "";
+        if (rotor) rotor.style.transform = `rotate(${reviewWheelRotation}deg)`;
+        const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        setTimeout(() => {
+          reviewWheelSpinning = false;
+          openReviewWheel(current.name, { resultId: picked.topic.id });
+        }, reduced ? 60 : 3900);
+      };
+      const spinBtn = document.getElementById("reviewWheelSpinBtn");
+      if (spinBtn) spinBtn.onclick = spin;
+      const againBtn = document.getElementById("reviewWheelAgainBtn");
+      if (againBtn) againBtn.onclick = spin;
+      const markBtn = document.getElementById("reviewWheelMarkBtn");
+      if (markBtn && result && subject) markBtn.onclick = async () => {
+        const wheelNow = getReviewWheel();
+        const next = { ...wheelNow, activeSubject: subject.name,
+          subjects: wheelNow.subjects.map((x) => x.name !== subject.name ? x : {
+            ...x, updatedAt: Date.now(),
+            topics: x.topics.map((t) => t.id !== result.id ? t
+              : { ...t, done: true, doneAt: Date.now() })
+          }) };
+        await saveReviewWheel(next, "Argomento ripetuto ✓");
+        openReviewWheel(subject.name, { resultId: result.id });
+      };
+      const resetBtn = document.getElementById("reviewWheelResetBtn");
+      if (resetBtn && subject) resetBtn.onclick = async () => {
+        const wheelNow = getReviewWheel();
+        const next = { ...wheelNow, activeSubject: subject.name,
+          subjects: wheelNow.subjects.map((x) => x.name !== subject.name ? x : {
+            ...x, updatedAt: Date.now(),
+            topics: x.topics.map((t) => ({ ...t, done: false, doneAt: 0 }))
+          }) };
+        reviewWheelRotation = 0;
+        await saveReviewWheel(next, "Ripetuti azzerati ✓");
+        openReviewWheel(subject.name);
+      };
+    }
+
+    function openReviewWheelEditor(subjectName) {
+      if (!currentUser) return;
+      const wheel = getReviewWheel();
+      const subject = subjectName
+        ? wheel.subjects.find((x) => x.name.toLowerCase()
+            === String(subjectName).trim().toLowerCase()) || null
+        : getReviewWheelSubject(wheel, "");
+      const suggestions = [...new Set([
+        ...wheel.subjects.map((x) => x.name),
+        ...getFutureExams().map((x) => x.name),
+        ...getFlashcardDecks().map((x) => x.name)
+      ])];
+      const doneCount = subject ? subject.topics.filter((t) => t.done).length : 0;
+      const todoCount = subject ? subject.topics.length - doneCount : 0;
+      openModal(`
+        <div class="v10-head">
+          <button type="button" class="v10-back" id="reviewWheelEditorBackBtn" aria-label="Torna alla ruota">‹</button>
+          <div class="v10-kicker">Studio · Ruota del ripasso</div>
+          <button type="button" class="v10-close" id="reviewWheelEditorCloseBtn" aria-label="Chiudi">×</button>
+        </div>
+        <h3 class="v10-title">Argomenti</h3>
+        <p class="v10-sub">Inseriscili una volta: restano salvati per materia, con ciò che hai già ripetuto.</p>
+        <div class="review-wheel-editor">
+          <div class="review-wheel-editor-label">Materia</div>
+          <select id="reviewWheelEditorSubject" aria-label="Scegli la materia">
+            ${wheel.subjects.map((x) => `<option value="${escapeAttr(x.id)}"
+              ${subject && x.id === subject.id ? "selected" : ""}>${escapeHtml(x.name)}</option>`).join("")}
+            <option value="__new" ${subject ? "" : "selected"}>+ Nuova materia</option>
+          </select>
+          <div class="review-wheel-editor-label">Nome materia</div>
+          <input type="text" id="reviewWheelEditorName" maxlength="90"
+            list="reviewWheelSubjectSuggestions" autocomplete="off"
+            placeholder="Es. Diritto penale" value="${escapeAttr(subject ? subject.name : "")}" />
+          <datalist id="reviewWheelSubjectSuggestions">
+            ${suggestions.map((name) => `<option value="${escapeAttr(name)}"></option>`).join("")}
+          </datalist>
+          <div class="review-wheel-editor-label">Nuovi argomenti</div>
+          <textarea id="reviewWheelEditorNew" aria-label="Nuovi argomenti, uno per riga"
+            placeholder="Uno per riga, ad esempio:&#10;Concorso di persone&#10;Pene accessorie&#10;Misure di sicurezza"></textarea>
+          <p class="v10-hint">Incolla pure l'elenco intero del programma: una riga per argomento.</p>
+          ${subject ? `
+          <h4 class="review-wheel-saved-title">Salvati · ${escapeHtml(subject.name)}</h4>
+          <p class="v10-sub">${doneCount} ripetuti · ${todoCount} da ripetere</p>
+          <div id="reviewWheelTopicRows">
+            ${subject.topics.map((topic) => `
+            <div class="review-wheel-topic-row" data-topic-id="${escapeAttr(topic.id)}"
+              data-done="${topic.done ? "1" : "0"}" data-done-at="${topic.doneAt || 0}">
+              <span class="${topic.done ? "review-wheel-tick" : "review-wheel-dot"}"
+                aria-hidden="true">${topic.done ? "✓" : ""}</span>
+              <input type="text" maxlength="140" value="${escapeAttr(topic.name)}"
+                aria-label="Nome argomento" />
+              <button type="button" class="review-wheel-topic-status ${topic.done ? "is-done" : ""}"
+                aria-label="Cambia stato di ${escapeAttr(topic.name)}">${topic.done ? "Ripetuto" : "Da ripetere"}</button>
+              <button type="button" class="review-wheel-topic-delete"
+                aria-label="Elimina ${escapeAttr(topic.name)}">×</button>
+            </div>`).join("")}
+          </div>` : ""}
+          <button type="button" class="v10-primary" id="reviewWheelSaveBtn"
+            style="margin-top:16px">Salva argomenti</button>
+          ${subject ? `<button type="button" class="v10-secondary" id="reviewWheelEditorResetBtn">Azzera ripetuti</button>
+          <button type="button" class="v10-danger" id="reviewWheelDeleteSubjectBtn">Elimina materia</button>` : ""}
+        </div>
+      `);
+      const back = () => openReviewWheel(subject ? subject.name : "");
+      document.getElementById("reviewWheelEditorBackBtn").onclick = back;
+      document.getElementById("reviewWheelEditorCloseBtn").onclick = closeModal;
+      const subjectSelect = document.getElementById("reviewWheelEditorSubject");
+      subjectSelect.onchange = () => {
+        if (subjectSelect.value === "__new") openReviewWheelEditor("__new__");
+        else {
+          const chosen = getReviewWheel().subjects
+            .find((x) => x.id === subjectSelect.value);
+          openReviewWheelEditor(chosen ? chosen.name : "");
+        }
+      };
+      document.querySelectorAll(".review-wheel-topic-row").forEach((row) => {
+        const statusBtn = row.querySelector(".review-wheel-topic-status");
+        statusBtn.onclick = () => {
+          const done = row.dataset.done !== "1";
+          row.dataset.done = done ? "1" : "0";
+          row.dataset.doneAt = done ? String(Date.now()) : "0";
+          statusBtn.textContent = done ? "Ripetuto" : "Da ripetere";
+          statusBtn.classList.toggle("is-done", done);
+          const marker = row.firstElementChild;
+          marker.className = done ? "review-wheel-tick" : "review-wheel-dot";
+          marker.textContent = done ? "✓" : "";
+        };
+        row.querySelector(".review-wheel-topic-delete").onclick = () => row.remove();
+      });
+      const collect = () => {
+        const name = document.getElementById("reviewWheelEditorName").value
+          .trim().replace(/\s+/g, " ").slice(0, 90);
+        const topics = [];
+        const seen = new Set();
+        const pushTopic = (topic) => {
+          const key = topic.name.toLowerCase();
+          if (!topic.name || seen.has(key)) return;
+          seen.add(key);
+          topics.push(topic);
+        };
+        document.querySelectorAll(".review-wheel-topic-row").forEach((row, i) => {
+          pushTopic({
+            id: row.dataset.topicId || `topic_${Date.now()}_${i}`,
+            name: row.querySelector("input").value.trim().replace(/\s+/g, " ").slice(0, 140),
+            done: row.dataset.done === "1",
+            doneAt: Number(row.dataset.doneAt || 0)
+          });
+        });
+        document.getElementById("reviewWheelEditorNew").value
+          .split(/\r?\n/).forEach((line, i) => {
+            pushTopic({
+              id: `topic_${Date.now()}_${i}_${Math.random().toString(36).slice(2, 7)}`,
+              name: line.trim().replace(/^[•\-–]\s*/, "").replace(/\s+/g, " ").slice(0, 140),
+              done: false, doneAt: 0
+            });
+          });
+        return { name, topics: topics.slice(0, 200) };
+      };
+      const saveCollected = async (resetDone) => {
+        const { name, topics } = collect();
+        if (!name) { showToast("Scrivi il nome della materia"); return null; }
+        if (!topics.length) { showToast("Inserisci almeno un argomento"); return null; }
+        const wheelNow = getReviewWheel();
+        const clash = wheelNow.subjects.some((x) =>
+          x.name.toLowerCase() === name.toLowerCase()
+          && (!subject || x.id !== subject.id));
+        if (clash) { showToast("Questa materia esiste già: sceglila dall'elenco"); return null; }
+        const savedSubject = {
+          id: subject ? subject.id
+            : `subject_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          name,
+          topics: resetDone
+            ? topics.map((t) => ({ ...t, done: false, doneAt: 0 })) : topics,
+          updatedAt: Date.now()
+        };
+        const subjects = subject
+          ? wheelNow.subjects.map((x) => x.id === subject.id ? savedSubject : x)
+          : [...wheelNow.subjects, savedSubject];
+        await saveReviewWheel({ activeSubject: name, subjects },
+          resetDone ? "Ripetuti azzerati ✓" : "Argomenti salvati ✓");
+        return savedSubject;
+      };
+      document.getElementById("reviewWheelSaveBtn").onclick = async () => {
+        const saved = await saveCollected(false);
+        if (saved) { reviewWheelRotation = 0; openReviewWheel(saved.name); }
+      };
+      const resetBtn = document.getElementById("reviewWheelEditorResetBtn");
+      if (resetBtn) resetBtn.onclick = async () => {
+        const saved = await saveCollected(true);
+        if (saved) openReviewWheelEditor(saved.name);
+      };
+      const deleteBtn = document.getElementById("reviewWheelDeleteSubjectBtn");
+      if (deleteBtn && subject) deleteBtn.onclick = async () => {
+        if (!window.confirm(`Eliminare la materia «${subject.name}» con i suoi argomenti?`)) return;
+        const wheelNow = getReviewWheel();
+        const subjects = wheelNow.subjects.filter((x) => x.id !== subject.id);
+        await saveReviewWheel({
+          activeSubject: subjects[0] ? subjects[0].name : "", subjects
+        }, "Materia eliminata");
+        openReviewWheel("");
+      };
+    }
+
+
     function renderStudyInnerHtml() {
       const samuData = studyData.samuele || createEmptyStudyPerson();
       const chiaraData = studyData.chiara || createEmptyStudyPerson();
@@ -16401,7 +17038,6 @@
             <button type="submit" class="btn btn-secondary btn-sm">+ Oggi</button>
           </form>
           ${partnerFocusActive && canSeePersonStudyStatus(partnerKey) ? `<div class="focus-live-pill study-partner-pill"><span class="focus-pulse"></span><span>${escapeHtml(getDisplayName(partnerKey))} in Focus</span></div>` : ""}
-          ${flashcardRowHtml()}
         </section>`,
         week: `
         <section class="study-week-section" data-block="week" aria-label="Riepilogo settimanale">
@@ -16422,6 +17058,11 @@
             </button>
           </div>
           ${renderUniversityScheduleDrawerHtml()}
+        </section>`,
+        ripasso: `
+        <section class="study-review-section" data-block="ripasso" aria-label="Ripasso">
+          ${flashcardRowHtml()}
+          ${reviewWheelRowHtml()}
         </section>`,
         calendar: `
         <section class="study-calendar-section" data-block="calendar" aria-label="Calendario studio">
@@ -16498,6 +17139,8 @@
         if (!personalDataLoaded) await ensureOwnPersonalData();
         openFlashcards();
       };
+      const openReviewWheelBtn = document.getElementById("openReviewWheelBtn");
+      if (openReviewWheelBtn) openReviewWheelBtn.onclick = () => openReviewWheel();
 
       const startFocusBtn = document.getElementById("startFocusBtn");
       if (startFocusBtn) startFocusBtn.onclick = startFocusSession;
