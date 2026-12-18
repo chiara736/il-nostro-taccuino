@@ -1,5 +1,5 @@
 /* Taccuino - cache offline della pagina e dei moduli Firebase */
-const CACHE_NAME = "taccuino-offline-shell-v23";
+const CACHE_NAME = "taccuino-offline-shell-v24";
 const APP_SHELL = new URL("./index.html", self.registration.scope).href;
 const FIREBASE_MODULES = [
   "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js",

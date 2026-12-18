@@ -5566,6 +5566,87 @@
     .flash-card-list-state.todo{background:transparent;border:1px solid #a9bd97}
     body[data-theme="dark"] .flash-card-list-state{background:#2c4a38;color:#cfe3c2}
 
+    /* v21 Flashcard domande a mano, risposte dal file */
+    .flash-manual-steps{display:flex;gap:6px;margin:16px 0 4px}
+    .flash-manual-steps i{flex:1;height:5px;border-radius:99px;background:#e9e2d2}
+    .flash-manual-steps i.on{background:var(--forest)}
+    body[data-theme="dark"] .flash-manual-steps i{background:rgba(243,235,216,.18)}
+    body[data-theme="dark"] .flash-manual-steps i.on{background:#a9c99b}
+    .flash-manual-label{font-size:10.5px;font-weight:800;letter-spacing:.2em;
+      color:var(--terra);text-transform:uppercase;margin:22px 0 9px}
+    .flash-manual-file{width:100%;box-sizing:border-box;display:flex;align-items:center;
+      gap:13px;text-align:left;background:var(--card);border:1px solid var(--border);
+      border-radius:16px;padding:15px;font:inherit;color:var(--ink);cursor:pointer}
+    .flash-manual-file.empty{border-style:dashed;justify-content:center;
+      padding:20px;color:var(--forest);font-weight:750}
+    body[data-theme="dark"] .flash-manual-file{background:#1b3327}
+    body[data-theme="dark"] .flash-manual-file.empty{color:#cfe3c2}
+    .flash-manual-file-icon{flex:0 0 auto;width:44px;height:44px;border-radius:12px;
+      background:#eef2e2;color:var(--forest);display:grid;place-items:center;
+      font-size:12px;font-weight:850;letter-spacing:.04em}
+    body[data-theme="dark"] .flash-manual-file-icon{background:#2c4a38;color:#cfe3c2}
+    .flash-manual-file-main{flex:1;min-width:0}
+    .flash-manual-file-name{font-weight:780;overflow-wrap:anywhere}
+    .flash-manual-file-meta{font-size:12.5px;color:var(--ink-muted);margin-top:3px}
+    .flash-manual-change{flex:0 0 auto;background:#eef2e2;color:var(--forest);
+      border-radius:999px;padding:7px 12px;font-size:13px;font-weight:750}
+    body[data-theme="dark"] .flash-manual-change{background:#2c4a38;color:#cfe3c2}
+    .flash-manual-q{width:100%;box-sizing:border-box;min-height:112px;resize:vertical;
+      border:1.5px solid var(--forest);border-radius:16px;background:var(--card);
+      color:var(--ink);padding:16px;font-family:'Playfair Display',Georgia,serif;
+      font-size:22px;font-weight:650;line-height:1.3}
+    body[data-theme="dark"] .flash-manual-q{background:#1b3327;border-color:#a9c99b}
+    .flash-manual-hintbox{background:#eef2e2;border-radius:14px;padding:13px 15px;
+      font-size:13.5px;line-height:1.5;color:#33523f;margin-top:13px}
+    body[data-theme="dark"] .flash-manual-hintbox{background:#213d2f;color:#cfe3c2}
+    .flash-manual-queue{background:var(--card);border:1px solid var(--border);
+      border-radius:16px;padding:14px 16px;margin-top:16px}
+    body[data-theme="dark"] .flash-manual-queue{background:#1b3327}
+    .flash-manual-queue-head{display:flex;justify-content:space-between;
+      font-size:12.5px;font-weight:750;color:var(--ink-muted)}
+    .flash-manual-queue-head b{color:var(--forest)}
+    body[data-theme="dark"] .flash-manual-queue-head b{color:#cfe3c2}
+    .flash-manual-qrow{display:flex;align-items:center;gap:10px;padding:11px 0;
+      border-top:1px solid var(--border);font-size:14.5px;color:var(--ink)}
+    .flash-manual-qnum{flex:0 0 auto;width:24px;height:24px;border-radius:50%;
+      background:#eef2e2;color:var(--forest);display:grid;place-items:center;
+      font-size:12px;font-weight:850}
+    body[data-theme="dark"] .flash-manual-qnum{background:#2c4a38;color:#cfe3c2}
+    .flash-manual-qtext{flex:1;min-width:0;overflow-wrap:anywhere}
+    .flash-manual-remove{flex:0 0 auto;border:0;background:transparent;
+      color:var(--ink-muted);font-size:17px;cursor:pointer;padding:4px}
+    .flash-manual-add{width:100%;border:0;background:transparent;text-align:left;
+      display:flex;align-items:center;gap:10px;padding:11px 0 2px;
+      border-top:1px solid var(--border);font:750 14.5px 'Plus Jakarta Sans',sans-serif;
+      color:var(--forest);cursor:pointer}
+    body[data-theme="dark"] .flash-manual-add{color:#cfe3c2}
+    .flash-manual-found{display:flex;align-items:center;gap:8px;margin-top:16px;
+      font-size:13.5px;font-weight:780;color:var(--forest)}
+    body[data-theme="dark"] .flash-manual-found{color:#cfe3c2}
+    .flash-manual-found i{width:8px;height:8px;border-radius:50%;background:currentColor}
+    .flash-manual-answer mark{background:#f3e3c8;color:inherit;border-radius:3px;padding:0 2px}
+    body[data-theme="dark"] .flash-manual-answer mark{background:#5a4630;color:#f7f3ea}
+    .flash-manual-alt{width:100%;box-sizing:border-box;display:flex;gap:11px;
+      align-items:center;text-align:left;background:var(--card);
+      border:1px solid var(--border);border-radius:14px;padding:13px 15px;
+      margin-top:9px;font:inherit;font-size:13.5px;line-height:1.45;
+      color:var(--ink-muted);cursor:pointer}
+    body[data-theme="dark"] .flash-manual-alt{background:#1b3327}
+    .flash-manual-alt b{flex:0 0 auto;color:var(--forest)}
+    body[data-theme="dark"] .flash-manual-alt b{color:#cfe3c2}
+    .flash-manual-deckrow{display:grid;gap:8px;margin-top:16px}
+    .flash-manual-deckrow select,.flash-manual-deckrow input{width:100%;
+      box-sizing:border-box;padding:11px 12px;border:1px solid var(--border);
+      border-radius:12px;background:var(--card);color:var(--ink);font:inherit;font-size:15px}
+    body[data-theme="dark"] .flash-manual-deckrow select,
+    body[data-theme="dark"] .flash-manual-deckrow input{background:#1b3327}
+    .flash-manual-paste{margin-top:12px;font-size:13.5px;color:var(--ink-muted)}
+    .flash-manual-paste summary{cursor:pointer;font-weight:700;color:var(--forest)}
+    body[data-theme="dark"] .flash-manual-paste summary{color:#cfe3c2}
+    .flash-manual-paste textarea{width:100%;box-sizing:border-box;min-height:110px;
+      margin-top:9px;padding:11px 12px;border:1px solid var(--border);
+      border-radius:12px;background:var(--card);color:var(--ink);font:inherit}
+
     /* Progressione pesi */
     .weight-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
     .weight-now{text-align:right;flex:0 0 auto}
@@ -14445,6 +14526,7 @@
     /* --- 18 Flashcard semi-automatiche, solo dal testo fornito --- */
     let flashReview = null; // {deckId|null, deckName, proposals, idx, kept, editing}
     let flashSession = null; // {deckId, queue:[cardId], flipped, answered, wrongIds, requeued}
+    let flashManual = null; // v21 domande a mano + risposta cercata nel file
 
     function getFlashcardDecks() {
       return personalDataLoaded ? normalizeFlashcardDecks(personalData.flashcardDecks) : [];
@@ -14813,6 +14895,7 @@
       if (!currentUser) return;
       flashReview = null;
       flashSession = null;
+      flashManual = null;
       const decks = getFlashcardDecks();
       const totalCards = decks.reduce((sum, d) => sum + d.cards.length, 0);
       const toReview = decks.reduce(
@@ -14855,11 +14938,13 @@
         }).join("")}
         ${decks.length ? "" : `<p class="v10-sub">Nessun mazzo ancora: creane uno incollando il testo da studiare, oppure importa un mazzo già pronto.</p>`}
         <button type="button" class="v10-primary" id="newFlashDeckBtn">+ Nuovo mazzo</button>
+        <button type="button" class="v10-secondary" id="manualFlashBtn">Domande tue, risposte dal testo</button>
         <button type="button" class="v10-secondary" id="importFlashDeckBtn">Importa mazzo</button>
         <p class="flash-note">I mazzi sono personali: li vedi solo tu.</p>
       `);
       document.getElementById("flashBackBtn").onclick = closeModal;
       document.getElementById("newFlashDeckBtn").onclick = () => openFlashSource(null);
+      document.getElementById("manualFlashBtn").onclick = () => openFlashManual(null);
       document.getElementById("importFlashDeckBtn").onclick = () => openFlashImport();
       document.querySelectorAll("[data-open-deck]").forEach((btn) => {
         btn.onclick = () => openFlashDeck(btn.dataset.openDeck);
@@ -14882,6 +14967,7 @@
         <p class="v10-sub">${deck.cards.length} carte · ${todo} da ripassare · ${known} consolidate (${pct}%)</p>
         <button type="button" class="v10-primary" id="startFlashReviewBtn" ${deck.cards.length ? "" : "disabled"}>Ripassa</button>
         <button type="button" class="v10-secondary" id="addFlashCardsBtn">+ Aggiungi carte dal testo</button>
+        <button type="button" class="v10-secondary" id="manualFlashDeckBtn">Domande tue, risposte dal testo</button>
         <button type="button" class="v10-secondary" id="renameFlashDeckBtn">Rinomina mazzo</button>
         ${deck.cards.length ? `<div class="v10-kicker" style="text-align:left;margin:20px 0 4px">Le carte</div>
         <div>${deck.cards.map((card) => `
@@ -14896,6 +14982,7 @@
       document.getElementById("flashDeckCloseBtn").onclick = closeModal;
       document.getElementById("startFlashReviewBtn").onclick = () => startFlashSession(deck.id);
       document.getElementById("addFlashCardsBtn").onclick = () => openFlashSource(deck.id);
+      document.getElementById("manualFlashDeckBtn").onclick = () => openFlashManual(deck.id);
       document.getElementById("renameFlashDeckBtn").onclick = () => {
         const name = window.prompt("Nome del mazzo", deck.name);
         if (name && name.trim() && name.trim() !== deck.name) {
@@ -14960,14 +15047,17 @@
       };
     }
 
-    async function extractTextFromFlashFile(file) {
+    async function extractFlashFilePages(file) {
       const name = String(file?.name || "").toLowerCase();
-      if (name.endsWith(".txt") || name.endsWith(".md") || String(file?.type || "").startsWith("text/")) {
-        return (await file.text()).slice(0, 200000);
+      if (name.endsWith(".txt") || name.endsWith(".md")
+          || String(file?.type || "").startsWith("text/")) {
+        const text = (await file.text()).slice(0, 200000);
+        return { kind: name.endsWith(".md") ? "MD" : "TXT", pageCount: null,
+          pages: [{ page: null, text }] };
       }
       if (name.endsWith(".pdf") || file?.type === "application/pdf") {
         // Lettura PDF nel browser, solo dal file scelto: nessuna fonte esterna
-        // per le domande (la libreria serve solo a estrarre il testo).
+        // per le risposte (la libreria serve solo a estrarre il testo).
         const pdfjs = await import(
           "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.2.67/pdf.min.mjs");
         pdfjs.GlobalWorkerOptions.workerSrc =
@@ -14975,6 +15065,7 @@
         const data = new Uint8Array(await file.arrayBuffer());
         const pdf = await pdfjs.getDocument({ data }).promise;
         const pages = [];
+        let total = 0;
         const maxPages = Math.min(pdf.numPages, 80);
         for (let p = 1; p <= maxPages; p++) {
           const page = await pdf.getPage(p);
@@ -14983,12 +15074,527 @@
           content.items.forEach((item) => {
             pageText += item.str + (item.hasEOL ? "\n" : " ");
           });
-          pages.push(pageText);
-          if (pages.join("\n").length > 200000) break;
+          pages.push({ page: p, text: pageText.slice(0, Math.max(0, 200000 - total)) });
+          total += pageText.length;
+          if (total > 200000) break;
         }
-        return pages.join("\n\n").slice(0, 200000);
+        return { kind: "PDF", pageCount: pdf.numPages, pages };
       }
       throw new Error("unsupported-file");
+    }
+
+    async function extractTextFromFlashFile(file) {
+      const extracted = await extractFlashFilePages(file);
+      return extracted.pages.map((p) => p.text).join("\n\n").slice(0, 200000);
+    }
+
+    /* --- v21 Domande a mano: risposta cercata SOLO nel file fornito --- */
+    const FLASH_MANUAL_STOP = new Set(("che cosa cos e è sono il lo la i gli le un uno una di a da in con su per tra fra del dello della dei degli delle al allo alla ai agli alle dal dallo dalla dai dagli nelle nel nella nei negli sul sullo sulla sui sugli come quando dove chi perche perché quale quali quanto quanta quanti quante significa intendere intende definisce definizione riguarda concerne parla tratta descrive spiega dimmi indicami elencami funzioni funzione ruolo scopo differenza differenze tra fra rispetto secondo").split(" "));
+    function flashManualNorm(t) {
+      return String(t || "").toLowerCase().normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "").replace(/[’']/g, " ")
+        .replace(/[^a-z0-9à-ÿ]+/gi, " ").replace(/\s+/g, " ").trim();
+    }
+    function flashManualStem(w) {
+      let x = flashManualNorm(w);
+      x = x.replace(/(amente|azioni|azione|amente|ita|ito|iva|ivo|iche|ica|ico|ici|ali|ale|are|ere|ire|ano|ono|ato|ata|ati|ate|uto|uta|uti|ute)$/, "");
+      if (x.length > 5) x = x.replace(/[aeio]$/, "");
+      return x;
+    }
+    function flashManualKeywords(question) {
+      const words = flashManualNorm(question).split(" ").filter(Boolean);
+      const keys = [];
+      words.forEach((w) => {
+        if (w.length < 3 || FLASH_MANUAL_STOP.has(w)) return;
+        const stem = flashManualStem(w);
+        if (stem.length >= 3 && !keys.some((k) => k.stem === stem)) {
+          keys.push({ word: w, stem });
+        }
+      });
+      return keys;
+    }
+    function flashManualSubject(question) {
+      return String(question || "").trim()
+        .replace(/^(che\s+cos['’]?\s*è|che\s+cosa\s+è|cosa\s+è|che\s+cosa\s+sono|cosa\s+sono|cosa\s+significa|che\s+cosa\s+significa|cosa\s+si\s+intende\s+per|che\s+cosa\s+si\s+intende\s+per|quali\s+sono|quale\s+è|perché|perche|quando|dove|chi\s+è|come\s+funziona|come|dimmi|spiega|descrivi|elenca)\s+/i, "")
+        .replace(/[?!.]+$/, "").trim();
+    }
+    function flashManualPassages(pages) {
+      const passages = [];
+      (pages || []).forEach(({ page, text }) => {
+        const clean = String(text || "").replace(/\r\n?/g, "\n")
+          .replace(/[ \t]+/g, " ");
+        clean.split(/\n\s*\n/).forEach((block) => {
+          const joined = block.split("\n").map((l) => l.trim()).filter(Boolean)
+            .join(" ").replace(/\s+/g, " ").trim();
+          if (joined.length < 25) return;
+          const protectedText = joined
+            .replace(/\b(art|artt|n|nn|p|pp|c|cod|lett|comma|cap|par|sez|dott|prof|avv|sig|ecc|es)\./gi, "$1§");
+          const sentences = protectedText
+            .split(/(?<=[.!?])\s+(?=[A-ZÀ-Þ"«(0-9])/)
+            .map((x) => x.replace(/§/g, ".").trim())
+            .filter((x) => x.length >= 25);
+          (sentences.length ? sentences : [joined]).forEach((sentence) => {
+            // Frasi lunghissime: spezza in finestre leggibili con contesto
+            if (sentence.length <= 520) {
+              passages.push({ page, text: sentence });
+            } else {
+              const parts = sentence.split(/;\s+/);
+              let buf = "";
+              parts.forEach((part) => {
+                if ((buf + "; " + part).length > 520 && buf) {
+                  passages.push({ page, text: buf });
+                  buf = part;
+                } else buf = buf ? buf + "; " + part : part;
+              });
+              if (buf.length >= 25) passages.push({ page, text: buf });
+            }
+          });
+        });
+      });
+      return passages.slice(0, 4000);
+    }
+    function flashManualAnswerFrom(passage, question) {
+      const text = String(passage || "").trim().replace(/\s+/g, " ");
+      const subject = flashManualSubject(question);
+      const subjectKeys = flashManualKeywords(subject);
+      const patterns = [
+        /^(.{2,90}?)\s+(è|sono)\s+(.+)$/i,
+        /^per\s+(.{2,90}?)\s+si intende\s+(.+)$/i,
+        /^con\s+(?:il termine|la parola|il concetto di)\s+(.{2,90}?)\s+si\s+(?:indica|intende)\s+(.+)$/i,
+        /^(.{2,90}?)\s+(?:consiste in|indica|rappresenta|si definisce come)\s+(.+)$/i,
+        /^(.{2,90}?):\s+(.+)$/
+      ];
+      for (let i = 0; i < patterns.length; i++) {
+        const m = patterns[i].exec(text);
+        if (!m) continue;
+        const head = m[1];
+        const headNorm = flashManualNorm(head);
+        const overlap = subjectKeys.filter((k) =>
+          headNorm.includes(k.word) || headNorm.includes(k.stem)).length;
+        if (subjectKeys.length && overlap < Math.ceil(subjectKeys.length / 2)) continue;
+        const rest = (i === 0 ? m[3] : m[2]).trim();
+        if (rest.length < 18) continue;
+        const answer = i === 0
+          ? (m[2].toLowerCase() === "sono" ? "Sono " : "È ") + rest
+          : rest.replace(/^./, (c) => c.toUpperCase());
+        return answer.slice(0, 1200);
+      }
+      return text.slice(0, 1200);
+    }
+    function searchFlashManualAnswer(question, pages) {
+      const keys = flashManualKeywords(question);
+      if (!keys.length) return [];
+      const passages = flashManualPassages(pages);
+      if (!passages.length) return [];
+      const subjectNorm = flashManualNorm(flashManualSubject(question));
+      const docFreq = keys.map((k) => passages.filter((p) => {
+        const n = flashManualNorm(p.text);
+        return n.includes(k.word) || n.includes(k.stem);
+      }).length);
+      const scored = passages.map((p, order) => {
+        const norm = flashManualNorm(p.text);
+        let score = 0;
+        let matched = 0;
+        keys.forEach((k, i) => {
+          const exact = norm.includes(k.word);
+          const stemHit = !exact && k.stem.length >= 4 && norm.includes(k.stem);
+          if (!exact && !stemHit) return;
+          matched += 1;
+          const idf = Math.log(1 + passages.length / (1 + docFreq[i]));
+          score += (exact ? 3 : 1.8) * (0.6 + idf);
+          // Parola chiave presto nella frase: probabile definizione
+          const pos = norm.indexOf(exact ? k.word : k.stem);
+          if (pos >= 0 && pos < 90) score += 0.8;
+        });
+        if (!matched) return null;
+        const coverage = matched / keys.length;
+        if (subjectNorm.length >= 5 && norm.includes(subjectNorm)) score += 7;
+        if (/^(per\s+.+\s+si intende|con\s+(il termine|la parola|il concetto di)\s+.+\s+si\s+(indica|intende)|.+\s+(è|sono|consiste in|si definisce come)\s+)/i.test(p.text)) score += 2.2;
+        if (p.text.length > 420) score -= (p.text.length - 420) / 220;
+        if (p.text.length < 45) score -= 1;
+        score += coverage * 5;
+        return { page: p.page, text: p.text, order, score, coverage,
+          answer: flashManualAnswerFrom(p.text, question) };
+      }).filter(Boolean).sort((a, b) => b.score - a.score || a.order - b.order);
+      const out = [];
+      const seen = new Set();
+      scored.forEach((c) => {
+        if (out.length >= 3) return;
+        const key = flashManualNorm(c.answer).slice(0, 160);
+        if (seen.has(key)) return;
+        // Prima risposta: serve copertura vera, niente abbinamenti deboli
+        if (!out.length && (c.coverage < 0.5 || c.score < 4)) return;
+        if (out.length && c.coverage < 0.34) return;
+        seen.add(key);
+        out.push(c);
+      });
+      return out;
+    }
+    function flashManualHighlight(answer, question) {
+      let html = escapeHtml(answer);
+      const keys = flashManualKeywords(question)
+        .map((k) => k.word).filter((w) => w.length >= 5)
+        .sort((a, b) => b.length - a.length).slice(0, 3);
+      keys.forEach((word) => {
+        const re = new RegExp(`(${word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})`, "i");
+        html = html.replace(re, "<mark>$1</mark>");
+      });
+      return html;
+    }
+
+    function openFlashManual(deckId) {
+      const deck = deckId ? getFlashcardDecks().find((d) => d.id === deckId) : null;
+      if (!flashManual || flashManual.deckId !== (deck ? deck.id : null)) {
+        flashManual = {
+          deckId: deck ? deck.id : null,
+          deckName: deck ? deck.name : "",
+          fileName: "", fileKind: "", pageCount: null, pages: [],
+          questions: [], draft: "", status: "",
+          idx: 0, kept: [], results: [], editing: false, editQ: "", editA: ""
+        };
+      }
+      renderFlashManualSource();
+    }
+
+    function renderFlashManualSource() {
+      const st = flashManual;
+      if (!st) return openFlashcards();
+      const decks = getFlashcardDecks();
+      const ready = st.pages.length && st.pages.some((p) => p.text.trim().length >= 40);
+      const queueCount = st.questions.length + (st.draft.trim() ? 1 : 0);
+      openModal(`
+        <div class="v10-head">
+          <button type="button" class="v10-back" id="flashManualBackBtn" aria-label="Indietro">‹</button>
+          <div class="v10-kicker">Flashcard</div>
+          <button type="button" class="v10-close" id="flashManualCloseBtn" aria-label="Chiudi">×</button>
+        </div>
+        <h3 class="v10-title">Domande tue, risposte dal testo</h3>
+        <p class="v10-sub">Inserisci un file e scrivi la domanda a mano: la risposta
+          viene cercata solo nel tuo materiale.</p>
+        <div class="flash-manual-steps"><i class="on"></i><i></i></div>
+        ${st.deckId ? "" : `<div class="flash-manual-deckrow">
+          <label class="flash-manual-label" for="flashManualDeckSelect" style="margin:14px 0 0">Mazzo personale</label>
+          <select id="flashManualDeckSelect">
+            <option value="">Nuovo mazzo…</option>
+            ${decks.map((d) => `<option value="${escapeAttr(d.id)}">${escapeHtml(d.name)}</option>`).join("")}
+          </select>
+          <input type="text" id="flashManualDeckName" maxlength="90"
+            placeholder="Nome del nuovo mazzo, es. Diritto penale"
+            value="${escapeAttr(st.deckName)}" />
+        </div>`}
+        <div class="flash-manual-label">File di studio</div>
+        <input type="file" id="flashManualFile" hidden
+          accept=".txt,.md,.pdf,text/plain,text/markdown,application/pdf" />
+        ${ready ? `<button type="button" class="flash-manual-file" id="flashManualFileBtn">
+            <span class="flash-manual-file-icon">${escapeHtml(st.fileKind || "FILE")}</span>
+            <span class="flash-manual-file-main">
+              <span class="flash-manual-file-name">${escapeHtml(st.fileName)}</span>
+              <span class="flash-manual-file-meta" style="display:block">Testo pronto${st.pageCount ? ` · ${st.pageCount} pagine` : ""}</span>
+            </span>
+            <span class="flash-manual-change">Cambia</span>
+          </button>` : `<button type="button" class="flash-manual-file empty" id="flashManualFileBtn">
+            + Scegli un PDF o un file di testo</button>`}
+        <details class="flash-manual-paste">
+          <summary>Oppure incolla il testo</summary>
+          <textarea id="flashManualPaste" placeholder="Incolla qui il materiale da studiare"></textarea>
+          <button type="button" class="v10-secondary" id="flashManualPasteBtn">Usa questo testo</button>
+        </details>
+        <p class="v10-hint" id="flashManualStatus">${escapeHtml(st.status || "")}</p>
+        <div class="flash-manual-label">La tua domanda</div>
+        <textarea class="flash-manual-q" id="flashManualQuestion"
+          placeholder="Che cos’è…?">${escapeHtml(st.draft)}</textarea>
+        <div class="flash-manual-hintbox">Puoi aggiungere altre domande una alla volta.
+          Niente viene inventato fuori dal file.</div>
+        <div class="flash-manual-queue">
+          <div class="flash-manual-queue-head"><span>Domande in coda</span><b id="flashManualQueueCount">${queueCount}</b></div>
+          ${st.questions.map((q, i) => `<div class="flash-manual-qrow">
+            <span class="flash-manual-qnum">${i + 1}</span>
+            <span class="flash-manual-qtext">${escapeHtml(q)}</span>
+            <button type="button" class="flash-manual-remove" data-manual-remove="${i}"
+              aria-label="Rimuovi domanda">×</button></div>`).join("")}
+          <div id="flashManualDraftRow">${st.draft.trim() ? `<div class="flash-manual-qrow">
+            <span class="flash-manual-qnum">${st.questions.length + 1}</span>
+            <span class="flash-manual-qtext">${escapeHtml(st.draft.trim())}</span></div>` : ""}</div>
+          <button type="button" class="flash-manual-add" id="flashManualAddBtn">
+            <span class="flash-manual-qnum">+</span>Aggiungi un’altra domanda</button>
+        </div>
+        <button type="button" class="v10-primary" id="flashManualSearchBtn"
+          style="margin-top:18px" ${ready && queueCount ? "" : "disabled"}>
+          Cerca la risposta nel testo</button>
+        <p class="flash-note">Mazzo personale${st.deckName ? ` · ${escapeHtml(st.deckName)}` : ""}</p>
+      `);
+      const leave = () => {
+        const deckId = st.deckId;
+        flashManual = null;
+        if (deckId) openFlashDeck(deckId); else openFlashcards();
+      };
+      document.getElementById("flashManualBackBtn").onclick = leave;
+      document.getElementById("flashManualCloseBtn").onclick = () => {
+        flashManual = null;
+        closeModal();
+      };
+      const deckSelect = document.getElementById("flashManualDeckSelect");
+      const deckNameInput = document.getElementById("flashManualDeckName");
+      if (deckSelect && deckNameInput) {
+        deckSelect.onchange = () => {
+          const chosen = decks.find((d) => d.id === deckSelect.value);
+          st.deckId = chosen ? chosen.id : null;
+          st.deckName = chosen ? chosen.name : deckNameInput.value.trim();
+          deckNameInput.style.display = chosen ? "none" : "";
+        };
+        deckNameInput.oninput = () => { st.deckName = deckNameInput.value; };
+      }
+      const fileInput = document.getElementById("flashManualFile");
+      document.getElementById("flashManualFileBtn").onclick = () => fileInput.click();
+      fileInput.onchange = async () => {
+        const file = fileInput.files && fileInput.files[0];
+        if (!file) return;
+        st.status = "Leggo il file...";
+        renderFlashManualSource();
+        try {
+          const extracted = await extractFlashFilePages(file);
+          if (!extracted.pages.some((p) => p.text.trim().length >= 40)) {
+            throw new Error("empty");
+          }
+          st.fileName = file.name;
+          st.fileKind = extracted.kind;
+          st.pageCount = extracted.pageCount;
+          st.pages = extracted.pages;
+          st.status = "";
+          if (!st.deckName) {
+            st.deckName = file.name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ").trim();
+          }
+        } catch (_) {
+          st.status = "Non sono riuscito a leggere questo file. Prova con un .txt o un PDF con testo selezionabile, oppure incolla il testo qui sotto.";
+        }
+        renderFlashManualSource();
+      };
+      document.getElementById("flashManualPasteBtn").onclick = () => {
+        const text = document.getElementById("flashManualPaste").value.trim();
+        if (text.length < 40) { showToast("Incolla un po' più di testo"); return; }
+        st.fileName = "Testo incollato";
+        st.fileKind = "TXT";
+        st.pageCount = null;
+        st.pages = [{ page: null, text: text.slice(0, 200000) }];
+        st.status = "";
+        renderFlashManualSource();
+      };
+      const qInput = document.getElementById("flashManualQuestion");
+      qInput.oninput = () => {
+        st.draft = qInput.value;
+        const btn = document.getElementById("flashManualSearchBtn");
+        if (btn) btn.disabled = !(ready && (st.questions.length || st.draft.trim()));
+        const count = document.getElementById("flashManualQueueCount");
+        if (count) count.textContent =
+          st.questions.length + (st.draft.trim() ? 1 : 0);
+        const draftRow = document.getElementById("flashManualDraftRow");
+        if (draftRow) draftRow.innerHTML = st.draft.trim()
+          ? `<div class="flash-manual-qrow">
+              <span class="flash-manual-qnum">${st.questions.length + 1}</span>
+              <span class="flash-manual-qtext">${escapeHtml(st.draft.trim())}</span></div>`
+          : "";
+      };
+      document.getElementById("flashManualAddBtn").onclick = () => {
+        const q = qInput.value.trim();
+        if (!q) { showToast("Scrivi prima la domanda"); qInput.focus(); return; }
+        if (!st.questions.some((x) => flashManualNorm(x) === flashManualNorm(q))) {
+          st.questions.push(q.slice(0, 600));
+        }
+        st.draft = "";
+        renderFlashManualSource();
+        document.getElementById("flashManualQuestion")?.focus();
+      };
+      document.querySelectorAll("[data-manual-remove]").forEach((btn) => {
+        btn.onclick = () => {
+          st.questions.splice(Number(btn.dataset.manualRemove), 1);
+          renderFlashManualSource();
+        };
+      });
+      document.getElementById("flashManualSearchBtn").onclick = () => {
+        const draft = qInput.value.trim();
+        if (draft && !st.questions.some((x) =>
+            flashManualNorm(x) === flashManualNorm(draft))) {
+          st.questions.push(draft.slice(0, 600));
+        }
+        st.draft = "";
+        if (deckNameInput && !st.deckId) st.deckName = deckNameInput.value.trim();
+        if (!st.deckName) { showToast("Dai un nome al mazzo"); return; }
+        if (!st.questions.length) { showToast("Scrivi almeno una domanda"); return; }
+        st.idx = 0;
+        st.kept = [];
+        st.results = st.questions.map((q) => searchFlashManualAnswer(q, st.pages));
+        st.editing = false;
+        renderFlashManualResult();
+      };
+    }
+
+    function renderFlashManualResult() {
+      const st = flashManual;
+      if (!st) return openFlashcards();
+      if (st.idx >= st.questions.length) return renderFlashManualDone();
+      const question = st.questions[st.idx];
+      const candidates = st.results[st.idx] || [];
+      const main = candidates[0] || null;
+      const alternatives = candidates.slice(1);
+      openModal(`
+        <div class="v10-head">
+          <button type="button" class="v10-back" id="flashManualResultBackBtn" aria-label="Indietro">‹</button>
+          <div class="v10-kicker">Flashcard</div>
+          <button type="button" class="v10-close" id="flashManualResultCloseBtn" aria-label="Chiudi">×</button>
+        </div>
+        <h3 class="v10-title">${main ? "Risposta trovata" : "Risposta non trovata"}</h3>
+        <p class="v10-sub">${main
+          ? "Controllala prima di importarla nel mazzo."
+          : "Nel file non ho trovato una risposta sicura: niente viene inventato. Puoi scriverla tu con Modifica, oppure scartare la domanda."}
+          ${st.questions.length > 1 ? ` Domanda ${st.idx + 1} di ${st.questions.length}.` : ""}</p>
+        <div class="flash-manual-steps"><i class="on"></i><i class="on"></i></div>
+        ${st.editing ? `
+        <form class="v10-form" id="flashManualEditForm" style="margin-top:18px">
+          <label>Domanda<textarea id="flashManualEditQ" style="min-height:80px">${escapeHtml(st.editQ)}</textarea></label>
+          <label>Risposta<textarea id="flashManualEditA" style="min-height:120px"
+            placeholder="Scrivi la risposta">${escapeHtml(st.editA)}</textarea></label>
+          <button type="submit" class="v10-primary">Usa questa risposta</button>
+          <button type="button" class="v10-secondary" id="flashManualEditCancelBtn">Annulla modifica</button>
+        </form>` : `
+        ${main ? `<div class="flash-manual-found"><i></i>Trovata nel tuo file${main.page ? ` · pagina ${main.page}` : ""}</div>` : ""}
+        <div class="flash-card" style="min-height:0">
+          <div class="flash-card-label">DOMANDA</div>
+          <div class="flash-card-q">${escapeHtml(question)}</div>
+          <hr class="flash-card-divider">
+          <div class="flash-card-label">RISPOSTA DAL TESTO</div>
+          <div class="flash-card-a flash-manual-answer">${main
+            ? flashManualHighlight(main.answer, question)
+            : "Nessuna risposta sicura nel materiale fornito."}</div>
+          ${main ? `<span class="flash-source-chip">❝ da ${escapeHtml(st.fileName)}</span>` : ""}
+        </div>
+        ${alternatives.length ? `<div class="flash-manual-label">Altre risposte possibili</div>
+          ${alternatives.map((c, i) => `<button type="button" class="flash-manual-alt"
+              data-manual-alt="${i + 1}">
+              <b>${c.page ? `p. ${c.page}` : "testo"}</b>
+              <span>${escapeHtml(c.answer.slice(0, 150))}${c.answer.length > 150 ? "…" : ""}</span>
+            </button>`).join("")}` : ""}
+        <div class="flash-actions">
+          <button type="button" class="flash-btn-discard" id="flashManualDiscardBtn">Scarta</button>
+          <button type="button" class="flash-btn-edit" id="flashManualEditBtn">Modifica</button>
+          <button type="button" class="flash-btn-keep" id="flashManualImportBtn"
+            ${main ? "" : "disabled"}>Importa ✓</button>
+        </div>
+        <p class="flash-note">Entra nel mazzo solo con il tuo ok</p>`}
+      `);
+      document.getElementById("flashManualResultBackBtn").onclick = () => {
+        st.editing = false;
+        renderFlashManualSource();
+      };
+      document.getElementById("flashManualResultCloseBtn").onclick = () => {
+        if (st.kept.length
+            && !window.confirm("Uscire senza salvare le carte importate finora?")) return;
+        flashManual = null;
+        closeModal();
+      };
+      if (st.editing) {
+        document.getElementById("flashManualEditCancelBtn").onclick = () => {
+          st.editing = false;
+          renderFlashManualResult();
+        };
+        document.getElementById("flashManualEditForm").onsubmit = (ev) => {
+          ev.preventDefault();
+          const q = document.getElementById("flashManualEditQ").value.trim();
+          const a = document.getElementById("flashManualEditA").value.trim();
+          if (!q || !a) { showToast("Domanda e risposta servono entrambe"); return; }
+          st.questions[st.idx] = q.slice(0, 600);
+          st.results[st.idx] = [{ page: main ? main.page : null,
+            text: a, answer: a.slice(0, 1800), score: 99, coverage: 1 }];
+          st.editing = false;
+          renderFlashManualResult();
+        };
+        return;
+      }
+      document.querySelectorAll("[data-manual-alt]").forEach((btn) => {
+        btn.onclick = () => {
+          const i = Number(btn.dataset.manualAlt);
+          const chosen = st.results[st.idx].splice(i, 1)[0];
+          st.results[st.idx].unshift(chosen);
+          renderFlashManualResult();
+        };
+      });
+      document.getElementById("flashManualDiscardBtn").onclick = () => {
+        st.idx += 1;
+        renderFlashManualResult();
+      };
+      document.getElementById("flashManualEditBtn").onclick = () => {
+        st.editQ = question;
+        st.editA = main ? main.answer : "";
+        st.editing = true;
+        renderFlashManualResult();
+      };
+      const importBtn = document.getElementById("flashManualImportBtn");
+      if (importBtn) importBtn.onclick = () => {
+        if (!main) return;
+        st.kept.push({ q: question, a: main.answer });
+        st.idx += 1;
+        renderFlashManualResult();
+      };
+    }
+
+    function renderFlashManualDone() {
+      const st = flashManual;
+      if (!st) return openFlashcards();
+      openModal(`
+        <div class="v10-head">
+          <span style="width:38px"></span>
+          <div class="v10-kicker">Flashcard</div>
+          <button type="button" class="v10-close" id="flashManualDoneCloseBtn" aria-label="Chiudi">×</button>
+        </div>
+        <h3 class="v10-title">${escapeHtml(st.deckName)}</h3>
+        <p class="v10-sub">Hai importato <b>${st.kept.length}</b>
+          ${st.kept.length === 1 ? "carta" : "carte"} su ${st.questions.length}
+          ${st.questions.length === 1 ? "domanda" : "domande"}.</p>
+        <button type="button" class="v10-primary" id="flashManualSaveBtn"
+          ${st.kept.length ? "" : "disabled"}>${st.deckId ? "Aggiungi al mazzo" : "Salva il mazzo"}</button>
+        <button type="button" class="v10-secondary" id="flashManualDiscardAllBtn">Scarta tutto</button>
+      `);
+      const leave = () => {
+        const deckId = st.deckId;
+        flashManual = null;
+        if (deckId) openFlashDeck(deckId); else openFlashcards();
+      };
+      document.getElementById("flashManualDoneCloseBtn").onclick = () => {
+        flashManual = null;
+        closeModal();
+      };
+      document.getElementById("flashManualDiscardAllBtn").onclick = leave;
+      document.getElementById("flashManualSaveBtn").onclick = async () => {
+        const decks = getFlashcardDecks();
+        const now = Date.now();
+        let deckId = st.deckId;
+        let nextDecks;
+        let added = 0;
+        if (deckId) {
+          nextDecks = decks.map((deck) => {
+            if (deck.id !== deckId) return deck;
+            const existingQ = new Set(deck.cards.map((c) =>
+              flashManualNorm(c.q)));
+            const fresh = st.kept
+              .filter((c) => !existingQ.has(flashManualNorm(c.q)))
+              .map((c, i) => ({ id: `card_${now}_${i}`, q: c.q, a: c.a,
+                known: false, wrong: 0, seen: 0, lastReviewedAt: 0 }));
+            added = fresh.length;
+            return { ...deck, cards: [...deck.cards, ...fresh] };
+          });
+        } else {
+          deckId = `deck_${now}`;
+          added = st.kept.length;
+          nextDecks = [...decks, { id: deckId, name: st.deckName,
+            createdAt: now,
+            cards: st.kept.map((c, i) => ({ id: `card_${now}_${i}`,
+              q: c.q, a: c.a, known: false, wrong: 0, seen: 0,
+              lastReviewedAt: 0 })) }];
+        }
+        flashManual = null;
+        await saveFlashcardDecks(nextDecks, {
+          successMessage: added ? "Carte importate ✓" : "Carte già presenti nel mazzo" });
+        openFlashDeck(deckId);
+      };
     }
 
     function openFlashSource(deckId) {
