@@ -5297,8 +5297,30 @@
       transform:scale(1.015);box-sizing:border-box}
     body[data-theme="dark"] .widget-card.widget-drag-lifted{background:#1b3327;
       box-shadow:0 18px 44px rgba(0,0,0,.55)}
-    body.widget-dragging{user-select:none;-webkit-user-select:none;cursor:grabbing}
+    body.widget-dragging{user-select:none;-webkit-user-select:none;cursor:grabbing;
+      overscroll-behavior:none;touch-action:none}
     body.widget-dragging .widget-head{cursor:grabbing}
+    /* v20 drag stabile: feedback presa, destinazione chiara, niente scroll */
+    .widget-pressing{outline:2px solid rgba(30,70,52,.45);outline-offset:2px}
+    body[data-theme="dark"] .widget-pressing{outline-color:rgba(169,201,155,.65)}
+    .widget-drag-placeholder{position:relative;border-width:2px;
+      border-color:#7d9b6a;background:rgba(214,226,196,.55)}
+    body[data-theme="dark"] .widget-drag-placeholder{
+      border-color:#a9c99b;background:rgba(58,92,68,.55)}
+    .widget-drag-placeholder::after{content:attr(data-label);
+      position:absolute;top:10px;left:50%;transform:translateX(-50%);
+      padding:5px 12px;border-radius:999px;background:#1e4634;color:#f7f3ea;
+      font:700 12px 'Plus Jakarta Sans',sans-serif;white-space:nowrap;
+      pointer-events:none}
+    body[data-theme="dark"] .widget-drag-placeholder::after{
+      background:#a9c99b;color:#173626}
+    .widget-drag-lifted{touch-action:none!important;will-change:top;
+      transition:none!important;transform:none!important;
+      background:#fffdf8!important;border:1px solid #e0d3b4;
+      padding-left:14px;padding-right:14px}
+    body[data-theme="dark"] .widget-drag-lifted{
+      background:#1b3327!important;border-color:#2c4a38}
+    body.widget-dragging,body.widget-dragging *{touch-action:none!important}
 
 
 
@@ -11407,12 +11429,15 @@
           && getComputedStyle(el).display !== "none");
 
       function cancelPress() {
-        if (press && press.timer) clearTimeout(press.timer);
+        if (!press) return;
+        if (press.timer) clearTimeout(press.timer);
+        if (press.el) press.el.classList.remove("widget-pressing");
         press = null;
       }
 
       function cleanupDrag(restoreOnly) {
-        if (!drag) return;
+        if (!drag || drag.ending) return;
+        drag.ending = true;
         if (drag.autoScrollTimer) clearInterval(drag.autoScrollTimer);
         const { el, placeholder, originalRect } = drag;
         const targetRect = restoreOnly ? originalRect : placeholder.getBoundingClientRect();
@@ -11438,22 +11463,38 @@
         if (!press) return;
         const el = press.el;
         const rect = el.getBoundingClientRect();
+        const scrollY = window.scrollY;
+        /* Geometria congelata al sollevamento (coordinate documento):
+           la destinazione si decide sulle posizioni originali, cosi' il
+           placeholder non oscilla quando il layout si sposta sotto il dito
+           e il widget non "si riperde" tornando all'origine. */
+        const snapshot = [...container.querySelectorAll(itemSelector)]
+          .filter((w) => getComputedStyle(w).display !== "none")
+          .map((w) => {
+            const r = w.getBoundingClientRect();
+            return { el: w, id: w.dataset[idAttr],
+              centerDocY: r.top + scrollY + r.height / 2 };
+          });
         const placeholder = document.createElement("div");
         placeholder.className = "widget-drag-placeholder";
+        placeholder.dataset.label = "Rilascia qui";
         placeholder.style.height = `${rect.height}px`;
         const cs = getComputedStyle(el);
         placeholder.style.marginTop = cs.marginTop;
         placeholder.style.marginBottom = cs.marginBottom;
         el.parentNode.insertBefore(placeholder, el);
         drag = {
-          el, placeholder,
+          el, placeholder, snapshot,
           pointerId: press.pointerId,
           startX: press.startX, startY: press.startY,
+          lastClientX: press.lastX, lastClientY: press.lastY,
+          grabOffsetY: press.lastY - rect.top,
           originalRect: rect,
-          originalIndex: [...container.querySelectorAll(itemSelector)]
-            .filter((w) => getComputedStyle(w).display !== "none").indexOf(el),
-          lastClientY: press.startY
+          originalIndex: snapshot.findIndex((s) => s.el === el),
+          targetIndex: snapshot.findIndex((s) => s.el === el),
+          ending: false
         };
+        el.classList.remove("widget-pressing");
         el.classList.add("widget-drag-lifted");
         el.style.position = "fixed";
         el.style.left = `${rect.left}px`;
@@ -11461,36 +11502,58 @@
         el.style.width = `${rect.width}px`;
         el.style.zIndex = "2500";
         el.style.margin = "0";
+        el.style.touchAction = "none";
         widgetDragActive = true;
         document.body.classList.add("widget-dragging");
         try { el.setPointerCapture(drag.pointerId); } catch (_) {}
         drag.autoScrollTimer = setInterval(() => {
-          if (!drag) return;
+          if (!drag || drag.ending) return;
           const y = drag.lastClientY;
-          if (y < 80) window.scrollBy(0, -12);
-          else if (y > window.innerHeight - 80) window.scrollBy(0, 12);
-          else return;
-          movePlaceholder(y);
-        }, 30);
+          const edge = 88;
+          let step = 0;
+          if (y < edge) step = -Math.ceil((edge - y) / 6);
+          else if (y > window.innerHeight - edge) {
+            step = Math.ceil((y - (window.innerHeight - edge)) / 6);
+          }
+          if (!step) return;
+          window.scrollBy(0, step);
+          positionDragged();
+          movePlaceholder();
+        }, 16);
         if (navigator.vibrate) { try { navigator.vibrate(12); } catch (_) {} }
         press = null;
       }
 
-      function movePlaceholder(clientY) {
-        if (!drag) return;
-        const others = visibleItems();
-        let inserted = false;
+      function positionDragged() {
+        if (!drag || drag.ending) return;
+        const h = drag.originalRect.height;
+        const minTop = -h + 90;
+        const maxTop = window.innerHeight - 90;
+        const top = drag.lastClientY - drag.grabOffsetY;
+        drag.el.style.top = `${Math.max(minTop, Math.min(maxTop, top))}px`;
+      }
+
+      function movePlaceholder() {
+        if (!drag || drag.ending) return;
+        const fingerDocY = drag.lastClientY + window.scrollY;
+        const others = drag.snapshot.filter((s) => s.el !== drag.el);
+        let idx = 0;
         for (const other of others) {
-          const r = other.getBoundingClientRect();
-          if (clientY < r.top + r.height / 2) {
-            container.insertBefore(drag.placeholder, other);
-            inserted = true;
-            break;
-          }
+          /* Isteresi: serve superare il centro di 6px per cambiare slot,
+             niente tremolio sul confine. */
+          const boundary = other.centerDocY
+            + (idx >= drag.targetIndex ? 6 : -6);
+          if (fingerDocY > boundary) idx++;
+          else break;
         }
-        if (!inserted && others.length) {
-          const last = others[others.length - 1];
-          container.insertBefore(drag.placeholder, last.nextSibling);
+        if (idx === drag.targetIndex
+            && drag.placeholder.parentNode === container) return;
+        drag.targetIndex = idx;
+        if (idx < others.length) {
+          container.insertBefore(drag.placeholder, others[idx].el);
+        } else if (others.length) {
+          container.insertBefore(drag.placeholder,
+            others[others.length - 1].el.nextSibling);
         }
       }
 
@@ -11510,34 +11573,55 @@
         }
         if (!el || el.parentNode !== container) return;
         cancelPress();
+        el.classList.add("widget-pressing");
         press = {
-          el, pointerId: e.pointerId, startX: e.clientX, startY: e.clientY,
-          timer: setTimeout(lift, 450)
+          el, pointerId: e.pointerId,
+          startX: e.clientX, startY: e.clientY,
+          lastX: e.clientX, lastY: e.clientY,
+          startedAt: Date.now(),
+          timer: setTimeout(lift, 420)
         };
       });
 
+      /* Safari/iOS: senza questo, dopo la pressione prolungata il browser
+         prende il gesto come scroll e manda pointercancel, facendo
+         tornare il widget all'origine. Se la pressione dura gia' da un
+         po' (o il drag e' attivo) blocchiamo lo scroll del dito; uno
+         swipe rapido resta scroll normale e annulla la pressione. */
+      document.addEventListener("touchmove", (e) => {
+        if (drag && !drag.ending) { e.preventDefault(); return; }
+        if (press && Date.now() - press.startedAt > 240) e.preventDefault();
+      }, { passive: false, capture: true });
+      document.addEventListener("wheel", (e) => {
+        if (drag && !drag.ending) e.preventDefault();
+      }, { passive: false, capture: true });
+
       window.addEventListener("pointermove", (e) => {
         if (press && e.pointerId === press.pointerId) {
-          if (Math.hypot(e.clientX - press.startX, e.clientY - press.startY) > 10) {
+          press.lastX = e.clientX;
+          press.lastY = e.clientY;
+          if (Math.hypot(e.clientX - press.startX, e.clientY - press.startY) > 16) {
             cancelPress();
           }
           return;
         }
-        if (!drag || e.pointerId !== drag.pointerId) return;
+        if (!drag || drag.ending || e.pointerId !== drag.pointerId) return;
         e.preventDefault();
+        drag.lastClientX = e.clientX;
         drag.lastClientY = e.clientY;
-        const dy = e.clientY - drag.startY;
-        const maxTop = window.innerHeight - 60;
-        drag.el.style.top = `${Math.max(8, Math.min(maxTop, drag.originalRect.top + dy))}px`;
-        movePlaceholder(e.clientY);
+        positionDragged();
+        movePlaceholder();
       }, { passive: false });
 
       function endDrag(e, cancelled) {
         if (press && e.pointerId === press.pointerId) { cancelPress(); return; }
-        if (!drag || e.pointerId !== drag.pointerId) return;
+        if (!drag || drag.ending || e.pointerId !== drag.pointerId) return;
+        const clientX = e.clientX || drag.lastClientX;
         const containerRect = container.getBoundingClientRect();
-        const outside = e.clientX < containerRect.left - 24
-          || e.clientX > containerRect.right + 24;
+        /* Annulla solo fuori in modo esplicito: ben oltre la colonna.
+           Una deriva orizzontale del dito sul telefono non annulla. */
+        const outside = clientX < containerRect.left - 72
+          || clientX > containerRect.right + 72;
         const visibleNow = [...container.children]
           .filter((node) => node === drag.placeholder
             || (node !== drag.el && node.dataset && node.dataset[idAttr]
@@ -11553,8 +11637,7 @@
           cleanupDrag(true);
           return;
         }
-        /* I blocchi non visibili/assenti (es. scheda di oggi senza scheda,
-           Studio/Allenamenti in Home) conservano il loro posto nell'ordine. */
+        /* I blocchi non visibili/assenti conservano il loro posto. */
         const visibleIds = visibleNow.map((node) =>
           node === drag.placeholder ? draggedId : node.dataset[idAttr]);
         const order = [...getSectionOrder(section)];
@@ -11567,9 +11650,13 @@
       }
 
       window.addEventListener("pointerup", (e) => endDrag(e, false));
-      window.addEventListener("pointercancel", (e) => endDrag(e, true));
+      /* pointercancel (Safari che interrompe il gesto) NON annulla piu':
+         rilascia nella destinazione corrente e salva, cosi' il widget
+         non torna all'origine perdendo lo spostamento. Annullano solo
+         Esc o rilascio ben fuori dalla colonna. */
+      window.addEventListener("pointercancel", (e) => endDrag(e, false));
       document.addEventListener("keydown", (e) => {
-        if (e.key === "Escape" && drag) {
+        if (e.key === "Escape" && drag && !drag.ending) {
           cleanupDrag(true);
         } else if (e.key === "Escape") {
           cancelPress();
