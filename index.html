@@ -6702,6 +6702,83 @@
     .breath-phrase-add .breath-phrase-input{border-style:dashed}
     .breath-phrase-empty{color:var(--ink-muted);font-size:12.5px}
 
+    /* v31 Capsula del tempo H: editoriale compatta, privacy una riga,
+       card lettere con sigillo in ceralacca rossa e clessidra in rilievo. */
+    .capsule-h .capsule-modal-head h3{font-size:1.28rem}
+    .capsule-privacy-line{display:flex;align-items:center;gap:6px;
+      font-size:12.5px;color:var(--ink-muted);margin:2px 0 14px}
+    .capsule-privacy-line svg{width:13px;height:13px;flex:none;fill:none;
+      stroke:currentColor;stroke-width:1.7;stroke-linecap:round}
+    .capsule-h form{margin-bottom:16px;padding-bottom:16px;
+      border-bottom:1px dashed var(--border)}
+    .capsule-field{margin-bottom:11px}
+    .capsule-label-row{display:flex;align-items:baseline;
+      justify-content:space-between;gap:10px;margin-bottom:5px}
+    .capsule-h label{font-size:12.5px;font-weight:600;color:var(--ink-muted)}
+    .capsule-h .word-count-badge{background:transparent;border:0;padding:0;
+      font-size:11px;font-weight:500;color:var(--ink-muted)}
+    .capsule-h input[type="text"],.capsule-h input[type="date"],
+    .capsule-h textarea{width:100%;box-sizing:border-box;border:1px solid var(--border);
+      border-radius:11px;background:#f6f1e6;color:var(--ink);font:inherit;
+      font-size:14.5px;padding:10px 12px;min-height:42px}
+    .capsule-h textarea{min-height:92px;resize:vertical;line-height:1.45}
+    .capsule-h #capsuleTitleInput{font-weight:600}
+    body[data-theme="dark"] .capsule-h input[type="text"],
+    body[data-theme="dark"] .capsule-h input[type="date"],
+    body[data-theme="dark"] .capsule-h textarea{background:#16281f;
+      border-color:rgba(220,210,185,.28);color:#f3ebd8}
+    .capsule-h .capsule-shortcuts-row{margin:0 0 8px;gap:7px}
+    .capsule-h .capsule-shortcuts-row .btn{border-radius:999px;
+      padding:6px 12px;font-size:12.5px;min-height:32px}
+    .capsule-seal-submit-row{display:flex;justify-content:flex-end;margin-top:12px}
+    .capsule-h .capsule-seal-submit{border-radius:999px;padding:9px 18px;
+      font-size:13.5px;font-weight:700;background:#1e4634;color:#f7f3ea;border:0}
+    body[data-theme="dark"] .capsule-h .capsule-seal-submit{
+      background:#f3ead9;color:#1e4634}
+    .capsule-letters-head,.capsule-archive-row{display:flex;align-items:baseline;
+      justify-content:space-between;gap:10px}
+    .capsule-letters-head h4,.capsule-archive-row h4{margin:0;
+      font-family:'Playfair Display',Georgia,serif;font-size:1.02rem;color:var(--ink)}
+    body[data-theme="dark"] .capsule-letters-head h4,
+    body[data-theme="dark"] .capsule-archive-row h4{color:#ece2cf}
+    .capsule-letters-count{font-size:11.5px;color:var(--ink-muted);white-space:nowrap}
+    .capsule-archive-row{margin-top:16px}
+    .capsule-archive-empty{font-family:'Cormorant Garamond',Georgia,serif;
+      font-style:italic;font-size:14px;color:var(--ink-muted)}
+    .capsule-h .capsule-list{gap:9px;margin-top:9px}
+    .capsule-h .capsule-item-card{background:#f2f6ee;border:1px solid #d8dfcf;
+      border-radius:13px;padding:11px 13px}
+    body[data-theme="dark"] .capsule-h .capsule-item-card{
+      background:#213a2e!important;border-color:rgba(220,210,185,.22)}
+    .capsule-h .capsule-item-top{align-items:center;gap:12px}
+    .capsule-item-main{flex:1;min-width:0}
+    .capsule-h .capsule-item-title{font-family:'Playfair Display',Georgia,serif;
+      font-size:1rem;font-weight:700;margin-bottom:1px;overflow-wrap:anywhere}
+    .capsule-sealed-label{font-size:12px;color:#54745a}
+    body[data-theme="dark"] .capsule-sealed-label{color:#a8c3a8}
+    .capsule-item-actions{display:flex;align-items:center;gap:12px;margin-top:2px;flex-wrap:wrap}
+    .capsule-delete-btn,.capsule-confirm-del-btn,.capsule-cancel-del-btn{
+      border:0;background:transparent;cursor:pointer;font:inherit;font-size:12px;
+      padding:3px 0;color:#a06048}
+    body[data-theme="dark"] .capsule-delete-btn{color:#d99a76}
+    .capsule-confirm-del-btn{font-weight:700;color:#b03a2e}
+    body[data-theme="dark"] .capsule-confirm-del-btn{color:#ef9a8a}
+    .capsule-cancel-del-btn{color:var(--ink-muted)}
+    .capsule-open-btn{border:0;cursor:pointer;border-radius:999px;padding:5px 12px;
+      font:inherit;font-size:12px;font-weight:700;background:#dce8d8;color:#1e4634}
+    body[data-theme="dark"] .capsule-open-btn{background:#a9c99b;color:#173325}
+    .capsule-seal-wrap{flex:none;width:66px;display:flex;flex-direction:column;
+      align-items:center;gap:2px;text-align:center}
+    button.capsule-seal-wrap{border:0;background:transparent;cursor:pointer;
+      font:inherit;padding:0}
+    .capsule-wax-seal{width:46px;height:46px;display:block;
+      filter:drop-shadow(0 2px 3px rgba(60,10,8,.35))}
+    .capsule-seal-date{font-size:10px;font-weight:800;letter-spacing:.04em;
+      color:#965a40;white-space:nowrap}
+    body[data-theme="dark"] .capsule-seal-date{color:#e0a37c}
+    .capsule-h .capsule-countdown-reveal{margin-top:9px}
+    .capsule-h .empty-state{padding:10px 4px;font-size:.88rem}
+
   </style>
 </head>
 <body>
@@ -9857,52 +9934,72 @@
 
         const pendingCapsules = timeCapsules.filter((cap) => !cap.openedAt);
         const archivedCapsules = timeCapsules.filter((cap) => Boolean(cap.openedAt));
+        const capsuleSealDateLabel = (iso) => {
+          const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+          if (!m) return String(iso || "");
+          const months = ["GEN","FEB","MAR","APR","MAG","GIU","LUG","AGO","SET","OTT","NOV","DIC"];
+          return `${Number(m[3])} ${months[Number(m[2]) - 1] || ""} ${m[1]}`;
+        };
+        const capsuleWaxSealSvg = (uid) => `<svg class="capsule-wax-seal" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><defs><radialGradient id="waxGrad${uid}" cx="35%" cy="28%" r="80%"><stop offset="0%" stop-color="#c63a34"/><stop offset="55%" stop-color="#9e1c20"/><stop offset="100%" stop-color="#6d0e14"/></radialGradient></defs><path d="M 88.8 50.0 C 88.9 51.7, 90.0 53.4, 90.3 55.2 C 90.6 56.9, 90.7 58.8, 90.6 60.5 C 90.4 62.3, 89.9 64.1, 89.5 65.9 C 89.2 67.7, 89.1 69.8, 88.4 71.5 C 87.8 73.3, 86.9 75.1, 85.6 76.5 C 84.4 77.9, 82.4 78.8, 81.0 80.0 C 79.5 81.3, 78.2 82.5, 76.9 84.0 C 75.6 85.5, 74.7 87.6, 73.1 88.9 C 71.6 90.1, 69.7 91.1, 67.7 91.5 C 65.8 91.9, 63.4 91.2, 61.4 91.3 C 59.4 91.4, 57.6 91.5, 55.7 91.9 C 53.8 92.3, 51.9 93.4, 50.0 93.8 C 48.1 94.2, 46.0 94.3, 44.0 94.2 C 42.0 94.1, 40.0 93.6, 38.1 93.1 C 36.1 92.6, 34.0 92.4, 32.3 91.5 C 30.6 90.5, 28.9 89.2, 27.7 87.5 C 26.6 85.7, 26.2 83.0, 25.4 81.1 C 24.6 79.2, 24.2 77.4, 23.0 76.2 C 21.8 74.9, 19.9 74.5, 18.3 73.6 C 16.7 72.6, 14.8 71.7, 13.5 70.4 C 12.2 69.2, 11.5 67.4, 10.4 65.9 C 9.4 64.3, 8.4 62.8, 7.3 61.1 C 6.3 59.4, 4.9 57.7, 4.2 55.9 C 3.5 54.0, 3.4 52.0, 3.3 50.0 C 3.2 48.0, 3.6 46.1, 3.7 44.1 C 3.8 42.1, 3.4 39.9, 3.7 38.0 C 4.1 36.0, 4.6 33.9, 5.9 32.3 C 7.2 30.7, 9.8 29.6, 11.7 28.5 C 13.6 27.4, 15.8 26.9, 17.3 25.7 C 18.8 24.5, 19.5 22.9, 20.5 21.4 C 21.6 19.9, 22.4 18.1, 23.7 16.8 C 25.0 15.4, 26.6 14.4, 28.2 13.4 C 29.8 12.3, 31.4 11.2, 33.1 10.4 C 34.8 9.5, 36.6 8.5, 38.5 8.3 C 40.4 8.1, 42.5 8.7, 44.5 9.1 C 46.4 9.6, 48.2 10.8, 50.0 10.9 C 51.8 11.1, 53.5 10.5, 55.4 10.2 C 57.3 9.8, 59.4 8.8, 61.4 8.9 C 63.3 8.9, 65.2 9.6, 66.9 10.3 C 68.7 11.0, 70.2 12.2, 72.0 13.0 C 73.8 13.7, 75.9 14.1, 77.8 14.9 C 79.7 15.6, 81.8 16.4, 83.4 17.6 C 85.1 18.8, 86.3 20.5, 87.6 22.0 C 88.9 23.5, 90.3 25.1, 91.4 26.8 C 92.4 28.5, 93.8 30.3, 94.1 32.3 C 94.4 34.3, 93.7 36.7, 92.9 38.8 C 92.2 40.9, 90.2 43.1, 89.5 45.0 C 88.8 46.8, 88.6 48.3, 88.8 50.0 Z" fill="url(#waxGrad${uid})" stroke="#5d0a10" stroke-width="1.4"/><path d="M14 34 C18 20, 30 12, 44 10" fill="none" stroke="rgba(255,238,228,.55)" stroke-width="5" stroke-linecap="round"/><path d="M86 58 C88 70, 82 82, 72 88" fill="none" stroke="rgba(255,238,228,.35)" stroke-width="4" stroke-linecap="round"/><circle cx="50" cy="50" r="31" fill="#8f181d"/><circle cx="50" cy="48.6" r="29.5" fill="#991e23"/><path d="M24 62 A29 29 0 0 0 76 62" fill="none" stroke="rgba(224,112,95,.55)" stroke-width="1.6"/><path d="M24 38 A29 29 0 0 1 76 38" fill="none" stroke="rgba(70,6,10,.65)" stroke-width="1.6"/><g fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-width="3"><path d="M38 35.2 H62 L50 49.2 L62 63.2 H38 L50 49.2 Z" stroke="#5d0a10"/><path d="M38 36.8 H62 L50 50.8 L62 64.8 H38 L50 50.8 Z" stroke="#e0705f" opacity=".8"/><path d="M38 36 H62 L50 50 L62 64 H38 L50 50 Z" stroke="#a81f24"/></g></svg>`;
         const renderCapsuleCards = (items, archived = false) => items.length
-          ? `<div class="capsule-list">${items.map((cap) => {
+          ? `<div class="capsule-list">${items.map((cap, capIdx) => {
               const unlocked = isCapsuleUnlocked(cap);
               const countdownShown = revealedCountdownIds.has(cap.id);
               const isArmedDel = armedDeleteCapsuleId === cap.id;
               const unlockLabel = formatTripPeriodLabel(cap.unlockDate, cap.unlockDate);
-              return `<div class="capsule-item-card ${unlocked ? "is-unlocked" : ""}">
-                <div class="capsule-item-top"><div>
-                  <div class="capsule-item-title"><strong>${escapeHtml(cap.title || "Lettera senza titolo")}</strong></div>
-                  <div class="capsule-item-meta">${archived ? `Aperta il: ${escapeHtml(formatTripPeriodLabel(new Date(cap.openedAt).toISOString().slice(0,10), new Date(cap.openedAt).toISOString().slice(0,10)))}` : `Apertura prevista: ${escapeHtml(unlockLabel)}`}</div>
-                  ${archived ? `<div class="capsule-item-meta">Creata il: ${escapeHtml(formatTripPeriodLabel(new Date(cap.createdAt || Date.now()).toISOString().slice(0,10), new Date(cap.createdAt || Date.now()).toISOString().slice(0,10)))}</div>` : ""}
-                </div><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end;">
-                  ${archived ? `<button type="button" class="btn btn-sage btn-sm" data-cap-reread="${escapeAttr(cap.id)}">Rileggi la lettera</button>` : unlocked ? `<button type="button" class="btn btn-sage btn-sm" data-cap-read="${escapeAttr(cap.id)}">Apri lettera</button>` : `<button type="button" class="capsule-lock-btn" data-cap-lock="${escapeAttr(cap.id)}">🔒 Sigillata</button>`}
-                  ${isArmedDel ? `<button type="button" class="btn btn-danger btn-sm" data-cap-confirm-del="${escapeAttr(cap.id)}">Conferma</button><button type="button" class="btn btn-secondary btn-sm" data-cap-cancel-del="${escapeAttr(cap.id)}">Annulla</button>` : `<button type="button" class="btn btn-secondary btn-sm" data-cap-arm-del="${escapeAttr(cap.id)}">Elimina</button>`}
-                </div></div>
+              const sealDate = capsuleSealDateLabel(cap.unlockDate);
+              const deleteActions = isArmedDel
+                ? `<button type="button" class="capsule-confirm-del-btn" data-cap-confirm-del="${escapeAttr(cap.id)}">Conferma</button><button type="button" class="capsule-cancel-del-btn" data-cap-cancel-del="${escapeAttr(cap.id)}">Annulla</button>`
+                : `<button type="button" class="capsule-delete-btn" data-cap-arm-del="${escapeAttr(cap.id)}">Elimina</button>`;
+              const sealHtml = archived ? "" : (!unlocked
+                ? `<button type="button" class="capsule-seal-wrap" data-cap-lock="${escapeAttr(cap.id)}" aria-label="Sigillata, apertura prevista ${escapeAttr(unlockLabel)}. Mostra quanto manca" title="Apertura prevista: ${escapeAttr(unlockLabel)}">${capsuleWaxSealSvg(capIdx)}<span class="capsule-seal-date">${escapeHtml(sealDate)}</span></button>`
+                : `<div class="capsule-seal-wrap" aria-hidden="true">${capsuleWaxSealSvg(capIdx)}<span class="capsule-seal-date">${escapeHtml(sealDate)}</span></div>`);
+              return `<div class="capsule-item-card ${unlocked && !archived ? "is-unlocked" : ""}">
+                <div class="capsule-item-top"><div class="capsule-item-main">
+                  <div class="capsule-item-title">${escapeHtml(cap.title || "Lettera senza titolo")}</div>
+                  ${archived
+                    ? `<div class="capsule-item-meta">Aperta il: ${escapeHtml(formatTripPeriodLabel(new Date(cap.openedAt).toISOString().slice(0,10), new Date(cap.openedAt).toISOString().slice(0,10)))}</div><div class="capsule-item-meta">Creata il: ${escapeHtml(formatTripPeriodLabel(new Date(cap.createdAt || Date.now()).toISOString().slice(0,10), new Date(cap.createdAt || Date.now()).toISOString().slice(0,10)))}</div>`
+                    : unlocked
+                      ? `<div class="capsule-sealed-label">Pronta da aprire</div>`
+                      : `<div class="capsule-sealed-label">Sigillata</div>`}
+                  <div class="capsule-item-actions">
+                    ${archived ? `<button type="button" class="capsule-open-btn" data-cap-reread="${escapeAttr(cap.id)}">Rileggi la lettera</button>` : unlocked ? `<button type="button" class="capsule-open-btn" data-cap-read="${escapeAttr(cap.id)}">Apri lettera</button>` : ""}
+                    ${deleteActions}
+                  </div>
+                </div>${sealHtml}</div>
                 ${!unlocked && countdownShown ? `<div class="capsule-countdown-reveal">${escapeHtml(formatCapsuleRemainingLabel(cap.unlockDate))}</div>` : ""}
               </div>`;
-            }).join("")}</div>` : `<div class="empty-state" style="padding:12px 8px;font-size:.9rem;">${archived ? "Non hai ancora capsule aperte." : "Nessuna capsula in attesa. Scrivi alla versione futura di te."}</div>`;
-        const listHtml = `<h4 class="capsule-archive-heading" style="border-top:0;padding-top:0;margin-top:8px;">Capsule da aprire (${pendingCapsules.length})</h4>${renderCapsuleCards(pendingCapsules)}<h4 class="capsule-archive-heading">Capsule aperte (${archivedCapsules.length})</h4>${renderCapsuleCards(archivedCapsules, true)}`;
+            }).join("")}</div>` : `<div class="empty-state">Nessuna capsula in attesa. Scrivi alla versione futura di te.</div>`;
+        const listHtml = `<div class="capsule-letters-head"><h4 id="capsuleCountHeader">Le tue lettere</h4><span class="capsule-letters-count">${pendingCapsules.length} da aprire</span></div>${renderCapsuleCards(pendingCapsules)}<div class="capsule-archive-row"><h4>Capsule aperte (${archivedCapsules.length})</h4>${archivedCapsules.length ? "" : `<span class="capsule-archive-empty">Nessuna, per ora.</span>`}</div>${archivedCapsules.length ? renderCapsuleCards(archivedCapsules, true) : ""}`;
 
         openModal(`
+        <div class="capsule-h">
           <div class="capsule-modal-head">
             <h3 style="margin:0;">Capsula del tempo</h3>
             <button type="button" id="closeCapsuleModalBtn" class="btn btn-secondary btn-sm">Chiudi</button>
           </div>
 
-          <div class="capsule-privacy-banner">
-            <strong>Spazio privato · visibili solo a te.</strong> Le lettere restano segrete sul tuo account (${escapeHtml(getDisplayName(currentUser))}) e non sono accessibili all'altro.
+          <div class="capsule-privacy-line" title="Le lettere restano segrete sul tuo account (${escapeAttr(getDisplayName(currentUser))}) e non sono accessibili all'altro.">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12M6 21h12M7.5 3c0 5 4.5 5.5 4.5 9s-4.5 4-4.5 9M16.5 3c0 5-4.5 5.5-4.5 9s4.5 4 4.5 9"/></svg>
+            <span>Spazio privato · visibile solo a te</span>
           </div>
 
-          <form id="newCapsuleForm" style="margin-bottom:16px; padding-bottom:16px; border-bottom:1px dashed var(--border);">
-            <div style="margin-bottom:10px;">
-              <label for="capsuleTitleInput">Titolo della lettera</label>
-              <input type="text" id="capsuleTitleInput" style="font-weight:700;" placeholder="Es. Per me tra un anno..." required />
+          <form id="newCapsuleForm">
+            <div class="capsule-field">
+              <div class="capsule-label-row"><label for="capsuleTitleInput">Titolo della lettera</label></div>
+              <input type="text" id="capsuleTitleInput" placeholder="Es. Per me tra un anno..." required />
             </div>
 
-            <div style="margin-bottom:10px;">
-              <label for="capsuleBodyInput">Testo della lettera</label>
-              <textarea id="capsuleBodyInput" placeholder="Scrivi ciò che vuoi ritrovare in futuro..." required></textarea>
-              <div style="display:flex; justify-content:flex-end; margin-top:6px;">
+            <div class="capsule-field">
+              <div class="capsule-label-row">
+                <label for="capsuleBodyInput">Testo della lettera</label>
                 <span id="capsuleWordCountBadge" class="word-count-badge">0 parole · 0 caratteri</span>
               </div>
+              <textarea id="capsuleBodyInput" placeholder="Scrivi ciò che vuoi ritrovare in futuro..." required></textarea>
             </div>
 
-            <div style="margin-bottom:8px;">
-              <label for="capsuleDateInput">Data di apertura</label>
+            <div class="capsule-field">
+              <div class="capsule-label-row"><label for="capsuleDateInput">Data di apertura</label></div>
               <div class="capsule-shortcuts-row">
                 <button type="button" class="btn btn-secondary btn-sm" data-cap-shortcut="${nextBdayIso}">Prossimo compleanno</button>
                 <button type="button" class="btn btn-secondary btn-sm" data-cap-shortcut="${oneYearIso}">Tra un anno</button>
@@ -9910,15 +10007,13 @@
               <input type="date" id="capsuleDateInput" min="${minDate}" value="${oneYearIso}" required />
             </div>
 
-            <div style="display:flex; justify-content:flex-end; margin-top:12px;">
-              <button type="submit" class="btn btn-sm">Sigilla nella capsula</button>
+            <div class="capsule-seal-submit-row">
+              <button type="submit" class="btn btn-sm capsule-seal-submit">Sigilla nella capsula</button>
             </div>
           </form>
 
-          <div>
-            <strong id="capsuleCountHeader" style="font-size:0.9rem; color:var(--ink);">Le tue lettere (${timeCapsules.length})</strong>
-            ${listHtml}
-          </div>
+          <div>${listHtml}</div>
+        </div>
         `);
 
         document.getElementById("closeCapsuleModalBtn").onclick = closeModal;
