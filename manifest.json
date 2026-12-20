@@ -1,19 +1,23 @@
 {
-  "background_color": "#f7f3ea",
+  "name": "Vent'anni — Il Nostro Taccuino",
+  "short_name": "Vent'anni",
   "description": "Il nostro taccuino privato",
+  "lang": "it",
+  "id": "./",
+  "scope": "./",
+  "start_url": "./",
   "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f7f3ea",
+  "theme_color": "#f7f3ea",
   "icons": [
     {
-      "sizes": "192x192",
       "src": "icon-192.PNG?v=2",
-      "type": "image/png"
+      "sizes": "1254x1254",
+      "type": "image/png",
+      "purpose": "any"
     }
   ],
-  "name": "Vent'anni — Il Nostro Taccuino",
-  "orientation": "any",
-  "short_name": "Vent'anni",
-  "start_url": "./",
-  "theme_color": "#f7f3ea",
   "shortcuts": [
     {
       "name": "Nuova nota",
@@ -23,8 +27,9 @@
       "icons": [
         {
           "src": "icon-192.PNG?v=2",
-          "sizes": "192x192",
-          "type": "image/png"
+          "sizes": "1254x1254",
+          "type": "image/png",
+          "purpose": "any"
         }
       ]
     },
@@ -36,8 +41,9 @@
       "icons": [
         {
           "src": "icon-192.PNG?v=2",
-          "sizes": "192x192",
-          "type": "image/png"
+          "sizes": "1254x1254",
+          "type": "image/png",
+          "purpose": "any"
         }
       ]
     },
@@ -49,8 +55,9 @@
       "icons": [
         {
           "src": "icon-192.PNG?v=2",
-          "sizes": "192x192",
-          "type": "image/png"
+          "sizes": "1254x1254",
+          "type": "image/png",
+          "purpose": "any"
         }
       ]
     }
