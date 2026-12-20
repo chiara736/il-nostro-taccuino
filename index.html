@@ -6648,6 +6648,60 @@
       .review-wheel-rotor{transition:none}
       .review-wheel-progress .bar i{transition:none}}
 
+    /* v30 Respiro B: anelli topografici salvia/oro contenuti nel settore,
+       frase di supporto piccola in corsivo subito sotto il settore,
+       stesso sfondo card (niente blocco separato), spazi stretti. */
+    .calm-fs-main{padding:16px 16px 14px}
+    .calm-reassurance{margin-bottom:10px}
+    .breath-stage{padding:10px 12px 9px;margin-bottom:8px;gap:4px;overflow:hidden}
+    .breath-arena{width:176px;height:176px;max-width:100%}
+    .breath-wave-ring{inset:0;transform:scale(.98)}
+    .breath-wave-ring svg{overflow:hidden}
+    .breath-topo-ring{fill:none;stroke-width:1.15;transition:opacity 1.6s ease-in-out}
+    .breath-topo-ring-1{stroke:rgba(185,205,175,.5)}
+    .breath-topo-ring-2{stroke:rgba(215,200,155,.42)}
+    .breath-wave-outer{fill:none;stroke:rgba(185,205,175,.62);stroke-width:1.15}
+    .breath-wave-inner{fill:#1e4634;stroke:rgba(255,250,240,.55);stroke-width:1.2}
+    .breath-wave-ring.phase-inhale{transform:scale(1.045)}
+    .breath-wave-ring.phase-hold{transform:scale(1.045)}
+    .breath-wave-ring.phase-exhale{transform:scale(.965)}
+    .breath-wave-ring.phase-inhale .breath-wave-outer{fill:none;stroke:rgba(205,228,195,.85)}
+    .breath-wave-ring.phase-inhale .breath-wave-inner{fill:#26573f;stroke:rgba(255,250,240,.8)}
+    .breath-wave-ring.phase-hold .breath-wave-outer{fill:none;stroke:rgba(232,214,170,.8)}
+    .breath-wave-ring.phase-hold .breath-wave-inner{fill:#26573f;stroke:rgba(247,223,163,.8)}
+    .breath-wave-ring.phase-exhale .breath-wave-outer{fill:none;stroke:rgba(205,220,195,.55)}
+    .breath-wave-ring.phase-exhale .breath-wave-inner{fill:#1e4634;stroke:rgba(255,250,240,.55)}
+    .breath-phase-label{font-size:1.12rem}
+    .calm-support-phrase{font-family:'Cormorant Garamond',Georgia,serif;
+      font-style:italic;font-weight:600;font-size:1.04rem;line-height:1.3;
+      color:#fffaf2;margin:0 6px 10px;min-height:1.35em;
+      transition:opacity 1.2s ease-in-out}
+    .calm-support-phrase.is-fading{opacity:0}
+    .calm-support-phrase.hidden{display:none}
+    @media (prefers-reduced-motion:reduce){
+      .calm-support-phrase{transition:none}
+      .breath-wave-ring{transition:none}}
+    /* Editor frasi Respiro nelle preferenze (solo Chiara) */
+    .breath-phrases-row{flex-direction:column;align-items:stretch;gap:8px}
+    .pref-row[data-pref-row="respiro-frasi"]{order:8}
+    .pref-row[data-pref-row="scorciatoie"]{order:9}
+    .profile-menu .breath-phrases-row{grid-column:1/-1}
+    .breath-phrase-list{display:flex;flex-direction:column;gap:7px}
+    .breath-phrase-item{display:flex;align-items:center;gap:6px}
+    .breath-phrase-input{flex:1;min-width:0;box-sizing:border-box;
+      padding:9px 11px;border:1px solid var(--border);border-radius:11px;
+      background:var(--card);color:var(--ink);font:inherit;font-size:13.5px}
+    body[data-theme="dark"] .breath-phrase-input{background:#1b3327;color:#f3ebd8}
+    .breath-phrase-save{flex:none;border:0;background:transparent;cursor:pointer;
+      color:var(--forest);font:700 12px 'Plus Jakarta Sans',sans-serif;padding:7px 4px}
+    body[data-theme="dark"] .breath-phrase-save{color:#a9c99b}
+    .breath-phrase-delete{flex:none;border:0;background:transparent;cursor:pointer;
+      color:var(--ink-muted);font-size:16px;padding:5px 3px;line-height:1}
+    body[data-theme="dark"] .breath-phrase-delete{color:#c9bfa8}
+    .breath-phrase-add{display:flex;align-items:center;gap:7px}
+    .breath-phrase-add .breath-phrase-input{border-style:dashed}
+    .breath-phrase-empty{color:var(--ink-muted);font-size:12.5px}
+
   </style>
 </head>
 <body>
@@ -6822,8 +6876,15 @@
         <div class="breath-arena">
           <div id="breathWaveRing" class="breath-wave-ring" aria-hidden="true">
             <svg id="breathWaveSvg" viewBox="0 0 200 200">
-              <path id="breathOuterPath" class="breath-wave-outer"></path>
-              <path id="breathInnerPath" class="breath-wave-inner"></path>
+              <defs>
+                <clipPath id="breathTopoClip"><rect x="2" y="2" width="196" height="196" rx="14"></rect></clipPath>
+              </defs>
+              <g clip-path="url(#breathTopoClip)">
+                <path id="breathTopoRing1" class="breath-topo-ring breath-topo-ring-1"></path>
+                <path id="breathTopoRing2" class="breath-topo-ring breath-topo-ring-2"></path>
+                <path id="breathOuterPath" class="breath-wave-outer"></path>
+                <path id="breathInnerPath" class="breath-wave-inner"></path>
+              </g>
             </svg>
           </div>
           <div class="breath-center-copy">
@@ -6833,16 +6894,9 @@
         </div>
         <div class="breath-pattern-hint">Inspira 4s · Trattieni 2s · Espira lento 6s</div>
 
-        <div class="cycle-counter-row" aria-live="polite">
-          <span class="cycle-pip" data-cycle-pip="0"></span>
-          <span class="cycle-pip" data-cycle-pip="1"></span>
-          <span class="cycle-pip" data-cycle-pip="2"></span>
-          <span class="cycle-pip" data-cycle-pip="3"></span>
-          <span id="cycleCountText" class="cycle-count-text">0 cicli</span>
-        </div>
       </div>
 
-      <p class="calm-ground-line">Senti i piedi appoggiati per terra e lascia cadere le spalle.</p>
+      <p id="calmSupportPhrase" class="calm-support-phrase"></p>
 
       <div class="calm-actions">
         <button type="button" id="toggleBreathBtn" class="btn btn-sage btn-sm">Avvia respiro</button>
@@ -7429,12 +7483,31 @@
       return pts.join(" ");
     }
 
+    /* v30 B: anelli topografici irregolari (piu' frequenze, come curve di
+       livello), contenuti nel viewBox e clipati nel settore. */
+    function buildTopographicRingPath(cx, cy, baseRadius, amp, phase, steps = 240) {
+      const pts = [];
+      for (let i = 0; i <= steps; i++) {
+        const theta = (i / steps) * Math.PI * 2;
+        const r = baseRadius
+          + amp * Math.sin(3 * theta + phase)
+          + amp * 0.55 * Math.sin(5 * theta + phase * 1.7)
+          + amp * 0.3 * Math.sin(2 * theta - phase);
+        const x = (cx + r * Math.cos(theta)).toFixed(2);
+        const y = (cy + r * Math.sin(theta)).toFixed(2);
+        pts.push(`${i === 0 ? "M" : "L"}${x},${y}`);
+      }
+      pts.push("Z");
+      return pts.join(" ");
+    }
     const breathOuterPathEl = document.getElementById("breathOuterPath");
     const breathInnerPathEl = document.getElementById("breathInnerPath");
-    if (breathOuterPathEl && breathInnerPathEl) {
-      breathOuterPathEl.setAttribute("d", buildHarmoniousWavePath(100, 100, 76, 2.3, 6));
-      breathInnerPathEl.setAttribute("d", buildHarmoniousWavePath(100, 100, 59, 1.5, 6));
-    }
+    const breathTopoRing1El = document.getElementById("breathTopoRing1");
+    const breathTopoRing2El = document.getElementById("breathTopoRing2");
+    if (breathTopoRing1El) breathTopoRing1El.setAttribute("d", buildTopographicRingPath(100, 100, 90, 1.9, 0.4));
+    if (breathTopoRing2El) breathTopoRing2El.setAttribute("d", buildTopographicRingPath(100, 100, 83, 1.7, 1.6));
+    if (breathOuterPathEl) breathOuterPathEl.setAttribute("d", buildTopographicRingPath(100, 100, 76, 1.5, 2.9));
+    if (breathInnerPathEl) breathInnerPathEl.setAttribute("d", buildHarmoniousWavePath(100, 100, 67, 0.4, 6));
 
     function getRomeDateParts(date = new Date()) {
       const formatter = new Intl.DateTimeFormat("en-CA", {
@@ -7773,7 +7846,7 @@
     const breathWaveRing = document.getElementById("breathWaveRing");
     const breathPhaseLabel = document.getElementById("breathPhaseLabel");
     const breathCountLabel = document.getElementById("breathCountLabel");
-    const cycleCountText = document.getElementById("cycleCountText");
+    const calmSupportPhraseEl = document.getElementById("calmSupportPhrase");
     const groundingStepNum = document.getElementById("groundingStepNum");
     const groundingStepPrompt = document.getElementById("groundingStepPrompt");
     const groundingStepSub = document.getElementById("groundingStepSub");
@@ -7856,6 +7929,34 @@
       return [...(SECTION_BLOCK_IDS[section] || [])];
     }
 
+    /* v30 Frasi di supporto Respiro: scritte SOLO da Chiara, salvate come
+       campo aggiuntivo breathSupportPhrases nel suo documento preferenze
+       esistente (merge mirato). Quel documento e' gia' letto anche da
+       Samuele (snapshot partner), quindi lui le vede in Respiro senza
+       avere l'editor. Campo presente solo se salvato: finche' Chiara non
+       le tocca valgono le frasi iniziali neutre qui sotto; se le elimina
+       tutte resta un array vuoto e in Respiro non compare nulla. */
+    const DEFAULT_BREATH_SUPPORT_PHRASES = [
+      "Passa, come è già passato altre volte.",
+      "Un respiro alla volta.",
+      "Sei al sicuro, qui e ora."
+    ];
+    function sanitizeBreathSupportPhrases(raw) {
+      if (!Array.isArray(raw)) return [];
+      const out = [];
+      raw.forEach((item) => {
+        const text = String(item || "").replace(/\s+/g, " ").trim().slice(0, 140);
+        if (text && !out.includes(text)) out.push(text);
+      });
+      return out.slice(0, 12);
+    }
+    function getBreathSupportPhrases() {
+      const saved = getPersonPreferences("chiara").breathSupportPhrases;
+      return Array.isArray(saved)
+        ? sanitizeBreathSupportPhrases(saved)
+        : [...DEFAULT_BREATH_SUPPORT_PHRASES];
+    }
+
     /* Helper visibilità preferenze per persona */
     function normalizePreferencesObj(raw) {
       const src = raw && typeof raw === "object" ? raw : {};
@@ -7876,7 +7977,9 @@
           ? { themeMode: src.themeMode } : {}),
         ...(src.shortcuts && typeof src.shortcuts === "object"
           ? { shortcuts: normalizeShortcuts(src.shortcuts) } : {}),
-        ...(widgetOrders ? { widgetOrders } : {})
+        ...(widgetOrders ? { widgetOrders } : {}),
+        ...(Array.isArray(src.breathSupportPhrases)
+          ? { breathSupportPhrases: sanitizeBreathSupportPhrases(src.breathSupportPhrases) } : {})
       };
     }
 
@@ -8000,6 +8103,34 @@
         backupPayload: { hasPhoto: Boolean(profilePhotos[owner]) },
         successMessage: profilePhotos[owner] ? "Foto profilo salvata ✓" : "Foto profilo rimossa ✓",
         errorMessage: "Salvataggio foto profilo non riuscito"
+      });
+    }
+
+    async function saveBreathSupportPhrases(nextPhrases) {
+      if (currentUser !== "chiara") return false;
+      const phrases = sanitizeBreathSupportPhrases(nextPhrases);
+      userPreferences.chiara = normalizePreferencesObj({
+        ...getPersonPreferences("chiara"),
+        breathSupportPhrases: phrases,
+        updatedAt: Date.now()
+      });
+      try {
+        localStorage.setItem(getPreferencesLocalStorageKey("chiara"),
+          JSON.stringify(userPreferences.chiara));
+      } catch (_) {}
+      renderPreferencesPanel();
+      refreshCalmSupportPhrasesIfChanged();
+      return safeCloudSave({
+        saveFn: () => setDoc(doc(db, "taccuino_preferences", "chiara"), {
+          breathSupportPhrases: phrases,
+          ownerUid: currentAuthUid || null,
+          profile: "chiara",
+          updatedAt: Date.now()
+        }, { merge: true }),
+        backupTag: "breathSupportPhrases_chiara",
+        backupPayload: { breathSupportPhrases: phrases },
+        successMessage: "Frasi di Respiro salvate ✓",
+        errorMessage: "Salvataggio frasi di Respiro non riuscito"
       });
     }
 
@@ -8721,6 +8852,7 @@
         }
       }
       renderPreferencesPanel();
+      refreshCalmSupportPhrasesIfChanged();
       /* 36: ordini personali arrivati da un altro dispositivo dello
          stesso account: applica subito (durante un trascinamento il
          re-render e' rimandato da renderApp). */
@@ -9046,6 +9178,27 @@
           </div>
         </div>
 
+        ${currentUser === "chiara" ? `
+        <div class="pref-row breath-phrases-row" data-pref-row="respiro-frasi">
+          <div class="pref-info">
+            <div class="pref-label">Frasi di Respiro</div>
+            <div class="pref-desc">Compaiono piano in Respiro, sotto il cerchio. Le scrivi solo tu; Samuele le vede, senza poterle modificare.</div>
+          </div>
+          <div class="breath-phrase-list">
+            ${getBreathSupportPhrases().length ? getBreathSupportPhrases().map((phrase, idx) => `
+            <div class="breath-phrase-item">
+              <input type="text" class="breath-phrase-input" data-breath-phrase-input="${idx}" value="${escapeHtml(phrase)}" maxlength="140" aria-label="Frase di supporto ${idx + 1}" />
+              <button type="button" class="breath-phrase-save" data-breath-phrase-save="${idx}">Salva</button>
+              <button type="button" class="breath-phrase-delete" data-breath-phrase-delete="${idx}" aria-label="Elimina frase ${idx + 1}">×</button>
+            </div>`).join("") : `<div class="breath-phrase-empty">Nessuna frase: in Respiro non comparirà nulla finché non ne aggiungi una.</div>`}
+          </div>
+          ${getBreathSupportPhrases().length < 12 ? `
+          <div class="breath-phrase-add">
+            <input type="text" id="newBreathPhraseInput" class="breath-phrase-input" placeholder="Scrivi una frase…" maxlength="140" aria-label="Nuova frase di supporto" />
+            <button type="button" id="addBreathPhraseBtn" class="btn btn-secondary btn-sm">Aggiungi</button>
+          </div>` : ""}
+        </div>` : ""}
+
         <div class="pref-row shortcuts-pref-row" data-pref-row="scorciatoie">
           <div class="pref-info">
             <div class="pref-label">Scorciatoie tastiera</div>
@@ -9062,6 +9215,39 @@
       const shortcutsEditorBtn = document.getElementById("openShortcutsEditorBtn");
       if (shortcutsEditorBtn) {
         shortcutsEditorBtn.onclick = () => openShortcutsEditor();
+      }
+
+      /* v30 editor frasi Respiro: esiste solo per Chiara (vedi markup) */
+      if (currentUser === "chiara") {
+        preferencesPanelBody.querySelectorAll("[data-breath-phrase-save]").forEach((btn) => {
+          const idx = Number(btn.dataset.breathPhraseSave);
+          const input = preferencesPanelBody.querySelector(`[data-breath-phrase-input="${idx}"]`);
+          const saveEdited = () => {
+            const next = getBreathSupportPhrases();
+            const text = input ? input.value.trim() : "";
+            if (!text) { showToast("La frase è vuota: scrivila o eliminala con ×."); return; }
+            next[idx] = text;
+            saveBreathSupportPhrases(next);
+          };
+          btn.onclick = saveEdited;
+          if (input) input.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); saveEdited(); } };
+        });
+        preferencesPanelBody.querySelectorAll("[data-breath-phrase-delete]").forEach((btn) => {
+          btn.onclick = () => {
+            const next = getBreathSupportPhrases();
+            next.splice(Number(btn.dataset.breathPhraseDelete), 1);
+            saveBreathSupportPhrases(next);
+          };
+        });
+        const newPhraseInput = document.getElementById("newBreathPhraseInput");
+        const addPhraseBtn = document.getElementById("addBreathPhraseBtn");
+        const addPhrase = () => {
+          const text = newPhraseInput ? newPhraseInput.value.trim() : "";
+          if (!text) { showToast("Scrivi prima la frase."); return; }
+          saveBreathSupportPhrases([...getBreathSupportPhrases(), text]);
+        };
+        if (addPhraseBtn) addPhraseBtn.onclick = addPhrase;
+        if (newPhraseInput) newPhraseInput.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); addPhrase(); } };
       }
 
       const photoInput = document.getElementById("profilePhotoInput");
@@ -9208,6 +9394,7 @@
         updateFocusFullscreenUi();
         refreshStudyWidgetOnly();
         refreshWorkoutsWidgetOnly();
+        refreshCalmSupportPhrasesIfChanged();
       }, () => {
         userPreferences[partnerKey] = { ...DEFAULT_USER_PREFERENCES };
       });
@@ -10644,16 +10831,50 @@
       }
     }
 
-    function renderCycleCounterUI() {
-      const pips = document.querySelectorAll("[data-cycle-pip]");
-      pips.forEach((pip, idx) => {
-        const filledCount = completedCycles % 4;
-        const shouldFill = completedCycles > 0 && (filledCount === 0 ? true : idx < filledCount);
-        pip.classList.toggle("filled", shouldFill);
-      });
-      if (cycleCountText) {
-        cycleCountText.textContent = completedCycles === 1 ? "1 ciclo" : `${completedCycles} cicli`;
+    /* v30: puntini e scritta cicli rimossi su richiesta di Chiara; il
+       conteggio interno resta ma non viene piu' mostrato. */
+    function renderCycleCounterUI() {}
+
+    /* v30 frasi di supporto: una alla volta sotto il settore, fade lento */
+    let calmPhraseIdx = 0;
+    let calmPhraseTimer = null;
+    let calmPhraseFadeTimer = null;
+    let calmPhrasesShownKey = "";
+    function renderCalmSupportPhrase() {
+      if (!calmSupportPhraseEl) return;
+      const phrases = getBreathSupportPhrases();
+      calmPhrasesShownKey = JSON.stringify(phrases);
+      if (!phrases.length) {
+        calmSupportPhraseEl.textContent = "";
+        calmSupportPhraseEl.classList.add("hidden");
+        return;
       }
+      calmSupportPhraseEl.classList.remove("hidden", "is-fading");
+      calmPhraseIdx = ((calmPhraseIdx % phrases.length) + phrases.length) % phrases.length;
+      calmSupportPhraseEl.textContent = `«${phrases[calmPhraseIdx]}»`;
+    }
+    function stopCalmSupportPhrases() {
+      if (calmPhraseTimer) { clearInterval(calmPhraseTimer); calmPhraseTimer = null; }
+      if (calmPhraseFadeTimer) { clearTimeout(calmPhraseFadeTimer); calmPhraseFadeTimer = null; }
+    }
+    function startCalmSupportPhrases() {
+      stopCalmSupportPhrases();
+      calmPhraseIdx = 0;
+      renderCalmSupportPhrase();
+      if (getBreathSupportPhrases().length < 2) return;
+      calmPhraseTimer = setInterval(() => {
+        if (!calmSupportPhraseEl) return;
+        calmSupportPhraseEl.classList.add("is-fading");
+        calmPhraseFadeTimer = setTimeout(() => {
+          calmPhraseIdx += 1;
+          renderCalmSupportPhrase();
+        }, 1200);
+      }, 9000);
+    }
+    function refreshCalmSupportPhrasesIfChanged() {
+      if (!calmFullscreen || calmFullscreen.classList.contains("hidden")) return;
+      if (JSON.stringify(getBreathSupportPhrases()) === calmPhrasesShownKey) return;
+      startCalmSupportPhrases();
     }
 
     function renderGroundingStepUI() {
@@ -10768,11 +10989,13 @@
       syncCalmForestVideoPlayback();
       requestCalmWakeLock();
       renderBreathUI();
+      startCalmSupportPhrases();
     }
 
     function closeCalmFullscreen() {
       document.documentElement.style.overflow = "";
       document.body.style.overflow = "";
+      stopCalmSupportPhrases();
       stopBreathGuide();
       completedCycles = 0;
       groundingStepIdx = 0;
