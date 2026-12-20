@@ -9929,13 +9929,13 @@
           }, { merge: true });
           // setDoc può risolversi appena Firestore ha accodato la scrittura in locale.
           // La coda sul dispositivo va rimossa soltanto dopo la conferma del server.
-          await waitForPendingWrites(db);
+          await waitPendingWritesBounded();
           if (currentAuthUid === capturedUid && currentUser === capturedProfile) {
             const latest = readPendingGymSheetSync();
             if (latest && latest.updatedAt === capturedUpdatedAt) {
               const queueKey = getGymSheetPendingQueueKey();
               if (queueKey) localStorage.removeItem(queueKey);
-              clearSyncError("Scheda allenamento non sincronizzata");
+              clearAllSyncErrorsForCurrentUser();
               writeLocalPersonalDataCache(personalData);
               updateGymSheetSyncStatus();
               if (gymSheetOpen) renderGymSheet();
@@ -10890,14 +10890,14 @@
       updateSyncBadge();
       try {
         await updateDoc(metaDocRef, { ["workoutCalendar." + owner]: calendar });
-        await waitForPendingWrites(db);
+        await waitPendingWritesBounded();
         if (currentUser === owner && currentAuthUid === ownerUid) {
           state.workoutCalendar = {
             chiara: getSharedWorkoutCalendar("chiara"),
             samuele: getSharedWorkoutCalendar("samuele"),
             [owner]: calendar
           };
-          clearSyncError("Calendario allenamenti non sincronizzato");
+          clearAllSyncErrorsForCurrentUser();
         }
         return true;
       } catch (err) {
@@ -11842,6 +11842,22 @@
       } catch (e) {}
     }
 
+    /* Attesa limitata delle scritture pendenti: la risoluzione di saveFn
+       e' gia' la conferma di QUESTA scrittura. waitForPendingWrites
+       aspetta invece TUTTE le scritture pendenti del browser: una
+       vecchia scrittura bloccata su quel dispositivo (es. PC di Samu)
+       non deve bloccare ne' far fallire un salvataggio nuovo riuscito,
+       ne' lasciare il badge per sempre su Salvataggio/Errore mentre i
+       dati arrivano davvero all'altro account. */
+    async function waitPendingWritesBounded(ms = 8000) {
+      try {
+        await Promise.race([
+          waitForPendingWrites(db),
+          new Promise((resolve) => setTimeout(resolve, ms))
+        ]);
+      } catch (_) { /* scrittura pendente altrui respinta: non e' questa */ }
+    }
+
     async function safeCloudSave({ saveFn, backupTag, backupPayload, successMessage, errorMessage = "Errore durante il salvataggio" }) {
       if (backupTag) {
         writeLocalBackup(backupTag, backupPayload);
@@ -11852,8 +11868,12 @@
         await saveFn();
         // Le scritture Firestore offline possono risolversi localmente prima del server.
         // Mantieni lo stato "in sincronizzazione" finché il server non le conferma.
-        await waitForPendingWrites(db);
-        clearSyncError(errorMessage);
+        await waitPendingWritesBounded();
+        /* Salvataggio confermato su questo dispositivo: i vecchi errori
+           locali dello stesso account (rimasti in localStorage da un
+           salvataggio precedente, es. sul PC) non devono tenere il badge
+           su "Errore di sincronizzazione" per sempre. */
+        clearAllSyncErrorsForCurrentUser();
         if (successMessage && typeof showToast === "function") {
           showToast(successMessage);
         }
@@ -18534,7 +18554,21 @@
     function writeSyncErrors(o) { try { localStorage.setItem(SYNC_ERR_KEY, JSON.stringify(o)); } catch (_) {} }
     function markSyncError(kind) { const o = readSyncErrors(); o[(currentUser || "") + "|" + kind] = Date.now(); writeSyncErrors(o); updateSyncBadge(); }
     function clearSyncError(kind) { const o = readSyncErrors(), k = (currentUser || "") + "|" + kind; if (k in o) { delete o[k]; writeSyncErrors(o); } }
+    /* Un salvataggio confermato dal server su questo dispositivo prova
+       che account e rete funzionano: i vecchi errori locali dello stesso
+       account (es. rimasti sul PC da un salvataggio precedente) vanno
+       ripuliti, altrimenti il badge resta su Errore per sempre anche se
+       le modifiche arrivano davvero all'altro account. Gli errori
+       dell'altro account sullo stesso browser non vengono toccati. */
+    function clearAllSyncErrorsForCurrentUser() {
+      const pre = (currentUser || "") + "|";
+      const o = readSyncErrors();
+      let changed = false;
+      Object.keys(o).forEach((k) => { if (k.startsWith(pre)) { delete o[k]; changed = true; } });
+      if (changed) writeSyncErrors(o);
+    }
     function hasSyncErrors() { const pre = (currentUser || "") + "|"; return Object.keys(readSyncErrors()).some((k) => k.startsWith(pre)); }
+    let lastGymQueueRetryAt = 0;
     function updateSyncBadge() {
       const badge = document.getElementById("syncBadge"), text = document.getElementById("syncBadgeText");
       if (!badge || !text) return;
@@ -18548,6 +18582,15 @@
       else if (queued || pendingCloudSaves > 0) { st = "pending"; label = "Salvataggio..."; }
       if (badge.dataset.state !== st) badge.dataset.state = st;
       if (text.textContent !== label) text.textContent = label;
+      /* Coda scheda rimasta su questo dispositivo (es. PC): se siamo
+         online va ritentata da sola, non solo all'apertura o al ritorno
+         della rete, altrimenti il badge resta su Salvataggio... anche
+         mentre tutto il resto si salva. Ritento al massimo ogni 10s. */
+      if (queued && navigator.onLine && currentUser
+          && Date.now() - lastGymQueueRetryAt >= 10000) {
+        lastGymQueueRetryAt = Date.now();
+        flushPendingGymSheetSync();
+      }
     }
     setInterval(updateSyncBadge, 1500);
     window.addEventListener("online", updateSyncBadge);
