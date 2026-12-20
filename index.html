@@ -6701,6 +6701,29 @@
     .breath-phrase-add{display:flex;align-items:center;gap:7px}
     .breath-phrase-add .breath-phrase-input{border-style:dashed}
     .breath-phrase-empty{color:var(--ink-muted);font-size:12.5px}
+    /* v32 Frasi di Respiro collassabile: di default solo la riga titolo,
+       cliccando si apre sotto l'editor esistente (solo Chiara). */
+    .breath-phrases-toggle{display:flex;align-items:center;
+      justify-content:space-between;gap:10px;width:100%;box-sizing:border-box;
+      border:0;background:transparent;padding:2px 0;cursor:pointer;
+      font:inherit;text-align:left;color:var(--ink)}
+    .breath-phrases-toggle .pref-label{margin-bottom:0}
+    .breath-phrases-chevron{flex:none;font-size:13px;line-height:1;
+      color:var(--ink-muted);transition:transform .18s ease}
+    /* niente transform sul chevron: la regola anti-sfocatura header
+       (.top-bar *) lo annullerebbe; il glifo cambia ▾/▴ via JS. */
+    .breath-phrases-toggle:focus-visible{outline:2px solid var(--forest);
+      outline-offset:3px;border-radius:8px}
+    body[data-theme="dark"] .breath-phrases-toggle:focus-visible{
+      outline-color:#a9c99b}
+    .breath-phrases-editor{display:flex;flex-direction:column;gap:8px}
+    .breath-phrases-editor[hidden]{display:none}
+    @media (prefers-reduced-motion:reduce){
+      .breath-phrases-chevron{transition:none}}
+    /* v32 Scorciatoie: pulsante Personalizza interamente dentro la card.
+       Specificita' maggiore di .pref-row:last-child{padding-bottom:0}. */
+    .pref-row.shortcuts-pref-row{padding:14px;box-sizing:border-box}
+    .shortcuts-pref-row .btn-shortcuts{margin:0}
 
     /* v31 Capsula del tempo H: editoriale compatta, privacy una riga,
        card lettere con sigillo in ceralacca rossa e clessidra in rilievo. */
@@ -7780,6 +7803,7 @@
       samuele: { ...DEFAULT_USER_PREFERENCES }
     };
     let preferencesPanelOpen = false;
+    let breathPhrasesEditorOpen = false; /* v32: editor frasi collassato */
     /* 21: firma dell'ultimo render del pannello preferenze. Gli snapshot
        Firestore lo ri-renderizzavano anche a contenuto invariato mentre
        Chiara scorreva su iPhone (innerHTML sostituito sotto le dita =
@@ -9145,6 +9169,7 @@
       }
 
       if (!preferencesPanelOpen) {
+        breathPhrasesEditorOpen = false;
         preferencesPanelBody.classList.add("hidden");
         preferencesPanelBody.innerHTML = "";
         lastPreferencesRenderSignature = "";
@@ -9257,10 +9282,14 @@
 
         ${currentUser === "chiara" ? `
         <div class="pref-row breath-phrases-row" data-pref-row="respiro-frasi">
-          <div class="pref-info">
-            <div class="pref-label">Frasi di Respiro</div>
-            <div class="pref-desc">Compaiono piano in Respiro, sotto il cerchio. Le scrivi solo tu; Samuele le vede, senza poterle modificare.</div>
-          </div>
+          <button type="button" class="breath-phrases-toggle" id="breathPhrasesToggleBtn"
+            aria-expanded="${breathPhrasesEditorOpen ? "true" : "false"}"
+            aria-controls="breathPhrasesEditor">
+            <span class="pref-label">Frasi di Respiro</span>
+            <span class="breath-phrases-chevron" aria-hidden="true">${breathPhrasesEditorOpen ? "▴" : "▾"}</span>
+          </button>
+          <div class="breath-phrases-editor" id="breathPhrasesEditor"${breathPhrasesEditorOpen ? "" : " hidden"}>
+          <div class="pref-desc">Compaiono piano in Respiro, sotto il cerchio. Le scrivi solo tu; Samuele le vede, senza poterle modificare.</div>
           <div class="breath-phrase-list">
             ${getBreathSupportPhrases().length ? getBreathSupportPhrases().map((phrase, idx) => `
             <div class="breath-phrase-item">
@@ -9274,6 +9303,7 @@
             <input type="text" id="newBreathPhraseInput" class="breath-phrase-input" placeholder="Scrivi una frase…" maxlength="140" aria-label="Nuova frase di supporto" />
             <button type="button" id="addBreathPhraseBtn" class="btn btn-secondary btn-sm">Aggiungi</button>
           </div>` : ""}
+          </div>
         </div>` : ""}
 
         <div class="pref-row shortcuts-pref-row" data-pref-row="scorciatoie">
@@ -9294,8 +9324,21 @@
         shortcutsEditorBtn.onclick = () => openShortcutsEditor();
       }
 
-      /* v30 editor frasi Respiro: esiste solo per Chiara (vedi markup) */
+      /* v30 editor frasi Respiro: esiste solo per Chiara (vedi markup).
+         v32: collassabile, default solo la riga "Frasi di Respiro". */
       if (currentUser === "chiara") {
+        const breathToggleBtn = document.getElementById("breathPhrasesToggleBtn");
+        const breathEditorEl = document.getElementById("breathPhrasesEditor");
+        if (breathToggleBtn && breathEditorEl) {
+          breathToggleBtn.onclick = () => {
+            breathPhrasesEditorOpen = !breathPhrasesEditorOpen;
+            breathToggleBtn.setAttribute("aria-expanded",
+              breathPhrasesEditorOpen ? "true" : "false");
+            breathEditorEl.hidden = !breathPhrasesEditorOpen;
+            const chev = breathToggleBtn.querySelector(".breath-phrases-chevron");
+            if (chev) chev.textContent = breathPhrasesEditorOpen ? "▴" : "▾";
+          };
+        }
         preferencesPanelBody.querySelectorAll("[data-breath-phrase-save]").forEach((btn) => {
           const idx = Number(btn.dataset.breathPhraseSave);
           const input = preferencesPanelBody.querySelector(`[data-breath-phrase-input="${idx}"]`);
