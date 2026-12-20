@@ -6824,7 +6824,7 @@
         <path d="M8 3c0 9 9 11 9 19 0 8-9 10-9 19M26 3c0 9-9 11-9 19 0 8 9 10 9 19"/>
         <ellipse cx="17" cy="36.5" rx="4" ry="1.6" fill="currentColor" stroke="none"/>
       </svg>
-      <div class="boot-names">CHIARA &amp; SAMU</div>
+      <div class="boot-names">CHIA &amp; SAMU</div>
       <div class="boot-title">Vent&rsquo;anni</div>
       <div class="boot-rule"></div>
       <div class="boot-sub">IL NOSTRO TACCUINO</div>
@@ -9934,7 +9934,7 @@
         ? new Date(Number(cap.createdAt)).toLocaleDateString("it-IT",
             { timeZone: APP_TIMEZONE, day: "numeric", month: "long", year: "numeric" })
         : "";
-      const who = currentUser === "chiara" ? "la Chiara" : "il Samu";
+      const who = currentUser === "chiara" ? "la Chia" : "il Samu";
       sub.innerHTML = createdLabel
         ? `Sigillata il ${escapeHtml(createdLabel)},<br>per ${who} di oggi.`
         : `Per ${who} di oggi.`;
@@ -10658,7 +10658,7 @@
     function triggerBirthdayCelebration(personName, ageNumber) {
       if (!celebrationOverlay) return;
       closeCelebrationOverlay();
-      const displayPersonName = personName === "Samuele" ? "Samu" : personName;
+      const displayPersonName = personName === "Samuele" ? "Samu" : personName === "Chiara" ? "Chia" : personName;
       const dateLabel = personName === "Samuele" ? "6 dicembre" : "28 aprile";
       celebrationOverlay.innerHTML = `
         <div class="birthday-postcard" role="img" aria-label="Buon compleanno ${escapeHtml(displayPersonName)}, ${escapeHtml(ageNumber)} anni">
@@ -11347,7 +11347,7 @@
     }
 
     function getDisplayName(userKey) {
-      return userKey === "samuele" ? "Samu" : "Chiara";
+      return userKey === "samuele" ? "Samu" : "Chia";
     }
 
     function normalizeWorkoutRecord(rawVal) {
@@ -12721,7 +12721,7 @@
               <div class="countdown-line" data-birthday-countdown="12-06" data-next-age="${samu.nextAge}">${getBirthdayCountdownText("12-06", samu.nextAge)}</div>
             </div>
             <div class="person-box">
-              <div class="person-name">Chiara</div>
+              <div class="person-name">Chia</div>
               <div class="year-day">${chiara.currentAge} anni (giorno ${chiara.dayOfCurrentAge})</div>
               <div class="countdown-line" data-birthday-countdown="04-28" data-next-age="${chiara.nextAge}">${getBirthdayCountdownText("04-28", chiara.nextAge)}</div>
             </div>
@@ -14002,7 +14002,7 @@
               ${hasFocusText ? `<span class="gym-detail-dot" title="Con dettagli"></span>` : ""}
             </div>
             <div class="gym-dots-row">
-              ${chiaraRec.trained ? `<span class="gym-dot chiara" title="Chiara"></span>` : ""}
+              ${chiaraRec.trained ? `<span class="gym-dot chiara" title="Chia"></span>` : ""}
               ${samuRec.trained ? `<span class="gym-dot samuele" title="Samu"></span>` : ""}
             </div>
           </button>
@@ -14196,7 +14196,7 @@
             <div class="gym-week-day-num">${wd.dayNum}</div>
             ${isToday ? `<div class="gym-week-oggi">Oggi</div>` : ""}
             <div class="gym-dots-row">
-              ${chiaraRec.trained ? `<span class="gym-dot chiara" title="Chiara"></span>` : ""}
+              ${chiaraRec.trained ? `<span class="gym-dot chiara" title="Chia"></span>` : ""}
               ${samuRec.trained ? `<span class="gym-dot samuele" title="Samu"></span>` : ""}
             </div>
           </button>
@@ -14228,7 +14228,7 @@
             <div>
               <div class="gym-week-kicker">Settimana</div>
               <div class="gym-legend-left">
-                <span class="gym-legend-item"><span class="gym-dot chiara"></span> Chiara</span>
+                <span class="gym-legend-item"><span class="gym-dot chiara"></span> Chia</span>
                 <span class="gym-legend-item"><span class="gym-dot samuele"></span> Samu</span>
               </div>
             </div>
@@ -17571,8 +17571,8 @@
         ? `Samu: ${formatDuration(samuMinutes)}`
         : `Samu: privato`;
       const chiaraRaceLabel = canSeeChiaraMins
-        ? `Chiara: ${formatDuration(chiaraMinutes)}`
-        : `Chiara: privato`;
+        ? `Chia: ${formatDuration(chiaraMinutes)}`
+        : `Chia: privato`;
 
       const ownKey = currentUser === "samuele" ? "samuele" : "chiara";
       const partnerKey = ownKey === "chiara" ? "samuele" : "chiara";
@@ -18128,7 +18128,7 @@
               <label for="entriesAuthorFilterSelect">Autore
                 <select id="entriesAuthorFilterSelect">
                   <option value="all" ${authorFilter === "all" ? "selected" : ""}>Tutti gli autori</option>
-                  <option value="chiara" ${authorFilter === "chiara" ? "selected" : ""}>Chiara</option>
+                  <option value="chiara" ${authorFilter === "chiara" ? "selected" : ""}>Chia</option>
                   <option value="samuele" ${authorFilter === "samuele" ? "selected" : ""}>Samu</option>
                 </select>
               </label>
