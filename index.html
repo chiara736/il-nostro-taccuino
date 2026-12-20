@@ -5805,6 +5805,73 @@
       font:800 15.5px 'Plus Jakarta Sans',sans-serif;cursor:pointer}
     .wrapped-year-btn:first-child{background:#faf7f0;color:#1e4634;border-color:#faf7f0}
     @media (prefers-reduced-motion:reduce){.wrapped-overlay{animation:none}}
+    /* v28 Animazione copertina Wrapped: SOLO alla prima apertura
+       automatica del 31/12 (classe is-animated-cover, tolta appena si
+       lascia la copertina). Riapertura dal profilo = copertina statica
+       di sempre, senza particelle ne' eyebrow. */
+    .wrapped-particles{position:absolute;inset:0;overflow:hidden;
+      pointer-events:none;display:none}
+    .wrapped-overlay.is-animated-cover .wrapped-particles{display:block}
+    .wrapped-particle{position:absolute;border-radius:50%;opacity:0;
+      background:radial-gradient(circle,#ffe9b8,#d9a45b);
+      animation:wrappedParticleRise linear infinite}
+    .wrapped-spark{position:absolute;color:#e8c98a;opacity:0;line-height:1;
+      animation:wrappedSparkTwinkle 2.6s ease-in-out infinite}
+    @keyframes wrappedParticleRise{
+      0%{transform:translateY(0) translateX(0);opacity:0}
+      12%{opacity:.95}70%{opacity:.7}
+      100%{transform:translateY(-105dvh) translateX(26px);opacity:0}}
+    @keyframes wrappedSparkTwinkle{
+      0%,100%{opacity:0;transform:scale(.6) rotate(0deg)}
+      50%{opacity:1;transform:scale(1.15) rotate(25deg)}}
+    @keyframes wrappedCoverFadeUp{
+      from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+    @keyframes wrappedRingsBreathe{
+      from{transform:scale(1)}to{transform:scale(1.06)}}
+    @keyframes wrappedHintPulse{0%,100%{opacity:.55}50%{opacity:1}}
+    .wrapped-overlay.is-animated-cover .wrapped-rings{
+      transform-origin:85% 10%;
+      animation:wrappedRingsBreathe 7s ease-in-out infinite alternate}
+    .wrapped-overlay.is-animated-cover .wrapped-slide>*:first-child{
+      margin-top:13dvh}
+    .wrapped-overlay.is-animated-cover .wrapped-kicker{
+      letter-spacing:.32em;color:#e0aa7e;
+      animation:wrappedCoverFadeUp .9s .2s both}
+    .wrapped-overlay.is-animated-cover .wrapped-close{
+      animation:wrappedCoverFadeUp .9s .3s both}
+    .wrapped-cover-eyebrow{font-size:13px;font-weight:700;
+      letter-spacing:.28em;color:#cfe0c8;margin-bottom:14px}
+    .wrapped-overlay.is-animated-cover .wrapped-cover-eyebrow{
+      animation:wrappedCoverFadeUp .9s .45s both}
+    .wrapped-overlay.is-animated-cover .wrapped-cover-title{
+      font-size:clamp(52px,14.4vw,68px)}
+    .wrapped-cover-title .wrapped-cover-line{display:block;
+      animation:wrappedCoverFadeUp 1s both}
+    .wrapped-cover-title .wrapped-cover-line:nth-child(1){animation-delay:.6s}
+    .wrapped-cover-title .wrapped-cover-line:nth-child(2){
+      animation-delay:.85s;font-style:italic;font-weight:600}
+    .wrapped-cover-title .wrapped-cover-line:nth-child(3){animation-delay:1.1s}
+    .wrapped-overlay.is-animated-cover .wrapped-cover-sub{
+      font-family:'Playfair Display',Georgia,serif;
+      font-size:clamp(21px,6vw,25px);color:#e6eedd;
+      animation:wrappedCoverFadeUp 1s 1.4s both}
+    .wrapped-overlay.is-animated-cover .wrapped-date-pill{
+      animation:wrappedCoverFadeUp 1s 1.65s both}
+    .wrapped-overlay.is-animated-cover .wrapped-hint{
+      letter-spacing:.3em;
+      animation:wrappedCoverFadeUp 1s 1.9s both,
+        wrappedHintPulse 2.2s 2.9s ease-in-out infinite}
+    @media (prefers-reduced-motion:reduce){
+      .wrapped-overlay.is-animated-cover .wrapped-rings,
+      .wrapped-overlay.is-animated-cover .wrapped-kicker,
+      .wrapped-overlay.is-animated-cover .wrapped-close,
+      .wrapped-overlay.is-animated-cover .wrapped-cover-eyebrow,
+      .wrapped-overlay.is-animated-cover .wrapped-cover-line,
+      .wrapped-overlay.is-animated-cover .wrapped-cover-sub,
+      .wrapped-overlay.is-animated-cover .wrapped-date-pill,
+      .wrapped-overlay.is-animated-cover .wrapped-hint,
+      .wrapped-particle,.wrapped-spark{animation:none}
+      .wrapped-particle,.wrapped-spark{opacity:.55}}
 
 
     /* ===== Terzo giro (v11): punti 20-23 ===== */
@@ -6867,6 +6934,7 @@
         <circle cx="30" cy="800" r="285"/>
       </g>
     </svg>
+    <div class="wrapped-particles" id="wrappedParticles" aria-hidden="true"></div>
     <div class="wrapped-stage">
       <div class="wrapped-progress" id="wrappedProgress" aria-hidden="true"></div>
       <div class="wrapped-head">
@@ -7974,7 +8042,12 @@
        dati restano separati per anno. Posti/tappe: solo quelli partiti
        nell'anno del Wrapped; una tappa di un anno successivo (es.
        Budapest marzo 2027 nel Wrapped 2026) non compare in nessun modo,
-       nemmeno come "vi aspetta". */
+       nemmeno come "vi aspetta".
+       v28: la copertina animata (curve che respirano, particelle dorate,
+       titolo riga per riga) si vede SOLO alla prima apertura automatica
+       del 31/12. La X chiude e torna in Home; dal profilo, una volta
+       sbloccato il 31/12, il Wrapped resta consultabile sempre (ogni
+       anno) ma con copertina statica, senza animazione. */
     const WRAPPED_FIRST_YEAR = 2026;
     let wrappedState = null;
     let wrappedAutoTimer = null;
@@ -8113,13 +8186,21 @@
       return { value: minutes, label: "minuti di studio", short: "MINUTI DI STUDIO" };
     }
 
-    function buildWrappedSlides(stats) {
+    function buildWrappedSlides(stats, animatedIntro = false) {
       const { year, name } = stats;
       const slides = [];
-      slides.push({ variant: "green", kicker: "VENT’ANNI WRAPPED", html: `
+      const staticCoverHtml = `
         <h2 class="wrapped-cover-title">Il tuo ${year}<br>in <em>Vent’anni</em>,<br>${escapeHtml(name)}</h2>
         <p class="wrapped-cover-sub">Un anno di pagine, viaggi,<br>studio e allenamenti.</p>
-        <span class="wrapped-date-pill">✦ 31 dicembre ${year}</span>` });
+        <span class="wrapped-date-pill">✦ 31 dicembre ${year}</span>`;
+      const animatedCoverHtml = `
+        <div class="wrapped-cover-eyebrow">È ARRIVATO IL MOMENTO</div>
+        <h2 class="wrapped-cover-title"><span class="wrapped-cover-line">Il tuo ${year}</span><span class="wrapped-cover-line">in Vent’anni,</span><span class="wrapped-cover-line">${escapeHtml(name)}</span></h2>
+        <p class="wrapped-cover-sub">Un anno di pagine, viaggi,<br>studio e allenamenti.</p>
+        <span class="wrapped-date-pill">✦ 31 dicembre ${year}</span>`;
+      slides.push({ variant: "green", kicker: "VENT’ANNI WRAPPED",
+        html: animatedIntro ? animatedCoverHtml : staticCoverHtml,
+        staticHtml: staticCoverHtml });
 
       const first = stats.pages[0];
       const last = stats.pages[stats.pages.length - 1];
@@ -8202,6 +8283,32 @@
       return slides;
     }
 
+    /* Particelle dorate della copertina animata: posizioni pseudo-casuali
+       ma stabili (seme fisso), generate solo per la prima apertura 31/12. */
+    function buildWrappedParticles() {
+      const box = document.getElementById("wrappedParticles");
+      if (!box) return;
+      let seed = 20261231;
+      const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648;
+        return seed / 2147483648; };
+      let html = "";
+      for (let i = 0; i < 46; i += 1) {
+        const d = 2 + rnd() * 4;
+        html += `<span class="wrapped-particle" style="left:${(rnd() * 100).toFixed(2)}%;`
+          + `bottom:${(-10 - rnd() * 120).toFixed(0)}px;width:${d.toFixed(1)}px;`
+          + `height:${d.toFixed(1)}px;animation-duration:${(6 + rnd() * 6).toFixed(2)}s;`
+          + `animation-delay:${(-rnd() * 7).toFixed(2)}s`
+          + `${rnd() < .3 ? ";filter:blur(.6px)" : ""}"></span>`;
+      }
+      for (let i = 0; i < 9; i += 1) {
+        html += `<span class="wrapped-spark" style="left:${(5 + rnd() * 88).toFixed(2)}%;`
+          + `top:${(10 + rnd() * 74).toFixed(2)}%;`
+          + `font-size:${(10 + rnd() * 10).toFixed(0)}px;`
+          + `animation-delay:${(rnd() * 2.6).toFixed(2)}s">✦</span>`;
+      }
+      box.innerHTML = html;
+    }
+
     function renderWrappedSlide() {
       if (!wrappedState) return;
       const overlay = document.getElementById("wrappedOverlay");
@@ -8213,7 +8320,15 @@
       const slide = wrappedState.slides[wrappedState.idx];
       overlay.dataset.variant = slide.variant;
       kicker.textContent = slide.kicker;
-      slideEl.innerHTML = slide.html;
+      /* Animazione solo sulla copertina della prima apertura automatica
+         del 31/12: appena si lascia la copertina (o si torna indietro)
+         resta la versione statica, come nella riapertura dal profilo. */
+      const animatedCover = wrappedState.animatedIntro
+        && wrappedState.idx === 0 && !wrappedState.introRendered;
+      overlay.classList.toggle("is-animated-cover", animatedCover);
+      slideEl.innerHTML = (wrappedState.idx === 0 && !animatedCover
+        && slide.staticHtml) ? slide.staticHtml : slide.html;
+      if (animatedCover) wrappedState.introRendered = true;
       slideEl.scrollTop = 0;
       progress.innerHTML = wrappedState.slides.map((_, i) =>
         `<i class="${i <= wrappedState.idx ? "done" : ""}"></i>`).join("");
@@ -8232,19 +8347,45 @@
         return;
       }
       const stats = computeWrappedStats(year, currentUser);
-      wrappedState = { year: stats.year, auto, stats,
-        slides: buildWrappedSlides(stats), idx: 0 };
+      /* Animazione solo per l'apertura automatica del 31/12 (la prima
+         apertura del sito quel giorno, garantita dal flag "visto"):
+         dal profilo la copertina e' sempre statica. */
+      const animatedIntro = auto === true;
+      wrappedState = { year: stats.year, auto, animatedIntro,
+        introRendered: false, stats,
+        slides: buildWrappedSlides(stats, animatedIntro), idx: 0 };
       const menu = document.getElementById("profileMenu");
       if (menu) menu.classList.add("hidden");
+      if (animatedIntro) buildWrappedParticles();
       document.getElementById("wrappedOverlay").classList.remove("hidden");
       renderWrappedSlide();
     }
 
     function closeWrapped() {
       const overlay = document.getElementById("wrappedOverlay");
-      if (overlay) overlay.classList.add("hidden");
-      if (wrappedState && wrappedState.auto) markWrappedSeen(wrappedState.year);
+      if (overlay) {
+        overlay.classList.add("hidden");
+        overlay.classList.remove("is-animated-cover");
+      }
+      const particles = document.getElementById("wrappedParticles");
+      if (particles) particles.innerHTML = "";
+      const closedYear = wrappedState ? wrappedState.year : null;
+      const wasAuto = Boolean(wrappedState && wrappedState.auto);
       wrappedState = null;
+      /* "Visto" anche se il 31/12 lo si e' aperto prima dal profilo:
+         cosi' l'apertura automatica animata non compare dopo, a
+         sorpresa, e resta davvero solo la prima apertura del giorno. */
+      const today = getRomeDateParts();
+      if (closedYear && (wasAuto
+        || (today.year === closedYear && today.month === 12 && today.day === 31))) {
+        markWrappedSeen(closedYear);
+      }
+      /* La X (e ogni chiusura) torna in Home. Doppio frame: lascia che
+         il gestore livelli sblocchi la pagina e ripristini lo scroll
+         prima di cambiare vista. */
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (!wrappedState && typeof setView === "function") setView("home");
+      }));
     }
 
     function wrappedStep(delta) {
