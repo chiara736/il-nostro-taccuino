@@ -6802,6 +6802,42 @@
     .capsule-h .capsule-countdown-reveal{margin-top:9px}
     .capsule-h .empty-state{padding:10px 4px;font-size:.88rem}
 
+
+    /* ===== v34 Reazioni J fantasma (2026-12-20) =====
+       Chiuse: 1 riga. 0 reazioni: solo "+ Reagisci" fantasma.
+       Scelte: pill fantasma, bordo marcato+grassetto se mie,
+       niente verde pieno, niente spunta. + cerchio fantasma a
+       destra apre pannellino con tutte le reazioni. Molte scelte:
+       riga scorrevole orizzontale, + fisso a destra. */
+    .reactions-bar{display:flex!important;align-items:center;gap:8px;
+      margin-top:10px;flex-wrap:nowrap!important;overflow:visible!important}
+    .reactions-chosen{display:flex;gap:6px;flex:1 1 auto;min-width:0;
+      overflow-x:auto;overflow-y:hidden;scrollbar-width:none;padding:1px}
+    .reactions-chosen::-webkit-scrollbar{display:none}
+    .reaction-pill{background:transparent!important;box-shadow:none!important;
+      border:1px solid var(--border)!important;color:var(--ink)!important;
+      border-radius:999px;padding:5px 10px;min-height:30px;font:inherit;
+      font-size:12px;font-weight:500;white-space:nowrap;cursor:pointer;flex:none}
+    body[data-theme="dark"] .reaction-pill{
+      border-color:rgba(220,210,185,.38)!important;color:#f3ebd8!important}
+    .reaction-pill.active{border-color:#1e4634!important;font-weight:800;
+      box-shadow:inset 0 0 0 1px #1e4634!important}
+    body[data-theme="dark"] .reaction-pill.active{
+      border-color:#e8e0c8!important;
+      box-shadow:inset 0 0 0 1px #e8e0c8!important}
+    .reaction-open-btn{flex:none;width:30px;height:30px;border-radius:50%;
+      display:inline-flex;align-items:center;justify-content:center;
+      background:transparent;border:1px solid var(--border);color:var(--ink);
+      font:inherit;font-size:16px;font-weight:600;cursor:pointer;padding:0}
+    body[data-theme="dark"] .reaction-open-btn{
+      border-color:rgba(220,210,185,.38);color:#f3ebd8}
+    .reaction-react-btn{flex:none}
+    .reactions-panel{margin-top:8px;border:1px solid var(--border);
+      border-radius:14px;padding:9px;display:flex;flex-wrap:wrap;gap:6px}
+    body[data-theme="dark"] .reactions-panel{
+      border-color:rgba(220,210,185,.28)}
+    .reaction-pill:focus-visible,.reaction-open-btn:focus-visible{
+      outline:2px solid var(--sage);outline-offset:2px}
   </style>
 </head>
 <body>
@@ -7877,6 +7913,8 @@
     let entrySortOrder = "newest";
     let searchQuery = "";
     let expandedEntryIds = new Set();
+    let openReactionEntryIds = new Set();
+    let reactionsPanelKeysBound = false;
     let draftBody = "";
     let draftTitle = "";
     let draftGoals = [];
@@ -18808,16 +18846,25 @@
 
         const reactionsObj = state.entryReactions?.[entry.id] || entry.reactions || {};
         const reactionLabels = [...REACTIONS, ...Object.keys(reactionsObj).filter((key) => !REACTIONS.includes(key) && key.trim())];
-        const reactionsHtml = reactionLabels.map((rLabel) => {
+        const reactionPillHtml = (rLabel) => {
           const users = Array.isArray(reactionsObj[rLabel]) ? reactionsObj[rLabel] : [];
           const iReacted = users.includes(currentUser);
-          const count = users.length;
-          return `
-            <button type="button" class="reaction-pill ${iReacted ? "active" : ""}" data-react-entry="${entry.id}" data-react-label="${escapeAttr(rLabel)}">
-              ${escapeHtml(rLabel)}
-            </button>
-          `;
-        }).join("") + `<button type="button" class="reaction-pill reaction-add" data-add-reaction="${entry.id}" aria-label="Aggiungi una reazione personalizzata" title="Aggiungi emoji">+</button>`;
+          const who = users.map((u) => getDisplayName(u)).join(", ");
+          return `<button type="button" class="reaction-pill ${iReacted ? "active" : ""}" data-react-entry="${entry.id}" data-react-label="${escapeAttr(rLabel)}" aria-pressed="${iReacted}" title="${escapeAttr(who ? who + " ha reagito" : "Reagisci")}">${escapeHtml(rLabel)}</button>`;
+        };
+        const chosenLabels = reactionLabels.filter((rLabel) =>
+          Array.isArray(reactionsObj[rLabel]) && reactionsObj[rLabel].length > 0);
+        const panelOpen = openReactionEntryIds.has(entry.id);
+        const panelId = `reactionsPanel-${entry.id}`;
+        const reactionsHtml = chosenLabels.length === 0
+          ? `<button type="button" class="reaction-pill reaction-react-btn" data-toggle-reactions="${entry.id}" aria-expanded="${panelOpen}" aria-controls="${panelId}">+ Reagisci</button>`
+          : `<div class="reactions-chosen">${chosenLabels.map(reactionPillHtml).join("")}</div>
+             <button type="button" class="reaction-open-btn" data-toggle-reactions="${entry.id}" aria-expanded="${panelOpen}" aria-controls="${panelId}" aria-label="Mostra tutte le reazioni" title="Tutte le reazioni">+</button>`;
+        const reactionsPanelHtml = panelOpen ? `
+          <div class="reactions-panel" id="${panelId}" role="group" aria-label="Tutte le reazioni">
+            ${reactionLabels.map(reactionPillHtml).join("")}
+            <button type="button" class="reaction-pill reaction-add" data-add-reaction="${entry.id}" aria-label="Aggiungi una reazione personalizzata" title="Aggiungi emoji">+ Emoji</button>
+          </div>` : "";
 
         return `
           <article class="entry-card">
@@ -18846,7 +18893,7 @@
               ` : ""}
             ` : ""}
             ${goalsHtml}
-            <div class="reactions-bar">${reactionsHtml}</div>
+            <div class="reactions-bar">${reactionsHtml}</div>${reactionsPanelHtml}
           </article>
         `;
       }).join("");
@@ -18873,6 +18920,32 @@
             backupPayload: updatedGoals,
             errorMessage: "Aggiornamento obiettivo non riuscito"
           });
+        };
+      });
+
+      if (!reactionsPanelKeysBound) {
+        reactionsPanelKeysBound = true;
+        document.addEventListener("keydown", (e) => {
+          if (e.key === "Escape" && openReactionEntryIds.size &&
+              modalBackdrop.classList.contains("hidden")) {
+            openReactionEntryIds.clear(); renderEntriesSection();
+          }
+        });
+        document.addEventListener("click", (e) => {
+          if (!openReactionEntryIds.size) return;
+          if (!modalBackdrop.classList.contains("hidden")) return;
+          if (e.target.closest(".reactions-bar, .reactions-panel")) return;
+          openReactionEntryIds.clear(); renderEntriesSection();
+        });
+      }
+      list.querySelectorAll("[data-toggle-reactions]").forEach((btn) => {
+        btn.onclick = () => {
+          const id = btn.dataset.toggleReactions;
+          if (openReactionEntryIds.has(id)) openReactionEntryIds.delete(id);
+          else openReactionEntryIds.add(id);
+          renderEntriesSection();
+          const again = list.querySelector(`[data-toggle-reactions="${CSS.escape(id)}"]`);
+          if (again) again.focus();
         };
       });
 
