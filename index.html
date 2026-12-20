@@ -7967,7 +7967,14 @@
        Il 31/12 compare a tutto schermo alla prima apertura; chiudendo
        viene segnato visto (flag locale + campo aggiuntivo
        wrappedSeenYears nel documento preferenze esistente, merge) e non
-       ricompare quel giorno. Riapribile dal pannello Le mie preferenze. */
+       ricompare quel giorno. Riapribile dal pannello Le mie preferenze.
+       v27: nella tendina l'anno in corso si vede ma resta bloccato fino
+       al suo 31/12 (al tocco: "Si sblocca il 31 dicembre"); dal 1/1
+       compare l'anno nuovo, anch'esso bloccato fino al suo 31/12, e i
+       dati restano separati per anno. Posti/tappe: solo quelli partiti
+       nell'anno del Wrapped; una tappa di un anno successivo (es.
+       Budapest marzo 2027 nel Wrapped 2026) non compare in nessun modo,
+       nemmeno come "vi aspetta". */
     const WRAPPED_FIRST_YEAR = 2026;
     let wrappedState = null;
     let wrappedAutoTimer = null;
@@ -7977,6 +7984,14 @@
       const n = Number(ts || 0);
       if (!n) return null;
       return getRomeDateParts(new Date(n)).year;
+    }
+
+    function isWrappedUnlocked(year) {
+      const y = Number(year);
+      if (!Number.isFinite(y) || y < WRAPPED_FIRST_YEAR) return false;
+      const today = getRomeDateParts();
+      if (today.year > y) return true;
+      return today.year === y && today.month === 12 && today.day === 31;
     }
 
     function wrappedExcerpt(text, max = 150) {
@@ -7998,7 +8013,7 @@
       const y = Number(year);
       if (!Number.isFinite(y) || y < WRAPPED_FIRST_YEAR) {
         return { year: y, person, name: getDisplayName(person), pages: [],
-          topReaction: null, places: [], nextTrip: null, studyMinutes: 0,
+          topReaction: null, places: [], studyMinutes: 0,
           workouts: 0, capsulesOpened: 0, closingDedication: "" };
       }
       const yearPrefix = String(y) + "-";
@@ -8031,6 +8046,9 @@
           placesBySlug.set(slugifyPlaceId(place.city), place.city);
         }
       });
+      /* Solo tappe partite nell'anno del Wrapped: una tappa di un anno
+         successivo resta fuori del tutto e comparira' nel Wrapped del
+         suo anno, una volta partita. */
       getAllConfiguredTripEntries().forEach((trip) => {
         if (!trip.targetDate || !trip.targetDate.startsWith(yearPrefix)) return;
         if (/definire/i.test(String(trip.dates || ""))) return;
@@ -8038,11 +8056,6 @@
         const city = formatDisplayCityName(trip.title);
         if (city) placesBySlug.set(slugifyPlaceId(city), city);
       });
-      const nextTrip = getAllConfiguredTripEntries()
-        .filter((t) => t.targetDate && t.targetDate > todayIso
-          && !/definire/i.test(String(t.dates || "")))
-        .sort((a, b) => a.targetDate.localeCompare(b.targetDate))[0] || null;
-
       let studyMinutes = 0;
       const dailyLogs = (studyData[person] && studyData[person].dailyLogs) || {};
       Object.entries(dailyLogs).forEach(([isoKey, log]) => {
@@ -8074,11 +8087,6 @@
         pages: ownPages,
         topReaction,
         places: [...placesBySlug.values()],
-        nextTrip: nextTrip ? {
-          city: formatDisplayCityName(nextTrip.title),
-          month: new Date(nextTrip.targetDate + "T12:00:00")
-            .toLocaleDateString("it-IT", { month: "long" })
-        } : null,
         studyMinutes,
         workouts: workoutDays.size,
         capsulesOpened,
@@ -8089,27 +8097,12 @@
     function getWrappedAvailableYears() {
       const currentYear = getRomeDateParts().year;
       if (currentYear < WRAPPED_FIRST_YEAR) return [];
-      const years = new Set([currentYear]);
-      const add = (y) => {
-        if (y && y >= WRAPPED_FIRST_YEAR && y <= currentYear) years.add(y);
-      };
-      [...entries, ...privateEntries].forEach((e) => {
-        if (e && e.author === currentUser) add(wrappedYearOfTs(e.createdAt));
-      });
-      const dailyLogs = (studyData[currentUser] && studyData[currentUser].dailyLogs) || {};
-      Object.keys(dailyLogs).forEach((k) => add(Number(k.slice(0, 4))));
-      Object.keys(personalData.workouts || {}).forEach((k) => add(Number(k.slice(0, 4))));
-      Object.keys(getSharedWorkoutCalendar(currentUser))
-        .forEach((k) => add(Number(k.slice(0, 4))));
-      BASE_VISITED_PLACES.forEach((place) => {
-        (String(place.period || "").match(/\b(20\d{2})\b/g) || [])
-          .forEach((y) => add(Number(y)));
-      });
-      getAllConfiguredTripEntries().forEach((t) => {
-        if (t.targetDate) add(Number(t.targetDate.slice(0, 4)));
-      });
-      timeCapsules.forEach((cap) => add(wrappedYearOfTs(cap && cap.openedAt)));
-      return [...years].sort((a, b) => b - a).slice(0, 8);
+      /* Dal 2026 all'anno in corso: l'anno in corso compare dal 1/1 ma
+         resta bloccato fino al suo 31/12; gli anni futuri (anche se ci
+         sono gia' tappe inserite per loro) non compaiono. */
+      const years = [];
+      for (let y = currentYear; y >= WRAPPED_FIRST_YEAR; y -= 1) years.push(y);
+      return years.slice(0, 8);
     }
 
     function wrappedStudyDisplay(minutes) {
@@ -8166,8 +8159,7 @@
       if (stats.places.length) numCards.push({ tone: "tone-ivory",
         value: stats.places.length,
         label: stats.places.length === 1 ? "posto visitato insieme" : "posti visitati insieme",
-        sub: stats.places.slice(0, 4).join(" · ")
-          + (stats.nextTrip ? ` — e ${stats.nextTrip.city} vi aspetta a ${stats.nextTrip.month}` : "") });
+        sub: stats.places.slice(0, 4).join(" · ") });
       if (stats.studyMinutes > 0) numCards.push({ tone: "tone-sage",
         value: study.value, label: study.label, sub: "sessione dopo sessione" });
       if (stats.workouts > 0) numCards.push({ tone: "tone-peach",
@@ -8235,6 +8227,10 @@
 
     function openWrapped(year, { auto = false } = {}) {
       if (!currentUser || Number(year) < WRAPPED_FIRST_YEAR) return;
+      if (!isWrappedUnlocked(year)) {
+        showToast(`Si sblocca il 31 dicembre ${Number(year)}`);
+        return;
+      }
       const stats = computeWrappedStats(year, currentUser);
       wrappedState = { year: stats.year, auto, stats,
         slides: buildWrappedSlides(stats), idx: 0 };
@@ -8810,7 +8806,7 @@
       const wrappedYears = getWrappedAvailableYears();
       const { updatedAt: _prefsUpdatedAt, ...prefsSignatureData } = prefs;
       const renderSignature = JSON.stringify([currentUser, prefsSignatureData,
-        profilePhotos[currentUser] || "", partnerName, wrappedYears]);
+        profilePhotos[currentUser] || "", partnerName, wrappedYears, getTodayIsoKey()]);
       if (renderSignature === lastPreferencesRenderSignature
           && preferencesPanelBody.children.length) {
         preferencesPanelBody.classList.remove("hidden");
@@ -8897,12 +8893,15 @@
         <div class="wrapped-pref-card" data-pref-row="wrapped">
           <div class="wrapped-pref-kicker">✦ VENT'ANNI WRAPPED</div>
           <div class="wrapped-pref-title">I tuoi anni in Vent'anni</div>
-          <div class="wrapped-pref-sub">${wrappedYears.length
-            ? "Rivedi la storia di ogni anno, quando vuoi."
-            : "Il primo arriva il 31 dicembre 2026."}</div>
+          <div class="wrapped-pref-sub">${!wrappedYears.length
+            ? "Il primo arriva il 31 dicembre 2026."
+            : (isWrappedUnlocked(wrappedYears[0])
+              ? "Rivedi la storia di ogni anno, quando vuoi."
+              : `Il Wrapped ${wrappedYears[0]} si sblocca il 31 dicembre.`)}</div>
           <div class="wrapped-pref-years">
-            ${wrappedYears.map((y) =>
-              `<button type="button" class="wrapped-year-btn" data-wrapped-year="${y}">${y}</button>`).join("")}
+            ${wrappedYears.map((y) => isWrappedUnlocked(y)
+              ? `<button type="button" class="wrapped-year-btn" data-wrapped-year="${y}">${y}</button>`
+              : `<button type="button" class="wrapped-year-btn" data-wrapped-year="${y}" data-wrapped-locked="true" aria-label="Wrapped ${y}: si sblocca il 31 dicembre ${y}">${y}</button>`).join("")}
           </div>
         </div>
 
