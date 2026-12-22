@@ -5303,6 +5303,14 @@
     /* v20 drag stabile: feedback presa, destinazione chiara, niente scroll */
     .widget-pressing{outline:2px solid rgba(30,70,52,.45);outline-offset:2px}
     body[data-theme="dark"] .widget-pressing{outline-color:rgba(169,201,155,.65)}
+    /* v35: selezione lezione discreta sulla singola riga (niente bordo
+       su tutto il blocco Studio: vedi attachDragReorder) */
+    .uni-lesson-row.is-editing{background:rgba(169,201,155,.16);border-radius:10px;
+      padding-left:8px;padding-right:8px}
+    body[data-theme="dark"] .uni-lesson-row.is-editing{background:rgba(169,201,155,.14)}
+    .uni-lesson-row:focus-visible{outline:2px solid rgba(30,70,52,.55);
+      outline-offset:-2px;border-radius:10px}
+    body[data-theme="dark"] .uni-lesson-row:focus-visible{outline-color:rgba(169,201,155,.75)}
     .widget-drag-placeholder{position:relative;border-width:2px;
       border-color:#7d9b6a;background:rgba(214,226,196,.55)}
     body[data-theme="dark"] .widget-drag-placeholder{
@@ -12491,6 +12499,7 @@
       function cancelPress() {
         if (!press) return;
         if (press.timer) clearTimeout(press.timer);
+        if (press.pressTimer) clearTimeout(press.pressTimer);
         if (press.el) press.el.classList.remove("widget-pressing");
         press = null;
       }
@@ -12622,7 +12631,13 @@
         if (document.body.dataset.view !== section) return;
         if (e.pointerType === "mouse" && e.button !== 0) return;
         if (!e.target.closest) return;
-        if (e.target.closest("button, input, textarea, select, a, label, [contenteditable]")) return;
+        /* v35: i controlli interattivi non avviano il riordino. La riga
+           lezione dell'orario e' un div role="button": senza questa
+           esclusione il tocco accendeva .widget-pressing (contorno) su
+           tutto il blocco Studio e la pressione lunga lo sollevava.
+           Nell'orario aperto niente riordino: e' una sotto-vista. */
+        if (e.target.closest("button, input, textarea, select, a, label, [contenteditable], [role=\"button\"], summary")) return;
+        if (e.target.closest(".university-schedule-drawer")) return;
         let el = null;
         if (headOnly) {
           const head = e.target.closest(".widget-head");
@@ -12633,12 +12648,15 @@
         }
         if (!el || el.parentNode !== container) return;
         cancelPress();
-        el.classList.add("widget-pressing");
         press = {
           el, pointerId: e.pointerId,
           startX: e.clientX, startY: e.clientY,
           lastX: e.clientX, lastY: e.clientY,
           startedAt: Date.now(),
+          /* v35: contorno di presa solo se la pressione dura davvero
+             (240ms, prima del sollevamento a 420ms): un tocco normale
+             non deve far lampeggiare il bordo di tutto il blocco. */
+          pressTimer: setTimeout(() => el.classList.add("widget-pressing"), 240),
           timer: setTimeout(lift, 420)
         };
       });
@@ -12724,7 +12742,7 @@
       });
       container.addEventListener("contextmenu", (e) => {
         if (currentUser && e.target.closest
-            && !e.target.closest("button, input, textarea, select, a, label, [contenteditable]")
+            && !e.target.closest("button, input, textarea, select, a, label, [contenteditable], [role=\"button\"], summary, .university-schedule-drawer")
             && e.target.closest(headOnly ? ".widget-head" : itemSelector)) {
           e.preventDefault();
         }
@@ -14867,7 +14885,7 @@
         const inProgress = isLessonInProgressNow(d.key, lesson.slot);
         const meta = [lesson.classroom, lesson.professor].filter(Boolean).join(" · ");
         return `
-          <div class="uni-lesson-row ${uniScheduleEditing ? "is-editable" : ""}" ${uniScheduleEditing ? `role="button" tabindex="0" data-edit-uni-day="${d.key}" data-edit-uni-id="${escapeAttr(lesson.id)}"` : ""}>
+          <div class="uni-lesson-row ${uniScheduleEditing ? "is-editable" : ""} ${editingUniDay === d.key && editingUniLessonId === lesson.id ? "is-editing" : ""}" ${uniScheduleEditing ? `role="button" tabindex="0" data-edit-uni-day="${d.key}" data-edit-uni-id="${escapeAttr(lesson.id)}"${editingUniDay === d.key && editingUniLessonId === lesson.id ? ` aria-current="true"` : ""}` : ""}>
             ${lesson.slot ? `<div class="uni-lesson-slot">${escapeHtml(lesson.slot)}</div>` : ""}
             <div class="uni-lesson-subject">${escapeHtml(lesson.subject)}</div>
             ${meta ? `<div class="uni-lesson-meta">${escapeHtml(meta)}</div>` : ""}
@@ -17998,6 +18016,10 @@
           editingUniDay = btn.dataset.editUniDay;
           editingUniLessonId = btn.dataset.editUniId;
           refreshStudyWidgetOnly();
+        };
+        /* v35: riga role="button" attivabile anche da tastiera */
+        btn.onkeydown = (e) => {
+          if (e.key === "Enter" || e.key === " ") { e.preventDefault(); btn.click(); }
         };
       });
 
