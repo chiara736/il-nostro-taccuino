@@ -6846,6 +6846,44 @@
       border-color:rgba(220,210,185,.28)}
     .reaction-pill:focus-visible,.reaction-open-btn:focus-visible{
       outline:2px solid var(--sage);outline-offset:2px}
+
+    /* v36 Notifiche push nuova pagina (locale, non pubblicato):
+       riga preferenze per dispositivo + evidenziazione pagina aperta
+       dalla notifica. Ordine: subito dopo Foto profilo. */
+    .pref-row[data-pref-row="notifiche"]{order:2}
+    .pref-row[data-pref-row="testo"]{order:3}
+    .pref-row[data-pref-row="stato"]{order:4}
+    .pref-row[data-pref-row="aspetto"]{order:5}
+    .pref-row[data-pref-row="minuti"]{order:6}
+    .pref-row[data-pref-row="dettagli"]{order:7}
+    .wrapped-pref-card[data-pref-row="wrapped"]{order:8}
+    .pref-row[data-pref-row="respiro-frasi"]{order:9}
+    .pref-row[data-pref-row="scorciatoie"]{order:10}
+    .push-pref-row{flex-direction:column;align-items:stretch;gap:9px}
+    .push-pref-head{display:flex;align-items:flex-start;gap:12px}
+    .push-pref-head .pref-info{flex:1;min-width:0}
+    .push-status-pill{flex:none;border:1px solid var(--border);
+      border-radius:999px;padding:4px 10px;font-size:11.5px;font-weight:700;
+      color:var(--ink-muted);background:transparent;white-space:nowrap}
+    .push-status-pill.is-on{color:#1e4634;border-color:#8fae8b;
+      background:#e4edda}
+    body[data-theme="dark"] .push-status-pill{border-color:rgba(220,210,185,.32);
+      color:#c9bfa8}
+    body[data-theme="dark"] .push-status-pill.is-on{color:#173325;
+      background:#a9c99b;border-color:#a9c99b}
+    .push-pref-actions{display:flex;flex-wrap:wrap;gap:8px}
+    .push-pref-actions .btn{min-height:36px}
+    .push-pref-actions .btn[disabled]{opacity:.48;cursor:not-allowed}
+    .push-pref-note{font-size:12.5px;line-height:1.45;color:var(--ink-muted)}
+    .entry-card.entry-push-highlight{
+      border-color:#b98a3e!important;
+      box-shadow:0 0 0 2px rgba(185,138,62,.55),0 0 0 5px rgba(169,201,155,.35)!important;
+      transition:box-shadow .45s ease,border-color .45s ease}
+    body[data-theme="dark"] .entry-card.entry-push-highlight{
+      border-color:#d9a95c!important;
+      box-shadow:0 0 0 2px rgba(217,169,92,.65),0 0 0 5px rgba(169,201,155,.28)!important}
+    @media (prefers-reduced-motion:reduce){
+      .entry-card.entry-push-highlight{transition:none}}
   </style>
 </head>
 <body>
@@ -6913,7 +6951,7 @@
           <span id="currentUserInitial" class="profile-avatar" aria-hidden="true"></span>
           <span class="profile-text">
             <span id="currentUserName"></span>
-            <span class="sync-badge" id="syncBadge" data-state="ok" role="status"><span class="sync-dot"></span><span id="syncBadgeText">Sincronizzato</span></span>
+            <span class="sync-badge" id="syncBadge" data-state="pending" role="status"><span class="sync-dot"></span><span id="syncBadgeText">Sincronizzazione…</span></span>
           </span>
         </span>
       </div>
@@ -7183,10 +7221,44 @@
     </div>
   </div>
 
+  <script>
+    /* v37: registrazione service worker indipendente dagli import
+       Firebase. Se Firebase/CDN non si carica (prima visita offline),
+       l'app non resta sulla copertina: mostra il login e spiega che il
+       primo accesso su questo dispositivo richiede Internet. */
+    window.__taccuinoModuleReady = false;
+    if ("serviceWorker" in navigator
+        && (location.protocol === "https:"
+          || location.hostname === "localhost"
+          || location.hostname === "127.0.0.1")) {
+      window.__taccuinoSwRegistration = navigator.serviceWorker
+        .register("./sw.js", { scope: "./" })
+        .catch((err) => {
+          console.warn("Service worker offline non registrato:", err);
+          return null;
+        });
+    }
+    window.__taccuinoBootFallbackTimer = setTimeout(() => {
+      if (window.__taccuinoModuleReady) return;
+      var cover = document.getElementById("bootCover");
+      if (cover) cover.remove();
+      var login = document.getElementById("loginScreen");
+      if (login) login.classList.remove("hidden");
+      var err = document.getElementById("loginError");
+      if (err && !err.textContent.trim()) {
+        err.textContent = navigator.onLine
+          ? "Caricamento non riuscito: controlla la connessione e ricarica la pagina."
+          : "Sei offline. Per il primo accesso su questo dispositivo serve Internet; dopo il login potrai aprire il Taccuino anche senza connessione.";
+      }
+    }, 10000);
+  </script>
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
     import {
       getAuth,
+      initializeAuth,
+      indexedDBLocalPersistence,
+      browserLocalPersistence,
       signInWithEmailAndPassword,
       signOut,
       onAuthStateChanged
@@ -7199,6 +7271,7 @@
       persistentMultipleTabManager,
       doc,
       getDoc,
+      getDocFromServer,
       setDoc,
       deleteField,
       onSnapshot,
@@ -7221,8 +7294,21 @@
       measurementId: "G-GSZ65L2XYX"
     };
 
+    window.__taccuinoModuleReady = true;
+    if (window.__taccuinoBootFallbackTimer) {
+      clearTimeout(window.__taccuinoBootFallbackTimer);
+    }
     const app = initializeApp(firebaseConfig);
-    const auth = getAuth(app);
+    let auth;
+    try {
+      /* Persistenza esplicita: la sessione resta sul dispositivo e
+         l'app gia' loggata si riapre offline. */
+      auth = initializeAuth(app, {
+        persistence: [indexedDBLocalPersistence, browserLocalPersistence]
+      });
+    } catch (_) {
+      auth = getAuth(app);
+    }
     let db;
     try {
       // Cache persistente IndexedDB: mantiene i dati letti e le scritture offline
@@ -7237,14 +7323,8 @@
       db = getFirestore(app);
     }
 
-    // Registra il service worker del Taccuino per rendere disponibile offline
-    // anche la pagina già visitata e le risorse Firebase richieste dall'app.
-    if ("serviceWorker" in navigator && location.protocol === "https:") {
-      window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js", { scope: "./" })
-          .catch((err) => console.warn("Service worker offline non registrato:", err));
-      }, { once: true });
-    }
+    /* Service worker registrato dallo script classico prima di questo
+       modulo (v37), indipendente dagli import Firebase. */
 
     const APP_TIMEZONE = "Europe/Rome";
     const LONG_SESSION_MS = 8 * 60 * 60 * 1000;
@@ -7936,6 +8016,256 @@
     let stickyClearArmed = false;
     let stickyClearArmTimer = null;
 
+    /* ===== v37 Offline completo (locale, non pubblicato) =====
+       Snapshot locale versionato per account (solo sul dispositivo):
+       ultimi dati condivisi/pagine/studio/preferenze + dati propri
+       (private, bozze, capsule, nota personale). Viene applicato subito
+       all'ingresso, prima dei listener Firestore, cosi' l'app gia'
+       loggata si apre offline con gli ultimi dati. Al logout NON viene
+       cancellato a sorpresa: resta legato al suo account e l'altro
+       account non lo carica; si rimuove cancellando i dati del sito. */
+    const OFFLINE_SNAPSHOT_VERSION = 1;
+    let offlineSnapshotLoadedFor = "";
+    let offlineSnapshotSavedAt = 0;
+    let offlineSnapshotTimer = null;
+    let offlineDataReady = false;
+    let firestoreServerConfirmed = false;
+    let firestoreFromCache = true;
+    let firestoreHasPendingWrites = false;
+    let queuedCloudWrites = 0;
+    let lastServerConfirmedAt = 0;
+    let needsServerConfirmation = true;
+    let storagePersistedState = null;
+    let offlineAvailability = { sw: false, snapshot: false };
+    let offlineAvailabilityPromise = null;
+    let offlineVideoToastShown = false;
+
+    function getOfflineSnapshotKey() {
+      return currentAuthUid
+        ? `taccuino_offline_snapshot_v${OFFLINE_SNAPSHOT_VERSION}_${currentAuthUid}`
+        : null;
+    }
+    function readOfflineSnapshotRaw() {
+      const key = getOfflineSnapshotKey();
+      if (!key) return null;
+      try {
+        const parsed = JSON.parse(localStorage.getItem(key) || "null");
+        if (!parsed || parsed.version !== OFFLINE_SNAPSHOT_VERSION
+            || parsed.uid !== currentAuthUid
+            || parsed.profile !== currentUser) return null;
+        return parsed;
+      } catch (_) { return null; }
+    }
+    function loadOfflineSnapshotForCurrentUser() {
+      if (!currentUser || !currentAuthUid) return false;
+      if (offlineSnapshotLoadedFor === currentAuthUid) return true;
+      const snap = readOfflineSnapshotRaw();
+      offlineSnapshotLoadedFor = currentAuthUid;
+      if (!snap || !snap.data) return false;
+      try {
+        const d = snap.data;
+        if (d.state) state = normalizeIncomingMetaState(d.state);
+        if (Array.isArray(d.entries)) entries = d.entries;
+        if (d.studyData) {
+          studyData = {
+            chiara: normalizeStudyPersonDoc(d.studyData.chiara || {}),
+            samuele: normalizeStudyPersonDoc(d.studyData.samuele || {})
+          };
+        }
+        if (d.userPreferences) {
+          userPreferences = {
+            chiara: normalizePreferencesObj(d.userPreferences.chiara || {}),
+            samuele: normalizePreferencesObj(d.userPreferences.samuele || {})
+          };
+        }
+        if (d.profilePhotos) {
+          profilePhotos = {
+            chiara: sanitizeProfilePhoto(d.profilePhotos.chiara),
+            samuele: sanitizeProfilePhoto(d.profilePhotos.samuele)
+          };
+        }
+        if (Array.isArray(d.privateEntries)) privateEntries = d.privateEntries;
+        if (Array.isArray(d.privateDrafts)) {
+          privateDrafts = sanitizeDraftsList(d.privateDrafts);
+        }
+        if (Array.isArray(d.timeCapsules)) timeCapsules = d.timeCapsules;
+        if (d.personalData) applyOwnPersonalData(d.personalData);
+        if (typeof d.stickyNote === "string" && stickyNoteTextarea
+            && document.activeElement !== stickyNoteTextarea) {
+          stickyNoteTextarea.value = d.stickyNote;
+        }
+        offlineSnapshotSavedAt = Number(snap.savedAt || 0);
+        offlineDataReady = true;
+        return true;
+      } catch (err) {
+        console.warn("Snapshot offline non applicabile:", err);
+        return false;
+      }
+    }
+    function buildOfflineSnapshot(entryCap = 250, includePhotos = true) {
+      return {
+        version: OFFLINE_SNAPSHOT_VERSION,
+        uid: currentAuthUid,
+        profile: currentUser,
+        savedAt: Date.now(),
+        data: {
+          state,
+          entries: Array.isArray(entries) ? entries.slice(0, entryCap) : [],
+          studyData,
+          userPreferences,
+          profilePhotos: includePhotos ? profilePhotos : { chiara: "", samuele: "" },
+          privateEntries,
+          privateDrafts,
+          timeCapsules,
+          personalData,
+          stickyNote: stickyNoteTextarea ? stickyNoteTextarea.value : ""
+        }
+      };
+    }
+    function saveOfflineSnapshotNow() {
+      const key = getOfflineSnapshotKey();
+      if (!key || !currentUser || !offlineDataReady) return false;
+      try {
+        const payload = buildOfflineSnapshot();
+        localStorage.setItem(key, JSON.stringify(payload));
+        offlineSnapshotSavedAt = payload.savedAt;
+        offlineAvailability.snapshot = true;
+        return true;
+      } catch (_) {
+        try {
+          const payload = buildOfflineSnapshot(80, false);
+          localStorage.setItem(key, JSON.stringify(payload));
+          offlineSnapshotSavedAt = payload.savedAt;
+          offlineAvailability.snapshot = true;
+          return true;
+        } catch (err) {
+          console.warn("Snapshot offline non salvabile (spazio?):", err);
+          return false;
+        }
+      }
+    }
+    function scheduleOfflineSnapshotSave() {
+      if (!currentUser || !offlineDataReady) return;
+      if (offlineSnapshotTimer) clearTimeout(offlineSnapshotTimer);
+      offlineSnapshotTimer = setTimeout(() => {
+        offlineSnapshotTimer = null;
+        saveOfflineSnapshotNow();
+      }, 700);
+    }
+    window.addEventListener("pagehide", () => { saveOfflineSnapshotNow(); });
+
+    /* Metadata Firestore: da qui il badge sa se i dati sono solo cache
+       locale, se ci sono scritture pendenti e quando il server ha
+       confermato davvero. */
+    function noteFirestoreSnapshotMetadata(snap) {
+      const meta = snap && snap.metadata ? snap.metadata : null;
+      if (meta) {
+        firestoreFromCache = Boolean(meta.fromCache);
+        firestoreHasPendingWrites = Boolean(meta.hasPendingWrites);
+        if (!meta.fromCache) {
+          firestoreServerConfirmed = true;
+          needsServerConfirmation = false;
+          lastServerConfirmedAt = Date.now();
+          if (!meta.hasPendingWrites && currentUser) {
+            clearAllSyncErrorsForCurrentUser();
+          }
+        }
+      }
+      offlineDataReady = true;
+      scheduleOfflineSnapshotSave();
+      updateSyncBadge();
+    }
+    function isOfflineLikeError(err) {
+      const code = String(err?.code || "");
+      return !navigator.onLine
+        || code === "unavailable"
+        || code === "deadline-exceeded"
+        || code === "auth/network-request-failed"
+        || code === "network-request-failed";
+    }
+    function handleListenerError(label, err, permissionToast) {
+      if (isOfflineLikeError(err)) {
+        console.warn(`${label}: offline o server non raggiungibile`, err);
+        updateSyncBadge();
+        return;
+      }
+      console.error(label, err);
+      if (permissionToast && typeof showToast === "function") {
+        showToast(permissionToast);
+      }
+      updateSyncBadge();
+    }
+    function hasQueuedLocalWrites() {
+      return queuedCloudWrites > 0
+        || firestoreHasPendingWrites
+        || Boolean(readPendingGymSheetSync());
+    }
+    async function requestPersistentStorage() {
+      try {
+        if (navigator.storage && typeof navigator.storage.persist === "function") {
+          storagePersistedState = await navigator.storage.persist();
+        } else if (navigator.storage
+            && typeof navigator.storage.persisted === "function") {
+          storagePersistedState = await navigator.storage.persisted();
+        }
+      } catch (_) {}
+      return storagePersistedState;
+    }
+    async function refreshOfflineAvailability() {
+      if (offlineAvailabilityPromise) return offlineAvailabilityPromise;
+      offlineAvailabilityPromise = (async () => {
+        let sw = Boolean(navigator.serviceWorker
+          && navigator.serviceWorker.controller);
+        try {
+          const reg = window.__taccuinoSwRegistration
+            ? await window.__taccuinoSwRegistration
+            : (navigator.serviceWorker
+              ? await navigator.serviceWorker.getRegistration("./") : null);
+          sw = sw || Boolean(reg && (reg.active || reg.installing || reg.waiting));
+        } catch (_) {}
+        try {
+          if (navigator.storage
+              && typeof navigator.storage.persisted === "function") {
+            storagePersistedState = await navigator.storage.persisted();
+          }
+        } catch (_) {}
+        const next = { sw, snapshot: Boolean(readOfflineSnapshotRaw()) };
+        const changed = JSON.stringify(next) !== JSON.stringify(offlineAvailability);
+        offlineAvailability = next;
+        if (changed && preferencesPanelOpen) renderPreferencesPanel();
+        return offlineAvailability;
+      })();
+      try { return await offlineAvailabilityPromise; }
+      finally { offlineAvailabilityPromise = null; }
+    }
+    function offlinePreferencesRowHtml() {
+      const ready = offlineAvailability.sw && offlineAvailability.snapshot;
+      const savedLabel = offlineSnapshotSavedAt
+        ? ` Ultimi dati salvati alle ${formatClockTime(offlineSnapshotSavedAt)}.`
+        : "";
+      const note = ready
+        ? `Puoi aprire il Taccuino anche senza connessione.${savedLabel}`
+        : "Apri l'app una volta con Internet e aspetta Sincronizzato: da quel momento si aprirà anche offline.";
+      return `
+        <div class="pref-row push-pref-row" data-pref-row="offline">
+          <div class="push-pref-head">
+            <div class="pref-info">
+              <div class="pref-label">Disponibile offline</div>
+              <div class="pref-desc">${escapeHtml(note)} I dati restano su questo dispositivo anche uscendo dall'account; si rimuovono cancellando i dati del sito/app.</div>
+            </div>
+            <span class="push-status-pill ${ready ? "is-on" : ""}">${ready ? "Sì" : "Non ancora"}</span>
+          </div>
+          ${!navigator.onLine ? `<div class="push-pref-note">Sei offline ora: stai vedendo gli ultimi dati salvati.</div>` : ""}
+        </div>`;
+    }
+    function noteOfflineVideoUnavailable() {
+      if (navigator.onLine || offlineVideoToastShown) return;
+      offlineVideoToastShown = true;
+      if (typeof showToast === "function") {
+        showToast("Video non disponibile offline: respiro e testi restano usabili.");
+      }
+    }
+
     let unsubMeta = null;
     let unsubStudySamu = null;
     let unsubStudyChiara = null;
@@ -8104,6 +8434,503 @@
         : [...DEFAULT_BREATH_SUPPORT_PHRASES];
     }
 
+
+    /* v36 Notifiche push "nuova pagina". Solo pagina condivisa appena
+       pubblicata: il Worker riceve autore/conteggio/id pagina e le
+       subscription del partner, mai titolo o contenuto.
+       Subscription salvate come campo aggiuntivo pushSubscriptions
+       (mappa per dispositivo) nel documento preferenze esistente,
+       sempre con merge mirato. Permesso Firestore per il nuovo campo
+       da verificare al primo salvataggio reale. */
+    const PUSH_WORKER_URL = "https://taccuino-notifiche.chiara-minutoli007.workers.dev";
+    const PUSH_VAPID_PUBLIC_KEY = "BJ3GsNQHx72sI8L6cS9LmhnIFxNu5IPf5ioJFNNixyaKn1sAnN-34PHh7FXnw3ojUXa5F-3vYMZ-TT_ps7wE9Lc";
+    const PUSH_GROUP_WINDOW_MS = 10 * 60 * 1000;
+    let pushUiState = { status: "unknown", message: "", busy: false, endpoint: "" };
+    let pushStateRefreshPromise = null;
+    let highlightedEntryId = "";
+    let highlightedEntryTimer = null;
+    let pendingPushEntryId = (() => {
+      try {
+        const id = new URLSearchParams(location.search).get("pagina") || "";
+        return /^[A-Za-z0-9_-]{1,128}$/.test(id) ? id : "";
+      } catch (_) { return ""; }
+    })();
+
+    function normalizePushSubscriptions(raw) {
+      if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+      const out = {};
+      Object.entries(raw)
+        .sort((a, b) => Number(b[1]?.updatedAt || 0) - Number(a[1]?.updatedAt || 0))
+        .slice(0, 10)
+        .forEach(([deviceId, value]) => {
+          if (!/^[A-Za-z0-9_-]{4,80}$/.test(deviceId)) return;
+          if (!value || typeof value !== "object") return;
+          const endpoint = String(value.endpoint || "");
+          const p256dh = String(value.keys?.p256dh || "");
+          const authKey = String(value.keys?.auth || "");
+          let urlOk = false;
+          try { urlOk = new URL(endpoint).protocol === "https:"; } catch (_) {}
+          if (!urlOk || endpoint.length > 1200) return;
+          if (!/^[A-Za-z0-9_-]{80,100}$/.test(p256dh)) return;
+          if (!/^[A-Za-z0-9_-]{20,30}$/.test(authKey)) return;
+          out[deviceId] = {
+            endpoint,
+            keys: { p256dh, auth: authKey },
+            updatedAt: Math.max(0, Number(value.updatedAt || 0)),
+            label: String(value.label || "").slice(0, 40)
+          };
+        });
+      return Object.keys(out).length ? out : null;
+    }
+
+    function getPushSubscriptions(personKey) {
+      return normalizePushSubscriptions(
+        getPersonPreferences(personKey).pushSubscriptions) || {};
+    }
+
+    function getPushDeviceId() {
+      const key = "taccuino_push_device_id";
+      try {
+        let id = localStorage.getItem(key) || "";
+        if (!/^[A-Za-z0-9_-]{4,80}$/.test(id)) {
+          id = (crypto.randomUUID ? crypto.randomUUID()
+            : `dev_${Date.now()}_${Math.random().toString(36).slice(2, 12)}`)
+            .replace(/[^A-Za-z0-9_-]/g, "");
+          localStorage.setItem(key, id);
+        }
+        return id;
+      } catch (_) {
+        return "dispositivo";
+      }
+    }
+
+    function pushDeviceLabel() {
+      const ua = navigator.userAgent || "";
+      if (/iPhone/.test(ua)) return "iPhone";
+      if (/iPad/.test(ua)) return "iPad";
+      if (/Android/.test(ua)) return "Android";
+      return "Computer";
+    }
+
+    function isIosDevice() {
+      return /iPhone|iPad|iPod/.test(navigator.userAgent || "")
+        || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    }
+
+    function isStandaloneApp() {
+      return Boolean(window.matchMedia
+        && window.matchMedia("(display-mode: standalone)").matches)
+        || navigator.standalone === true;
+    }
+
+    /* Stato di base senza interrogare la subscription: supporto,
+       installazione iOS, permesso e configurazione Worker. */
+    function pushBaseState() {
+      if (isIosDevice() && !isStandaloneApp()) {
+        return { status: "not-installed",
+          message: "Installa Vent'anni sulla schermata Home e attivala da lì." };
+      }
+      if (!window.isSecureContext || !("serviceWorker" in navigator)
+          || !("PushManager" in window) || !("Notification" in window)) {
+        return { status: "unsupported",
+          message: "Questo browser non supporta le notifiche push." };
+      }
+      if (Notification.permission === "denied") {
+        return { status: "denied",
+          message: "Permesso negato: riattivalo nelle impostazioni del telefono o del browser." };
+      }
+      if (!PUSH_WORKER_URL) {
+        return { status: "config",
+          message: "Configurazione in corso: manca ancora il server gratuito." };
+      }
+      return null;
+    }
+
+    function setPushUiState(status, message = "", busy = false, endpoint = null) {
+      const next = {
+        status, message, busy,
+        endpoint: endpoint === null ? pushUiState.endpoint : endpoint
+      };
+      const changed = JSON.stringify(next) !== JSON.stringify(pushUiState);
+      pushUiState = next;
+      if (changed && preferencesPanelOpen) renderPreferencesPanel();
+      return changed;
+    }
+
+    async function getPushRegistration(createIfMissing = false) {
+      if (!("serviceWorker" in navigator)) return null;
+      let registration = null;
+      try { registration = await navigator.serviceWorker.getRegistration("./"); }
+      catch (_) {}
+      if (!registration && createIfMissing) {
+        registration = await navigator.serviceWorker.register("./sw.js", { scope: "./" });
+      }
+      if (!registration) {
+        registration = await Promise.race([
+          navigator.serviceWorker.ready,
+          new Promise((resolve) => setTimeout(() => resolve(null), 1500))
+        ]).catch(() => null);
+      }
+      return registration || null;
+    }
+
+    async function refreshPushUiState() {
+      if (pushStateRefreshPromise) return pushStateRefreshPromise;
+      pushStateRefreshPromise = (async () => {
+        const base = pushBaseState();
+        if (base) {
+          setPushUiState(base.status, base.message, false, "");
+          return pushUiState;
+        }
+        try {
+          const registration = await getPushRegistration(false);
+          const subscription = registration
+            ? await registration.pushManager.getSubscription() : null;
+          if (subscription) {
+            const saved = Object.values(getPushSubscriptions(currentUser))
+              .some((item) => item.endpoint === subscription.endpoint);
+            setPushUiState("on",
+              saved ? "Attive su questo dispositivo."
+                : "Attive su questo dispositivo; salvataggio da verificare.",
+              false, subscription.endpoint);
+          } else {
+            setPushUiState("off", "Spente su questo dispositivo.", false, "");
+          }
+        } catch (_) {
+          setPushUiState("error",
+            "Non riesco a verificare le notifiche su questo dispositivo.", false, "");
+        }
+        return pushUiState;
+      })();
+      try { return await pushStateRefreshPromise; }
+      finally { pushStateRefreshPromise = null; }
+    }
+
+    function urlBase64ToUint8Array(base64String) {
+      const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+      const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+      const raw = atob(base64);
+      const out = new Uint8Array(raw.length);
+      for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+      return out;
+    }
+
+    function storedPushSubscription(subscription) {
+      const json = typeof subscription.toJSON === "function"
+        ? subscription.toJSON() : subscription;
+      return {
+        endpoint: String(json.endpoint || subscription.endpoint || ""),
+        keys: {
+          p256dh: String(json.keys?.p256dh || ""),
+          auth: String(json.keys?.auth || "")
+        },
+        updatedAt: Date.now(),
+        label: pushDeviceLabel()
+      };
+    }
+
+    async function savePushSubscriptions(map, successMessage) {
+      if (!currentUser) return false;
+      const owner = currentUser;
+      const clean = normalizePushSubscriptions(map) || {};
+      userPreferences[owner] = normalizePreferencesObj({
+        ...getPersonPreferences(owner),
+        pushSubscriptions: clean,
+        updatedAt: Date.now()
+      });
+      try {
+        localStorage.setItem(getPreferencesLocalStorageKey(owner),
+          JSON.stringify(userPreferences[owner]));
+      } catch (_) {}
+      renderPreferencesPanel();
+      return safeCloudSave({
+        saveFn: () => setDoc(doc(db, "taccuino_preferences", owner), {
+          pushSubscriptions: clean,
+          ownerUid: currentAuthUid || null,
+          profile: owner,
+          updatedAt: Date.now()
+        }, { merge: true }),
+        backupTag: `pushSubscriptions_${owner}`,
+        backupPayload: { devices: Object.keys(clean) },
+        successMessage,
+        errorMessage: "Salvataggio notifiche non riuscito"
+      });
+    }
+
+    async function enablePushNotifications() {
+      if (!currentUser || pushUiState.busy) return;
+      const base = pushBaseState();
+      if (base) {
+        setPushUiState(base.status, base.message, false, "");
+        showToast(base.message);
+        return;
+      }
+      setPushUiState(pushUiState.status, pushUiState.message, true);
+      try {
+        /* Il permesso si chiede solo qui, da gesto esplicito. */
+        let permission = Notification.permission;
+        if (permission === "default") {
+          permission = await Notification.requestPermission();
+        }
+        if (permission !== "granted") {
+          setPushUiState("denied",
+            "Permesso negato: riattivalo nelle impostazioni del telefono o del browser.",
+            false, "");
+          return;
+        }
+        const registration = await getPushRegistration(true);
+        if (!registration) throw new Error("service-worker");
+        let subscription = await registration.pushManager.getSubscription();
+        if (!subscription) {
+          subscription = await registration.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: urlBase64ToUint8Array(PUSH_VAPID_PUBLIC_KEY)
+          });
+        }
+        const stored = storedPushSubscription(subscription);
+        if (!normalizePushSubscriptions({ [getPushDeviceId()]: stored })) {
+          throw new Error("subscription");
+        }
+        const map = { ...getPushSubscriptions(currentUser),
+          [getPushDeviceId()]: stored };
+        const ok = await savePushSubscriptions(map,
+          "Notifiche attive su questo dispositivo ✓");
+        if (!ok) {
+          await subscription.unsubscribe().catch(() => {});
+          setPushUiState("error",
+            "Attivazione non salvata: riprova tra poco.", false, "");
+          return;
+        }
+        setPushUiState("on", "Attive su questo dispositivo.", false,
+          subscription.endpoint);
+      } catch (err) {
+        console.warn("Attivazione notifiche non riuscita:", err);
+        setPushUiState("error",
+          "Attivazione non riuscita su questo dispositivo.", false, "");
+        showToast("Attivazione notifiche non riuscita.");
+      }
+    }
+
+    async function disablePushNotifications() {
+      if (!currentUser || pushUiState.busy) return;
+      setPushUiState(pushUiState.status, pushUiState.message, true);
+      try {
+        const registration = await getPushRegistration(false);
+        const subscription = registration
+          ? await registration.pushManager.getSubscription() : null;
+        const endpoint = subscription?.endpoint || pushUiState.endpoint || "";
+        if (subscription) await subscription.unsubscribe().catch(() => {});
+        const map = { ...getPushSubscriptions(currentUser) };
+        delete map[getPushDeviceId()];
+        Object.keys(map).forEach((deviceId) => {
+          if (endpoint && map[deviceId].endpoint === endpoint) delete map[deviceId];
+        });
+        const ok = await savePushSubscriptions(map,
+          "Notifiche spente su questo dispositivo ✓");
+        setPushUiState(ok ? "off" : "error",
+          ok ? "Spente su questo dispositivo."
+            : "Spente qui, ma salvataggio non riuscito: riprova.",
+          false, "");
+      } catch (err) {
+        console.warn("Disattivazione notifiche non riuscita:", err);
+        setPushUiState("error", "Disattivazione non riuscita.", false, "");
+      }
+    }
+
+    async function postPushNotify(payload) {
+      if (!PUSH_WORKER_URL) throw new Error("worker-non-configurato");
+      const user = auth.currentUser;
+      if (!user || typeof user.getIdToken !== "function") {
+        throw new Error("auth-token");
+      }
+      const token = await user.getIdToken();
+      const response = await fetch(`${PUSH_WORKER_URL.replace(/\/+$/, "")}/notify`, {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${token}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(payload)
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) {
+        throw new Error(`worker-${response.status}`);
+      }
+      return data;
+    }
+
+    async function sendPushTestNotification() {
+      if (!currentUser || pushUiState.busy) return;
+      setPushUiState(pushUiState.status, pushUiState.message, true);
+      try {
+        const registration = await getPushRegistration(false);
+        const subscription = registration
+          ? await registration.pushManager.getSubscription() : null;
+        if (!subscription) throw new Error("nessuna-subscription");
+        await postPushNotify({
+          kind: "test",
+          author: currentUser,
+          count: 1,
+          entryId: "",
+          subscriptions: [storedPushSubscription(subscription)]
+        });
+        setPushUiState("on", "Attive su questo dispositivo.", false,
+          subscription.endpoint);
+        showToast("Notifica di prova inviata ✓");
+      } catch (err) {
+        console.warn("Notifica di prova non riuscita:", err);
+        setPushUiState(pushUiState.status || "error",
+          "Prova non riuscita: controlla connessione e configurazione.", false);
+        showToast("Notifica di prova non riuscita.");
+      }
+    }
+
+    /* Raggruppamento: pagine pubblicate entro 10 minuti dalla prima
+       del gruppo diventano una sola notifica con conteggio (stesso
+       tag lato telefono). Conteggio locale al dispositivo che
+       pubblica: da due dispositivi diversi puo' sottostimare. */
+    function nextPushGroupCount(author) {
+      const key = `taccuino_push_group_${author}`;
+      const now = Date.now();
+      let group = null;
+      try { group = JSON.parse(localStorage.getItem(key) || "null"); } catch (_) {}
+      if (!group || now - Number(group.firstAt || 0) > PUSH_GROUP_WINDOW_MS) {
+        group = { count: 1, firstAt: now, lastAt: now };
+      } else {
+        group = { count: Math.min(50, Number(group.count || 1) + 1),
+          firstAt: Number(group.firstAt), lastAt: now };
+      }
+      try { localStorage.setItem(key, JSON.stringify(group)); } catch (_) {}
+      return group.count;
+    }
+
+    /* Chiamata SOLO dopo addDoc riuscito di una pagina condivisa.
+       Un fallimento qui non tocca la pubblicazione gia' salvata. */
+    async function notifyPartnerOfNewPage(entryId) {
+      try {
+        if (!PUSH_WORKER_URL || !currentUser || !entryId) return;
+        const partnerKey = currentUser === "chiara" ? "samuele" : "chiara";
+        const subscriptions = Object.values(getPushSubscriptions(partnerKey));
+        if (!subscriptions.length) return;
+        const count = nextPushGroupCount(currentUser);
+        await postPushNotify({
+          kind: "page",
+          author: currentUser,
+          count,
+          entryId,
+          subscriptions
+        });
+      } catch (err) {
+        console.warn("Notifica nuova pagina non inviata:", err);
+      }
+    }
+
+    function pushPreferencesRowHtml(partnerName) {
+      const base = pushBaseState();
+      const status = base ? base.status : pushUiState.status;
+      const message = base ? base.message : pushUiState.message;
+      const statusLabel = {
+        on: "Attive", off: "Spente", denied: "Permesso negato",
+        unsupported: "Non supportate", "not-installed": "Da installare",
+        config: "Configurazione in corso", error: "Da riprovare",
+        unknown: "Da verificare"
+      }[status] || "Da verificare";
+      const canToggle = !base && !pushUiState.busy
+        && (status === "on" || status === "off" || status === "error");
+      const toggleLabel = status === "on"
+        ? "Disattiva su questo dispositivo" : "Attiva su questo dispositivo";
+      return `
+        <div class="pref-row push-pref-row" data-pref-row="notifiche">
+          <div class="push-pref-head">
+            <div class="pref-info">
+              <div class="pref-label">Notifiche pagine</div>
+              <div class="pref-desc">Quando ${escapeHtml(partnerName)} pubblica una pagina, arriva una notifica su questo dispositivo. Niente per allenamenti, modifiche, bozze o pagine private.</div>
+            </div>
+            <span class="push-status-pill ${status === "on" ? "is-on" : ""}">${escapeHtml(statusLabel)}</span>
+          </div>
+          ${message ? `<div class="push-pref-note">${escapeHtml(message)}</div>` : ""}
+          <div class="push-pref-actions">
+            <button type="button" id="pushToggleBtn" class="btn ${status === "on" ? "btn-secondary" : ""} btn-sm" ${canToggle ? "" : "disabled"}>${toggleLabel}</button>
+            <button type="button" id="pushTestBtn" class="btn btn-secondary btn-sm" ${status === "on" && !pushUiState.busy && PUSH_WORKER_URL ? "" : "disabled"}>Invia notifica di prova</button>
+          </div>
+        </div>`;
+    }
+
+    /* Apertura dalla notifica: Pagine senza filtri, scorri alla
+       pagina e bordo salvia/oro per qualche secondo. */
+    function openEntryFromPush(entryId) {
+      if (!entryId) return;
+      highlightedEntryId = entryId;
+      authorFilter = "all";
+      entryDateFilter = "";
+      entryFiltersOpen = false;
+      searchQuery = "";
+      entrySortOrder = "newest";
+      /* Chiudi eventuali livelli aperti: la pagina evidenziata deve
+         vedersi subito, non restare sotto modali/composer/menu. */
+      try { closeModal(); } catch (_) {}
+      try { closeStickyNote(); } catch (_) {}
+      try { closeGymSheet(); } catch (_) {}
+      composerOpen = false;
+      document.getElementById("composerOverlay")?.classList.add("hidden");
+      try { window.__closeProfileMenu?.(); } catch (_) {}
+      try { entriesVisibleLimit = Math.max(entriesVisibleLimit, 200); } catch (_) {}
+      try {
+        if (typeof setView === "function" && document.body.dataset.view !== "home") {
+          setView("home");
+        }
+      } catch (_) { pendingPushEntryId = entryId; return; }
+      renderApp();
+      let attempts = 0;
+      const tryHighlight = () => {
+        const card = [...document.querySelectorAll("[data-entry-card-id]")]
+          .find((el) => el.dataset.entryCardId === entryId);
+        if (card) {
+          const reduceMotion = window.matchMedia
+            && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+          card.scrollIntoView({
+            behavior: reduceMotion ? "auto" : "smooth", block: "center"
+          });
+          card.classList.add("entry-push-highlight");
+          if (highlightedEntryTimer) clearTimeout(highlightedEntryTimer);
+          highlightedEntryTimer = setTimeout(() => {
+            card.classList.remove("entry-push-highlight");
+            if (highlightedEntryId === entryId) highlightedEntryId = "";
+          }, 4200);
+          return;
+        }
+        if (++attempts < 24) {
+          setTimeout(tryHighlight, 250);
+          return;
+        }
+        document.querySelector('[data-widget="entries"]')
+          ?.scrollIntoView({ behavior: "smooth", block: "start" });
+      };
+      setTimeout(tryHighlight, 120);
+    }
+
+    function runPendingPushEntry() {
+      if (!pendingPushEntryId || !currentUser) return;
+      const entryId = pendingPushEntryId;
+      pendingPushEntryId = "";
+      try {
+        const url = new URL(location.href);
+        url.searchParams.delete("pagina");
+        history.replaceState(null, "", url.pathname + url.search + url.hash);
+      } catch (_) {}
+      setTimeout(() => openEntryFromPush(entryId), 350);
+    }
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.addEventListener("message", (event) => {
+        if (event.data?.type !== "taccuino-open-entry") return;
+        const entryId = String(event.data.entryId || "");
+        if (!/^[A-Za-z0-9_-]{1,128}$/.test(entryId)) return;
+        if (currentUser) openEntryFromPush(entryId);
+        else pendingPushEntryId = entryId;
+      });
+    }
+
     /* Helper visibilità preferenze per persona */
     function normalizePreferencesObj(raw) {
       const src = raw && typeof raw === "object" ? raw : {};
@@ -8126,7 +8953,11 @@
           ? { shortcuts: normalizeShortcuts(src.shortcuts) } : {}),
         ...(widgetOrders ? { widgetOrders } : {}),
         ...(Array.isArray(src.breathSupportPhrases)
-          ? { breathSupportPhrases: sanitizeBreathSupportPhrases(src.breathSupportPhrases) } : {})
+          ? { breathSupportPhrases: sanitizeBreathSupportPhrases(src.breathSupportPhrases) } : {}),
+        /* v36: presente solo se salvato, come gli altri campi
+           aggiuntivi, cosi' gli spread+merge non lo azzerano. */
+        ...(normalizePushSubscriptions(src.pushSubscriptions)
+          ? { pushSubscriptions: normalizePushSubscriptions(src.pushSubscriptions) } : {})
       };
     }
 
@@ -9222,12 +10053,15 @@
         return;
       }
 
+      refreshOfflineAvailability();
       const prefs = getPersonPreferences(currentUser);
       const partnerName = getDisplayName(currentUser === "chiara" ? "samuele" : "chiara");
       const wrappedYears = getWrappedAvailableYears();
       const { updatedAt: _prefsUpdatedAt, ...prefsSignatureData } = prefs;
       const renderSignature = JSON.stringify([currentUser, prefsSignatureData,
-        profilePhotos[currentUser] || "", partnerName, wrappedYears, getTodayIsoKey()]);
+        profilePhotos[currentUser] || "", partnerName, wrappedYears, getTodayIsoKey(),
+        pushUiState, PUSH_WORKER_URL ? "worker" : "no-worker",
+        offlineAvailability, offlineSnapshotSavedAt, navigator.onLine]);
       if (renderSignature === lastPreferencesRenderSignature
           && preferencesPanelBody.children.length) {
         preferencesPanelBody.classList.remove("hidden");
@@ -9253,6 +10087,10 @@
             </div>
           </div>
         </div>
+
+        ${pushPreferencesRowHtml(partnerName)}
+
+        ${offlinePreferencesRowHtml()}
 
         <div class="pref-row pref-text-size-row" data-pref-row="testo">
           <div class="pref-info">
@@ -9370,6 +10208,18 @@
         shortcutsEditorBtn.onclick = () => openShortcutsEditor();
       }
 
+      /* v36 notifiche: stato reale del dispositivo + azioni. */
+      refreshPushUiState();
+      const pushToggleBtn = document.getElementById("pushToggleBtn");
+      if (pushToggleBtn) {
+        pushToggleBtn.onclick = () => {
+          if (pushUiState.status === "on") disablePushNotifications();
+          else enablePushNotifications();
+        };
+      }
+      const pushTestBtn = document.getElementById("pushTestBtn");
+      if (pushTestBtn) pushTestBtn.onclick = () => sendPushTestNotification();
+
       /* v30 editor frasi Respiro: esiste solo per Chiara (vedi markup).
          v32: collassabile, default solo la riga "Frasi di Respiro". */
       if (currentUser === "chiara") {
@@ -9451,15 +10301,17 @@
             );
           } catch (_) {}
           renderPreferencesPanel();
+          const { pushSubscriptions: _pushSubsText, ...prefsToSaveText } =
+            userPreferences[currentUser];
           await safeCloudSave({
             saveFn: () => setDoc(doc(db, "taccuino_preferences", currentUser), {
-              ...userPreferences[currentUser],
+              ...prefsToSaveText,
               ownerUid: currentAuthUid || null,
               profile: currentUser,
               updatedAt: Date.now()
             }, { merge: true }),
             backupTag: `prefs_${currentUser}`,
-            backupPayload: userPreferences[currentUser],
+            backupPayload: prefsToSaveText,
             successMessage: "Preferenze salvate ✓",
             errorMessage: "Salvataggio preferenze non riuscito"
           });
@@ -9489,15 +10341,17 @@
           refreshStudyWidgetOnly();
           refreshWorkoutsWidgetOnly();
 
+          const { pushSubscriptions: _pushSubsPref, ...prefsToSavePref } =
+            userPreferences[currentUser];
           await safeCloudSave({
             saveFn: () => setDoc(doc(db, "taccuino_preferences", currentUser), {
-              ...userPreferences[currentUser],
+              ...prefsToSavePref,
               ownerUid: currentAuthUid || null,
               profile: currentUser,
               updatedAt: Date.now()
             }, { merge: true }),
             backupTag: `prefs_${currentUser}`,
-            backupPayload: userPreferences[currentUser],
+            backupPayload: prefsToSavePref,
             successMessage: "Preferenze salvate ✓",
             errorMessage: "Salvataggio preferenze non riuscito"
           });
@@ -9529,7 +10383,9 @@
       const partnerPrefRef = doc(db, "taccuino_preferences", partnerKey);
 
       getDoc(ownPrefRef).then((snap) => {
-        if (!snap.exists()) {
+        noteFirestoreSnapshotMetadata(snap);
+        if (!snap.exists() && navigator.onLine
+            && !(snap.metadata && snap.metadata.fromCache)) {
           setDoc(ownPrefRef, {
             ...getPersonPreferences(currentUser),
             ownerUid: currentAuthUid || null,
@@ -9539,11 +10395,16 @@
         }
       }).catch(() => {});
 
-      unsubOwnPreferences = onSnapshot(ownPrefRef, (snap) => {
-        if (snap.exists()) applyOwnPreferencesSnapshot(snap.data());
-      });
+      unsubOwnPreferences = onSnapshot(ownPrefRef,
+        { includeMetadataChanges: true }, (snap) => {
+          noteFirestoreSnapshotMetadata(snap);
+          if (snap.exists()) applyOwnPreferencesSnapshot(snap.data());
+        }, (err) => handleListenerError("Preferenze", err,
+          "Preferenze non disponibili: verifica i permessi Firestore."));
 
-      unsubPartnerPreferences = onSnapshot(partnerPrefRef, (snap) => {
+      unsubPartnerPreferences = onSnapshot(partnerPrefRef,
+        { includeMetadataChanges: true }, (snap) => {
+        noteFirestoreSnapshotMetadata(snap);
         if (snap.exists()) {
           profilePhotos[partnerKey] = sanitizeProfilePhoto(snap.data().profilePhoto);
           userPreferences[partnerKey] = normalizePreferencesObj(snap.data());
@@ -9561,8 +10422,9 @@
         refreshStudyWidgetOnly();
         refreshWorkoutsWidgetOnly();
         refreshCalmSupportPhrasesIfChanged();
-      }, () => {
-        userPreferences[partnerKey] = { ...DEFAULT_USER_PREFERENCES };
+      }, (err) => {
+        /* Offline: tieni le ultime preferenze note, non azzerarle. */
+        handleListenerError("Preferenze partner", err, "");
       });
     }
 
@@ -9613,17 +10475,20 @@
         localStorage.setItem(getStickyNoteLocalKey(ownerId), cleanVal);
       } catch (_) {}
 
-      try {
-        await setDoc(doc(db, "taccuino_private_notes", ownerId), {
+      const ok = await safeCloudSave({
+        saveFn: () => setDoc(doc(db, "taccuino_private_notes", ownerId), {
           ownerUid: currentAuthUid || null,
           profile: currentUser || null,
           content: cleanVal,
           updatedAt: Date.now()
-        }, { merge: true });
-        flashStickyNoteSavedStatus();
-      } catch (err) {
-        console.warn("Salvataggio nota privata non riuscito:", err);
-      }
+        }, { merge: true }),
+        backupTag: `stickyNote_${ownerId}`,
+        backupPayload: { length: cleanVal.length },
+        successMessage: "",
+        errorMessage: "Salvataggio nota privata non riuscito",
+        quiet: true
+      });
+      if (ok) flashStickyNoteSavedStatus();
     }
 
     function syncStickyNoteForCurrentUser() {
@@ -9655,7 +10520,9 @@
       } catch (_) {}
 
       const noteDocRef = doc(db, "taccuino_private_notes", ownerId);
-      unsubStickyNote = onSnapshot(noteDocRef, (snap) => {
+      unsubStickyNote = onSnapshot(noteDocRef,
+        { includeMetadataChanges: true }, (snap) => {
+        noteFirestoreSnapshotMetadata(snap);
         const noteData = snap.exists() ? snap.data() : {};
         const cloudText = typeof noteData.content === "string" ? noteData.content : "";
         if (Array.isArray(noteData.privateEntries)) {
@@ -9688,7 +10555,8 @@
           } catch (_) {}
         }
       }, (err) => {
-        console.warn("Lettura nota privata bloccata o non disponibile:", err);
+        handleListenerError("Nota privata", err,
+          "Nota privata non disponibile: verifica i permessi Firestore.");
       });
     }
 
@@ -9833,11 +10701,15 @@
         unsubCapsules();
         unsubCapsules = null;
       }
-      timeCapsules = [];
+      if (!currentUser || !currentAuthUid) {
+        timeCapsules = [];
+        updateCapsuleReadyIndicator();
+        return;
+      }
       updateCapsuleReadyIndicator();
-      if (!currentUser || !currentAuthUid) return;
 
       const handleCapsulesSnap = (snap) => {
+        noteFirestoreSnapshotMetadata(snap);
         const cloudItems = snap.docs
           .map((d) => ({ id: d.id, ...d.data() }))
           .filter((c) => c.ownerUid === currentAuthUid || c.ownerProfile === currentUser);
@@ -9862,10 +10734,11 @@
         where("ownerProfile", "==", currentUser)
       );
 
-      unsubCapsules = onSnapshot(qCapsules, handleCapsulesSnap, (err) => {
-        console.error("Capsule del tempo non disponibili:", err);
-        showToast("Capsule non disponibili: verifica i permessi Firestore.");
-      });
+      unsubCapsules = onSnapshot(qCapsules,
+        { includeMetadataChanges: true }, handleCapsulesSnap, (err) => {
+          handleListenerError("Capsule del tempo", err,
+            "Capsule non disponibili: verifica i permessi Firestore.");
+        });
     }
 
     function showCapsuleLetter(cap, isFirstOpen) {
@@ -9916,12 +10789,10 @@
         }
       } catch (_) {}
       if (!cap._localPending && !String(cap.id).startsWith("local_")) {
-        try {
-          await updateDoc(doc(db, "taccuino_time_capsules", cap.id),
-            { unlockSeenAt: cap.unlockSeenAt });
-        } catch (err) {
-          console.warn("Impossibile segnare la capsula come vista online:", err);
-        }
+        /* Locale gia' segnato: sync in background, mai bloccare offline. */
+        updateDoc(doc(db, "taccuino_time_capsules", cap.id),
+          { unlockSeenAt: cap.unlockSeenAt }).catch((err) =>
+            console.warn("Capsula vista da sincronizzare:", err));
       }
     }
 
@@ -9995,15 +10866,10 @@
       document.getElementById("capsuleUnlockOpenBtn").onclick = async () => {
         hideCapsuleUnlockCelebration();
         await markCapsuleUnlockSeen(cap);
-        try {
-          await updateDoc(doc(db, "taccuino_time_capsules", cap.id), { openedAt: Date.now() });
-          cap.openedAt = Date.now();
-        } catch (err) {
-          console.error("Impossibile registrare l'apertura della capsula:", err);
-          showToast("Non è stato possibile registrare l'apertura. Riprova dalla sezione Capsule.");
-          openTimeCapsuleModal();
-          return;
-        }
+        cap.openedAt = Date.now();
+        updateDoc(doc(db, "taccuino_time_capsules", cap.id),
+          { openedAt: cap.openedAt }).catch((err) =>
+            console.warn("Apertura capsula da sincronizzare:", err));
         updateCapsuleReadyIndicator();
         showCapsuleLetter(cap, true);
       };
@@ -10143,12 +11009,12 @@
               createdAt: Date.now()
             };
 
-            let createdDocId = null;
+            const capsuleRef = doc(collection(db, "taccuino_time_capsules"));
+            let createdDocId = capsuleRef.id;
+            let capsuleQueued = false;
             const saved = await safeCloudSave({
-              saveFn: async () => {
-                const docRef = await addDoc(collection(db, "taccuino_time_capsules"), payload);
-                createdDocId = docRef.id;
-              },
+              saveFn: () => setDoc(capsuleRef, payload),
+              onQueued: () => { capsuleQueued = true; },
               backupTag: `timeCapsule_${currentUser}_${Date.now()}`,
               backupPayload: payload,
               successMessage: "Lettera sigillata ✓",
@@ -10156,9 +11022,9 @@
             });
 
             if (saved) {
-              const newId = createdDocId || `local_${Date.now()}`;
+              const newId = createdDocId;
               if (!timeCapsules.some((c) => c.id === newId)) {
-                timeCapsules = [...timeCapsules, { id: newId, ...payload, _localPending: !createdDocId }]
+                timeCapsules = [...timeCapsules, { id: newId, ...payload, _localPending: capsuleQueued }]
                   .sort((a, b) => String(a.unlockDate || "").localeCompare(String(b.unlockDate || "")));
               }
               updateCapsuleReadyIndicator();
@@ -10186,12 +11052,12 @@
             const cap = timeCapsules.find((c) => c.id === btn.dataset.capRead);
             if (!cap || !isCapsuleUnlocked(cap)) return;
             try {
-              await updateDoc(doc(db, "taccuino_time_capsules", cap.id), { openedAt: Date.now() });
               cap.openedAt = Date.now();
+              updateDoc(doc(db, "taccuino_time_capsules", cap.id),
+                { openedAt: cap.openedAt }).catch((err) =>
+                  console.warn("Apertura capsula da sincronizzare:", err));
             } catch (err) {
-              console.error("Impossibile registrare l'apertura della capsula:", err);
-              showToast("Non è stato possibile registrare l'apertura. Riprova.");
-              return;
+              console.warn("Apertura capsula locale:", err);
             }
             showCapsuleLetter(cap, true);
           };
@@ -10400,9 +11266,27 @@
       }
     }
 
+    function getGymSheetConflictKey() {
+      return currentAuthUid
+        ? `taccuino_gym_sheet_conflict_${currentAuthUid}` : null;
+    }
+    function readGymSheetConflict() {
+      const key = getGymSheetConflictKey();
+      if (!key) return null;
+      try {
+        const parsed = JSON.parse(localStorage.getItem(key) || "null");
+        return parsed && parsed.profile === currentUser
+          && parsed.uid === currentAuthUid ? parsed : null;
+      } catch (_) { return null; }
+    }
     function updateGymSheetSyncStatus() {
       const statusEl = document.getElementById("gymSheetSyncStatus");
       if (!statusEl) return;
+      if (readGymSheetConflict()) {
+        statusEl.textContent = "Scheda più recente sul server · copia locale conservata sul dispositivo";
+        statusEl.dataset.state = "error";
+        return;
+      }
       const pending = readPendingGymSheetSync();
       const syncErrors = readSyncErrors();
       const hasGymSheetError = Boolean(syncErrors[(currentUser || "") + "|Scheda allenamento non sincronizzata"]);
@@ -10434,13 +11318,58 @@
       const capturedRef = getOwnPrivateNoteDocRef();
       gymSheetSyncPromise = (async () => {
         try {
+          /* Confronto col server prima di inviare: se un altro
+             dispositivo ha salvato una scheda piu' recente, non la
+             sovrascrivere in silenzio. La copia locale in conflitto
+             resta conservata sul dispositivo e lo stato lo dice. */
+          let serverData = null;
+          try {
+            const serverSnap = await getDocFromServer(capturedRef);
+            noteFirestoreSnapshotMetadata(serverSnap);
+            serverData = serverSnap.exists() ? serverSnap.data() : null;
+          } catch (err) {
+            if (isOfflineLikeError(err)) return false;
+            throw err;
+          }
+          const serverSheet = Array.isArray(serverData?.gymSheet)
+            ? serverData.gymSheet : null;
+          const serverUpdatedAt = Number(
+            serverData?.gymSheetUpdatedAt || serverData?.updatedAt || 0);
+          const differs = serverSheet
+            && JSON.stringify(serverSheet) !== JSON.stringify(capturedSheet);
+          if (differs && serverUpdatedAt > capturedUpdatedAt) {
+            try {
+              localStorage.setItem(
+                `taccuino_gym_sheet_conflict_${capturedUid}`,
+                JSON.stringify({
+                  profile: capturedProfile, uid: capturedUid,
+                  savedAt: Date.now(),
+                  localUpdatedAt: capturedUpdatedAt,
+                  serverUpdatedAt,
+                  localSheet: capturedSheet,
+                  serverSheet
+                }));
+            } catch (_) {}
+            const queueKey = getGymSheetPendingQueueKey();
+            if (queueKey) localStorage.removeItem(queueKey);
+            if (currentAuthUid === capturedUid
+                && currentUser === capturedProfile) {
+              applyOwnPersonalData(serverData);
+              updateGymSheetSyncStatus();
+              updateSyncBadge();
+              if (gymSheetOpen) renderGymSheet();
+              renderApp();
+              showToast("Scheda più recente trovata sul server: copia locale conservata sul dispositivo.");
+            }
+            return false;
+          }
           await setDoc(capturedRef, {
             ownerUid: capturedUid, profile: capturedProfile,
-            gymSheet: capturedSheet, personalDataVersion: 1, updatedAt: capturedUpdatedAt
+            gymSheet: capturedSheet, personalDataVersion: 1,
+            gymSheetUpdatedAt: capturedUpdatedAt,
+            updatedAt: Date.now()
           }, { merge: true });
-          // setDoc può risolversi appena Firestore ha accodato la scrittura in locale.
-          // La coda sul dispositivo va rimossa soltanto dopo la conferma del server.
-          await waitPendingWritesBounded();
+          /* setDoc risolve a conferma server: solo ora via la coda. */
           if (currentAuthUid === capturedUid && currentUser === capturedProfile) {
             const latest = readPendingGymSheetSync();
             if (latest && latest.updatedAt === capturedUpdatedAt) {
@@ -10448,13 +11377,20 @@
               if (queueKey) localStorage.removeItem(queueKey);
               clearAllSyncErrorsForCurrentUser();
               writeLocalPersonalDataCache(personalData);
+              saveOfflineSnapshotNow();
               updateGymSheetSyncStatus();
+              updateSyncBadge();
               if (gymSheetOpen) renderGymSheet();
               showToast("Scheda sincronizzata ✓");
             }
           }
           return true;
         } catch (err) {
+          if (isOfflineLikeError(err)) {
+            updateGymSheetSyncStatus();
+            updateSyncBadge();
+            return false;
+          }
           console.warn("Sincronizzazione offline della scheda non riuscita; la copia locale è conservata:", err);
           markSyncError("Scheda allenamento non sincronizzata");
           updateGymSheetSyncStatus();
@@ -10524,13 +11460,18 @@
 
       try {
         const [ownSnap, metaSnap] = await Promise.all([getDoc(ownRef), getDoc(metaDocRef)]);
+        noteFirestoreSnapshotMetadata(ownSnap);
+        noteFirestoreSnapshotMetadata(metaSnap);
         const ownRaw = ownSnap.exists() ? ownSnap.data() : {};
+        const serverConfirmedRead = navigator.onLine
+          && !(ownSnap.metadata && ownSnap.metadata.fromCache)
+          && !(metaSnap.metadata && metaSnap.metadata.fromCache);
         if (ownRaw.personalDataVersion === 1) {
           applyOwnPersonalData(ownRaw);
           if (navigator.onLine && readPendingGymSheetSync()) flushPendingGymSheetSync();
           syncOwnWorkoutCalendar(personalData.workouts);
           if (Array.isArray(ownRaw.privateEntries)) privateEntries = ownRaw.privateEntries;
-          if (metaSnap.exists()) {
+          if (metaSnap.exists() && serverConfirmedRead) {
             await updateDoc(metaDocRef, {
               [`universitySchedules.${currentUser}`]: deleteField(),
               [`workouts.${currentUser}`]: deleteField(),
@@ -10541,6 +11482,18 @@
           return;
         }
 
+        if (!serverConfirmedRead) {
+          /* Lettura solo da cache/offline: mai creare o migrare documenti
+             da una copia locale che potrebbe non conoscere i dati veri. */
+          if (!personalDataLoaded && ownSnap.exists()) {
+            applyOwnPersonalData(ownRaw);
+          }
+          if (Array.isArray(ownRaw.privateEntries)) {
+            privateEntries = ownRaw.privateEntries;
+          }
+          renderApp();
+          return;
+        }
         const legacy = metaSnap.exists() ? metaSnap.data() : {};
         const migrated = {
           universitySchedule: normalizeSinglePersonSchedule(
@@ -11144,7 +12097,7 @@
       if (!calmForestVideo) return;
       const isOpen = calmFullscreen && !calmFullscreen.classList.contains("hidden");
       if (isOpen) {
-        calmForestVideo.play().catch(() => {});
+        calmForestVideo.play().catch(() => noteOfflineVideoUnavailable());
       } else {
         calmForestVideo.pause();
       }
@@ -11200,7 +12153,7 @@
         calmForestVideo.muted = !calmForestVideo.muted;
         updateCalmFullscreenVisuals();
         if (!calmForestVideo.muted && !calmFullscreen.classList.contains("hidden")) {
-          calmForestVideo.play().catch(() => {});
+          calmForestVideo.play().catch(() => noteOfflineVideoUnavailable());
         }
       });
     }
@@ -11368,11 +12321,12 @@
         unsubDrafts();
         unsubDrafts = null;
       }
-      privateDrafts = [];
-      if (!currentUser || !currentAuthUid) return;
+      if (!currentUser || !currentAuthUid) { privateDrafts = []; return; }
 
       const draftsDocRef = doc(db, "taccuino_drafts", currentUser);
-      unsubDrafts = onSnapshot(draftsDocRef, (snap) => {
+      unsubDrafts = onSnapshot(draftsDocRef,
+        { includeMetadataChanges: true }, (snap) => {
+        noteFirestoreSnapshotMetadata(snap);
         if (!snap.exists()) {
           privateDrafts = [];
         } else {
@@ -11387,8 +12341,8 @@
         }
         renderApp();
       }, (err) => {
-        console.error("Errore lettura bozze private:", err);
-        showToast("Bozze private non disponibili: verifica i permessi Firestore.");
+        handleListenerError("Bozze private", err,
+          "Bozze private non disponibili: verifica i permessi Firestore.");
       });
     }
 
@@ -11716,7 +12670,9 @@
 
       if (updated) {
         state.trips = nextTrips;
-        setDoc(metaDocRef, { trips: nextTrips }, { merge: true }).catch(() => {});
+        if (navigator.onLine) {
+          setDoc(metaDocRef, { trips: nextTrips }, { merge: true }).catch(() => {});
+        }
         refreshWorldTourSectionOnly();
       }
     }
@@ -11724,8 +12680,12 @@
     async function ensureStateDoc() {
       try {
         const snap = await getDoc(metaDocRef);
+        noteFirestoreSnapshotMetadata(snap);
         if (!snap.exists()) {
-          await setDoc(metaDocRef, DEFAULT_STATE);
+          if (navigator.onLine
+              && !(snap.metadata && snap.metadata.fromCache)) {
+            await setDoc(metaDocRef, DEFAULT_STATE);
+          }
         } else {
           state = normalizeIncomingMetaState(snap.data());
           renderApp();
@@ -11742,7 +12702,9 @@
       try {
         const ownRef = currentUser === "chiara" ? studyChiaraDocRef : studySamuDocRef;
         const snap = await getDoc(ownRef);
-        if (!snap.exists()) {
+        noteFirestoreSnapshotMetadata(snap);
+        if (!snap.exists() && navigator.onLine
+            && !(snap.metadata && snap.metadata.fromCache)) {
           await setDoc(ownRef, {
             dailyLogs: {},
             focusStartedAt: null,
@@ -11817,7 +12779,7 @@
     function syncRainVideoPlayback(isPaused = false) {
       if (!focusRainVideo) return;
       if (focusFullscreenOpen && !isPaused) {
-        focusRainVideo.play().catch(() => {});
+        focusRainVideo.play().catch(() => noteOfflineVideoUnavailable());
       } else {
         focusRainVideo.pause();
       }
@@ -11996,6 +12958,7 @@
     }
 
     function handleStudySnapshot(personKey, docRef, snap) {
+      noteFirestoreSnapshotMetadata(snap);
       if (!snap.exists()) {
         studyData[personKey] = createEmptyStudyPerson();
       } else {
@@ -12003,7 +12966,8 @@
         const migrated = buildMigratedDailyLogsFromLegacy(rawData);
         if (migrated) {
           studyData[personKey] = normalizeStudyPersonDoc({ ...rawData, dailyLogs: migrated });
-          if (currentUser === personKey) {
+          if (currentUser === personKey && navigator.onLine
+              && !(snap.metadata && snap.metadata.fromCache)) {
             setDoc(docRef, {
               dailyLogs: migrated,
               weekKey: deleteField(),
@@ -12025,7 +12989,9 @@
       stopListeners();
       renderApp();
 
-      unsubMeta = onSnapshot(metaDocRef, (snap) => {
+      unsubMeta = onSnapshot(metaDocRef,
+        { includeMetadataChanges: true }, (snap) => {
+        noteFirestoreSnapshotMetadata(snap);
         if (snap.exists()) {
           const prevDraftsCount = getUserDrafts(currentUser).length;
           state = normalizeIncomingMetaState(snap.data());
@@ -12039,24 +13005,29 @@
           evaluateDailyCelebration();
         }
       }, (err) => {
-        console.error("Errore permessi Firestore:", err);
-        showToast("Avviso sincronizzazione: controllo permessi Firestore");
+        handleListenerError("Dati condivisi", err,
+          "Avviso sincronizzazione: controllo permessi Firestore");
       });
 
-      unsubStudySamu = onSnapshot(studySamuDocRef, (snap) => {
-        handleStudySnapshot("samuele", studySamuDocRef, snap);
-      });
+      unsubStudySamu = onSnapshot(studySamuDocRef,
+        { includeMetadataChanges: true }, (snap) => {
+          handleStudySnapshot("samuele", studySamuDocRef, snap);
+        }, (err) => handleListenerError("Studio Samu", err, ""));
 
-      unsubStudyChiara = onSnapshot(studyChiaraDocRef, (snap) => {
-        handleStudySnapshot("chiara", studyChiaraDocRef, snap);
-      });
+      unsubStudyChiara = onSnapshot(studyChiaraDocRef,
+        { includeMetadataChanges: true }, (snap) => {
+          handleStudySnapshot("chiara", studyChiaraDocRef, snap);
+        }, (err) => handleListenerError("Studio Chia", err, ""));
 
       const q = query(entriesColRef, orderBy("createdAt", "desc"));
-      unsubEntries = onSnapshot(q, (snapshot) => {
-        entries = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
-        renderEntriesSection();
-        maybeShowWrappedDec31();
-      });
+      unsubEntries = onSnapshot(q, { includeMetadataChanges: true },
+        (snapshot) => {
+          noteFirestoreSnapshotMetadata(snapshot);
+          entries = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+          renderEntriesSection();
+          maybeShowWrappedDec31();
+        }, (err) => handleListenerError("Pagine", err,
+          "Pagine non disponibili: verifica i permessi Firestore."));
 
       syncPreferencesListeners();
       syncPrivateDraftsListener();
@@ -12167,6 +13138,9 @@
         entrySortOrder = "newest";
         appScreen.classList.add("hidden");
         loginScreen.classList.remove("hidden");
+        if (!navigator.onLine) {
+          setLoginMessage("Sei offline. Per il primo accesso su questo dispositivo serve Internet; dopo il login potrai aprire il Taccuino anche senza connessione.");
+        }
         hideBootCover();
       }
     });
@@ -12185,6 +13159,12 @@
         return;
       }
 
+      if (!navigator.onLine
+          && !(auth.currentUser
+            && (auth.currentUser.email || "").toLowerCase() === email)) {
+        setLoginMessage("Sei offline. Per il primo accesso su questo dispositivo serve Internet; dopo il login potrai aprire il Taccuino anche senza connessione.");
+        return;
+      }
       setLoginMessage("");
       loginSubmitBtn.disabled = true;
       loginSubmitBtn.textContent = "Accesso in corso...";
@@ -12205,7 +13185,7 @@
       } catch (err) {
         const code = err && err.code ? err.code : "";
         if (code === "auth/network-request-failed") {
-          setLoginMessage("Connessione assente o instabile: riprova tra poco.");
+          setLoginMessage("Connessione assente o instabile. Per il primo accesso su questo dispositivo serve Internet; dopo il login potrai aprire il Taccuino anche offline.");
         } else if (code === "auth/too-many-requests") {
           setLoginMessage("Troppi tentativi: attendi qualche istante e riprova.");
         } else if (
@@ -12225,6 +13205,9 @@
     });
 
     logoutBtn.addEventListener("click", async () => {
+      /* Snapshot e cache restano sul dispositivo, legati all'account:
+         uscire chiude la sessione, non cancella i dati locali. */
+      saveOfflineSnapshotNow();
       await signOut(auth);
     });
 
@@ -12323,6 +13306,11 @@
       loginScreen.classList.add("hidden");
       appScreen.classList.remove("hidden");
       hideBootCover();
+      /* Ultimi dati subito, badge veritiero da subito, poi listener. */
+      loadOfflineSnapshotForCurrentUser();
+      updateSyncBadge();
+      requestPersistentStorage();
+      refreshOfflineAvailability();
       const displayName = getDisplayName(currentUser);
       if (currentUserName) currentUserName.textContent = displayName;
       updateProfilePhotoUi();
@@ -12332,6 +13320,8 @@
       renderPreferencesPanel();
       startListeners();
       runPendingShortcutAction();
+      runPendingPushEntry();
+      refreshPushUiState();
     }
 
     function openModal(htmlContent) {
@@ -12405,41 +13395,114 @@
       } catch (_) { /* scrittura pendente altrui respinta: non e' questa */ }
     }
 
-    async function safeCloudSave({ saveFn, backupTag, backupPayload, successMessage, errorMessage = "Errore durante il salvataggio" }) {
-      if (backupTag) {
-        writeLocalBackup(backupTag, backupPayload);
-      }
+    /* v37: distingue "accodato sul dispositivo" da "confermato dal
+       server". Offline (o rete lenta) l'editor si chiude subito con
+       toast sul telefono; la conferma arriva in background e solo
+       allora partono azioni online come la notifica push. Ritorna
+       true se confermato O accodato, false solo per errore vero. */
+    async function safeCloudSave({ saveFn, backupTag, backupPayload,
+        successMessage, errorMessage = "Errore durante il salvataggio",
+        offlineMessage, queuedMessage, onConfirmed, onQueued, quiet }) {
+      if (backupTag) writeLocalBackup(backupTag, backupPayload);
       pendingCloudSaves += 1;
       updateSyncBadge();
+      let savePromise;
       try {
-        await saveFn();
-        // Le scritture Firestore offline possono risolversi localmente prima del server.
-        // Mantieni lo stato "in sincronizzazione" finché il server non le conferma.
-        await waitPendingWritesBounded();
-        /* Salvataggio confermato su questo dispositivo: i vecchi errori
-           locali dello stesso account (rimasti in localStorage da un
-           salvataggio precedente, es. sul PC) non devono tenere il badge
-           su "Errore di sincronizzazione" per sempre. */
+        savePromise = Promise.resolve(saveFn());
+      } catch (err) {
+        savePromise = Promise.reject(err);
+      }
+      let outcome = null; /* "confirmed" | "queued" | "error" */
+      let queuedCounted = false;
+      const track = savePromise.then(async (result) => {
+        if (outcome === "queued") {
+          clearAllSyncErrorsForCurrentUser();
+          if (typeof onConfirmed === "function") {
+            try { await onConfirmed(result); } catch (_) {}
+          }
+          scheduleOfflineSnapshotSave();
+        }
+        return { ok: true, result };
+      }, (err) => {
+        if (outcome === "queued") {
+          markSyncError(errorMessage);
+          console.error(errorMessage,
+            { code: err?.code || "unknown", error: err });
+          if (typeof showToast === "function") {
+            showToast(`${errorMessage} [${err?.code || "errore"}] (copia locale tenuta)`);
+          }
+        }
+        return { ok: false, err };
+      }).finally(() => {
+        pendingCloudSaves = Math.max(0, pendingCloudSaves - 1);
+        if (queuedCounted) {
+          queuedCloudWrites = Math.max(0, queuedCloudWrites - 1);
+        }
+        updateSyncBadge();
+        scheduleOfflineSnapshotSave();
+      });
+
+      const graceMs = navigator.onLine ? 2500 : 0;
+      const first = graceMs
+        ? await Promise.race([
+            track,
+            new Promise((resolve) =>
+              setTimeout(() => resolve(null), graceMs))
+          ])
+        : null;
+
+      if (first && first.ok) {
+        outcome = "confirmed";
         clearAllSyncErrorsForCurrentUser();
         if (successMessage && typeof showToast === "function") {
           showToast(successMessage);
         }
+        if (typeof onConfirmed === "function") {
+          try { await onConfirmed(first.result); } catch (_) {}
+        }
+        updateSyncBadge();
+        scheduleOfflineSnapshotSave();
         return true;
-      } catch (err) {
+      }
+      if (first && !first.ok) {
+        outcome = "error";
+        const err = first.err;
         markSyncError(errorMessage);
-        console.error(errorMessage, { code: err?.code || "unknown", message: err?.message || String(err), error: err });
+        console.error(errorMessage,
+          { code: err?.code || "unknown", error: err });
         if (typeof showToast === "function") {
           showToast(`${errorMessage} [${err?.code || "errore"}] (copia locale tenuta)`);
         }
-        return false;
-      } finally {
-        pendingCloudSaves = Math.max(0, pendingCloudSaves - 1);
         updateSyncBadge();
+        return false;
       }
+      /* Accodato: Firestore persistente conserva la scrittura e la
+         invia al ritorno della rete, anche chiudendo l'app. */
+      outcome = "queued";
+      queuedCounted = true;
+      queuedCloudWrites += 1;
+      offlineDataReady = true;
+      saveOfflineSnapshotNow();
+      if (!quiet && typeof showToast === "function") {
+        showToast(!navigator.onLine
+          ? (offlineMessage
+            || "Salvato sul telefono · si sincronizza appena torna la connessione")
+          : (queuedMessage
+            || "Salvato sul telefono · sincronizzazione in corso"));
+      }
+      if (typeof onQueued === "function") {
+        try { onQueued(); } catch (_) {}
+      }
+      updateSyncBadge();
+      return true;
     }
 
     window.addEventListener("beforeunload", (e) => {
-      if (pendingCloudSaves > 0) {
+      saveOfflineSnapshotNow();
+      /* Offline le scritture accodate sono gia' persistenti sul
+         dispositivo: chiudere e' sicuro. Online, se una conferma e'
+         ancora in corso, avvisa come prima. */
+      if (pendingCloudSaves > 0 && navigator.onLine) {
         e.preventDefault();
         e.returnValue = "";
       }
@@ -18081,7 +19144,7 @@
         focusRainVideo.muted = !focusRainVideo.muted;
         updateFocusFullscreenUi();
         if (!focusRainVideo.muted) {
-          focusRainVideo.play().catch(() => {});
+          focusRainVideo.play().catch(() => noteOfflineVideoUnavailable());
         }
       });
     }
@@ -18221,6 +19284,7 @@
 
     function renderApp() {
       if (!currentUser) return;
+      scheduleOfflineSnapshotSave();
       if (widgetDragActive) { renderAppDeferred = true; return; }
       renderDedication();
       renderTodayCard();
@@ -18530,10 +19594,13 @@
           try {
             const goalsSnapshot = draftGoals.map((g) => ({ ...g }));
             const publishedDraftId = activeEditingDraftId;
+            let publishedEntryId = "";
 
+            const newEntryRef = doc(entriesColRef);
+            publishedEntryId = newEntryRef.id;
             const savedOk = await safeCloudSave({
               saveFn: async () => {
-                await addDoc(entriesColRef, {
+                await setDoc(newEntryRef, {
                   author: currentUser,
                   title: titleVal,
                   body: bodyVal,
@@ -18555,7 +19622,11 @@
               backupTag: `entry_${currentUser}_${Date.now()}`,
               backupPayload: { author: currentUser, title: titleVal, body: bodyVal, goals: goalsSnapshot },
               successMessage: "Pagina salvata nel taccuino ✓",
-              errorMessage: "Salvataggio pagina non riuscito"
+              errorMessage: "Salvataggio pagina non riuscito",
+              offlineMessage: "Pagina salvata sul telefono · si sincronizza appena torna la connessione",
+              /* Push SOLO dopo conferma server: offline o in coda
+                 non parte; alla sincronizzazione parte una volta. */
+              onConfirmed: () => notifyPartnerOfNewPage(publishedEntryId)
             });
 
             if (savedOk) {
@@ -18563,6 +19634,8 @@
               composerOpen = false;
               document.getElementById("composerOverlay")?.classList.add("hidden");
               renderApp();
+              /* v36+v37: notifica in onConfirmed qui sopra, solo a
+                 pagina confermata dal server. */
             }
           } finally {
             if (publishBtn && document.body.contains(publishBtn)) publishBtn.disabled = false;
@@ -18889,7 +19962,7 @@
           </div>` : "";
 
         return `
-          <article class="entry-card">
+          <article class="entry-card ${entry.id === highlightedEntryId ? "entry-push-highlight" : ""}" data-entry-card-id="${escapeAttr(entry.id)}">
             <div class="entry-top">
               <div>
                 <span class="entry-author">${getDisplayName(entry.author)}</span>
@@ -19168,29 +20241,54 @@
     function updateSyncBadge() {
       const badge = document.getElementById("syncBadge"), text = document.getElementById("syncBadgeText");
       if (!badge || !text) return;
-      /* 25: Sincronizzato (pallino verde) / Salvataggio... mentre un
-         salvataggio reale e' in corso o in coda / Offline (terracotta).
-         Stato reale: pendingCloudSaves + coda scheda + navigator.onLine. */
-      let st = "ok", label = "Sincronizzato";
-      const queued = !!readPendingGymSheetSync();
-      if (hasSyncErrors()) { st = "error"; label = "Errore di sincronizzazione"; }
-      else if (!navigator.onLine) { st = "offline"; label = "Offline"; }
-      else if (queued || pendingCloudSaves > 0) { st = "pending"; label = "Salvataggio..."; }
+      /* v37: Offline subito (precedenza su errori vecchi), modifiche
+         in attesa se ci sono scritture accodate/pendenti, Sincronizza-
+         zione finche' il server non conferma, Sincronizzato solo dopo
+         conferma server (metadata Firestore / salvataggi confermati). */
+      const queued = hasQueuedLocalWrites();
+      let st, label;
+      if (!navigator.onLine) {
+        st = "offline";
+        label = queued ? "Offline · modifiche in attesa" : "Offline";
+      } else if (queued || pendingCloudSaves > 0
+          || needsServerConfirmation || !firestoreServerConfirmed) {
+        st = "pending";
+        label = "Sincronizzazione…";
+      } else if (hasSyncErrors()) {
+        st = "error";
+        label = "Errore di sincronizzazione";
+      } else {
+        st = "ok";
+        label = "Sincronizzato";
+      }
       if (badge.dataset.state !== st) badge.dataset.state = st;
       if (text.textContent !== label) text.textContent = label;
-      /* Coda scheda rimasta su questo dispositivo (es. PC): se siamo
-         online va ritentata da sola, non solo all'apertura o al ritorno
-         della rete, altrimenti il badge resta su Salvataggio... anche
-         mentre tutto il resto si salva. Ritento al massimo ogni 10s. */
-      if (queued && navigator.onLine && currentUser
+      badge.title = !navigator.onLine
+        ? (offlineSnapshotSavedAt
+          ? `Ultimi dati salvati alle ${formatClockTime(offlineSnapshotSavedAt)}`
+          : "Offline")
+        : (lastServerConfirmedAt
+          ? `Ultima conferma del server alle ${formatClockTime(lastServerConfirmedAt)}`
+          : label);
+      /* Coda scheda rimasta su questo dispositivo: online va ritentata
+         da sola, al massimo ogni 10s. */
+      if (readPendingGymSheetSync() && navigator.onLine && currentUser
           && Date.now() - lastGymQueueRetryAt >= 10000) {
         lastGymQueueRetryAt = Date.now();
         flushPendingGymSheetSync();
       }
     }
     setInterval(updateSyncBadge, 1500);
-    window.addEventListener("online", updateSyncBadge);
-    window.addEventListener("offline", updateSyncBadge);
+    window.addEventListener("online", () => {
+      needsServerConfirmation = true;
+      updateSyncBadge();
+      flushPendingGymSheetSync();
+    });
+    window.addEventListener("offline", () => {
+      needsServerConfirmation = true;
+      saveOfflineSnapshotNow();
+      updateSyncBadge();
+    });
     /* Margini topografici A (modifica 5): curve di livello tenui nei margini
        laterali su schermi larghi orizzontali, "Vent'anni" verticale a
        sinistra, data verticale a destra. Solo decorazione: pointer-events

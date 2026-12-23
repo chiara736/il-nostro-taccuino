@@ -1,11 +1,28 @@
-/* Taccuino - cache offline della pagina e dei moduli Firebase */
-const CACHE_NAME = "taccuino-offline-shell-v38";
+/* Taccuino - cache offline della pagina, dei moduli Firebase e delle
+   risorse essenziali. v37 offline + v36 push: shell servita subito
+   dalla cache e aggiornata in background. */
+const CACHE_NAME = "taccuino-offline-shell-v39";
 const APP_SHELL = new URL("./index.html", self.registration.scope).href;
 const FIREBASE_MODULES = [
   "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js",
   "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js",
   "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js"
 ];
+const ESSENTIAL_ASSETS = [
+  APP_SHELL,
+  new URL("./icon-192.PNG?v=2", self.registration.scope).href,
+  new URL("./icon-512.PNG?v=2", self.registration.scope).href,
+  "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css",
+  "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js",
+  "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400;1,600&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+];
+
+async function putIfOk(cache, request, response) {
+  if (response && (response.ok || response.type === "opaque")) {
+    try { await cache.put(request, response.clone()); } catch (_) {}
+  }
+  return response;
+}
 
 async function cacheFirebaseModuleGraph(cache, moduleUrl, visited = new Set()) {
   if (visited.has(moduleUrl)) return;
@@ -13,9 +30,8 @@ async function cacheFirebaseModuleGraph(cache, moduleUrl, visited = new Set()) {
   try {
     const response = await fetch(moduleUrl, { mode: "cors", cache: "reload" });
     if (!response.ok) return;
-    const copy = response.clone();
-    await cache.put(moduleUrl, copy);
-    const source = await response.text();
+    const source = await response.clone().text();
+    await cache.put(moduleUrl, response);
     const imports = source.matchAll(/(?:from\s*|import\s*)["']([^"']+)["']/g);
     for (const match of imports) {
       try {
@@ -28,18 +44,36 @@ async function cacheFirebaseModuleGraph(cache, moduleUrl, visited = new Set()) {
   } catch (_) {}
 }
 
+async function precacheEssential(cache, url) {
+  try {
+    const response = await fetch(url, { mode: "cors", cache: "reload" });
+    if (!response.ok) return;
+    if (url.startsWith("https://fonts.googleapis.com/")) {
+      const css = await response.clone().text();
+      await cache.put(url, response);
+      const fontUrls = [...css.matchAll(/url\((https:\/\/fonts\.gstatic\.com\/[^)]+)\)/g)]
+        .map((m) => m[1]);
+      await Promise.all(fontUrls.map(async (fontUrl) => {
+        try {
+          const font = await fetch(fontUrl, { mode: "cors", cache: "reload" });
+          await putIfOk(cache, fontUrl, font);
+        } catch (_) {}
+      }));
+      return;
+    }
+    await cache.put(url, response);
+  } catch (_) {
+    /* Una risorsa mancante (es. font) non deve bloccare l'installazione:
+       l'app degrada con font di ripiego / mappa assente, ma si apre. */
+  }
+}
+
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    try {
-      const page = await fetch(APP_SHELL, { cache: "reload" });
-      if (page.ok) await cache.put(APP_SHELL, page);
-    } catch (_) {}
-    // Precarica i moduli Firebase e le loro dipendenze statiche, così la pagina
-    // può riaprire la scheda anche offline dopo la prima installazione online.
-    for (const url of FIREBASE_MODULES) {
-      await cacheFirebaseModuleGraph(cache, url);
-    }
+    await Promise.all(ESSENTIAL_ASSETS.map((url) => precacheEssential(cache, url)));
+    await Promise.all(FIREBASE_MODULES.map(
+      (url) => cacheFirebaseModuleGraph(cache, url)));
     await self.skipWaiting();
   })());
 });
@@ -52,33 +86,58 @@ self.addEventListener("activate", (event) => {
   })());
 });
 
+function isCacheableAsset(url) {
+  if (url.origin === self.location.origin) {
+    return !url.pathname.endsWith("/manifest.json")
+      && !url.pathname.endsWith(".mp4");
+  }
+  if (url.origin === "https://www.gstatic.com"
+      && url.pathname.includes("/firebasejs/")) return true;
+  if (url.origin === "https://unpkg.com"
+      && url.pathname.startsWith("/leaflet@1.9.4/")) return true;
+  if (url.origin === "https://fonts.googleapis.com"
+      || url.origin === "https://fonts.gstatic.com") return true;
+  /* Tile mappa gia' viste: runtime cache, cosi' offline resta almeno
+     la zona gia' consultata. Nessun precache di tile. */
+  if (/^https:\/\/[abc]\.tile\.openstreetmap\.org$/.test(url.origin)) return true;
+  if (url.origin === "https://tile.openstreetmap.org") return true;
+  return false;
+}
+
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   if (request.method !== "GET") return;
-  if (request.headers.has("range")) return; // i video usano richieste Range: non intercettarle
+  /* Video: richieste Range non intercettate. Offline il video puo' non
+     partire: Respiro/Focus restano usabili con fondo e testi (degrado
+     elegante lato app), senza precache pesante degli mp4. */
+  if (request.headers.has("range")) return;
   const url = new URL(request.url);
-  // Il manifest non va mai servito dalla cache: Chrome deve rileggerlo
-  // aggiornato (orientamento, scorciatoie) a ogni installazione.
-  if (url.origin === self.location.origin && url.pathname.endsWith("/manifest.json")) return;
-  const isAppPage = url.origin === self.location.origin && request.mode === "navigate";
-  const isLocalAsset = url.origin === self.location.origin;
-  const isFirebaseModule = url.origin === "https://www.gstatic.com" && url.pathname.includes("/firebasejs/");
-  if (!isAppPage && !isLocalAsset && !isFirebaseModule) return;
+  if (url.origin === self.location.origin
+      && url.pathname.endsWith("/manifest.json")) return;
+  const isAppPage = url.origin === self.location.origin
+    && request.mode === "navigate";
+  if (!isAppPage && !isCacheableAsset(url)) return;
 
   if (isAppPage) {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME);
-      try {
-        const hasCached = !!((await cache.match(request)) || (await cache.match(APP_SHELL)));
-        const fresh = await Promise.race([
-          fetch(request),
-          new Promise((_, reject) => setTimeout(reject, hasCached ? 4000 : 20000))
-        ]);
-        if (fresh && fresh.ok) await cache.put(request, fresh.clone());
-        return fresh;
-      } catch (_) {
-        return (await cache.match(request)) || (await cache.match(APP_SHELL)) || Response.error();
+      const cached = (await cache.match(request))
+        || (await cache.match(APP_SHELL));
+      const update = fetch(request, { cache: "no-cache" })
+        .then((fresh) => putIfOk(cache, APP_SHELL, fresh))
+        .catch(() => null);
+      if (cached) {
+        /* Shell subito, aggiornamento in background: niente attesa
+           rete lenta all'apertura. La nuova shell vale dal prossimo
+           avvio (o ricaricamento). */
+        event.waitUntil(update);
+        return cached;
       }
+      const fresh = await Promise.race([
+        update,
+        new Promise((resolve) => setTimeout(() => resolve(null), 8000))
+      ]);
+      return fresh || Response.error();
     })());
     return;
   }
@@ -86,19 +145,61 @@ self.addEventListener("fetch", (event) => {
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME);
     const cached = await cache.match(request);
+    const update = fetch(request)
+      .then((fresh) => putIfOk(cache, request, fresh))
+      .catch(() => null);
     if (cached) {
-      // Aggiorna la cache in background quando la rete è disponibile.
-      fetch(request).then((fresh) => {
-        if (fresh && (fresh.ok || fresh.type === "opaque")) cache.put(request, fresh);
-      }).catch(() => {});
+      event.waitUntil(update);
       return cached;
     }
-    try {
-      const fresh = await fetch(request);
-      if (fresh && (fresh.ok || fresh.type === "opaque")) await cache.put(request, fresh.clone());
-      return fresh;
-    } catch (_) {
-      return Response.error();
+    const fresh = await update;
+    return fresh || Response.error();
+  })());
+});
+
+/* v36 Notifiche push nuova pagina (locale, non pubblicato).
+   Mostra sempre la notifica (anche con app aperta, come chiesto);
+   al tocco mette a fuoco la finestra esistente e le chiede di aprire
+   Pagine evidenziando la pagina, altrimenti apre l'app con ?pagina=. */
+self.addEventListener("push", (event) => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch (_) { data = {}; }
+  const title = typeof data.title === "string" && data.title ? data.title : "Vent'anni";
+  const body = typeof data.body === "string" && data.body
+    ? data.body : "Una nuova pagina nel taccuino";
+  const entryId = typeof data.entryId === "string" ? data.entryId : "";
+  const targetUrl = new URL(
+    entryId ? `./?pagina=${encodeURIComponent(entryId)}` : "./",
+    self.registration.scope
+  ).href;
+  event.waitUntil(self.registration.showNotification(title, {
+    body,
+    icon: new URL("./icon-192.PNG?v=2", self.registration.scope).href,
+    badge: new URL("./icon-192.PNG?v=2", self.registration.scope).href,
+    tag: typeof data.tag === "string" && data.tag ? data.tag : "taccuino-nuova-pagina",
+    renotify: true,
+    data: { entryId, url: targetUrl }
+  }));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const entryId = event.notification.data?.entryId || "";
+  const targetUrl = event.notification.data?.url
+    || new URL("./", self.registration.scope).href;
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({
+      type: "window", includeUncontrolled: true
+    });
+    const scope = self.registration.scope;
+    const existing = windows.find((client) => client.url.startsWith(scope));
+    if (existing) {
+      await existing.focus();
+      if (entryId) {
+        existing.postMessage({ type: "taccuino-open-entry", entryId });
+      }
+      return;
     }
+    await self.clients.openWindow(targetUrl);
   })());
 });
