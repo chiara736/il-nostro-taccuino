@@ -15,6 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
   <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin />
+  <link rel="preconnect" href="https://server.arcgisonline.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400;1,600&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
   <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
@@ -6189,23 +6190,20 @@
        piccolo discreto (v17: tappe future mai sulla mappa),
        attribution minuscola senza scritta Leaflet. */
     #visitedWorldMap .leaflet-tile-pane{filter:none}
-    #visitedWorldMap .leaflet-tile{
-      filter:saturate(.5) sepia(.22) contrast(1.02) brightness(1.03)}
-    body[data-theme="dark"] #visitedWorldMap .leaflet-tile{
-      filter:invert(.92) grayscale(1) brightness(.92) contrast(1.08)}
-    #visitedWorldMap,.leaflet-container{background:#eef0e2!important}
+    #visitedWorldMap .leaflet-tile{filter:none}
+    #visitedWorldMap,.leaflet-container{background:#e8ead9!important}
     body[data-theme="dark"] #visitedWorldMap,
-    body[data-theme="dark"] .leaflet-container{background:#222!important}
-    .pin-marker{width:13px;height:13px;box-sizing:border-box;
-      background:#1e4634!important;border:2.5px solid #fffdf7;
-      box-shadow:0 1px 5px rgba(20,40,28,.35)!important}
-    body[data-theme="dark"] .pin-marker{background:#d8ddd2!important;
+    body[data-theme="dark"] .leaflet-container{background:#1c2620!important}
+    .pin-marker{width:11px;height:11px;box-sizing:border-box;
+      background:#1e4634!important;border:2px solid #fffdf7;
+      box-shadow:0 1px 4px rgba(20,40,28,.35)!important}
+    body[data-theme="dark"] .pin-marker{background:#7fae8b!important;
       border-color:#f2ecdd}
     .pin-marker:hover,.pin-marker.active{background:#1e4634!important;
       box-shadow:0 0 0 4px rgba(30,70,52,.28),0 1px 5px rgba(20,40,28,.35)!important}
     body[data-theme="dark"] .pin-marker:hover,
-    body[data-theme="dark"] .pin-marker.active{background:#d8ddd2!important;
-      box-shadow:0 0 0 4px rgba(216,221,210,.3),0 1px 5px rgba(0,0,0,.5)!important}
+    body[data-theme="dark"] .pin-marker.active{background:#a8cbb0!important;
+      box-shadow:0 0 0 4px rgba(127,174,139,.3),0 1px 5px rgba(0,0,0,.5)!important}
     #visitedWorldMap .leaflet-control-zoom{border:1px solid var(--border);
       border-radius:10px;overflow:hidden;box-shadow:none;margin:12px 0 0 12px}
     #visitedWorldMap .leaflet-control-zoom a{width:30px;height:30px;
@@ -6850,15 +6848,16 @@
     /* v36 Notifiche push nuova pagina (locale, non pubblicato):
        riga preferenze per dispositivo + evidenziazione pagina aperta
        dalla notifica. Ordine: subito dopo Foto profilo. */
-    .pref-row[data-pref-row="notifiche"]{order:2}
-    .pref-row[data-pref-row="testo"]{order:3}
-    .pref-row[data-pref-row="stato"]{order:4}
-    .pref-row[data-pref-row="aspetto"]{order:5}
-    .pref-row[data-pref-row="minuti"]{order:6}
-    .pref-row[data-pref-row="dettagli"]{order:7}
-    .wrapped-pref-card[data-pref-row="wrapped"]{order:8}
-    .pref-row[data-pref-row="respiro-frasi"]{order:9}
-    .pref-row[data-pref-row="scorciatoie"]{order:10}
+    .pref-row[data-pref-row="offline"]{order:2}
+    .pref-row[data-pref-row="notifiche"]{order:3}
+    .pref-row[data-pref-row="testo"]{order:4}
+    .pref-row[data-pref-row="stato"]{order:5}
+    .pref-row[data-pref-row="aspetto"]{order:6}
+    .pref-row[data-pref-row="minuti"]{order:7}
+    .pref-row[data-pref-row="dettagli"]{order:8}
+    .wrapped-pref-card[data-pref-row="wrapped"]{order:9}
+    .pref-row[data-pref-row="respiro-frasi"]{order:10}
+    .pref-row[data-pref-row="scorciatoie"]{order:11}
     .push-pref-row{flex-direction:column;align-items:stretch;gap:9px}
     .push-pref-head{display:flex;align-items:flex-start;gap:12px}
     .push-pref-head .pref-info{flex:1;min-width:0}
@@ -6872,6 +6871,8 @@
     body[data-theme="dark"] .push-status-pill.is-on{color:#173325;
       background:#a9c99b;border-color:#a9c99b}
     .push-pref-actions{display:flex;flex-wrap:wrap;gap:8px}
+    button.push-status-pill{cursor:pointer;font:inherit}
+    button.push-status-pill[disabled]{opacity:.55;cursor:not-allowed}
     .push-pref-actions .btn{min-height:36px}
     .push-pref-actions .btn[disabled]{opacity:.48;cursor:not-allowed}
     .push-pref-note{font-size:12.5px;line-height:1.45;color:var(--ink-muted)}
@@ -8241,21 +8242,17 @@
     function offlinePreferencesRowHtml() {
       const ready = offlineAvailability.sw && offlineAvailability.snapshot;
       const savedLabel = offlineSnapshotSavedAt
-        ? ` Ultimi dati salvati alle ${formatClockTime(offlineSnapshotSavedAt)}.`
+        ? `Ultimi dati salvati alle ${formatClockTime(offlineSnapshotSavedAt)}`
         : "";
-      const note = ready
-        ? `Puoi aprire il Taccuino anche senza connessione.${savedLabel}`
-        : "Apri l'app una volta con Internet e aspetta Sincronizzato: da quel momento si aprirà anche offline.";
       return `
         <div class="pref-row push-pref-row" data-pref-row="offline">
           <div class="push-pref-head">
             <div class="pref-info">
               <div class="pref-label">Disponibile offline</div>
-              <div class="pref-desc">${escapeHtml(note)} I dati restano su questo dispositivo anche uscendo dall'account; si rimuovono cancellando i dati del sito/app.</div>
+              ${savedLabel ? `<div class="pref-desc">${escapeHtml(savedLabel)}</div>` : ""}
             </div>
             <span class="push-status-pill ${ready ? "is-on" : ""}">${ready ? "Sì" : "Non ancora"}</span>
           </div>
-          ${!navigator.onLine ? `<div class="push-pref-note">Sei offline ora: stai vedendo gli ultimi dati salvati.</div>` : ""}
         </div>`;
     }
     function noteOfflineVideoUnavailable() {
@@ -8759,32 +8756,6 @@
       return data;
     }
 
-    async function sendPushTestNotification() {
-      if (!currentUser || pushUiState.busy) return;
-      setPushUiState(pushUiState.status, pushUiState.message, true);
-      try {
-        const registration = await getPushRegistration(false);
-        const subscription = registration
-          ? await registration.pushManager.getSubscription() : null;
-        if (!subscription) throw new Error("nessuna-subscription");
-        await postPushNotify({
-          kind: "test",
-          author: currentUser,
-          count: 1,
-          entryId: "",
-          subscriptions: [storedPushSubscription(subscription)]
-        });
-        setPushUiState("on", "Attive su questo dispositivo.", false,
-          subscription.endpoint);
-        showToast("Notifica di prova inviata ✓");
-      } catch (err) {
-        console.warn("Notifica di prova non riuscita:", err);
-        setPushUiState(pushUiState.status || "error",
-          "Prova non riuscita: controlla connessione e configurazione.", false);
-        showToast("Notifica di prova non riuscita.");
-      }
-    }
-
     /* Raggruppamento: pagine pubblicate entro 10 minuti dalla prima
        del gruppo diventano una sola notifica con conteggio (stesso
        tag lato telefono). Conteggio locale al dispositivo che
@@ -8825,33 +8796,28 @@
       }
     }
 
-    function pushPreferencesRowHtml(partnerName) {
+    function pushPreferencesRowHtml() {
       const base = pushBaseState();
       const status = base ? base.status : pushUiState.status;
-      const message = base ? base.message : pushUiState.message;
-      const statusLabel = {
-        on: "Attive", off: "Spente", denied: "Permesso negato",
-        unsupported: "Non supportate", "not-installed": "Da installare",
-        config: "Configurazione in corso", error: "Da riprovare",
-        unknown: "Da verificare"
-      }[status] || "Da verificare";
+      const shortNote = {
+        denied: "Permesso negato: riattivalo nelle impostazioni.",
+        unsupported: "Non supportate su questo browser.",
+        "not-installed": "Installa Vent'anni sulla schermata Home.",
+        config: "Configurazione in corso.",
+        error: pushUiState.message || "Da riprovare.",
+        unknown: "Da verificare."
+      }[status] || "";
+      const toggleLabel = status === "on" ? "Attive" : "Disattive";
       const canToggle = !base && !pushUiState.busy
         && (status === "on" || status === "off" || status === "error");
-      const toggleLabel = status === "on"
-        ? "Disattiva su questo dispositivo" : "Attiva su questo dispositivo";
       return `
         <div class="pref-row push-pref-row" data-pref-row="notifiche">
           <div class="push-pref-head">
             <div class="pref-info">
               <div class="pref-label">Notifiche pagine</div>
-              <div class="pref-desc">Quando ${escapeHtml(partnerName)} pubblica una pagina, arriva una notifica su questo dispositivo. Niente per allenamenti, modifiche, bozze o pagine private.</div>
+              ${shortNote ? `<div class="pref-desc">${escapeHtml(shortNote)}</div>` : ""}
             </div>
-            <span class="push-status-pill ${status === "on" ? "is-on" : ""}">${escapeHtml(statusLabel)}</span>
-          </div>
-          ${message ? `<div class="push-pref-note">${escapeHtml(message)}</div>` : ""}
-          <div class="push-pref-actions">
-            <button type="button" id="pushToggleBtn" class="btn ${status === "on" ? "btn-secondary" : ""} btn-sm" ${canToggle ? "" : "disabled"}>${toggleLabel}</button>
-            <button type="button" id="pushTestBtn" class="btn btn-secondary btn-sm" ${status === "on" && !pushUiState.busy && PUSH_WORKER_URL ? "" : "disabled"}>Invia notifica di prova</button>
+            <button type="button" id="pushToggleBtn" class="push-status-pill ${status === "on" ? "is-on" : ""}" aria-pressed="${status === "on"}" aria-label="Notifiche pagine: ${toggleLabel}. Tocca per ${status === "on" ? "disattivarle" : "attivarle"}" ${canToggle ? "" : "disabled"}>${toggleLabel}</button>
           </div>
         </div>`;
     }
@@ -10088,9 +10054,9 @@
           </div>
         </div>
 
-        ${pushPreferencesRowHtml(partnerName)}
-
         ${offlinePreferencesRowHtml()}
+
+        ${pushPreferencesRowHtml()}
 
         <div class="pref-row pref-text-size-row" data-pref-row="testo">
           <div class="pref-info">
@@ -10217,8 +10183,6 @@
           else enablePushNotifications();
         };
       }
-      const pushTestBtn = document.getElementById("pushTestBtn");
-      if (pushTestBtn) pushTestBtn.onclick = () => sendPushTestNotification();
 
       /* v30 editor frasi Respiro: esiste solo per Chiara (vedi markup).
          v32: collassabile, default solo la riga "Frasi di Respiro". */
@@ -14194,13 +14158,46 @@
         /* v16: niente scritta Leaflet; resta il credito OpenStreetMap. */
         if (leafletMapInstance.attributionControl) leafletMapInstance.attributionControl.setPrefix(false);
 
-        const tileLayer = window.L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-          attribution: "© OpenStreetMap",
+        const mapTheme = document.body.dataset.theme === "dark" ? "dark" : "light";
+        const esriUrl = (theme) =>
+          `https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_${theme === "dark" ? "Dark" : "Light"}_Gray_Base/MapServer/tile/{z}/{y}/{x}`;
+        const tileLayer = window.L.tileLayer(esriUrl(mapTheme), {
+          attribution: "© Esri © OpenStreetMap",
           maxZoom: 19,
           maxNativeZoom: 19,
           noWrap: true,
-          bounds: worldBounds
+          bounds: worldBounds,
+          keepBuffer: 4,
+          updateWhenIdle: false,
+          updateWhenZooming: false,
+          fadeAnimation: false,
+          zoomAnimation: true
         }).addTo(leafletMapInstance);
+        leafletMapInstance._taccuinoTileLayer = tileLayer;
+        leafletMapInstance._taccuinoTileTheme = mapTheme;
+        /* Fallback una sola volta se Esri non risponde: OSM classica. */
+        let tileErrors = 0, tileLoaded = 0;
+        tileLayer.on("tileload", () => { tileLoaded++; });
+        tileLayer.on("tileerror", () => {
+          tileErrors++;
+          if (tileErrors >= 6 && tileLoaded === 0
+              && !leafletMapInstance._taccuinoTileFallback) {
+            leafletMapInstance._taccuinoTileFallback = true;
+            tileLayer.setUrl("https://tile.openstreetmap.org/{z}/{x}/{y}.png");
+          }
+        });
+        /* Precarica leggera vista Europa (z3) in idle: le tile finiscono
+           nella runtime cache del SW, riapertura istantanea. */
+        const preloadEuropeTiles = () => {
+          const theme = leafletMapInstance._taccuinoTileTheme || mapTheme;
+          for (let x = 3; x <= 5; x++) for (let y = 2; y <= 3; y++) {
+            const img = new Image();
+            img.crossOrigin = "anonymous";
+            img.src = `https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_${theme === "dark" ? "Dark" : "Light"}_Gray_Base/MapServer/tile/3/${y}/${x}`;
+          }
+        };
+        if ("requestIdleCallback" in window) requestIdleCallback(preloadEuropeTiles, { timeout: 4000 });
+        else setTimeout(preloadEuropeTiles, 1500);
         const setMapOfflineNote = (visible) => {
           const frame = mapEl.closest(".map-frame");
           if (!frame) return;
@@ -14248,6 +14245,14 @@
           }
         }, 120);
       } else {
+        const themeNow = document.body.dataset.theme === "dark" ? "dark" : "light";
+        if (leafletMapInstance._taccuinoTileLayer
+            && leafletMapInstance._taccuinoTileTheme !== themeNow
+            && !leafletMapInstance._taccuinoTileFallback) {
+          leafletMapInstance._taccuinoTileTheme = themeNow;
+          leafletMapInstance._taccuinoTileLayer.setUrl(
+            `https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_${themeNow === "dark" ? "Dark" : "Light"}_Gray_Base/MapServer/tile/{z}/{y}/{x}`);
+        }
         const validIds = new Set(allPlaces.map((p) => p.id));
         Object.entries(leafletMarkersById).forEach(([id, marker]) => {
           if (!validIds.has(id)) {

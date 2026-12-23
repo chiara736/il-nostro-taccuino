@@ -1,7 +1,7 @@
 /* Taccuino - cache offline della pagina, dei moduli Firebase e delle
    risorse essenziali. v37 offline + v36 push: shell servita subito
    dalla cache e aggiornata in background. */
-const CACHE_NAME = "taccuino-offline-shell-v39";
+const CACHE_NAME = "taccuino-offline-shell-v40";
 const APP_SHELL = new URL("./index.html", self.registration.scope).href;
 const FIREBASE_MODULES = [
   "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js",
@@ -18,7 +18,9 @@ const ESSENTIAL_ASSETS = [
 ];
 
 async function putIfOk(cache, request, response) {
-  if (response && (response.ok || response.type === "opaque")) {
+  const reqUrl = typeof request === "string" ? request : request.url;
+  const isTile = /arcgisonline\.com|tile\.openstreetmap\.org/.test(reqUrl);
+  if (response && (response.ok || (!isTile && response.type === "opaque"))) {
     try { await cache.put(request, response.clone()); } catch (_) {}
   }
   return response;
@@ -99,8 +101,7 @@ function isCacheableAsset(url) {
       || url.origin === "https://fonts.gstatic.com") return true;
   /* Tile mappa gia' viste: runtime cache, cosi' offline resta almeno
      la zona gia' consultata. Nessun precache di tile. */
-  if (/^https:\/\/[abc]\.tile\.openstreetmap\.org$/.test(url.origin)) return true;
-  if (url.origin === "https://tile.openstreetmap.org") return true;
+  if (url.origin === "https://server.arcgisonline.com") return true;
   return false;
 }
 
