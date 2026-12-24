@@ -7272,6 +7272,18 @@
     .period-overlay{overscroll-behavior:contain;touch-action:pan-y}
     .bm-chart-wrap{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
     .bm-chart-wrap svg{display:block;width:100%;height:auto;overflow:hidden}
+    /* v52 iPhone reale: niente lente/callout/selezione sul grafico,
+       etichette in posizioni fisse mai sovrapposte, asse Y sempre visibile */
+    .bm-chart-wrap,.bm-chart-wrap svg,.bm-chart-wrap svg *,.bm-scrub-tip,.bm-scrub-line{
+      -webkit-touch-callout:none!important;-webkit-user-select:none!important;
+      user-select:none!important;-webkit-tap-highlight-color:transparent}
+    .bm-chart-wrap{position:relative;touch-action:none;overflow:visible}
+    .bm-fluid-period{flex-wrap:nowrap;min-height:28px}
+    .bm-fluid-period .bm-period-label{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .bm-fluid-period .bm-swipe-hint{flex:none}
+    .bm-scrub-tip{top:6px;max-width:calc(100% - 12px);overflow:hidden;text-overflow:ellipsis}
+    .bm-y-axis-line{stroke:rgba(140,140,130,.45);stroke-width:1}
+    .bm-y-label{font-size:11px}
     .bm-y-label{font-size:10px;fill:var(--ink-muted);font-weight:700}
     .bm-grid-line{stroke:rgba(140,140,130,.22);stroke-width:1}
     .bm-fluid-period .bm-period-label{flex:1;overflow:hidden;text-overflow:ellipsis}
@@ -11259,12 +11271,12 @@
       /* Grafico unico: TUTTI i punti in un solo gruppo SVG traslato
          con transform durante il pan (niente rebuild DOM a ogni frame).
          La linea collega anche punti fuori finestra; clip sul plot. */
-      const bmPlot={w:320,h:150,left:4,right:292,top:14,bottom:128};
+      const bmPlot={w:320,h:150,left:4,right:284,top:16,bottom:128};
       const bmYDomain=(()=>{
         if(!m.weights.length)return[50,70];
         const ks=m.weights.map(w=>w.kg);
         const lo=Math.min(50,Math.floor(Math.min(...ks)/5)*5);
-        const hi=Math.max(65,Math.ceil(Math.max(...ks)/5)*5);
+        const hi=Math.max(70,Math.ceil(Math.max(...ks)/5)*5);
         return[lo,hi];
       })();
       const bmTickStep=(bmYDomain[1]-bmYDomain[0])>30?10:5;const bmTicks=[];for(let v=bmYDomain[0];v<=bmYDomain[1];v+=bmTickStep)bmTicks.push(v);
@@ -11274,7 +11286,8 @@
       const bmTickY=v=>bmPlot.bottom-(v-bmYDomain[0])/(bmYDomain[1]-bmYDomain[0])*(bmPlot.bottom-bmPlot.top);
       const bmChartSvg=m.weights.length?`<svg class="bm-chart" viewBox="0 0 ${bmPlot.w} ${bmPlot.h}" role="img" aria-label="Grafico andamento peso">
         <defs><clipPath id="bmPlotClip"><rect x="${bmPlot.left}" y="0" width="${bmPlot.right-bmPlot.left}" height="${bmPlot.h}"/></clipPath></defs>
-        ${bmTicks.map(v=>`<line class="bm-grid-line" x1="${bmPlot.left}" x2="${bmPlot.right}" y1="${bmTickY(v).toFixed(1)}" y2="${bmTickY(v).toFixed(1)}"/><text class="bm-y-label" x="${bmPlot.right+6}" y="${(bmTickY(v)+3.5).toFixed(1)}">${v}</text>`).join("")}
+        <line class="bm-y-axis-line" x1="${bmPlot.right}" x2="${bmPlot.right}" y1="${bmPlot.top}" y2="${bmPlot.bottom}"/>
+        ${bmTicks.map(v=>`<line class="bm-grid-line" x1="${bmPlot.left}" x2="${bmPlot.right}" y1="${bmTickY(v).toFixed(1)}" y2="${bmTickY(v).toFixed(1)}"/><text class="bm-y-label" x="${bmPlot.right+7}" y="${(bmTickY(v)+3.5).toFixed(1)}">${v}</text>`).join("")}
         <g clip-path="url(#bmPlotClip)"><g id="bmChartGroup">
         ${m.weights.length>1?`<polyline points="${m.weights.map(w=>`${bmX0(w).toFixed(1)},${bmY(w).toFixed(1)}`).join(" ")}" fill="none" stroke="#c49a4a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`:""}
         ${m.weights.map(w=>`<circle cx="${bmX0(w).toFixed(1)}" cy="${bmY(w).toFixed(1)}" r="10" fill="transparent" data-bm-hit="1" data-bm-date="${w.date}" data-bm-kg="${w.kg}"/><circle cx="${bmX0(w).toFixed(1)}" cy="${bmY(w).toFixed(1)}" r="3.5" fill="#173325" stroke="#c49a4a" stroke-width="2" pointer-events="none"/>`).join("")}
@@ -11391,7 +11404,8 @@
         if(!tip){tip=document.createElement("div");tip.className="bm-scrub-tip";chartWrap.appendChild(tip);}
         line.style.left=best.cx+"px";
         tip.innerHTML=`<b>${String(best.kg).replace(".",",")} kg</b> · ${periodFormatDay(best.date,true)}`;
-        tip.style.left=Math.max(70,Math.min(w-70,best.cx))+"px";
+        const tipHalf=Math.min(w/2,(tip.offsetWidth||140)/2+6);
+        tip.style.left=Math.max(tipHalf,Math.min(w-40-tipHalf,best.cx))+"px";
         return best;
       };
       const bmApplyOffset=(offsetFloat)=>{
@@ -11412,29 +11426,38 @@
         if(prevBtn)prevBtn.disabled=offsetFloat<=minOffset+0.001;
         return v;
       };
+      ["touchstart","touchmove"].forEach(t=>chartWrap.addEventListener(t,e=>{e.preventDefault();},{passive:false}));
+      chartWrap.addEventListener("contextmenu",e=>e.preventDefault());
+      chartWrap.addEventListener("gesturestart",e=>e.preventDefault());
+      chartWrap.addEventListener("selectstart",e=>e.preventDefault());
       chartWrap.addEventListener("pointerdown",e=>{
+        e.preventDefault();
         cancelAnimationFrame(bmRaf);
-        bmPan={id:e.pointerId,x0:e.clientX,y0:e.clientY,offset0:bodyWindowOffset,offset:bodyWindowOffset,moved:false,width:chartWrap.clientWidth||320};
+        bmPan={id:e.pointerId,x0:e.clientX,y0:e.clientY,t0:performance.now(),offset0:bodyWindowOffset,offset:bodyWindowOffset,moved:false,width:chartWrap.clientWidth||320};
         try{chartWrap.setPointerCapture(e.pointerId);}catch(_){}
-        bmShowScrub(e.clientX,bodyWindowOffset);
+        /* v52: niente selezione al tocco/trascinamento; tooltip solo
+           tap breve su pallino al rilascio, pan libero senza tooltip */
+        bmHideScrub();
       });
       chartWrap.addEventListener("pointermove",e=>{
+        e.preventDefault();
         if(!bmPan||e.pointerId!==bmPan.id)return;
         const dx=e.clientX-bmPan.x0;
-        if(Math.abs(dx)>6)bmPan.moved=true;
-        if(!bmPan.moved){bmShowScrub(e.clientX,bmPan.offset);return;}
+        if(Math.abs(dx)>8||Math.abs(e.clientY-bmPan.y0)>8)bmPan.moved=true;
+        if(!bmPan.moved)return;
+        bmHideScrub();
         chartWrap.classList.add("bm-panning");
         bmPan.offset=Math.max(minOffset,Math.min(0,bmPan.offset0-dx/bmPan.width));
         const off=bmPan.offset,cx=e.clientX;
         cancelAnimationFrame(bmRaf);
-        bmRaf=requestAnimationFrame(()=>{bmApplyOffset(off);bmShowScrub(cx,off);});
+        bmRaf=requestAnimationFrame(()=>{bmApplyOffset(off);});
       });
       const bmPanFinish=(e,cancelled)=>{
         if(!bmPan||e.pointerId!==bmPan.id)return;
-        const wasMoved=bmPan.moved,fromOff=bmPan.offset;
+        const wasMoved=bmPan.moved,fromOff=bmPan.offset,heldMs=performance.now()-bmPan.t0;
         bmPan=null;chartWrap.classList.remove("bm-panning");
         if(cancelled){bmHideScrub();return;}
-        if(!wasMoved){bmShowScrub(e.clientX,bodyWindowOffset);return;}
+        if(!wasMoved){if(heldMs<350)bmShowScrub(e.clientX,bodyWindowOffset);else bmHideScrub();return;}
         const target=Math.max(minOffset,Math.min(0,Math.round(fromOff)));
         bodyWindowOffset=target;
         const t0=performance.now(),dur=320;
