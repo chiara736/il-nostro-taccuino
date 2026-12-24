@@ -7297,6 +7297,44 @@
     .bm-save{flex:none;width:auto;margin:0;padding:10px 18px;border:1px solid rgba(143,174,139,.65);border-radius:999px;background:rgba(143,174,139,.20);color:inherit;box-shadow:none;font:inherit;font-size:14px;font-weight:800;cursor:pointer}
     body[data-theme="dark"] .bm-save{background:rgba(169,201,155,.16);border-color:rgba(169,201,155,.55);color:#f3ebd8}
     .bm-edit-cancel{display:block;margin:10px auto 0;background:none;border:0;color:var(--ink-muted);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+    /* v55 Misure visualizzatore corporeo in basso */
+    .bm-body{margin-top:24px;padding-top:18px;border-top:1px solid var(--border)}
+    body[data-theme="dark"] .bm-body{border-color:rgba(220,210,185,.20)}
+    .bm-body-stage{position:relative;border-radius:24px;padding:10px 6px 4px;overflow:hidden;
+      background:radial-gradient(ellipse 240px 300px at 54% 42%,rgba(143,174,139,.20),transparent 68%),
+      repeating-radial-gradient(ellipse 360px 220px at 88% 0%,transparent 0 26px,rgba(154,106,53,.07) 26px 27px,transparent 27px 54px)}
+    .bm-body-figure svg{display:block;width:min(100%,300px);height:auto;margin:0 auto}
+    .bm-body-caption{text-align:center;font-size:12.5px;color:var(--ink-muted);margin-top:2px}
+    .bm-body-caption b{color:inherit}
+    .bm-circ-toggle{display:flex;width:100%;align-items:center;justify-content:space-between;gap:12px;
+      margin-top:12px;padding:12px 2px;background:none;border:0;color:inherit;font:inherit;
+      font-size:14.5px;font-weight:750;cursor:pointer;text-align:left}
+    .bm-circ-toggle span:last-child{color:var(--ink-muted);font-size:13px;font-weight:650}
+    .bm-circ-panel{margin-top:2px;padding:6px 2px 2px}
+    .bm-circ-row{display:flex;align-items:center;gap:10px;padding:7px 0}
+    .bm-circ-row label{flex:1;font-size:14px;font-weight:650}
+    .bm-circ-step{display:flex;align-items:center;gap:4px}
+    .bm-circ-step button{width:32px;height:32px;border-radius:50%;border:1px solid rgba(143,174,139,.6);
+      background:transparent;color:inherit;font-size:17px;line-height:1;cursor:pointer}
+    .bm-circ-step input{width:58px;border:0;border-bottom:1px solid rgba(143,174,139,.55);
+      background:transparent;color:inherit;font:inherit;font-weight:800;text-align:center;padding:3px 1px;outline:none}
+    .bm-circ-step span{font-size:12px;color:var(--ink-muted);width:20px}
+    .bm-circ-save{display:block;margin:10px 0 2px auto;padding:9px 18px;border:1px solid rgba(143,174,139,.65);
+      border-radius:999px;background:rgba(143,174,139,.20);color:inherit;font:inherit;font-size:13.5px;font-weight:800;cursor:pointer}
+    body[data-theme="dark"] .bm-circ-save{background:rgba(169,201,155,.16);border-color:rgba(169,201,155,.55)}
+    .bm-scale-label{font-size:9.5px;fill:var(--ink-muted);font-weight:650}
+    .bm-scale-line{stroke:rgba(140,140,130,.45);stroke-width:1}
+    .bm-circ-overlay{z-index:3400}
+    .bm-circ-overlay .period-shell{padding-bottom:40px}
+    .bm-circ-figure svg{display:block;width:min(100%,330px);height:auto;margin:0 auto}
+    .bm-circ-guide{stroke:rgba(196,154,74,.85);stroke-width:1.2;stroke-dasharray:3 3}
+    .bm-circ-guide-dot{fill:#c49a4a}
+    .bm-circ-label{font-size:10.5px;font-weight:750;fill:var(--ink-muted);cursor:pointer}
+    body[data-theme="dark"] .bm-circ-label{fill:#cfd8c2}
+    .bm-circ-fields{margin-top:8px}
+    .bm-circ-fields .bm-circ-row{padding:6px 0;border-bottom:1px solid var(--border)}
+    body[data-theme="dark"] .bm-circ-fields .bm-circ-row{border-color:rgba(220,210,185,.16)}
+    .bm-circ-fields .bm-circ-save{margin-top:16px}
     /* Allenamenti A dashboard fluida: superficie unica topografica */
     .widget-card[data-widget="workouts"]{background:
       repeating-radial-gradient(ellipse 420px 240px at 92% 0%,transparent 0 26px,rgba(154,106,53,.10) 26px 27px,transparent 27px 54px),
@@ -8449,7 +8487,8 @@
     let periodSelectedDay = "";
     let periodRegisterOpen=false;let periodHistoryOpen=false;let periodSettingsOpen=false;let periodHistoryFilter='6';let periodDraftDays=null;let periodDraftSuggested=new Set();let periodDraftRemovedSuggested=new Set();let periodConfirmDay="";
     let periodImportOpen = false;
-    let bodyMeasuresOpen=false;let bodyMeasuresRange="M";let bodyMeasureEditId="";let bodyImportOpen=false;let bodyImportPreview=null;let bodyHistoryOpen=false;let bodyWindowOffset=0;let bodyHeightEditOpen=false;
+    let periodManualOpen = false;
+    let bodyMeasuresOpen=false;let bodyMeasuresRange="M";let bodyMeasureEditId="";let bodyImportOpen=false;let bodyImportPreview=null;let bodyHistoryOpen=false;let bodyWindowOffset=0;let bodyHeightEditOpen=false;let bodyCircOpen=false;
     let periodImportPreview = null;
     /* 21: firma dell'ultimo render del pannello preferenze. Gli snapshot
        Firestore lo ri-renderizzavano anche a contenuto invariato mentre
@@ -10537,7 +10576,128 @@
         .filter(w => w && /^\d{4}-\d{2}-\d{2}$/.test(w.date) && Number(w.kg) > 20 && Number(w.kg) < 400)
         .map(w => ({ id: String(w.id || w.date), date: w.date, kg: Math.round(Number(w.kg) * 10) / 10 }))
         .sort((a,b)=>a.date<b.date?-1:1).slice(-500);
-      return { heightCm: h >= 80 && h <= 250 ? Math.round(h*10)/10 : null, weights, updatedAt: Number(src.updatedAt||0) };
+      const circSrc = src.circumferences && typeof src.circumferences === "object" ? src.circumferences : {};
+      const circRanges = { neck:[20,70], shoulders:[60,180], chest:[50,180], underbust:[45,170], waist:[40,180], hips:[50,200], thigh:[25,110], calf:[18,80], arm:[15,70], wrist:[8,35] };
+      const circumferences = {};
+      Object.keys(circRanges).forEach(k => { const v = Number(circSrc[k]);
+        if (v >= circRanges[k][0] && v <= circRanges[k][1]) circumferences[k] = Math.round(v*10)/10; });
+      return { heightCm: h >= 80 && h <= 250 ? Math.round(h*10)/10 : null, weights, circumferences, updatedAt: Number(src.updatedAt||0) };
+    }
+    /* v55 figura femminile 3D-like grigio-salvia: proporzioni dolci da
+       altezza/peso/IMC, rifinite dalle circonferenze opzionali se presenti.
+       Nessuna categoria ne' giudizio: solo un riferimento visivo. */
+    function bodyFigureSvg(m, circOverride, opts) {
+      const circ = circOverride || m.circumferences || {};
+      const heightCm = m.heightCm || 168;
+      const latestKg = m.weights && m.weights.length ? m.weights[m.weights.length-1].kg : null;
+      const bmi = (latestKg && m.heightCm) ? latestKg / Math.pow(m.heightCm/100, 2) : 22;
+      const clamp = (v,a,b) => Math.min(b, Math.max(a, v));
+      const bmiF = clamp(1 + (bmi - 22) * 0.016, 0.84, 1.30);
+      const rel = (val, expected) => val ? clamp(val / expected, 0.76, 1.34) : null;
+      const blend = (base, val, expected) => { const r = rel(val, expected);
+        return r === null ? base : clamp(base * 0.35 + r * 0.85, 0.74, 1.38); };
+      const neckF = blend(1, circ.neck, heightCm * 0.21);
+      const shouldersF = blend(bmiF, circ.shoulders, heightCm * 0.62);
+      const chestF = blend(bmiF, circ.chest, heightCm * 0.52);
+      const underbustF = blend(clamp(bmiF,0.86,1.26), circ.underbust, heightCm * 0.45);
+      const waistF = blend(clamp(bmiF,0.86,1.26), circ.waist, heightCm * 0.42);
+      const hipsF  = blend(bmiF, circ.hips,  heightCm * 0.54);
+      const thighF = blend(bmiF, circ.thigh, heightCm * 0.32);
+      const calfF  = blend(clamp(bmiF,0.88,1.24), circ.calf, heightCm * 0.21);
+      const armF   = blend(clamp(bmiF,0.88,1.24), circ.arm, heightCm * 0.16);
+      const wristF = blend(1, circ.wrist, heightCm * 0.095);
+      const figH = clamp(250 + (heightCm - 140) * 1.15, 262, 326);
+      const top = 348 - figH, cx = 122;
+      const Y = f => top + figH * f;
+      const smooth = pts => {
+        let d = `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
+        for (let i = 0; i < pts.length - 1; i++) {
+          const p0 = pts[Math.max(0,i-1)], p1 = pts[i], p2 = pts[i+1], p3 = pts[Math.min(pts.length-1,i+2)];
+          d += ` C${(p1[0]+(p2[0]-p0[0])/6).toFixed(1)},${(p1[1]+(p2[1]-p0[1])/6).toFixed(1)} ${(p2[0]-(p3[0]-p1[0])/6).toFixed(1)},${(p2[1]-(p3[1]-p1[1])/6).toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`;
+        }
+        return d;
+      };
+      const outline = halfPts => {
+        const right = halfPts.map(([dx,y]) => [cx+dx,y]);
+        const left = [...halfPts].reverse().map(([dx,y]) => [cx-dx,y]);
+        return smooth([...right, ...left]) + " Z";
+      };
+      const torso = outline([
+        [6.5*neckF, Y(0.115)], [25*shouldersF, Y(0.155)], [29*chestF, Y(0.235)],
+        [25*underbustF, Y(0.305)], [20*waistF, Y(0.395)], [24*hipsF, Y(0.465)],
+        [29*hipsF, Y(0.525)], [16*hipsF, Y(0.560)], [0, Y(0.572)]
+      ]);
+      const leg = side => {
+        const hipX = cx + side*13*hipsF, outHip = cx + side*27*hipsF;
+        const kneeOut = cx + side*(12*thighF+3), kneeIn = cx + side*3.5;
+        const ankOut = cx + side*10.5, ankIn = cx + side*2.5;
+        return `M${outHip.toFixed(1)},${Y(0.515).toFixed(1)}
+          C${(cx+side*24*thighF).toFixed(1)},${Y(0.60).toFixed(1)} ${kneeOut.toFixed(1)},${Y(0.70).toFixed(1)} ${kneeOut.toFixed(1)},${Y(0.775).toFixed(1)}
+          C${(cx+side*(11*calfF+3)).toFixed(1)},${Y(0.845).toFixed(1)} ${ankOut.toFixed(1)},${Y(0.93).toFixed(1)} ${ankOut.toFixed(1)},${Y(0.968).toFixed(1)}
+          L${(ankOut+side*7).toFixed(1)},${Y(0.992).toFixed(1)} L${ankIn.toFixed(1)},${Y(0.992).toFixed(1)}
+          C${ankIn.toFixed(1)},${Y(0.92).toFixed(1)} ${(cx+side*4.5*calfF).toFixed(1)},${Y(0.845).toFixed(1)} ${kneeIn.toFixed(1)},${Y(0.775).toFixed(1)}
+          C${kneeIn.toFixed(1)},${Y(0.68).toFixed(1)} ${(cx+side*7*thighF).toFixed(1)},${Y(0.60).toFixed(1)} ${hipX.toFixed(1)},${Y(0.565).toFixed(1)} Z`;
+      };
+      const arm = side => {
+        const shX = cx + side*25*shouldersF, shY = Y(0.165);
+        const wrX = cx + side*(42+8*armF), wrY = Y(0.545);
+        const w = 6.5*wristF;
+        return `M${shX.toFixed(1)},${shY.toFixed(1)}
+          C${(cx+side*(36+8*armF)).toFixed(1)},${Y(0.30).toFixed(1)} ${(wrX-side*2).toFixed(1)},${Y(0.45).toFixed(1)} ${wrX.toFixed(1)},${wrY.toFixed(1)}
+          L${(wrX+side*3).toFixed(1)},${(wrY+figH*0.045).toFixed(1)} L${(wrX-side*w).toFixed(1)},${(wrY+figH*0.035).toFixed(1)}
+          C${(cx+side*(30+5*armF)).toFixed(1)},${Y(0.42).toFixed(1)} ${(cx+side*22*shouldersF).toFixed(1)},${Y(0.28).toFixed(1)} ${(cx+side*17*shouldersF).toFixed(1)},${Y(0.205).toFixed(1)} Z`;
+      };
+      const headR = figH * 0.052;
+      const ticks = [0, 50, 100, 150].filter(v => v < heightCm - 12);
+      if (m.heightCm) ticks.push(Math.round(heightCm));
+      const scale = ticks.map(v => {
+        const y = 348 - (v / heightCm) * figH;
+        return `<line class="bm-scale-line" x1="38" x2="46" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}"/><text class="bm-scale-label" x="34" y="${(y+3).toFixed(1)}" text-anchor="end">${v}</text>`;
+      }).join("");
+      const guides = (opts && opts.labels) ? [
+        ["neck","Collo",0.105,7*neckF,1],["shoulders","Spalle",0.16,25*shouldersF,-1],
+        ["chest","Petto",0.245,29*chestF,1],["underbust","Sottoseno",0.31,25*underbustF,-1],
+        ["waist","Vita",0.395,20*waistF,1],["hips","Fianchi",0.515,29*hipsF,-1],
+        ["thigh","Coscia",0.625,20*thighF,1],["calf","Polpaccio",0.845,13*calfF,-1],
+        ["arm","Braccio",0.33,42*armF,1],["wrist","Polso",0.555,52*wristF,-1]
+      ].map(([k,label,fr,half,side]) => {
+        const y = Y(fr), x1 = cx-half, x2 = cx+half;
+        const yOff = {wrist:16, hips:-7, arm:-9, waist:7}[k] || 0;
+        const ly = y + yOff;
+        const lx = side > 0 ? 176 : 60;
+        const anchor = side > 0 ? "start" : "end";
+        const edgeX = side > 0 ? x2 : x1;
+        const leaderX = side > 0 ? lx-4 : lx+4;
+        return `<g data-bm-circ-label="${k}" style="cursor:pointer"><line class="bm-circ-guide" x1="${x1.toFixed(1)}" x2="${x2.toFixed(1)}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}"/><line class="bm-circ-guide" x1="${edgeX.toFixed(1)}" x2="${leaderX.toFixed(1)}" y1="${y.toFixed(1)}" y2="${ly.toFixed(1)}"/><circle class="bm-circ-guide-dot" cx="${edgeX.toFixed(1)}" cy="${y.toFixed(1)}" r="2.2"/><rect x="${side>0?180:4}" y="${(ly-9).toFixed(1)}" width="40" height="18" fill="transparent"/><text class="bm-circ-label" x="${lx}" y="${(ly+3.5).toFixed(1)}" text-anchor="${anchor}">${label}</text></g>`;
+      }).join("") : "";
+      return `<svg viewBox="0 0 220 360" role="img" aria-label="Visualizzatore corporeo proporzionato ad altezza e peso"
+        data-bm-body-figure="1" data-chest-f="${chestF.toFixed(3)}" data-waist-f="${waistF.toFixed(3)}"
+        data-hips-f="${hipsF.toFixed(3)}" data-thigh-f="${thighF.toFixed(3)}" data-arm-f="${armF.toFixed(3)}" data-neck-f="${neckF.toFixed(3)}" data-shoulders-f="${shouldersF.toFixed(3)}" data-underbust-f="${underbustF.toFixed(3)}" data-calf-f="${calfF.toFixed(3)}" data-wrist-f="${wristF.toFixed(3)}" data-fig-h="${figH.toFixed(1)}">
+        <defs>
+          <linearGradient id="bmBodyGrad" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#7e9484"/><stop offset="0.32" stop-color="#b9c8b8"/>
+            <stop offset="0.55" stop-color="#d7e0d2"/><stop offset="0.78" stop-color="#a7bba6"/>
+            <stop offset="1" stop-color="#71876f"/>
+          </linearGradient>
+          <radialGradient id="bmBodyGlow" cx="0.5" cy="0.42" r="0.55">
+            <stop offset="0" stop-color="rgba(196,154,74,.20)"/><stop offset="1" stop-color="rgba(196,154,74,0)"/>
+          </radialGradient>
+        </defs>
+        <ellipse cx="${cx}" cy="${Y(0.46).toFixed(1)}" rx="86" ry="${(figH*0.52).toFixed(1)}" fill="url(#bmBodyGlow)"/>
+        <line class="bm-scale-line" x1="46" x2="46" y1="${top.toFixed(1)}" y2="348"/>${scale}
+        <text class="bm-scale-label" x="46" y="359" text-anchor="middle">cm</text>
+        <ellipse cx="${cx}" cy="350" rx="46" ry="5" fill="rgba(0,0,0,.18)"/>
+        <path d="${arm(-1)}" fill="url(#bmBodyGrad)"/>
+        <path d="${arm(1)}" fill="url(#bmBodyGrad)"/>
+        <path d="${leg(-1)}" fill="url(#bmBodyGrad)"/>
+        <path d="${leg(1)}" fill="url(#bmBodyGrad)"/>
+        <path d="${torso}" fill="url(#bmBodyGrad)"/>
+        <rect x="${(cx-6*neckF).toFixed(1)}" y="${Y(0.085).toFixed(1)}" width="${(12*neckF).toFixed(1)}" height="${(figH*0.05).toFixed(1)}" rx="5" fill="url(#bmBodyGrad)"/>
+        <ellipse cx="${cx}" cy="${(top+headR).toFixed(1)}" rx="${(headR*0.82).toFixed(1)}" ry="${headR.toFixed(1)}" fill="url(#bmBodyGrad)"/>
+        <ellipse cx="${(cx-headR*0.28).toFixed(1)}" cy="${(top+headR*0.78).toFixed(1)}" rx="${(headR*0.34).toFixed(1)}" ry="${(headR*0.55).toFixed(1)}" fill="rgba(255,255,255,.20)"/>
+        <path d="M${(cx-13*chestF).toFixed(1)},${Y(0.20).toFixed(1)} C${(cx-15*chestF).toFixed(1)},${Y(0.34).toFixed(1)} ${(cx-11*waistF).toFixed(1)},${Y(0.44).toFixed(1)} ${(cx-13*hipsF).toFixed(1)},${Y(0.52).toFixed(1)}" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="5" stroke-linecap="round"/>
+        ${guides}
+      </svg>`;
     }
     function bodyBmi(m) {
       const w = m && m.weights.length ? m.weights[m.weights.length-1].kg : null;
@@ -10851,6 +11011,7 @@
       periodViewOffset = 0;
       periodSelectedDay = "";
       periodImportOpen = false;
+      periodManualOpen = false;
       periodImportPreview = null;
       let overlay = document.getElementById("periodOverlay");
       if (!overlay) {
@@ -10868,7 +11029,7 @@
       renderPeriodOverlay();
       overlay.scrollTop = 0;
     }
-    function periodEscHandler(e){if(e.key==="Escape"){if(periodSettingsOpen){periodSettingsOpen=false;renderPeriodOverlay();}else if(periodConfirmDay){periodConfirmDay="";periodSelectedDay="";renderPeriodOverlay();}else if(periodRegisterOpen){periodRegisterOpen=false;periodDraftDays=null;periodDraftSuggested=new Set();periodDraftRemovedSuggested=new Set();renderPeriodOverlay();}else if(periodHistoryOpen){periodHistoryOpen=false;renderPeriodOverlay();}else closePeriod();}}
+    function periodEscHandler(e){if(e.key==="Escape"){if(periodSettingsOpen){periodSettingsOpen=false;renderPeriodOverlay();}else if(periodManualOpen){periodManualOpen=false;renderPeriodOverlay();}else if(periodConfirmDay){periodConfirmDay="";periodSelectedDay="";renderPeriodOverlay();}else if(periodRegisterOpen){periodRegisterOpen=false;periodDraftDays=null;periodDraftSuggested=new Set();periodDraftRemovedSuggested=new Set();renderPeriodOverlay();}else if(periodHistoryOpen){periodHistoryOpen=false;renderPeriodOverlay();}else closePeriod();}}
     function closePeriod() {
       const overlay = document.getElementById("periodOverlay");
       if (overlay) overlay.remove();
@@ -10877,6 +11038,7 @@
       periodHistoryOpen=false;periodSettingsOpen=false;
       periodSelectedDay = "";
       periodImportOpen = false;
+      periodManualOpen = false;
       periodImportPreview = null;
       periodRegisterOpen=false;periodDraftDays=null;periodDraftSuggested=new Set();periodDraftRemovedSuggested=new Set();periodConfirmDay="";
     }
@@ -11094,8 +11256,8 @@
         </div>
         <div class="period-discreet-actions">
           <button type="button" id="periodHistoryBtn">Cronologia dei cicli ›</button>
-          <button type="button" id="periodImportToggleBtn">Importa storico</button>
-          <button type="button" id="periodManualToggleBtn">Aggiungi ciclo passato</button>
+          <button type="button" id="periodImportToggleBtn" aria-expanded="${periodImportOpen}" aria-controls="periodImportPanel">Importa storico</button>
+          <button type="button" id="periodManualToggleBtn" aria-expanded="${periodManualOpen}" aria-controls="periodManualPanel">Aggiungi ciclo passato</button>
           ${periodViewOffset!==0?`<button type="button" id="periodTodayBtn">Oggi</button>`:""}
         </div>
         <div id="periodExtra"></div>
@@ -11139,6 +11301,8 @@
       overlay.onclick=e=>{
         if(periodSettingsOpen&&!e.target.closest(".period-settings-pop")&&!e.target.closest("#periodSettingsBtn")){
           periodSettingsOpen=false;renderPeriodOverlay();return;}
+        if(periodManualOpen&&!e.target.closest("#periodManualPanel")&&!e.target.closest("#periodManualToggleBtn")){
+          periodManualOpen=false;renderPeriodOverlay();return;}
         if(!periodConfirmDay)return;
         if(e.target.closest(".period-inline-confirm")||e.target.closest("[data-period-day]"))return;
         periodConfirmDay="";periodSelectedDay="";renderPeriodOverlay();
@@ -11202,16 +11366,17 @@
         await savePeriodData({days,settings:{usualDuration:dur,usualCycleLength:cyc}},"Period è pronto ✓");
       };
       const extra=document.getElementById("periodExtra");
-      document.getElementById("periodImportToggleBtn").onclick=()=>{periodImportOpen=!periodImportOpen;periodImportPreview=null;renderPeriodExtra(extra);};
-      document.getElementById("periodManualToggleBtn").onclick=()=>{periodImportOpen=false;renderPeriodManual(extra);};
+      document.getElementById("periodImportToggleBtn").onclick=()=>{periodImportOpen=!periodImportOpen;periodManualOpen=false;periodImportPreview=null;renderPeriodOverlay();};
+      document.getElementById("periodManualToggleBtn").onclick=()=>{periodManualOpen=!periodManualOpen;periodImportOpen=false;periodImportPreview=null;renderPeriodOverlay();};
       if(periodImportOpen)renderPeriodExtra(extra);
+      else if(periodManualOpen)renderPeriodManual(extra);
     }
     function renderPeriodExtra(extra) {
       if (!extra) return;
       if (!periodImportOpen) { extra.innerHTML = ""; return; }
       const preview = periodImportPreview;
       extra.innerHTML = `
-      <div class="period-card">
+      <div class="period-card" id="periodImportPanel">
         <h3>Importa storico</h3>
         <p>Incolla una riga per ciclo, per esempio
            <b>08/12/2026 - 12/12/2026</b>, oppure singole date.
@@ -11256,7 +11421,7 @@
     function renderPeriodManual(extra) {
       if (!extra) return;
       extra.innerHTML = `
-      <div class="period-card">
+      <div class="period-card" id="periodManualPanel">
         <h3>Ciclo passato</h3>
         <form class="period-form" id="periodManualForm">
           <label class="period-field">Giorno di inizio
@@ -11281,15 +11446,16 @@
           if (!days[iso] && iso <= getTodayIsoKey()) days[iso] = true;
         }
         const settings = periodData.settings || { usualDuration: dur, usualCycleLength: 28 };
+        periodManualOpen = false;
         await savePeriodData({ days, settings }, "Ciclo aggiunto ✓");
       };
     }
 
 
     /* v43 Misure corporee schermata dedicata */
-    function bodyMeasuresEsc(e){if(e.key==="Escape"){if(bodyHeightEditOpen){bodyHeightEditOpen=false;renderBodyMeasures();}else if(bodyHistoryOpen){bodyHistoryOpen=false;renderBodyMeasures();}else closeBodyMeasures();}}
+    function bodyMeasuresEsc(e){if(e.key==="Escape"){if(bodyCircOpen){closeBodyCirc();}else if(bodyHeightEditOpen){bodyHeightEditOpen=false;renderBodyMeasures();}else if(bodyHistoryOpen){bodyHistoryOpen=false;renderBodyMeasures();}else closeBodyMeasures();}}
     function openBodyMeasures(){
-      if(!currentUser)return;bodyMeasuresOpen=true;bodyMeasureEditId="";bodyImportOpen=false;bodyImportPreview=null;bodyHistoryOpen=false;bodyWindowOffset=0;bodyHeightEditOpen=false;
+      if(!currentUser)return;bodyMeasuresOpen=true;bodyMeasureEditId="";bodyImportOpen=false;bodyImportPreview=null;bodyHistoryOpen=false;bodyWindowOffset=0;bodyHeightEditOpen=false;bodyCircOpen=false;
       let ov=document.getElementById("bodyMeasuresOverlay");
       if(!ov){ov=document.createElement("section");ov.id="bodyMeasuresOverlay";ov.className="period-overlay bm-overlay";
         ov.setAttribute("role","dialog");ov.setAttribute("aria-modal","true");ov.setAttribute("aria-label","Misure corporee");
@@ -11299,14 +11465,93 @@
       renderBodyMeasures();ov.scrollTop=0;
     }
     function closeBodyMeasures(){
+      const cov=document.getElementById("bodyCircOverlay");if(cov)cov.remove();bodyCircOpen=false;
       const ov=document.getElementById("bodyMeasuresOverlay");if(ov)ov.remove();
       document.body.classList.remove("period-open");document.documentElement.classList.remove("period-open");
-      document.removeEventListener("keydown",bodyMeasuresEsc);bodyMeasuresOpen=false;bodyHistoryOpen=false;bodyWindowOffset=0;bodyHeightEditOpen=false;
+      document.removeEventListener("keydown",bodyMeasuresEsc);bodyMeasuresOpen=false;bodyHistoryOpen=false;bodyWindowOffset=0;bodyHeightEditOpen=false;bodyCircOpen=false;
     }
     async function saveBodyMeasures(next,msg){
+      if(!("circumferences" in next))next={...next,circumferences:(personalData.bodyMeasures||{}).circumferences};
       const clean=normalizeBodyMeasures({...next,updatedAt:Date.now()});
       personalData.bodyMeasures=clean;renderBodyMeasures();refreshWorkoutsWidgetOnly();
       await saveOwnPersonalData({bodyMeasures:clean},{successMessage:msg||"Misure salvate ✓"});
+    }
+    const BODY_CIRC_FIELDS=[["neck","Collo"],["shoulders","Spalle"],["chest","Petto"],["underbust","Sottoseno"],["waist","Vita"],["hips","Fianchi"],["thigh","Coscia"],["calf","Polpaccio"],["arm","Braccio"],["wrist","Polso"]];
+    function closeBodyCirc(){
+      bodyCircOpen=false;
+      const cov=document.getElementById("bodyCircOverlay");if(cov)cov.remove();
+      renderBodyMeasures();
+    }
+    function openBodyCirc(){
+      bodyCircOpen=true;
+      let cov=document.getElementById("bodyCircOverlay");
+      if(!cov){cov=document.createElement("section");cov.id="bodyCircOverlay";
+        cov.className="period-overlay bm-overlay bm-circ-overlay";
+        cov.setAttribute("role","dialog");cov.setAttribute("aria-modal","true");
+        cov.setAttribute("aria-label","Misure del corpo");
+        document.body.appendChild(cov);}
+      renderBodyCirc();cov.scrollTop=0;
+    }
+    function renderBodyCirc(draftOverride){
+      const cov=document.getElementById("bodyCircOverlay");
+      if(!cov||!bodyCircOpen)return;
+      const m=normalizeBodyMeasures(personalData.bodyMeasures);
+      const circ=draftOverride||m.circumferences||{};
+      const fmtV=v=>String(v).replace(".",",");
+      cov.innerHTML=`<div class="period-shell">
+        <div class="period-head"><div class="period-kicker-top">MISURE DEL CORPO · SOLO TUE</div>
+        <button type="button" class="period-close" id="bmCircCloseBtn" aria-label="Chiudi Misure del corpo" style="margin-left:auto">×</button></div>
+        <div class="bm-body-stage"><div class="bm-circ-figure" id="bmCircFigure">${bodyFigureSvg(m,circ,{labels:true})}</div></div>
+        <div class="bm-body-caption">Tocca un'etichetta o un campo e inserisci i centimetri. Tutte facoltative.</div>
+        <div class="bm-circ-fields">
+          ${BODY_CIRC_FIELDS.map(([k,label])=>`
+          <div class="bm-circ-row"><label for="bmCirc-${k}">${label}</label>
+            <div class="bm-circ-step">
+              <button type="button" data-bm-circ-step="${k}:-1" aria-label="Diminuisci ${label.toLowerCase()}">−</button>
+              <input type="text" id="bmCirc-${k}" data-bm-circ="${k}" inputmode="decimal" autocomplete="off"
+                value="${circ[k]?fmtV(circ[k]):""}" placeholder="—" aria-label="${label} in centimetri">
+              <button type="button" data-bm-circ-step="${k}:1" aria-label="Aumenta ${label.toLowerCase()}">+</button>
+              <span>cm</span>
+            </div></div>`).join("")}
+          <button type="button" class="bm-circ-save" id="bmCircSaveBtn">Salva misure</button>
+        </div>
+      </div>`;
+      document.getElementById("bmCircCloseBtn").onclick=closeBodyCirc;
+      const draft=()=>{const out={};
+        cov.querySelectorAll("[data-bm-circ]").forEach(inp=>{
+          const v=Number(String(inp.value).trim().replace(",","."));
+          if(v>0)out[inp.dataset.bmCirc]=v;});
+        return out;};
+      const morph=()=>{const d=draft();
+        const fig=document.getElementById("bmCircFigure");
+        if(fig){fig.innerHTML=bodyFigureSvg(m,d,{labels:true});bindLabels();}
+        const main=document.getElementById("bmBodyFigure");
+        if(main)main.innerHTML=bodyFigureSvg(m,d);};
+      const bindLabels=()=>{
+        cov.querySelectorAll("[data-bm-circ-label]").forEach(g=>{
+          g.addEventListener("click",()=>{
+            const inp=document.getElementById("bmCirc-"+g.dataset.bmCircLabel);
+            if(inp){inp.scrollIntoView({block:"center",behavior:"smooth"});inp.focus();inp.select();}
+          });});};
+      bindLabels();
+      const estimate=k=>{const h=m.heightCm||168;
+        return Math.round({neck:h*.21,shoulders:h*.62,chest:h*.52,underbust:h*.45,waist:h*.42,hips:h*.54,thigh:h*.32,calf:h*.21,arm:h*.16,wrist:h*.095}[k]);};
+      cov.querySelectorAll("[data-bm-circ]").forEach(inp=>{
+        inp.addEventListener("input",morph);});
+      cov.querySelectorAll("[data-bm-circ-step]").forEach(b=>b.onclick=()=>{
+        const [k,deltaRaw]=b.dataset.bmCircStep.split(":");
+        const inp=document.getElementById("bmCirc-"+k);
+        const cur=Number(String(inp.value).trim().replace(",","."));
+        const next=(cur>0?cur:estimate(k))+Number(deltaRaw);
+        inp.value=String(Math.round(next*10)/10).replace(".",",");
+        morph();});
+      document.getElementById("bmCircSaveBtn").onclick=async()=>{
+        const d=draft();
+        const ranges={neck:[20,70],shoulders:[60,180],chest:[50,180],underbust:[45,170],waist:[40,180],hips:[50,200],thigh:[25,110],calf:[18,80],arm:[15,70],wrist:[8,35]};
+        for(const k of Object.keys(d)){
+          if(d[k]<ranges[k][0]||d[k]>ranges[k][1]){showToast("Controlla le misure del corpo.");return;}}
+        await saveBodyMeasures({heightCm:m.heightCm,weights:m.weights,circumferences:d},"Misure del corpo salvate ✓");
+        renderBodyCirc(d);};
     }
     function renderBodyMeasures(){
       const ov=document.getElementById("bodyMeasuresOverlay");if(!ov||!bodyMeasuresOpen)return;
@@ -11450,6 +11695,12 @@
             </div>
           </form>
         </div>`:""}
+        <div class="bm-body">
+          <div class="bm-body-stage"><div class="bm-body-figure" id="bmBodyFigure">${bodyFigureSvg(m)}</div></div>
+          <div class="bm-body-caption">${m.heightCm&&latest?`<b>${fmtKg(m.heightCm)} cm</b> · <b>${fmtKg(latest.kg)} kg</b>${bmi?` · IMC <b>${bmi.toFixed(1).replace(".",",")}</b>`:""}`:"Aggiungi altezza e peso per proporzionarla"}</div>
+          <button type="button" class="bm-circ-toggle" id="bmCircToggleBtn" aria-haspopup="dialog" aria-controls="bodyCircOverlay">
+            <span>Misure del corpo</span><span>Facoltative ›</span></button>
+        </div>
         <button type="button" class="bm-show-all" id="bmShowAllBtn"><span>Mostra tutti i dati</span><span aria-hidden="true">›</span></button>
       </div>`;
       document.getElementById("bmCloseBtn").onclick=closeBodyMeasures;
@@ -11599,6 +11850,7 @@
         bodyHeightEditOpen=false;
         await saveBodyMeasures({heightCm:h,weights:m.weights},"Altezza salvata ✓");};
       document.getElementById("bmImportToggleBtn").onclick=()=>{bodyImportOpen=!bodyImportOpen;bodyImportPreview=null;renderBodyMeasures();};
+      document.getElementById("bmCircToggleBtn").onclick=openBodyCirc;
       if(bodyImportOpen){
         const ta=document.getElementById("bmImportText");
         if(bodyImportPreview&&bodyImportPreview.text)ta.value=bodyImportPreview.text;
