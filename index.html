@@ -6885,6 +6885,135 @@
       box-shadow:0 0 0 2px rgba(217,169,92,.65),0 0 0 5px rgba(169,201,155,.28)!important}
     @media (prefers-reduced-motion:reduce){
       .entry-card.entry-push-highlight{transition:none}}
+
+    /* v39 Period: solo account Chia, calendario compatto C approvato */
+    .pref-row[data-pref-row="period"]{order:10}
+    .pref-row[data-pref-row="respiro-frasi"]{order:11}
+    .pref-row[data-pref-row="scorciatoie"]{order:12}
+    .period-pref-btn{width:100%;display:flex;align-items:center;gap:13px;
+      text-align:left;background:transparent;border:0;color:inherit;
+      font:inherit;cursor:pointer;padding:2px 0}
+    .period-pref-icon{flex:none;width:42px;height:42px;border-radius:50%;
+      display:inline-flex;align-items:center;justify-content:center;
+      background:#e4edda;color:#1e4634;font-size:19px}
+    body[data-theme="dark"] .period-pref-icon{background:#2c4a38;color:#e8c98a}
+    .period-pref-main{flex:1;min-width:0}
+    .period-pref-title{display:block;font-weight:800;font-size:16px}
+    .period-pref-sub{display:block;margin-top:2px;font-size:13px;color:var(--ink-muted)}
+    .period-overlay{position:fixed;inset:0;z-index:3300;overflow-y:auto;
+      overscroll-behavior:contain;background:#f7f3ea;color:#22301f;
+      -webkit-overflow-scrolling:touch}
+    .period-overlay.hidden{display:none!important}
+    body[data-theme="dark"] .period-overlay{background:#0f241a;color:#f3ebd8}
+    .period-shell{max-width:880px;margin:0 auto;padding:22px 20px 110px}
+    .period-head{display:flex;align-items:flex-start;gap:14px;
+      padding-bottom:16px;border-bottom:1px solid var(--border)}
+    body[data-theme="dark"] .period-head{border-color:rgba(220,210,185,.22)}
+    .period-back{flex:none;width:44px;height:44px;border-radius:50%;
+      border:1px solid var(--border);background:transparent;color:inherit;
+      font-size:22px;cursor:pointer}
+    body[data-theme="dark"] .period-back{border-color:rgba(220,210,185,.35)}
+    .period-title{font-family:'Playfair Display',Georgia,serif;font-size:38px;
+      line-height:1;font-weight:650;margin:0}
+    .period-sub{margin-top:5px;color:var(--ink-muted);font-size:14px}
+    .period-moon{margin-left:auto;color:#b98a3e;font-size:24px;line-height:1}
+    body[data-theme="dark"] .period-moon{color:#e8c98a}
+    .period-summary{display:grid;grid-template-columns:1fr 1fr;gap:0;
+      margin:20px 0 8px;border:1px solid var(--border);border-radius:20px;
+      padding:16px 18px;background:rgba(255,253,248,.55)}
+    body[data-theme="dark"] .period-summary{background:#173325;
+      border-color:rgba(220,210,185,.22)}
+    .period-summary>div+div{border-left:1px solid var(--border);padding-left:18px}
+    body[data-theme="dark"] .period-summary>div+div{border-color:rgba(220,210,185,.22)}
+    .period-kicker{font-size:10.5px;font-weight:800;letter-spacing:.18em;
+      color:#9a6a35;text-transform:uppercase}
+    body[data-theme="dark"] .period-kicker{color:#e8c98a}
+    .period-big{font-family:'Playfair Display',Georgia,serif;font-size:25px;
+      font-weight:650;margin-top:5px}
+    .period-small{font-size:13px;color:var(--ink-muted);margin-top:3px}
+    .period-averages{display:flex;flex-wrap:wrap;gap:8px 18px;margin:12px 2px 0;
+      font-size:13.5px;color:var(--ink-muted)}
+    .period-averages b{color:inherit}
+    .period-nav{display:flex;align-items:center;gap:10px;margin:22px 0 4px}
+    .period-nav-btn{width:40px;height:40px;border-radius:50%;cursor:pointer;
+      border:1px solid var(--border);background:transparent;color:inherit;font-size:19px}
+    body[data-theme="dark"] .period-nav-btn{border-color:rgba(220,210,185,.35)}
+    .period-today-btn{margin-left:auto;border:1px solid var(--border);
+      background:transparent;color:inherit;border-radius:999px;
+      padding:9px 16px;font:inherit;font-weight:700;cursor:pointer}
+    body[data-theme="dark"] .period-today-btn{border-color:rgba(220,210,185,.35)}
+    .period-months{display:grid;grid-template-columns:1fr;gap:8px;touch-action:pan-y}
+    @media(min-width:720px){.period-months{grid-template-columns:1fr 1fr;gap:34px}}
+    .period-month-title{font-family:'Playfair Display',Georgia,serif;
+      font-size:24px;font-weight:650;margin:18px 0 10px}
+    .period-week,.period-grid{display:grid;grid-template-columns:repeat(7,1fr);
+      gap:4px;text-align:center}
+    .period-week span{font-size:11px;font-weight:700;color:var(--ink-muted);
+      padding:4px 0}
+    .period-day{position:relative;aspect-ratio:1;max-height:52px;border:0;
+      background:transparent;color:inherit;border-radius:50%;font:inherit;
+      font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+    .period-day.is-real{background:#b96a4b;color:#fff8ec;font-weight:800}
+    .period-day.is-real.flow-light{background:#cf8a68}
+    .period-day.is-real.flow-heavy{background:#9e4f35}
+    .period-day.is-predicted{border:2px dotted #c49a4a;color:inherit}
+    .period-day.is-ovulation{box-shadow:inset 0 0 0 2px #8fae8b;font-weight:800}
+    .period-day.is-ovulation::after{content:"";position:absolute;bottom:5px;
+      width:5px;height:5px;border-radius:50%;background:#c49a4a}
+    .period-day.is-today{outline:2px solid currentColor;outline-offset:-2px}
+    .period-day.is-selected{box-shadow:0 0 0 2px var(--card),0 0 0 4px currentColor}
+    .period-legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin:18px 2px 0;
+      font-size:13px;color:var(--ink-muted)}
+    .period-dot{display:inline-block;width:10px;height:10px;border-radius:50%;
+      margin-right:6px;vertical-align:-1px}
+    .period-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+    .period-add{position:sticky;bottom:22px;display:block;margin:26px auto 0;
+      border:0;border-radius:999px;padding:15px 34px;background:#a9c99b;
+      color:#173325;font:inherit;font-size:17px;font-weight:800;cursor:pointer;
+      box-shadow:0 10px 28px rgba(10,30,20,.28)}
+    .period-secondary{border:1px solid var(--border);background:transparent;
+      color:inherit;border-radius:999px;padding:11px 18px;font:inherit;
+      font-weight:700;cursor:pointer}
+    body[data-theme="dark"] .period-secondary{border-color:rgba(220,210,185,.35)}
+    .period-card{border:1px solid var(--border);border-radius:22px;
+      padding:20px;margin-top:22px;background:rgba(255,253,248,.6)}
+    body[data-theme="dark"] .period-card{background:#173325;
+      border-color:rgba(220,210,185,.22)}
+    .period-card h3{font-family:'Playfair Display',Georgia,serif;font-size:25px;
+      margin:0 0 6px;font-weight:650}
+    .period-card p{color:var(--ink-muted);line-height:1.5;font-size:14.5px}
+    .period-form{display:grid;gap:14px;margin-top:16px}
+    .period-field{display:grid;gap:6px;font-size:13px;font-weight:700}
+    .period-field input,.period-field textarea,.period-field select{
+      width:100%;box-sizing:border-box;border:1px solid var(--border);
+      border-radius:14px;padding:12px 14px;background:#fffdf8;color:#22301f;
+      font:inherit;font-size:16px}
+    body[data-theme="dark"] .period-field input,
+    body[data-theme="dark"] .period-field textarea,
+    body[data-theme="dark"] .period-field select{background:#0f241a;color:#f3ebd8;
+      border-color:rgba(220,210,185,.35)}
+    .period-sheet{position:fixed;left:12px;right:12px;bottom:12px;z-index:3310;
+      max-width:560px;margin:0 auto;background:#f7efdd;color:#22301f;
+      border-radius:26px;padding:20px;box-shadow:0 18px 50px rgba(5,20,12,.4)}
+    .period-sheet.hidden{display:none!important}
+    .period-sheet-head{display:flex;justify-content:space-between;align-items:baseline}
+    .period-sheet-date{font-size:20px;font-weight:800}
+    .period-sheet-label{color:#6d6759;font-size:14px}
+    .period-flow-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
+    .period-flow{border:1px solid #9db39a;background:transparent;color:#22301f;
+      border-radius:999px;padding:13px 6px;font:inherit;font-weight:700;cursor:pointer}
+    .period-flow.active{background:#1e4634;color:#f7f3ea;border-color:#1e4634}
+    .period-remove{width:100%;margin-top:14px;border:1.5px solid #b96a4b;
+      color:#a44f33;background:transparent;border-radius:999px;padding:14px;
+      font:inherit;font-weight:800;cursor:pointer}
+    .period-cancel{width:100%;margin-top:8px;border:0;background:transparent;
+      color:#4c5548;padding:11px;font:inherit;cursor:pointer}
+    .period-sheet-note{text-align:center;color:#6d6759;font-size:13.5px;
+      line-height:1.45;margin:6px 0 0}
+    .period-import-preview{white-space:pre-line;font-size:14px;line-height:1.55;
+      border:1px dashed var(--border);border-radius:14px;padding:13px 15px}
+    body[data-theme="dark"] .period-import-preview{border-color:rgba(220,210,185,.35)}
+    .period-disclaimer{font-size:12.5px;color:var(--ink-muted);margin-top:20px;line-height:1.5}
   </style>
 </head>
 <body>
@@ -7929,6 +8058,14 @@
     };
     let preferencesPanelOpen = false;
     let breathPhrasesEditorOpen = false; /* v32: editor frasi collassato */
+    /* v39 Period: solo Chia. periodData resta vuoto per Samu e non
+       viene mai letto/scritto nel suo account. */
+    let periodData = { days: {}, settings: null, updatedAt: 0 };
+    let periodLoaded = false;
+    let periodViewOffset = 0;
+    let periodSelectedDay = "";
+    let periodImportOpen = false;
+    let periodImportPreview = null;
     /* 21: firma dell'ultimo render del pannello preferenze. Gli snapshot
        Firestore lo ri-renderizzavano anche a contenuto invariato mentre
        Chiara scorreva su iPhone (innerHTML sostituito sotto le dita =
@@ -8091,6 +8228,10 @@
         }
         if (Array.isArray(d.timeCapsules)) timeCapsules = d.timeCapsules;
         if (d.personalData) applyOwnPersonalData(d.personalData);
+        if (currentUser === "chiara" && d.periodData) {
+          periodData = normalizePeriodData(d.periodData);
+          periodLoaded = true;
+        }
         if (typeof d.stickyNote === "string" && stickyNoteTextarea
             && document.activeElement !== stickyNoteTextarea) {
           stickyNoteTextarea.value = d.stickyNote;
@@ -8119,6 +8260,7 @@
           privateDrafts,
           timeCapsules,
           personalData,
+          ...(currentUser === "chiara" ? { periodData } : {}),
           stickyNote: stickyNoteTextarea ? stickyNoteTextarea.value : ""
         }
       };
@@ -9998,6 +10140,503 @@
       }
     }, true);
 
+    /* ===== v39 Period (solo Chia) =====
+       Dati: campo aggiuntivo periodData nel documento privato esistente
+       taccuino_private_notes/<uid di Chia>, merge mirato. Per Samu
+       nessuna voce, nessun overlay, nessuna lettura/scrittura.
+       Solo date + flusso; previsioni stimate dai dati reali. */
+    const PERIOD_FLOWS = ["light", "medium", "heavy"];
+    const PERIOD_FLOW_LABELS = { light: "Leggero", medium: "Medio", heavy: "Abbondante" };
+    const PERIOD_MONTHS = ["gennaio","febbraio","marzo","aprile","maggio","giugno",
+      "luglio","agosto","settembre","ottobre","novembre","dicembre"];
+
+    function normalizePeriodData(raw) {
+      const src = raw && typeof raw === "object" ? raw : {};
+      const days = {};
+      if (src.days && typeof src.days === "object") {
+        Object.entries(src.days).forEach(([k, v]) => {
+          if (/^\d{4}-\d{2}-\d{2}$/.test(k) && periodParseIso(k)
+              && PERIOD_FLOWS.includes(v)) days[k] = v;
+        });
+      }
+      let settings = null;
+      if (src.settings && typeof src.settings === "object") {
+        const dur = Math.min(14, Math.max(1, Math.round(Number(src.settings.usualDuration) || 5)));
+        const cyc = Math.min(60, Math.max(15, Math.round(Number(src.settings.usualCycleLength) || 28)));
+        settings = { usualDuration: dur, usualCycleLength: cyc };
+      }
+      return { days, settings, updatedAt: Number(src.updatedAt || 0) };
+    }
+    function getPeriodLocalKey() {
+      return `taccuino_period_${currentAuthUid || "guest"}`;
+    }
+    function loadPeriodLocalCache() {
+      if (currentUser !== "chiara") return;
+      try {
+        const raw = localStorage.getItem(getPeriodLocalKey());
+        if (raw) { periodData = normalizePeriodData(JSON.parse(raw)); periodLoaded = true; }
+      } catch (_) {}
+    }
+    function periodParseIso(iso) {
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ""));
+      if (!m) return null;
+      const y = +m[1], mo = +m[2], d = +m[3];
+      const dt = new Date(Date.UTC(y, mo - 1, d));
+      if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1
+          || dt.getUTCDate() !== d) return null;
+      return dt;
+    }
+    function periodIsoOf(dt) {
+      return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, "0")}-${String(dt.getUTCDate()).padStart(2, "0")}`;
+    }
+    function periodAddDays(iso, n) {
+      const dt = periodParseIso(iso);
+      dt.setUTCDate(dt.getUTCDate() + n);
+      return periodIsoOf(dt);
+    }
+    function periodDiffDays(a, b) {
+      return Math.round((periodParseIso(b) - periodParseIso(a)) / 86400000);
+    }
+    function periodFormatDay(iso, withYear = false) {
+      const dt = periodParseIso(iso);
+      if (!dt) return iso;
+      return `${dt.getUTCDate()} ${PERIOD_MONTHS[dt.getUTCMonth()]}${withYear ? " " + dt.getUTCFullYear() : ""}`;
+    }
+    function periodMedian(nums) {
+      if (!nums.length) return null;
+      const sorted = [...nums].sort((a, b) => a - b);
+      const mid = Math.floor(sorted.length / 2);
+      return sorted.length % 2 ? sorted[mid]
+        : Math.round((sorted[mid - 1] + sorted[mid]) / 2);
+    }
+    /* Gruppi di giorni consecutivi = cicli registrati. */
+    function periodGroups(days = periodData.days) {
+      const keys = Object.keys(days).sort();
+      const groups = [];
+      keys.forEach((k) => {
+        const last = groups[groups.length - 1];
+        if (last && periodDiffDays(last.end, k) === 1) {
+          last.end = k; last.length += 1;
+        } else groups.push({ start: k, end: k, length: 1 });
+      });
+      return groups;
+    }
+    function periodStats(todayIso = getTodayIsoKey()) {
+      const groups = periodGroups();
+      const settings = periodData.settings || { usualDuration: 5, usualCycleLength: 28 };
+      const cycleLens = [];
+      for (let i = 1; i < groups.length; i++) {
+        const len = periodDiffDays(groups[i - 1].start, groups[i].start);
+        if (len >= 15 && len <= 60) cycleLens.push(len);
+      }
+      const recentCycles = cycleLens.slice(-6);
+      const cycleLength = recentCycles.length
+        ? periodMedian(recentCycles) : settings.usualCycleLength;
+      const recentDurations = groups.slice(-6).map((g) => g.length);
+      const duration = recentDurations.length
+        ? Math.min(14, Math.max(1, periodMedian(recentDurations)))
+        : settings.usualDuration;
+      let nextStart = null;
+      if (groups.length) {
+        nextStart = periodAddDays(groups[groups.length - 1].start, cycleLength);
+        /* Se il previsto e' passato da piu' della sua durata, avanza
+           al ciclo successivo: il calendario futuro resta sensato. */
+        let guard = 0;
+        while (periodDiffDays(nextStart, todayIso) > duration && guard < 24) {
+          nextStart = periodAddDays(nextStart, cycleLength);
+          guard += 1;
+        }
+      }
+      const predicted = new Set();
+      const ovulations = new Set();
+      if (nextStart) {
+        for (let c = 0; c < 4; c++) {
+          const start = periodAddDays(nextStart, c * cycleLength);
+          for (let d = 0; d < duration; d++) predicted.add(periodAddDays(start, d));
+          ovulations.add(periodAddDays(start, -14));
+        }
+        /* Ovulazione del ciclo in corso (prima del prossimo previsto). */
+        ovulations.add(periodAddDays(nextStart, -14));
+      }
+      return {
+        groups, cycleLength, duration, nextStart,
+        ovulation: nextStart ? periodAddDays(nextStart, -14) : null,
+        predicted, ovulations,
+        avgCycle: cycleLens.length ? periodMedian(cycleLens.slice(-6)) : null,
+        avgDuration: groups.length ? duration : null
+      };
+    }
+    async function savePeriodData(next, successMessage = "") {
+      if (currentUser !== "chiara") return false;
+      periodData = normalizePeriodData({ ...next, updatedAt: Date.now() });
+      periodLoaded = true;
+      try { localStorage.setItem(getPeriodLocalKey(), JSON.stringify(periodData)); } catch (_) {}
+      scheduleOfflineSnapshotSave();
+      renderPeriodOverlay();
+      const ownerId = getPrivateNoteOwnerId();
+      if (!ownerId) return false;
+      return safeCloudSave({
+        saveFn: () => setDoc(doc(db, "taccuino_private_notes", ownerId), {
+          ownerUid: currentAuthUid || null,
+          profile: "chiara",
+          periodData,
+          updatedAt: Date.now()
+        }, { merge: true }),
+        backupTag: "periodData_chiara",
+        backupPayload: { days: Object.keys(periodData.days).length },
+        successMessage,
+        errorMessage: "Salvataggio Period non riuscito"
+      });
+    }
+    /* Import storico: righe "gg/mm/aaaa - gg/mm/aaaa", singole date,
+       anche aaaa-mm-gg; flusso facoltativo in fondo alla riga. */
+    function periodParseImport(text) {
+      const found = {};
+      const errors = [];
+      let duplicates = 0;
+      const dateRe = /(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})|(\d{4})-(\d{1,2})-(\d{1,2})/g;
+      String(text || "").split(/\n+/).map((l) => l.trim()).filter(Boolean)
+        .forEach((line) => {
+          const dates = [];
+          let m;
+          dateRe.lastIndex = 0;
+          while ((m = dateRe.exec(line)) !== null) {
+            const iso = m[4]
+              ? `${m[4]}-${String(m[5]).padStart(2, "0")}-${String(m[6]).padStart(2, "0")}`
+              : `${m[3]}-${String(m[2]).padStart(2, "0")}-${String(m[1]).padStart(2, "0")}`;
+            if (!periodParseIso(iso)) { dates.push(null); }
+            else dates.push(iso);
+          }
+          if (!dates.length || dates.includes(null) || dates.length > 2) {
+            errors.push(line);
+            return;
+          }
+          const lower = line.toLowerCase();
+          const flow = /abbondante|heavy/.test(lower) ? "heavy"
+            : /leggero|light/.test(lower) ? "light" : "medium";
+          const start = dates[0];
+          const end = dates[1] || dates[0];
+          const span = periodDiffDays(start, end);
+          if (span < 0 || span > 20) { errors.push(line); return; }
+          for (let d = 0; d <= span; d++) {
+            const iso = periodAddDays(start, d);
+            if (found[iso] || periodData.days[iso]) duplicates += 1;
+            else found[iso] = flow;
+          }
+        });
+      return { found, errors, duplicates };
+    }
+
+    function openPeriod() {
+      if (currentUser !== "chiara") return;
+      if (window.__closeProfileMenu) window.__closeProfileMenu();
+      loadPeriodLocalCache();
+      periodViewOffset = 0;
+      periodSelectedDay = "";
+      periodImportOpen = false;
+      periodImportPreview = null;
+      let overlay = document.getElementById("periodOverlay");
+      if (!overlay) {
+        overlay = document.createElement("section");
+        overlay.id = "periodOverlay";
+        overlay.className = "period-overlay hidden";
+        overlay.setAttribute("role", "dialog");
+        overlay.setAttribute("aria-modal", "true");
+        overlay.setAttribute("aria-label", "Period");
+        document.body.appendChild(overlay);
+      }
+      overlay.classList.remove("hidden");
+      renderPeriodOverlay();
+      overlay.scrollTop = 0;
+    }
+    function closePeriod() {
+      const overlay = document.getElementById("periodOverlay");
+      if (overlay) overlay.remove();
+      periodSelectedDay = "";
+      periodImportOpen = false;
+      periodImportPreview = null;
+    }
+    function periodMonthHtml(year, month, stats, todayIso) {
+      const first = new Date(Date.UTC(year, month, 1));
+      const lead = (first.getUTCDay() + 6) % 7; /* lunedi' = 0 */
+      const daysInMonth = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+      let cells = "";
+      for (let i = 0; i < lead; i++) cells += "<span></span>";
+      for (let d = 1; d <= daysInMonth; d++) {
+        const iso = `${year}-${String(month + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+        const flow = periodData.days[iso];
+        const classes = ["period-day"];
+        if (flow) classes.push("is-real", `flow-${flow}`);
+        else if (stats.predicted.has(iso)) classes.push("is-predicted");
+        if (stats.ovulations.has(iso) && !flow) classes.push("is-ovulation");
+        if (iso === todayIso) classes.push("is-today");
+        if (iso === periodSelectedDay) classes.push("is-selected");
+        const label = flow ? `${periodFormatDay(iso, true)}, flusso ${PERIOD_FLOW_LABELS[flow].toLowerCase()}`
+          : stats.predicted.has(iso) ? `${periodFormatDay(iso, true)}, ciclo previsto`
+          : stats.ovulations.has(iso) ? `${periodFormatDay(iso, true)}, ovulazione stimata`
+          : periodFormatDay(iso, true);
+        cells += `<button type="button" class="${classes.join(" ")}" data-period-day="${iso}" aria-label="${escapeHtml(label)}">${d}</button>`;
+      }
+      return `<div class="period-month">
+        <h3 class="period-month-title">${PERIOD_MONTHS[month][0].toUpperCase() + PERIOD_MONTHS[month].slice(1)} ${year}</h3>
+        <div class="period-week" aria-hidden="true"><span>L</span><span>M</span><span>M</span><span>G</span><span>V</span><span>S</span><span>D</span></div>
+        <div class="period-grid">${cells}</div>
+      </div>`;
+    }
+    function renderPeriodOverlay() {
+      const overlay = document.getElementById("periodOverlay");
+      if (!overlay || currentUser !== "chiara") return;
+      const todayIso = getTodayIsoKey();
+      const stats = periodStats(todayIso);
+      const hasData = Object.keys(periodData.days).length > 0;
+      const needsSetup = !hasData && !periodData.settings;
+      const base = periodParseIso(todayIso);
+      const startMonth = new Date(Date.UTC(
+        base.getUTCFullYear(), base.getUTCMonth() + periodViewOffset, 1));
+      const nextMonth = new Date(Date.UTC(
+        startMonth.getUTCFullYear(), startMonth.getUTCMonth() + 1, 1));
+      const inDays = stats.nextStart ? periodDiffDays(todayIso, stats.nextStart) : null;
+      const inLabel = inDays === null ? ""
+        : inDays === 0 ? "oggi"
+        : inDays === 1 ? "domani"
+        : inDays > 1 ? `tra ${inDays} giorni`
+        : `${Math.abs(inDays)} giorni fa (stima)`;
+      const selectedFlow = periodSelectedDay ? periodData.days[periodSelectedDay] : null;
+
+      overlay.innerHTML = `
+      <div class="period-shell">
+        <div class="period-head">
+          <button type="button" class="period-back" id="periodBackBtn" aria-label="Chiudi Period">‹</button>
+          <div>
+            <h2 class="period-title">Period</h2>
+            <div class="period-sub">Solo per te</div>
+          </div>
+          <span class="period-moon" aria-hidden="true">◐</span>
+        </div>
+
+        ${needsSetup ? `
+        <div class="period-card">
+          <h3>Cominciamo da qui</h3>
+          <p>Segna l'ultimo ciclo: da lì calcolo previsto e ovulazione stimata,
+             poi si aggiustano coi tuoi dati. Oppure importa lo storico.</p>
+          <form class="period-form" id="periodSetupForm">
+            <label class="period-field">Inizio ultimo ciclo
+              <input type="date" id="periodSetupStart" required max="${todayIso}">
+            </label>
+            <label class="period-field">Durata abituale (giorni)
+              <input type="number" id="periodSetupDuration" min="1" max="14" value="5" required>
+            </label>
+            <label class="period-field">Lunghezza abituale del ciclo (giorni)
+              <input type="number" id="periodSetupCycle" min="15" max="60" value="28" required>
+            </label>
+            <button type="submit" class="period-add" style="position:static;margin:4px auto 0">Salva e inizia</button>
+          </form>
+        </div>` : `
+        <div class="period-summary">
+          <div>
+            <div class="period-kicker">Prossimo previsto</div>
+            <div class="period-big">${stats.nextStart ? periodFormatDay(stats.nextStart) : "—"}</div>
+            <div class="period-small">${escapeHtml(inLabel)}</div>
+          </div>
+          <div>
+            <div class="period-kicker">Ovulazione stimata</div>
+            <div class="period-big">${stats.ovulation ? periodFormatDay(stats.ovulation) : "—"}</div>
+            <div class="period-small">stima dai tuoi dati</div>
+          </div>
+        </div>
+        <div class="period-averages">
+          ${stats.avgDuration ? `<span>Durata media <b>${stats.avgDuration} giorni</b></span>` : ""}
+          ${stats.avgCycle ? `<span>Ciclo medio <b>${stats.avgCycle} giorni</b></span>` : ""}
+        </div>`}
+
+        <div class="period-nav">
+          <button type="button" class="period-nav-btn" id="periodPrevBtn" aria-label="Mesi precedenti">‹</button>
+          <button type="button" class="period-nav-btn" id="periodNextBtn" aria-label="Mesi successivi">›</button>
+          <button type="button" class="period-today-btn" id="periodTodayBtn">Oggi</button>
+        </div>
+        <div class="period-months" id="periodMonths">
+          ${periodMonthHtml(startMonth.getUTCFullYear(), startMonth.getUTCMonth(), stats, todayIso)}
+          ${periodMonthHtml(nextMonth.getUTCFullYear(), nextMonth.getUTCMonth(), stats, todayIso)}
+        </div>
+        <div class="period-legend">
+          <span><i class="period-dot" style="background:#b96a4b"></i>Ciclo</span>
+          <span><i class="period-dot" style="border:2px dotted #c49a4a;background:transparent"></i>Previsto</span>
+          <span><i class="period-dot" style="border:2px solid #8fae8b;background:transparent"></i>Ovulazione stimata</span>
+        </div>
+
+        <div class="period-actions">
+          <button type="button" class="period-secondary" id="periodImportToggleBtn">Importa storico</button>
+          <button type="button" class="period-secondary" id="periodManualToggleBtn">Aggiungi ciclo passato</button>
+        </div>
+        <div id="periodExtra"></div>
+
+        <button type="button" class="period-add" id="periodAddTodayBtn">+ Aggiungi</button>
+        <p class="period-disclaimer">Le date previste e l'ovulazione sono stime
+          calcolate dai giorni che segni: utili per orientarti, non sono un
+          metodo contraccettivo.</p>
+      </div>
+      ${periodSelectedDay ? `
+      <div class="period-sheet" role="dialog" aria-label="Giorno selezionato">
+        <div class="period-sheet-head">
+          <span class="period-sheet-date">${periodFormatDay(periodSelectedDay)}</span>
+          <span class="period-sheet-label">Flusso</span>
+        </div>
+        <div class="period-flow-row">
+          ${PERIOD_FLOWS.map((f) => `<button type="button" class="period-flow ${selectedFlow === f ? "active" : ""}" data-period-flow="${f}" aria-pressed="${selectedFlow === f}">${PERIOD_FLOW_LABELS[f]}</button>`).join("")}
+        </div>
+        ${selectedFlow ? `<button type="button" class="period-remove" id="periodRemoveDayBtn">Togli questo giorno</button>` : ""}
+        <button type="button" class="period-cancel" id="periodSheetCancelBtn">Annulla</button>
+        ${selectedFlow ? `<p class="period-sheet-note">Si toglie solo questo giorno,<br>gli altri restano segnati.</p>` : ""}
+      </div>` : ""}`;
+
+      document.getElementById("periodBackBtn").onclick = closePeriod;
+      document.getElementById("periodPrevBtn").onclick = () => { periodViewOffset -= 1; renderPeriodOverlay(); };
+      document.getElementById("periodNextBtn").onclick = () => { periodViewOffset += 1; renderPeriodOverlay(); };
+      document.getElementById("periodTodayBtn").onclick = () => { periodViewOffset = 0; renderPeriodOverlay(); };
+      document.getElementById("periodAddTodayBtn").onclick = () => {
+        periodViewOffset = 0;
+        periodSelectedDay = todayIso;
+        renderPeriodOverlay();
+      };
+      overlay.querySelectorAll("[data-period-day]").forEach((btn) => {
+        btn.onclick = () => { periodSelectedDay = btn.dataset.periodDay; renderPeriodOverlay(); };
+      });
+      /* Swipe orizzontale tra i mesi */
+      const monthsEl = document.getElementById("periodMonths");
+      let touchX = null;
+      monthsEl.addEventListener("touchstart", (e) => { touchX = e.touches[0].clientX; }, { passive: true });
+      monthsEl.addEventListener("touchend", (e) => {
+        if (touchX === null) return;
+        const dx = e.changedTouches[0].clientX - touchX;
+        touchX = null;
+        if (Math.abs(dx) < 56) return;
+        periodViewOffset += dx < 0 ? 1 : -1;
+        renderPeriodOverlay();
+      }, { passive: true });
+
+      const setupForm = document.getElementById("periodSetupForm");
+      if (setupForm) {
+        setupForm.onsubmit = async (e) => {
+          e.preventDefault();
+          const start = document.getElementById("periodSetupStart").value;
+          const dur = Math.min(14, Math.max(1, Number(document.getElementById("periodSetupDuration").value) || 5));
+          const cyc = Math.min(60, Math.max(15, Number(document.getElementById("periodSetupCycle").value) || 28));
+          if (!periodParseIso(start)) { showToast("Scegli la data di inizio dell'ultimo ciclo."); return; }
+          const days = { ...periodData.days };
+          for (let d = 0; d < dur; d++) days[periodAddDays(start, d)] = "medium";
+          await savePeriodData({ days, settings: { usualDuration: dur, usualCycleLength: cyc } },
+            "Period è pronto ✓");
+        };
+      }
+      overlay.querySelectorAll("[data-period-flow]").forEach((btn) => {
+        btn.onclick = async () => {
+          const days = { ...periodData.days, [periodSelectedDay]: btn.dataset.periodFlow };
+          const settings = periodData.settings || { usualDuration: 5, usualCycleLength: 28 };
+          periodSelectedDay = "";
+          await savePeriodData({ days, settings });
+        };
+      });
+      const removeBtn = document.getElementById("periodRemoveDayBtn");
+      if (removeBtn) removeBtn.onclick = async () => {
+        const days = { ...periodData.days };
+        delete days[periodSelectedDay];
+        periodSelectedDay = "";
+        await savePeriodData({ days, settings: periodData.settings });
+      };
+      const cancelBtn = document.getElementById("periodSheetCancelBtn");
+      if (cancelBtn) cancelBtn.onclick = () => { periodSelectedDay = ""; renderPeriodOverlay(); };
+
+      const extra = document.getElementById("periodExtra");
+      document.getElementById("periodImportToggleBtn").onclick = () => {
+        periodImportOpen = !periodImportOpen;
+        periodImportPreview = null;
+        renderPeriodExtra(extra);
+      };
+      document.getElementById("periodManualToggleBtn").onclick = () => {
+        periodImportOpen = false;
+        renderPeriodManual(extra);
+      };
+      if (periodImportOpen) renderPeriodExtra(extra);
+    }
+    function renderPeriodExtra(extra) {
+      if (!extra) return;
+      if (!periodImportOpen) { extra.innerHTML = ""; return; }
+      const preview = periodImportPreview;
+      extra.innerHTML = `
+      <div class="period-card">
+        <h3>Importa storico</h3>
+        <p>Incolla una riga per ciclo, per esempio
+           <b>08/12/2026 - 12/12/2026</b>, oppure singole date.
+           I giorni già segnati vengono saltati.</p>
+        <form class="period-form" id="periodImportForm">
+          <label class="period-field">Date da importare
+            <textarea id="periodImportText" rows="6" placeholder="08/12/2026 - 12/12/2026&#10;10/11/2026 - 14/11/2026"></textarea>
+          </label>
+          ${preview ? `<div class="period-import-preview">${escapeHtml(preview.label)}</div>` : ""}
+          <div class="period-actions" style="margin-top:0">
+            <button type="submit" class="period-secondary">Controlla</button>
+            ${preview && Object.keys(preview.found).length
+              ? `<button type="button" class="period-secondary" id="periodImportConfirmBtn">Importa ${Object.keys(preview.found).length} giorni</button>` : ""}
+          </div>
+        </form>
+      </div>`;
+      const textarea = document.getElementById("periodImportText");
+      if (preview && preview.text) textarea.value = preview.text;
+      document.getElementById("periodImportForm").onsubmit = (e) => {
+        e.preventDefault();
+        const text = textarea.value;
+        const result = periodParseImport(text);
+        const n = Object.keys(result.found).length;
+        let label = `${n} nuovi giorni da importare`;
+        if (result.duplicates) label += ` · ${result.duplicates} già segnati (saltati)`;
+        if (result.errors.length) {
+          label += `\nRighe non capite (${result.errors.length}):\n`
+            + result.errors.slice(0, 5).join("\n");
+        }
+        periodImportPreview = { ...result, text, label };
+        renderPeriodExtra(extra);
+      };
+      const confirmBtn = document.getElementById("periodImportConfirmBtn");
+      if (confirmBtn) confirmBtn.onclick = async () => {
+        const days = { ...periodData.days, ...periodImportPreview.found };
+        const settings = periodData.settings || { usualDuration: 5, usualCycleLength: 28 };
+        periodImportOpen = false;
+        periodImportPreview = null;
+        await savePeriodData({ days, settings }, "Storico importato ✓");
+      };
+    }
+    function renderPeriodManual(extra) {
+      if (!extra) return;
+      extra.innerHTML = `
+      <div class="period-card">
+        <h3>Ciclo passato</h3>
+        <form class="period-form" id="periodManualForm">
+          <label class="period-field">Giorno di inizio
+            <input type="date" id="periodManualStart" required>
+          </label>
+          <label class="period-field">Durata (giorni)
+            <input type="number" id="periodManualDuration" min="1" max="14" value="5" required>
+          </label>
+          <div class="period-actions" style="margin-top:0">
+            <button type="submit" class="period-secondary">Aggiungi ciclo</button>
+          </div>
+        </form>
+      </div>`;
+      document.getElementById("periodManualForm").onsubmit = async (e) => {
+        e.preventDefault();
+        const start = document.getElementById("periodManualStart").value;
+        const dur = Math.min(14, Math.max(1, Number(document.getElementById("periodManualDuration").value) || 5));
+        if (!periodParseIso(start)) { showToast("Scegli il giorno di inizio."); return; }
+        const days = { ...periodData.days };
+        for (let d = 0; d < dur; d++) {
+          const iso = periodAddDays(start, d);
+          if (!days[iso]) days[iso] = "medium";
+        }
+        const settings = periodData.settings || { usualDuration: dur, usualCycleLength: 28 };
+        await savePeriodData({ days, settings }, "Ciclo aggiunto ✓");
+      };
+    }
+
     function renderPreferencesPanel() {
       if (!currentUser || !preferencesPanelBody) return;
       const ownName = getDisplayName(currentUser);
@@ -10131,6 +10770,18 @@
         </div>
 
         ${currentUser === "chiara" ? `
+        <div class="pref-row" data-pref-row="period">
+          <button type="button" class="period-pref-btn" id="openPeriodBtn">
+            <span class="period-pref-icon" aria-hidden="true">◐</span>
+            <span class="period-pref-main">
+              <span class="period-pref-title">Period</span>
+              <span class="period-pref-sub">Solo per te</span>
+            </span>
+            <span aria-hidden="true">›</span>
+          </button>
+        </div>` : ""}
+
+        ${currentUser === "chiara" ? `
         <div class="pref-row breath-phrases-row" data-pref-row="respiro-frasi">
           <button type="button" class="breath-phrases-toggle" id="breathPhrasesToggleBtn"
             aria-expanded="${breathPhrasesEditorOpen ? "true" : "false"}"
@@ -10169,6 +10820,8 @@
         btn.onclick = () => openWrapped(Number(btn.dataset.wrappedYear), { auto: false });
       });
 
+      const openPeriodBtn = document.getElementById("openPeriodBtn");
+      if (openPeriodBtn) openPeriodBtn.onclick = () => openPeriod();
       const shortcutsEditorBtn = document.getElementById("openShortcutsEditorBtn");
       if (shortcutsEditorBtn) {
         shortcutsEditorBtn.onclick = () => openShortcutsEditor();
@@ -10494,6 +11147,15 @@
           renderEntriesSection();
         } else if (snap.exists() && privateEntries.length === 0) {
           privateEntries = [];
+        }
+        if (currentUser === "chiara" && noteData.periodData) {
+          const incomingPeriod = normalizePeriodData(noteData.periodData);
+          if (JSON.stringify(incomingPeriod) !== JSON.stringify(periodData)) {
+            periodData = incomingPeriod;
+            periodLoaded = true;
+            try { localStorage.setItem(getPeriodLocalKey(), JSON.stringify(periodData)); } catch (_) {}
+            if (document.getElementById("periodOverlay")) renderPeriodOverlay();
+          }
         }
         if (noteData.personalDataVersion === 1) {
           const incomingPersonalData = {
@@ -11411,6 +12073,7 @@
 
       // Mostra subito l'ultima copia locale: consente di aprire la scheda anche
       // senza rete dopo averla caricata almeno una volta online.
+      if (currentUser === "chiara") loadPeriodLocalCache();
       const localPersonalData = readLocalPersonalDataCache();
       const pendingGymSheet = readPendingGymSheetSync();
       if (localPersonalData || pendingGymSheet) {
@@ -11427,6 +12090,11 @@
         noteFirestoreSnapshotMetadata(ownSnap);
         noteFirestoreSnapshotMetadata(metaSnap);
         const ownRaw = ownSnap.exists() ? ownSnap.data() : {};
+        if (currentUser === "chiara" && ownRaw.periodData) {
+          periodData = normalizePeriodData(ownRaw.periodData);
+          periodLoaded = true;
+          try { localStorage.setItem(getPeriodLocalKey(), JSON.stringify(periodData)); } catch (_) {}
+        }
         const serverConfirmedRead = navigator.onLine
           && !(ownSnap.metadata && ownSnap.metadata.fromCache)
           && !(metaSnap.metadata && metaSnap.metadata.fromCache);
@@ -13031,6 +13699,9 @@
           closeGymSheet();
           composerOpen = false;
           privateEntries = [];
+          periodData = { days: {}, settings: null, updatedAt: 0 };
+          periodLoaded = false;
+          closePeriod();
           personalData = { universitySchedule: normalizeSinglePersonSchedule(null), workouts: {}, gymSheet: [], gymWeightHistory: {}, examHistory: null, flashcardDecks: [] };
           personalDataLoaded = false;
           authorFilter = "all";
@@ -13063,6 +13734,9 @@
         lastAutomaticDateKey = "";
         privateDrafts = [];
         privateEntries = [];
+        periodData = { days: {}, settings: null, updatedAt: 0 };
+        periodLoaded = false;
+        closePeriod();
         personalData = { universitySchedule: normalizeSinglePersonSchedule(null), workouts: {}, gymSheet: [], gymWeightHistory: {}, examHistory: null, flashcardDecks: [] };
         personalDataLoaded = false;
         composerOpen = false;
@@ -20622,7 +21296,8 @@
         { id: "composerOverlay", focus: "textarea" },
         { id: "modalBackdrop", focus: "field" },
         { id: "capsuleUnlockOverlay", focus: "container" },
-        { id: "wrappedOverlay", focus: "container" }
+        { id: "wrappedOverlay", focus: "container" },
+        { id: "periodOverlay", focus: "container" }
       ];
       var stack = [];        /* [{id, el, opener}] in ordine di apertura */
       var inerted = [];      /* [{el, inert, aria}] da ripristinare */
