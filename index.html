@@ -7318,6 +7318,8 @@
       border-radius:999px;padding:6px 13px;font:inherit;font-size:12px;font-weight:800;cursor:pointer}
     body[data-theme="dark"] .bm-timeline-ranges button{border-color:rgba(220,210,185,.28)}
     .bm-timeline-ranges button.active{background:rgba(143,174,139,.28);color:inherit;border-color:rgba(143,174,139,.65)}
+    .bm-timeline-overlay{z-index:3400}
+    .bm-timeline-figure .bm-3d-stage{height:min(58dvh,560px);width:min(100%,360px)}
     .bm-circ-toggle{display:flex;width:100%;align-items:center;justify-content:space-between;gap:12px;
       margin-top:12px;padding:12px 2px;background:none;border:0;color:inherit;font:inherit;
       font-size:14.5px;font-weight:750;cursor:pointer;text-align:left}
@@ -8518,7 +8520,7 @@
     let periodRegisterOpen=false;let periodHistoryOpen=false;let periodSettingsOpen=false;let periodHistoryFilter='6';let periodDraftDays=null;let periodDraftSuggested=new Set();let periodDraftRemovedSuggested=new Set();let periodConfirmDay="";
     let periodImportOpen = false;
     let periodManualOpen = false;
-    let bodyMeasuresOpen=false;let bodyMeasuresRange="M";let bodyMeasureEditId="";let bodyImportOpen=false;let bodyImportPreview=null;let bodyHistoryOpen=false;let bodyWindowOffset=0;let bodyHeightEditOpen=false;let bodyCircOpen=false;let bodyTimelineRange="all";let bodyTimelineMs=null;
+    let bodyMeasuresOpen=false;let bodyMeasuresRange="M";let bodyMeasureEditId="";let bodyImportOpen=false;let bodyImportPreview=null;let bodyHistoryOpen=false;let bodyWindowOffset=0;let bodyHeightEditOpen=false;let bodyCircOpen=false;let bodyTimelineRange="all";let bodyTimelineMs=null;let bodyTimelineOpen=false;
     let periodImportPreview = null;
     /* 21: firma dell'ultimo render del pannello preferenze. Gli snapshot
        Firestore lo ri-renderizzavano anche a contenuto invariato mentre
@@ -11707,9 +11709,9 @@
 
 
     /* v43 Misure corporee schermata dedicata */
-    function bodyMeasuresEsc(e){if(e.key==="Escape"){if(bodyCircOpen){closeBodyCirc();}else if(bodyHeightEditOpen){bodyHeightEditOpen=false;renderBodyMeasures();}else if(bodyHistoryOpen){bodyHistoryOpen=false;renderBodyMeasures();}else closeBodyMeasures();}}
+    function bodyMeasuresEsc(e){if(e.key==="Escape"){if(bodyTimelineOpen){closeBodyTimeline();}else if(bodyCircOpen){closeBodyCirc();}else if(bodyHeightEditOpen){bodyHeightEditOpen=false;renderBodyMeasures();}else if(bodyHistoryOpen){bodyHistoryOpen=false;renderBodyMeasures();}else closeBodyMeasures();}}
     function openBodyMeasures(){
-      if(!currentUser)return;bodyMeasuresOpen=true;bodyMeasureEditId="";bodyImportOpen=false;bodyImportPreview=null;bodyHistoryOpen=false;bodyWindowOffset=0;bodyHeightEditOpen=false;bodyCircOpen=false;
+      if(!currentUser)return;bodyMeasuresOpen=true;bodyMeasureEditId="";bodyImportOpen=false;bodyImportPreview=null;bodyHistoryOpen=false;bodyWindowOffset=0;bodyHeightEditOpen=false;bodyCircOpen=false;bodyTimelineOpen=false;
       let ov=document.getElementById("bodyMeasuresOverlay");
       if(!ov){ov=document.createElement("section");ov.id="bodyMeasuresOverlay";ov.className="period-overlay bm-overlay";
         ov.setAttribute("role","dialog");ov.setAttribute("aria-modal","true");ov.setAttribute("aria-label","Misure corporee");
@@ -11720,6 +11722,7 @@
     }
     function closeBodyMeasures(){
       const cov=document.getElementById("bodyCircOverlay");if(cov)cov.remove();bodyCircOpen=false;
+      const tov=document.getElementById("bodyTimelineOverlay");if(tov)tov.remove();bodyTimelineOpen=false;
       const ov=document.getElementById("bodyMeasuresOverlay");if(ov)ov.remove();
       document.body.classList.remove("period-open");document.documentElement.classList.remove("period-open");
       document.removeEventListener("keydown",bodyMeasuresEsc);bodyMeasuresOpen=false;bodyHistoryOpen=false;bodyWindowOffset=0;bodyHeightEditOpen=false;bodyCircOpen=false;
@@ -11817,6 +11820,64 @@
         await saveBodyMeasures({heightCm:m.heightCm,weights:m.weights,circumferences:d},"Misure del corpo salvate ✓");
         renderBodyCirc(d);};
     }
+    /* v61 cronologia corpo B: schermata dedicata X/Esc, Misure pulita */
+    function closeBodyTimeline(){bodyTimelineOpen=false;
+      const tov=document.getElementById("bodyTimelineOverlay");if(tov)tov.remove();}
+    function openBodyTimeline(){bodyTimelineOpen=true;bodyTimelineMs=null;
+      let tov=document.getElementById("bodyTimelineOverlay");
+      if(!tov){tov=document.createElement("section");tov.id="bodyTimelineOverlay";
+        tov.className="period-overlay bm-overlay bm-timeline-overlay";
+        tov.setAttribute("role","dialog");tov.setAttribute("aria-modal","true");
+        tov.setAttribute("aria-label","Cronologia corpo");document.body.appendChild(tov);}
+      renderBodyTimeline();tov.scrollTop=0;}
+    function renderBodyTimeline(){
+      const tov=document.getElementById("bodyTimelineOverlay");
+      if(!tov||!bodyTimelineOpen)return;
+      const m=normalizeBodyMeasures(personalData.bodyMeasures);
+      const today=getTodayIsoKey();const fmtKg=v=>String(v).replace(".",",");
+      const tlDates=[...m.weights.map(w=>w.date),...(m.circumferenceHistory||[]).map(e=>e.date)].sort();
+      const tlEndMs=tlDates.length?periodParseIso(tlDates[tlDates.length-1]).getTime():periodParseIso(today).getTime();
+      const tlSpanDays={all:null,"3M":92,"6M":183,"1A":365}[bodyTimelineRange];
+      let tlStartMs=tlDates.length?periodParseIso(tlDates[0]).getTime():tlEndMs;
+      if(tlSpanDays)tlStartMs=Math.max(tlStartMs,tlEndMs-tlSpanDays*86400000);
+      if(bodyTimelineMs===null||bodyTimelineMs>tlEndMs||bodyTimelineMs<tlStartMs)bodyTimelineMs=tlEndMs;
+      const tlAt=bodyTimelineAt(m,bodyTimelineMs);
+      const tlIso=new Date(bodyTimelineMs).toISOString().slice(0,10);
+      const tlBmi=(tlAt.kg&&m.heightCm)?tlAt.kg/Math.pow(m.heightCm/100,2):null;
+      const sex=currentUser==="samuele"?"male":"female";
+      tov.innerHTML=`<div class="period-shell">
+        <div class="period-head"><div class="period-kicker-top">CRONOLOGIA CORPO · SOLO TUE</div>
+        <button type="button" class="period-close" id="bmTimelineCloseBtn" aria-label="Chiudi Cronologia corpo" style="margin-left:auto">×</button></div>
+        <div class="bm-body-stage"><div class="bm-timeline-figure" id="bmTimelineFigure">${bodyFigureHtml(tlAt.kg?{...m,weights:[{id:"tl",date:tlIso,kg:tlAt.kg}]}:m,tlAt.circ,{sex})}</div></div>
+        <div class="bm-timeline" id="bmTimeline" data-date="${tlIso}" data-kg="${tlAt.kg||""}">
+          <div class="bm-timeline-head"><span class="bm-timeline-date" id="bmTimelineDate">${periodFormatDay(tlIso,true)}</span>
+          <span class="bm-timeline-kg" id="bmTimelineKg">${tlAt.kg?fmtKg(tlAt.kg)+" kg":""}${tlBmi?" · IMC "+tlBmi.toFixed(1).replace(".",","):""}</span></div>
+          <input type="range" id="bmTimelineSlider" min="${tlStartMs}" max="${tlEndMs}" step="86400000" value="${bodyTimelineMs}"
+            aria-label="Cronologia corpo: scorri per vedere il corpo nel tempo">
+          <div class="bm-timeline-ends"><span>${periodFormatDay(new Date(tlStartMs).toISOString().slice(0,10),true)}</span><span>${periodFormatDay(new Date(tlEndMs).toISOString().slice(0,10),true)}</span></div>
+          <div class="bm-timeline-ranges" role="group" aria-label="Periodo cronologia">
+            ${[["all","Tutto"],["1A","1 anno"],["6M","6 mesi"],["3M","3 mesi"]].map(([r,label])=>`<button type="button" data-bm-timeline-range="${r}" class="${bodyTimelineRange===r?"active":""}">${label}</button>`).join("")}
+          </div>
+        </div>
+      </div>`;
+      document.getElementById("bmTimelineCloseBtn").onclick=closeBodyTimeline;
+      bindBodyFigure(tov,tlAt.kg?{...m,weights:[{id:"tl",date:tlIso,kg:tlAt.kg}]}:m,tlAt.circ,{sex});
+      const tlSlider=document.getElementById("bmTimelineSlider");
+      tlSlider.addEventListener("input",()=>{
+        bodyTimelineMs=Number(tlSlider.value);
+        const at=bodyTimelineAt(m,bodyTimelineMs);
+        const iso=new Date(bodyTimelineMs).toISOString().slice(0,10);
+        const fig=document.querySelector("#bmTimelineFigure [data-bm-body-figure]");
+        if(fig&&fig._bmUpdate)fig._bmUpdate(at.kg?{...m,weights:[{id:"tl",date:iso,kg:at.kg}]}:m,at.circ,{sex});
+        document.getElementById("bmTimelineDate").textContent=periodFormatDay(iso,true);
+        const b2=(at.kg&&m.heightCm)?at.kg/Math.pow(m.heightCm/100,2):null;
+        document.getElementById("bmTimelineKg").textContent=(at.kg?fmtKg(at.kg)+" kg":"")+(b2?" · IMC "+b2.toFixed(1).replace(".",","):"");
+        const tl=document.getElementById("bmTimeline");
+        tl.dataset.date=iso;tl.dataset.kg=at.kg||"";tl.dataset.waist=at.circ.waist?Math.round(at.circ.waist*10)/10:"";
+      });
+      tov.querySelectorAll("[data-bm-timeline-range]").forEach(b=>b.onclick=()=>{
+        bodyTimelineRange=b.dataset.bmTimelineRange;bodyTimelineMs=null;renderBodyTimeline();});
+    }
     function renderBodyMeasures(){
       const ov=document.getElementById("bodyMeasuresOverlay");if(!ov||!bodyMeasuresOpen)return;
       const m=normalizeBodyMeasures(personalData.bodyMeasures);const bmi=bodyBmi(m);
@@ -11912,26 +11973,6 @@
       const rangeWord={G:"del giorno",S:"della settimana",M:"del mese","6M":"dei 6 mesi",A:"dell'anno"}[bodyMeasuresRange];
       const fmtKg=v=>String(v).replace(".",",");
       const draftKg=edit?edit.kg:(latest?latest.kg:"");
-      /* v60 cronologia corpo A */
-      const tlDates=[...m.weights.map(w=>w.date),...(m.circumferenceHistory||[]).map(e=>e.date)].sort();
-      const tlEndMs=tlDates.length?periodParseIso(tlDates[tlDates.length-1]).getTime():periodParseIso(today).getTime();
-      const tlSpanDays={all:null,"3M":92,"6M":183,"1A":365}[bodyTimelineRange];
-      let tlStartMs=tlDates.length?periodParseIso(tlDates[0]).getTime():tlEndMs;
-      if(tlSpanDays)tlStartMs=Math.max(tlStartMs,tlEndMs-tlSpanDays*86400000);
-      if(bodyTimelineMs===null||bodyTimelineMs>tlEndMs||bodyTimelineMs<tlStartMs)bodyTimelineMs=tlEndMs;
-      const tlAt=bodyTimelineAt(m,bodyTimelineMs);
-      const tlIso=new Date(bodyTimelineMs).toISOString().slice(0,10);
-      const tlBmi=(tlAt.kg&&m.heightCm)?tlAt.kg/Math.pow(m.heightCm/100,2):null;
-      const tlHtml=m.weights.length>1?`<div class="bm-timeline" id="bmTimeline">
-          <div class="bm-timeline-head"><span class="bm-timeline-date" id="bmTimelineDate">${periodFormatDay(tlIso,true)}</span>
-          <span class="bm-timeline-kg" id="bmTimelineKg">${tlAt.kg?fmtKg(tlAt.kg)+" kg":""}${tlBmi?" · IMC "+tlBmi.toFixed(1).replace(".",","):""}</span></div>
-          <input type="range" id="bmTimelineSlider" min="${tlStartMs}" max="${tlEndMs}" step="86400000" value="${bodyTimelineMs}"
-            aria-label="Cronologia corpo: scorri per vedere il corpo nel tempo">
-          <div class="bm-timeline-ends"><span>${periodFormatDay(new Date(tlStartMs).toISOString().slice(0,10),true)}</span><span>${periodFormatDay(new Date(tlEndMs).toISOString().slice(0,10),true)}</span></div>
-          <div class="bm-timeline-ranges" role="group" aria-label="Periodo cronologia">
-            ${[["all","Tutto"],["1A","1 anno"],["6M","6 mesi"],["3M","3 mesi"]].map(([r,label])=>`<button type="button" data-bm-timeline-range="${r}" class="${bodyTimelineRange===r?"active":""}">${label}</button>`).join("")}
-          </div>
-        </div>`:"";
       const draftDate=edit?edit.date:today;
       ov.innerHTML=`<div class="period-shell">
         <div class="period-head"><div class="period-kicker-top">MISURE CORPOREE · SOLO TUE</div>
@@ -11981,32 +12022,18 @@
           </form>
         </div>`:""}
         <div class="bm-body">
-          <div class="bm-body-stage"><div class="bm-body-figure" id="bmBodyFigure">${bodyFigureHtml(tlAt.kg?{...m,weights:[{id:"tl",date:tlIso,kg:tlAt.kg}]}:m,tlAt.circ,{sex:currentUser==="samuele"?"male":"female"})}</div></div>
-          ${tlHtml}
-          ${tlHtml?"":`<div class="bm-body-caption">${m.heightCm&&latest?`<b>${fmtKg(m.heightCm)} cm</b> · <b>${fmtKg(latest.kg)} kg</b>${bmi?` · IMC <b>${bmi.toFixed(1).replace(".",",")}</b>`:""}`:"Aggiungi altezza e peso per proporzionarla"}</div>`}
+          <div class="bm-body-stage"><div class="bm-body-figure" id="bmBodyFigure">${bodyFigureHtml(m,null,{sex:currentUser==="samuele"?"male":"female"})}</div></div>
+          <div class="bm-body-caption">${m.heightCm&&latest?`<b>${fmtKg(m.heightCm)} cm</b> · <b>${fmtKg(latest.kg)} kg</b>${bmi?` · IMC <b>${bmi.toFixed(1).replace(".",",")}</b>`:""}`:"Aggiungi altezza e peso per proporzionarla"}</div>
           <button type="button" class="bm-circ-toggle" id="bmCircToggleBtn" aria-haspopup="dialog" aria-controls="bodyCircOverlay">
             <span>Misure del corpo</span><span>Facoltative ›</span></button>
+          ${m.weights.length>1?`<button type="button" class="bm-circ-toggle" id="bmTimelineToggleBtn" aria-haspopup="dialog" aria-controls="bodyTimelineOverlay">
+            <span>Cronologia corpo</span><span>Nel tempo ›</span></button>`:""}
         </div>
         <button type="button" class="bm-show-all" id="bmShowAllBtn"><span>Mostra tutti i dati</span><span aria-hidden="true">›</span></button>
       </div>`;
       document.getElementById("bmCloseBtn").onclick=closeBodyMeasures;
-      bindBodyFigure(ov,tlAt.kg?{...m,weights:[{id:"tl",date:tlIso,kg:tlAt.kg}]}:m,tlAt.circ,{sex:currentUser==="samuele"?"male":"female"});
-      const tlSlider=document.getElementById("bmTimelineSlider");
-      if(tlSlider)tlSlider.addEventListener("input",()=>{
-        bodyTimelineMs=Number(tlSlider.value);
-        const at=bodyTimelineAt(m,bodyTimelineMs);
-        const iso=new Date(bodyTimelineMs).toISOString().slice(0,10);
-        const fig=document.querySelector("#bmBodyFigure [data-bm-body-figure]");
-        if(fig&&fig._bmUpdate)fig._bmUpdate(at.kg?{...m,weights:[{id:"tl",date:iso,kg:at.kg}]}:m,at.circ,{sex:currentUser==="samuele"?"male":"female"});
-        const dEl=document.getElementById("bmTimelineDate");if(dEl)dEl.textContent=periodFormatDay(iso,true);
-        const kEl=document.getElementById("bmTimelineKg");
-        const b2=(at.kg&&m.heightCm)?at.kg/Math.pow(m.heightCm/100,2):null;
-        if(kEl)kEl.textContent=(at.kg?fmtKg(at.kg)+" kg":"")+(b2?" · IMC "+b2.toFixed(1).replace(".",","):"");
-        const tl=document.getElementById("bmTimeline");
-        if(tl){tl.dataset.date=iso;tl.dataset.kg=at.kg||"";tl.dataset.waist=at.circ.waist?Math.round(at.circ.waist*10)/10:"";}
-      });
-      ov.querySelectorAll("[data-bm-timeline-range]").forEach(b=>b.onclick=()=>{
-        bodyTimelineRange=b.dataset.bmTimelineRange;bodyTimelineMs=null;renderBodyMeasures();});
+      bindBodyFigure(ov,m,null,{sex:currentUser==="samuele"?"male":"female"});
+      const tlBtn=document.getElementById("bmTimelineToggleBtn");if(tlBtn)tlBtn.onclick=openBodyTimeline;
       ov.querySelectorAll("[data-bm-range]").forEach(b=>b.onclick=()=>{bodyMeasuresRange=b.dataset.bmRange;bodyWindowOffset=0;renderBodyMeasures();});
       const bmShift=(dir)=>{const next=Math.min(0,bodyWindowOffset+dir);
         if(next===bodyWindowOffset)return;bodyWindowOffset=next;renderBodyMeasures();};
