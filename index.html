@@ -10609,7 +10609,7 @@
         .map(w => ({ id: String(w.id || w.date), date: w.date, kg: Math.round(Number(w.kg) * 10) / 10 }))
         .sort((a,b)=>a.date<b.date?-1:1).slice(-500);
       const circSrc = src.circumferences && typeof src.circumferences === "object" ? src.circumferences : {};
-      const circRanges = { neck:[20,70], shoulders:[60,180], chest:[50,180], underbust:[45,170], waist:[40,180], hips:[50,200], thigh:[25,110], calf:[18,80], arm:[15,70], wrist:[8,35] };
+      const circRanges = { neck:[20,70], shoulders:[60,180], chest:[50,180], underbust:[45,170], waist:[40,180], lowerBelly:[40,200], hipDips:[50,200], hips:[50,200], thigh:[25,110], calf:[18,80], arm:[15,70], wrist:[8,35] };
       const circumferences = {};
       Object.keys(circRanges).forEach(k => { const v = Number(circSrc[k]);
         if (v >= circRanges[k][0] && v <= circRanges[k][1]) circumferences[k] = Math.round(v*10)/10; });
@@ -10671,6 +10671,8 @@
         chestF: blend(bmiF, circ.chest, heightCm * 0.52),
         underbustF: blend(zoneF(male?0.010:0.012,0.90,1.16), circ.underbust, heightCm * 0.45),
         waistF: blend(zoneF(male?0.019:0.016,0.86,1.28), circ.waist, heightCm * 0.42),
+        lowerBellyF: blend(zoneF(male?0.018:0.017,0.86,1.28), circ.lowerBelly, heightCm * 0.50),
+        hipDipsF: blend(zoneF(male?0.015:0.017,0.88,1.26), circ.hipDips, heightCm * 0.52),
         hipsF: blend(zoneF(male?0.016:0.018,0.88,1.26), circ.hips, heightCm * 0.54),
         thighF: blend(zoneF(male?0.024:0.030,0.88,1.28), circ.thigh, heightCm * 0.32),
         calfF: blend(zoneF(0.014,0.90,1.22), circ.calf, heightCm * 0.21),
@@ -10724,6 +10726,8 @@
         f *= 1 + (P.chestF - 1) * band(yn, 0.72, 0.07) * (0.25 + 0.75 * Math.max(0, 1 - Math.max(0, Math.abs(x) - 0.15) / 0.10));
         f *= 1 + (P.underbustF - 1) * band(yn, 0.665, 0.045) * (0.2 + 0.8 * Math.max(0, 1 - Math.max(0, Math.abs(x) - 0.15) / 0.10));
         f *= 1 + (P.waistF - 1) * band(yn, 0.60, 0.085) * (0.2 + 0.8 * Math.max(0, 1 - Math.max(0, Math.abs(x) - 0.14) / 0.10));
+        f *= 1 + (P.lowerBellyF - 1) * band(yn, 0.555, 0.07) * (0.2 + 0.8 * Math.max(0, 1 - Math.max(0, Math.abs(x) - 0.15) / 0.10));
+        f *= 1 + (P.hipDipsF - 1) * band(yn, 0.53, 0.06) * (0.3 + 0.7 * Math.max(0, 1 - Math.max(0, Math.abs(x) - 0.15) / 0.10));
         f *= 1 + (P.hipsF - 1) * band(yn, 0.51, 0.105) * (0.3 + 0.7 * Math.max(0, 1 - Math.max(0, Math.abs(x) - 0.15) / 0.10));
         const legW = Math.min(1, Math.max(0, (Math.abs(x) - 0.02) / 0.05)) * Math.max(0, 1 - Math.max(0, Math.abs(x) - 0.14) / 0.07);
         f *= 1 + (P.thighF - 1) * band(yn, 0.40, 0.15) * legW;
@@ -10744,7 +10748,7 @@
           /* v65: pancia naturale, non incinta: volume distribuito
              in verticale (addome alto->pelvi) e in larghezza vita/
              fianchi, sporgenza frontale ridotta e molto allargata. */
-          const belly = Math.max(excess, Math.max(0, P.waistF - 1) * 1.1);
+          const belly = Math.max(excess, Math.max(0, P.waistF - 1) * 1.1, Math.max(0, P.lowerBellyF - 1) * 1.1);
           const front = Math.min(1, Math.max(0, z / 0.10));
           oz *= 1 + belly * 0.10 * band(yn, 0.615, 0.17) * torsoW;
           oz += belly * (P.male ? 0.038 : 0.024) * band(yn, 0.615, 0.17) * front * front * torsoW;
@@ -10773,7 +10777,8 @@
       const anchors = {
         neck:[0.05*P.neckF,1.45,0], shoulders:[0.16*P.shouldersF,1.34,0],
         chest:[0.145*P.chestF,1.21,0.02], underbust:[0.132*P.underbustF,1.14,0.02],
-        waist:[0.118*P.waistF,1.01,0.02], hips:[0.152*P.hipsF,0.89,0],
+        waist:[0.118*P.waistF,1.01,0.02], lowerBelly:[0.132*P.lowerBellyF,0.95,0.02],
+        hipDips:[0.148*P.hipDipsF,0.905,0], hips:[0.152*P.hipsF,0.89,0],
         thigh:[0.165*P.thighF,0.72,0], calf:[0.145*P.calfF,0.37,0],
         arm:[0.27,1.20,0.01], wrist:[0.44,0.94,0.03]
       };
@@ -10816,7 +10821,7 @@
           gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, mesh.idx, gl.STATIC_DRAW);
         }
         const key = [P.male, P.heightCm, P.bmi.toFixed(2), P.muscleF, P.chestF, P.waistF, P.hipsF,
-          P.thighF, P.calfF, P.armF, P.neckF].join("|");
+          P.thighF, P.calfF, P.armF, P.neckF, P.lowerBellyF, P.hipDipsF].join("|");
         if (canvas._bmKey !== key) {
           canvas._bmKey = key;
           const pos = bodyFigurePositions(mesh, P);
@@ -10864,9 +10869,9 @@
       return out;
     }
     const BODY_CIRC_LABEL_POS = {
-      neck:[1,0.155], shoulders:[-1,0.225], chest:[1,0.285], underbust:[-1,0.355],
-      waist:[-1,0.430], hips:[1,0.515], thigh:[1,0.600], calf:[-1,0.795],
-      arm:[1,0.340], wrist:[-1,0.565]
+      neck:[1,0.155], shoulders:[-1,0.225], chest:[1,0.270], underbust:[-1,0.355],
+      waist:[-1,0.430], lowerBelly:[1,0.475], hipDips:[-1,0.500], hips:[1,0.545], thigh:[1,0.620], calf:[-1,0.795],
+      arm:[1,0.365], wrist:[-1,0.565]
     };
     function bodyFigureHtml(m, circOverride, opts) {
       const P = bodyFigureParams(m, circOverride, opts);
@@ -10879,7 +10884,7 @@
       }).join("") : "";
       return `<div class="bm-3d-stage" data-bm-body-figure="1" data-sex="${P.male?"male":"female"}"
         data-chest-f="${P.chestF.toFixed(3)}" data-waist-f="${P.waistF.toFixed(3)}"
-        data-hips-f="${P.hipsF.toFixed(3)}" data-thigh-f="${P.thighF.toFixed(3)}"
+        data-hips-f="${P.hipsF.toFixed(3)}" data-lower-belly-f="${P.lowerBellyF.toFixed(3)}" data-hip-dips-f="${P.hipDipsF.toFixed(3)}" data-thigh-f="${P.thighF.toFixed(3)}"
         data-arm-f="${P.armF.toFixed(3)}" data-neck-f="${P.neckF.toFixed(3)}"
         data-shoulders-f="${P.shouldersF.toFixed(3)}" data-underbust-f="${P.underbustF.toFixed(3)}"
         data-calf-f="${P.calfF.toFixed(3)}" data-wrist-f="${P.wristF.toFixed(3)}"
@@ -10945,7 +10950,7 @@
         canvas._bmKey = null;
         stage.dataset.sex = P.male ? "male" : "female"; stage.dataset.muscleF = P.muscleF.toFixed(3);
         stage.dataset.chestF = P.chestF.toFixed(3); stage.dataset.waistF = P.waistF.toFixed(3);
-        stage.dataset.hipsF = P.hipsF.toFixed(3); stage.dataset.thighF = P.thighF.toFixed(3);
+        stage.dataset.hipsF = P.hipsF.toFixed(3); stage.dataset.lowerBellyF = P.lowerBellyF.toFixed(3); stage.dataset.hipDipsF = P.hipDipsF.toFixed(3); stage.dataset.thighF = P.thighF.toFixed(3);
         stage.dataset.armF = P.armF.toFixed(3); stage.dataset.neckF = P.neckF.toFixed(3);
         stage.dataset.shouldersF = P.shouldersF.toFixed(3);
         stage.dataset.underbustF = P.underbustF.toFixed(3);
@@ -10990,11 +10995,25 @@
     }
     /* v44 Importa storico Misure: righe "Altezza: 168 cm" e
        "gg/mm/aaaa - xx,x kg". Duplicati stessa data/valore saltati. */
+    /* v67 import circonferenze: righe
+       "gg/mm/aaaa - seno 86, vita 68, pancia bassa 93, hip dips 93"
+       (cm facoltativo). Snapshot in circumferenceHistory per la
+       cronologia corpo; duplicati stessa data/valori saltati. */
+    const BODY_CIRC_ALIASES = { "collo":"neck", "spalle":"shoulders", "seno":"chest",
+      "petto":"chest", "sottoseno":"underbust", "torace":"underbust", "vita":"waist",
+      "pancia bassa":"lowerBelly", "pancia":"lowerBelly", "hip dips":"hipDips",
+      "fianchi":"hips", "coscia":"thigh", "polpaccio":"calf", "braccio":"arm", "polso":"wrist" };
+    const BODY_CIRC_RANGES = { neck:[20,70], shoulders:[60,180], chest:[50,180],
+      underbust:[45,170], waist:[40,180], lowerBelly:[40,200], hipDips:[50,200],
+      hips:[50,200], thigh:[25,110], calf:[18,80], arm:[15,70], wrist:[8,35] };
     function parseBodyMeasuresImport(text, existing) {
       const cur = normalizeBodyMeasures(existing);
       const seen = new Set(cur.weights.map(w => w.date + "|" + w.kg));
+      const histByDate = {};
+      (cur.circumferenceHistory || []).forEach(e => { histByDate[e.date] = { ...e.values }; });
       const today = getTodayIsoKey();
       let heightCm = null; const weights = []; const errors = []; let duplicates = 0;
+      const circEntries = [];
       String(text || "").split(/\r?\n/).forEach(raw => {
         const line = raw.trim(); if (!line) return;
         const hm = /^altezza\s*[:\-]?\s*(\d+(?:[.,]\d+)?)\s*cm$/i.exec(line);
@@ -11002,7 +11021,33 @@
           if (h >= 80 && h <= 250) heightCm = Math.round(h * 10) / 10; else errors.push(line);
           return; }
         const wm = /^(\d{1,2})\/(\d{1,2})\/(\d{4})\s*[-\u2013]\s*(\d+(?:[.,]\d+)?)\s*kg$/i.exec(line);
-        if (!wm) { errors.push(line); return; }
+        if (!wm) {
+          const cm = /^(\d{1,2})\/(\d{1,2})\/(\d{4})\s*[-\u2013]\s*(.+)$/.exec(line);
+          if (!cm) { errors.push(line); return; }
+          const isoC = cm[3] + "-" + cm[2].padStart(2, "0") + "-" + cm[1].padStart(2, "0");
+          if (!periodParseIso(isoC) || isoC > today) { errors.push(line); return; }
+          const values = {}; let bad = false;
+          const pairRe = new RegExp("(" + Object.keys(BODY_CIRC_ALIASES)
+            .sort((a,b)=>b.length-a.length).join("|") + ")\\s+(\\d+(?:[.,]\\d+)?)\\s*(?:cm)?", "gi");
+          let matched = 0, pm;
+          while ((pm = pairRe.exec(cm[4])) !== null) {
+            matched++;
+            const key = BODY_CIRC_ALIASES[pm[1].toLowerCase()];
+            const v = Math.round(Number(pm[2].replace(",", ".")) * 10) / 10;
+            if (!(v >= BODY_CIRC_RANGES[key][0] && v <= BODY_CIRC_RANGES[key][1])) bad = true;
+            else values[key] = v;
+          }
+          const leftover = cm[4].replace(pairRe, "").replace(/[,;\s]/g, "");
+          if (bad || !matched || leftover) { errors.push(line); return; }
+          const prevVals = histByDate[isoC] || {};
+          const fresh = Object.entries(values).filter(([k, v]) => prevVals[k] !== v);
+          if (!fresh.length) { duplicates++; return; }
+          histByDate[isoC] = { ...prevVals, ...values };
+          const at = circEntries.findIndex(e => e.date === isoC);
+          if (at >= 0) circEntries[at] = { date: isoC, values: histByDate[isoC] };
+          else circEntries.push({ date: isoC, values: histByDate[isoC] });
+          return;
+        }
         const iso = wm[3] + "-" + wm[2].padStart(2, "0") + "-" + wm[1].padStart(2, "0");
         const kg = Math.round(Number(wm[4].replace(",", ".")) * 10) / 10;
         if (!periodParseIso(iso) || iso > today || !(kg > 20 && kg < 400)) { errors.push(line); return; }
@@ -11010,7 +11055,8 @@
         if (seen.has(key)) { duplicates++; return; }
         seen.add(key); weights.push({ id: iso + "-import-" + kg, date: iso, kg });
       });
-      return { heightCm, weights, duplicates, errors };
+      circEntries.sort((a,b)=>a.date<b.date?-1:1);
+      return { heightCm, weights, circEntries, duplicates, errors };
     }
     /* ===== v39 Period (solo Chia) =====
        Dati: campo aggiuntivo periodData nel documento privato esistente
@@ -11761,7 +11807,8 @@
       if(!("circumferences" in next))next={...next,circumferences:prev.circumferences};
       if(!("circumferenceHistory" in next))next={...next,circumferenceHistory:prev.circumferenceHistory};
       /* v60: snapshot circonferenze con data a ogni salvataggio cambiato */
-      const circChanged=JSON.stringify(next.circumferences||{})!==JSON.stringify(prev.circumferences||{});
+      const skipSnap=!!next.skipCircSnapshot;delete next.skipCircSnapshot;
+      const circChanged=!skipSnap&&JSON.stringify(next.circumferences||{})!==JSON.stringify(prev.circumferences||{});
       if(circChanged&&next.circumferences&&Object.keys(next.circumferences).length){
         const todayIso=getTodayIsoKey();
         next={...next,circumferenceHistory:[...(next.circumferenceHistory||[]).filter(e=>e.date!==todayIso),
@@ -11771,7 +11818,7 @@
       personalData.bodyMeasures=clean;renderBodyMeasures();refreshWorkoutsWidgetOnly();
       await saveOwnPersonalData({bodyMeasures:clean},{successMessage:msg||"Misure salvate ✓"});
     }
-    const BODY_CIRC_FIELDS=[["neck","Collo"],["shoulders","Spalle"],["chest","Petto"],["underbust","Sottoseno"],["waist","Vita"],["hips","Fianchi"],["thigh","Coscia"],["calf","Polpaccio"],["arm","Braccio"],["wrist","Polso"]];
+    const BODY_CIRC_FIELDS=[["neck","Collo"],["shoulders","Spalle"],["chest","Petto"],["underbust","Sottoseno"],["waist","Vita"],["lowerBelly","Pancia bassa"],["hipDips","Hip dips"],["hips","Fianchi"],["thigh","Coscia"],["calf","Polpaccio"],["arm","Braccio"],["wrist","Polso"]];
     function closeBodyCirc(){
       bodyCircOpen=false;
       const cov=document.getElementById("bodyCircOverlay");if(cov)cov.remove();
@@ -11831,7 +11878,7 @@
           });});};
       bindLabels();
       const estimate=k=>{const h=m.heightCm||168;
-        return Math.round({neck:h*.21,shoulders:h*.62,chest:h*.52,underbust:h*.45,waist:h*.42,hips:h*.54,thigh:h*.32,calf:h*.21,arm:h*.16,wrist:h*.095}[k]);};
+        return Math.round({neck:h*.21,shoulders:h*.62,chest:h*.52,underbust:h*.45,waist:h*.42,lowerBelly:h*.50,hipDips:h*.52,hips:h*.54,thigh:h*.32,calf:h*.21,arm:h*.16,wrist:h*.095}[k]);};
       cov.querySelectorAll("[data-bm-circ]").forEach(inp=>{
         inp.addEventListener("input",morph);});
       cov.querySelectorAll("[data-bm-circ-step]").forEach(b=>b.onclick=()=>{
@@ -12038,14 +12085,14 @@
         <div class="period-discreet-actions"><button type="button" id="bmImportToggleBtn">Importa storico</button></div>
         ${bodyImportOpen?`<div class="period-card">
           <h3>Importa storico</h3>
-          <p>Incolla l'altezza e una riga per peso, per esempio<br><b>Altezza: 170 cm</b><br><b>08/12/2026 - 60,5 kg</b><br>I duplicati vengono saltati.</p>
+          <p>Incolla altezza, pesi e circonferenze, per esempio<br><b>Altezza: 170 cm</b><br><b>08/12/2026 - 60,5 kg</b><br><b>08/12/2026 - seno 86, vita 68, pancia bassa 93, hip dips 93, fianchi 98, coscia 59, braccio 30</b><br>I duplicati vengono saltati.</p>
           <form class="period-form" id="bmImportForm">
             <label class="period-field">Misure da importare
-              <textarea id="bmImportText" rows="6" placeholder="Altezza: 170 cm&#10;08/12/2026 - 60,5 kg"></textarea></label>
+              <textarea id="bmImportText" rows="6" placeholder="Altezza: 170 cm&#10;08/12/2026 - 60,5 kg&#10;08/12/2026 - seno 86, vita 68, fianchi 98"></textarea></label>
             ${bodyImportPreview?`<div class="period-import-preview">${escapeHtml(bodyImportPreview.label)}</div>`:""}
             <div class="period-actions" style="margin-top:0">
               <button type="submit" class="period-secondary">Controlla</button>
-              ${bodyImportPreview&&(bodyImportPreview.weights.length||bodyImportPreview.heightCm)?`<button type="button" class="period-secondary" id="bmImportConfirmBtn">Importa</button>`:""}
+              ${bodyImportPreview&&(bodyImportPreview.weights.length||bodyImportPreview.heightCm||(bodyImportPreview.circEntries||[]).length)?`<button type="button" class="period-secondary" id="bmImportConfirmBtn">Importa</button>`:""}
             </div>
           </form>
         </div>`:""}
@@ -12054,7 +12101,7 @@
           <div class="bm-body-caption">${m.heightCm&&latest?`<b>${fmtKg(m.heightCm)} cm</b> · <b>${fmtKg(latest.kg)} kg</b>${bmi?` · IMC <b>${bmi.toFixed(1).replace(".",",")}</b>`:""}`:"Aggiungi altezza e peso per proporzionarla"}</div>
           <button type="button" class="bm-circ-toggle" id="bmCircToggleBtn" aria-haspopup="dialog" aria-controls="bodyCircOverlay">
             <span>Misure del corpo</span><span>Facoltative ›</span></button>
-          ${m.weights.length>1?`<button type="button" class="bm-circ-toggle" id="bmTimelineToggleBtn" aria-haspopup="dialog" aria-controls="bodyTimelineOverlay">
+          ${(m.weights.length>1||(m.circumferenceHistory||[]).length>1)?`<button type="button" class="bm-circ-toggle" id="bmTimelineToggleBtn" aria-haspopup="dialog" aria-controls="bodyTimelineOverlay">
             <span>Cronologia corpo</span><span>Nel tempo ›</span></button>`:""}
         </div>
         <button type="button" class="bm-show-all" id="bmShowAllBtn"><span>Mostra tutti i dati</span><span aria-hidden="true">›</span></button>
@@ -12215,7 +12262,7 @@
         if(bodyImportPreview&&bodyImportPreview.text)ta.value=bodyImportPreview.text;
         document.getElementById("bmImportForm").onsubmit=e=>{e.preventDefault();
           const text=ta.value;const r=parseBodyMeasuresImport(text,m);
-          let label=`${r.weights.length} pesi da importare`+(r.heightCm?` · altezza ${String(r.heightCm).replace(".",",")} cm`:"");
+          let label=`${r.weights.length} pesi da importare`+((r.circEntries||[]).length?` · ${r.circEntries.length} date di circonferenze (${r.circEntries.map(e=>periodFormatDay(e.date,true)).join(", ")})`:"")+(r.heightCm?` · altezza ${String(r.heightCm).replace(".",",")} cm`:"");
           if(r.duplicates)label+=` · ${r.duplicates} duplicati (saltati)`;
           if(r.errors.length)label+=`\nRighe non capite (${r.errors.length}):\n`+r.errors.slice(0,5).join("\n");
           const bmiAfter=bodyBmi({heightCm:r.heightCm||m.heightCm,weights:[...m.weights,...r.weights].sort((a,b)=>a.date<b.date?-1:1)});
@@ -12223,7 +12270,16 @@
           bodyImportPreview={...r,text,label};renderBodyMeasures();};
         const cb=document.getElementById("bmImportConfirmBtn");
         if(cb)cb.onclick=async()=>{const r=bodyImportPreview;bodyImportOpen=false;bodyImportPreview=null;
-          await saveBodyMeasures({heightCm:r.heightCm||m.heightCm,weights:[...m.weights,...r.weights]},"Storico misure importato ✓");};
+          const histMap={};(m.circumferenceHistory||[]).forEach(e=>{histMap[e.date]={...e.values};});
+          (r.circEntries||[]).forEach(e=>{histMap[e.date]={...(histMap[e.date]||{}),...e.values};});
+          const history=Object.entries(histMap).map(([date,values])=>({date,values}))
+            .sort((a,b)=>a.date<b.date?-1:1);
+          const prevMax=(m.circumferenceHistory||[]).length?m.circumferenceHistory[m.circumferenceHistory.length-1].date:"";
+          const impMax=(r.circEntries||[]).length?r.circEntries[r.circEntries.length-1].date:"";
+          const circumferences=(impMax&&impMax>=prevMax)
+            ?{...(m.circumferences||{}),...histMap[impMax]}:(m.circumferences||{});
+          await saveBodyMeasures({heightCm:r.heightCm||m.heightCm,weights:[...m.weights,...r.weights],
+            circumferences,circumferenceHistory:history,skipCircSnapshot:true},"Storico misure importato ✓");};
       }
       ov.querySelectorAll("[data-bm-edit]").forEach(b=>b.onclick=()=>{bodyMeasureEditId=b.dataset.bmEdit;renderBodyMeasures();ov.scrollTop=0;});
       ov.querySelectorAll("[data-bm-del]").forEach(b=>b.onclick=async()=>{
