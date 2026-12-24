@@ -6954,8 +6954,6 @@
       background:transparent;color:inherit;border-radius:50%;font:inherit;
       font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center}
     .period-day.is-real{background:#b96a4b;color:#fff8ec;font-weight:800}
-    .period-day.is-real.flow-light{background:#cf8a68}
-    .period-day.is-real.flow-heavy{background:#9e4f35}
     .period-day.is-predicted{border:2px dotted #c49a4a;color:inherit}
     .period-day.is-ovulation{box-shadow:inset 0 0 0 2px #8fae8b;font-weight:800}
     .period-day.is-ovulation::after{content:"";position:absolute;bottom:5px;
@@ -6998,11 +6996,6 @@
     .period-sheet.hidden{display:none!important}
     .period-sheet-head{display:flex;justify-content:space-between;align-items:baseline}
     .period-sheet-date{font-size:20px;font-weight:800}
-    .period-sheet-label{color:#6d6759;font-size:14px}
-    .period-flow-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
-    .period-flow{border:1px solid #9db39a;background:transparent;color:#22301f;
-      border-radius:999px;padding:13px 6px;font:inherit;font-weight:700;cursor:pointer}
-    .period-flow.active{background:#1e4634;color:#f7f3ea;border-color:#1e4634}
     .period-remove{width:100%;margin-top:14px;border:1.5px solid #b96a4b;
       color:#a44f33;background:transparent;border-radius:999px;padding:14px;
       font:inherit;font-weight:800;cursor:pointer}
@@ -10144,9 +10137,7 @@
        Dati: campo aggiuntivo periodData nel documento privato esistente
        taccuino_private_notes/<uid di Chia>, merge mirato. Per Samu
        nessuna voce, nessun overlay, nessuna lettura/scrittura.
-       Solo date + flusso; previsioni stimate dai dati reali. */
-    const PERIOD_FLOWS = ["light", "medium", "heavy"];
-    const PERIOD_FLOW_LABELS = { light: "Leggero", medium: "Medio", heavy: "Abbondante" };
+       Solo date segnate; previsioni stimate dai dati reali. */
     const PERIOD_MONTHS = ["gennaio","febbraio","marzo","aprile","maggio","giugno",
       "luglio","agosto","settembre","ottobre","novembre","dicembre"];
 
@@ -10155,8 +10146,7 @@
       const days = {};
       if (src.days && typeof src.days === "object") {
         Object.entries(src.days).forEach(([k, v]) => {
-          if (/^\d{4}-\d{2}-\d{2}$/.test(k) && periodParseIso(k)
-              && PERIOD_FLOWS.includes(v)) days[k] = v;
+          if (/^\d{4}-\d{2}-\d{2}$/.test(k) && periodParseIso(k) && v) days[k] = true;
         });
       }
       let settings = null;
@@ -10289,7 +10279,7 @@
       });
     }
     /* Import storico: righe "gg/mm/aaaa - gg/mm/aaaa", singole date,
-       anche aaaa-mm-gg; flusso facoltativo in fondo alla riga. */
+       anche aaaa-mm-gg; nessun altro dato. */
     function periodParseImport(text) {
       const found = {};
       const errors = [];
@@ -10311,9 +10301,6 @@
             errors.push(line);
             return;
           }
-          const lower = line.toLowerCase();
-          const flow = /abbondante|heavy/.test(lower) ? "heavy"
-            : /leggero|light/.test(lower) ? "light" : "medium";
           const start = dates[0];
           const end = dates[1] || dates[0];
           const span = periodDiffDays(start, end);
@@ -10321,7 +10308,7 @@
           for (let d = 0; d <= span; d++) {
             const iso = periodAddDays(start, d);
             if (found[iso] || periodData.days[iso]) duplicates += 1;
-            else found[iso] = flow;
+            else found[iso] = true;
           }
         });
       return { found, errors, duplicates };
@@ -10364,14 +10351,14 @@
       for (let i = 0; i < lead; i++) cells += "<span></span>";
       for (let d = 1; d <= daysInMonth; d++) {
         const iso = `${year}-${String(month + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
-        const flow = periodData.days[iso];
+        const marked = Boolean(periodData.days[iso]);
         const classes = ["period-day"];
-        if (flow) classes.push("is-real", `flow-${flow}`);
+        if (marked) classes.push("is-real");
         else if (stats.predicted.has(iso)) classes.push("is-predicted");
-        if (stats.ovulations.has(iso) && !flow) classes.push("is-ovulation");
+        if (stats.ovulations.has(iso) && !marked) classes.push("is-ovulation");
         if (iso === todayIso) classes.push("is-today");
         if (iso === periodSelectedDay) classes.push("is-selected");
-        const label = flow ? `${periodFormatDay(iso, true)}, flusso ${PERIOD_FLOW_LABELS[flow].toLowerCase()}`
+        const label = marked ? `${periodFormatDay(iso, true)}, ciclo segnato`
           : stats.predicted.has(iso) ? `${periodFormatDay(iso, true)}, ciclo previsto`
           : stats.ovulations.has(iso) ? `${periodFormatDay(iso, true)}, ovulazione stimata`
           : periodFormatDay(iso, true);
@@ -10401,7 +10388,7 @@
         : inDays === 1 ? "domani"
         : inDays > 1 ? `tra ${inDays} giorni`
         : `${Math.abs(inDays)} giorni fa (stima)`;
-      const selectedFlow = periodSelectedDay ? periodData.days[periodSelectedDay] : null;
+      const selectedMarked = Boolean(periodSelectedDay && periodData.days[periodSelectedDay]);
 
       overlay.innerHTML = `
       <div class="period-shell">
@@ -10475,31 +10462,43 @@
           calcolate dai giorni che segni: utili per orientarti, non sono un
           metodo contraccettivo.</p>
       </div>
-      ${periodSelectedDay ? `
-      <div class="period-sheet" role="dialog" aria-label="Giorno selezionato">
+      ${selectedMarked ? `
+      <div class="period-sheet" role="dialog" aria-label="Giorno segnato">
         <div class="period-sheet-head">
           <span class="period-sheet-date">${periodFormatDay(periodSelectedDay)}</span>
-          <span class="period-sheet-label">Flusso</span>
         </div>
-        <div class="period-flow-row">
-          ${PERIOD_FLOWS.map((f) => `<button type="button" class="period-flow ${selectedFlow === f ? "active" : ""}" data-period-flow="${f}" aria-pressed="${selectedFlow === f}">${PERIOD_FLOW_LABELS[f]}</button>`).join("")}
-        </div>
-        ${selectedFlow ? `<button type="button" class="period-remove" id="periodRemoveDayBtn">Togli questo giorno</button>` : ""}
+        <button type="button" class="period-remove" id="periodRemoveDayBtn">Togli questo giorno</button>
         <button type="button" class="period-cancel" id="periodSheetCancelBtn">Annulla</button>
-        ${selectedFlow ? `<p class="period-sheet-note">Si toglie solo questo giorno,<br>gli altri restano segnati.</p>` : ""}
+        <p class="period-sheet-note">Si toglie solo questo giorno,<br>gli altri restano segnati.</p>
       </div>` : ""}`;
 
       document.getElementById("periodBackBtn").onclick = closePeriod;
       document.getElementById("periodPrevBtn").onclick = () => { periodViewOffset -= 1; renderPeriodOverlay(); };
       document.getElementById("periodNextBtn").onclick = () => { periodViewOffset += 1; renderPeriodOverlay(); };
       document.getElementById("periodTodayBtn").onclick = () => { periodViewOffset = 0; renderPeriodOverlay(); };
-      document.getElementById("periodAddTodayBtn").onclick = () => {
+      document.getElementById("periodAddTodayBtn").onclick = async () => {
         periodViewOffset = 0;
-        periodSelectedDay = todayIso;
-        renderPeriodOverlay();
+        if (periodData.days[todayIso]) {
+          periodSelectedDay = todayIso;
+          renderPeriodOverlay();
+          return;
+        }
+        periodSelectedDay = "";
+        const settings = periodData.settings || { usualDuration: 5, usualCycleLength: 28 };
+        await savePeriodData({ days: { ...periodData.days, [todayIso]: true }, settings });
       };
       overlay.querySelectorAll("[data-period-day]").forEach((btn) => {
-        btn.onclick = () => { periodSelectedDay = btn.dataset.periodDay; renderPeriodOverlay(); };
+        btn.onclick = async () => {
+          const iso = btn.dataset.periodDay;
+          if (periodData.days[iso]) {
+            periodSelectedDay = iso;
+            renderPeriodOverlay();
+            return;
+          }
+          periodSelectedDay = "";
+          const settings = periodData.settings || { usualDuration: 5, usualCycleLength: 28 };
+          await savePeriodData({ days: { ...periodData.days, [iso]: true }, settings });
+        };
       });
       /* Swipe orizzontale tra i mesi */
       const monthsEl = document.getElementById("periodMonths");
@@ -10523,19 +10522,11 @@
           const cyc = Math.min(60, Math.max(15, Number(document.getElementById("periodSetupCycle").value) || 28));
           if (!periodParseIso(start)) { showToast("Scegli la data di inizio dell'ultimo ciclo."); return; }
           const days = { ...periodData.days };
-          for (let d = 0; d < dur; d++) days[periodAddDays(start, d)] = "medium";
+          for (let d = 0; d < dur; d++) days[periodAddDays(start, d)] = true;
           await savePeriodData({ days, settings: { usualDuration: dur, usualCycleLength: cyc } },
             "Period è pronto ✓");
         };
       }
-      overlay.querySelectorAll("[data-period-flow]").forEach((btn) => {
-        btn.onclick = async () => {
-          const days = { ...periodData.days, [periodSelectedDay]: btn.dataset.periodFlow };
-          const settings = periodData.settings || { usualDuration: 5, usualCycleLength: 28 };
-          periodSelectedDay = "";
-          await savePeriodData({ days, settings });
-        };
-      });
       const removeBtn = document.getElementById("periodRemoveDayBtn");
       if (removeBtn) removeBtn.onclick = async () => {
         const days = { ...periodData.days };
@@ -10630,7 +10621,7 @@
         const days = { ...periodData.days };
         for (let d = 0; d < dur; d++) {
           const iso = periodAddDays(start, d);
-          if (!days[iso]) days[iso] = "medium";
+          if (!days[iso]) days[iso] = true;
         }
         const settings = periodData.settings || { usualDuration: dur, usualCycleLength: 28 };
         await savePeriodData({ days, settings }, "Ciclo aggiunto ✓");
