@@ -7242,6 +7242,11 @@
     .bm-history-row{display:flex;align-items:center;gap:12px;padding:10px 2px;border-bottom:1px solid var(--border);font-size:14px}
     .bm-history-row b{margin-left:auto}
     .bm-history-row button{background:none;border:0;color:var(--ink-muted);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+    .bm-circ-history-row{align-items:flex-start;flex-wrap:wrap}
+    .bm-circ-history-main{flex:1 1 180px;min-width:0}
+    .bm-circ-history-main b{display:block;margin:0 0 2px}
+    .bm-circ-history-vals{color:var(--ink-muted);font-size:12.5px;line-height:1.45}
+    .bm-timeline-circ{margin-top:10px;text-align:center;color:var(--ink-muted);font-size:12.5px;line-height:1.5}
     /* v46 Misure A fluida editoriale: superficie unica, stepper compatto */
     .bm-overlay .period-shell{padding-bottom:34px}
     .bm-fluid-head{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin-top:20px}
@@ -7355,7 +7360,7 @@
     body[data-theme="dark"] .bm-circ-save{background:rgba(169,201,155,.16);border-color:rgba(169,201,155,.55)}
     .bm-scale-label{font-size:9.5px;fill:var(--ink-muted);font-weight:650}
     .bm-scale-line{stroke:rgba(140,140,130,.45);stroke-width:1}
-    .bm-circ-overlay{z-index:3400}
+    .bm-circ-overlay{z-index:3500}
     .bm-circ-overlay .period-shell{padding-bottom:40px}
     .bm-circ-figure svg{display:block;width:min(100%,330px);height:auto;margin:0 auto}
     .bm-circ-guide{stroke:rgba(196,154,74,.85);stroke-width:1.2;stroke-dasharray:3 3}
@@ -8537,7 +8542,7 @@
     let periodRegisterOpen=false;let periodHistoryOpen=false;let periodSettingsOpen=false;let periodHistoryFilter='6';let periodDraftDays=null;let periodDraftSuggested=new Set();let periodDraftRemovedSuggested=new Set();let periodConfirmDay="";
     let periodImportOpen = false;
     let periodManualOpen = false;
-    let bodyMeasuresOpen=false;let bodyMeasuresRange="M";let bodyMeasureEditId="";let bodyImportOpen=false;let bodyImportPreview=null;let bodyImportInfoOpen=false;let bodyHistoryOpen=false;let bodyWindowOffset=0;let bodyHeightEditOpen=false;let bodyCircOpen=false;let bodyTimelineRange="all";let bodyTimelineMs=null;let bodyTimelineOpen=false;
+    let bodyMeasuresOpen=false;let bodyMeasuresRange="M";let bodyMeasureEditId="";let bodyImportOpen=false;let bodyImportPreview=null;let bodyImportInfoOpen=false;let bodyHistoryOpen=false;let bodyWindowOffset=0;let bodyHeightEditOpen=false;let bodyCircOpen=false;let bodyCircEditDate=null;let bodyTimelineRange="all";let bodyTimelineMs=null;let bodyTimelineOpen=false;
     let periodImportPreview = null;
     /* 21: firma dell'ultimo render del pannello preferenze. Gli snapshot
        Firestore lo ri-renderizzavano anche a contenuto invariato mentre
@@ -10662,7 +10667,7 @@
       const zoneF = (k, lo, hi) => clamp(1 + (bmi - 22) * k, lo, hi);
       const rel = (val, expected) => val ? clamp(val / expected, 0.76, 1.34) : null;
       const blend = (base, val, expected) => { const r = rel(val, expected);
-        return r === null ? base : clamp(base * 0.25 + r * 0.75, 0.76, 1.30); };
+        return r === null ? base : clamp(base * 0.10 + r * 0.90, 0.76, 1.30); };
       /* v59: atletico solo se i dati lo giustificano. Muscolo graduale
          da IMC + circonferenze; sovrappeso -> morph peso morbido,
          muscolo/defnizione azzerati. Entrambi i sessi. */
@@ -10682,7 +10687,8 @@
         muscleF*=1-ss(22.5,31,bmi);
       else muscleF*=1-ss(20.3,27.8,bmi);
       muscleF=Math.round(clamp(muscleF,0,1)*muscleCap*1000)/1000;
-      return { male, heightCm, bmi, muscleF,
+      const circCoverage = Math.min(1, Object.keys(circ).filter(k => circ[k] > 0).length / 6);
+      return { male, heightCm, bmi, muscleF, circCoverage,
         neckF: blend(zoneF(0.006,0.94,1.10), circ.neck, heightCm * 0.21),
         shouldersF: blend(bmiF, circ.shoulders, heightCm * 0.62),
         chestF: blend(bmiF, circ.chest, heightCm * 0.52),
@@ -10726,7 +10732,10 @@
       const out = new Float32Array(mesh.pos);
       /* v64: morph maxweight pieno solo a IMC ~31.5, non 29:
          a 27-28 il petto si fondeva con le braccia. */
-      const t = Math.max(-1, Math.min(1, (P.bmi - 22) / (P.bmi >= 22 ? 9.5 : 7)));
+      /* v69: con circonferenze reali datate il morph segue loro,
+         l'IMC riempie solo le zone senza misura. */
+      const t = Math.max(-1, Math.min(1, (P.bmi - 22) / (P.bmi >= 22 ? 9.5 : 7)))
+        * (1 - 0.45 * (P.circCoverage || 0));
       const delta = t < 0 ? mesh.dMin : mesh.dMax, w = Math.abs(t);
       const band = (y, c, half) => { const u = Math.min(1, Math.abs(y - c) / half); return 0.5 + 0.5 * Math.cos(Math.PI * u); };
       for (let i = 0; i < mesh.nv; i++) {
@@ -10758,7 +10767,7 @@
         /* v59 distribuzione realistica: eccesso IMC/circonferenze non
            uniforme ma pancia in avanti, fianchi/cosce/braccia e
            viso/collo morbidi. Muscolo gia' azzerato se sovrappeso. */
-        const excess = Math.min(1, Math.max(0, (P.bmi - 24) / 8));
+        const excess = Math.min(1, Math.max(0, (P.bmi - 24) / 8)) * (1 - 0.5 * (P.circCoverage || 0));
         const torsoW = Math.max(0, 1 - Math.max(0, Math.abs(x) - 0.16) / 0.09);
         const torso = torsoW > 0;
         if (torso) {
@@ -11885,12 +11894,12 @@
     }
     const BODY_CIRC_FIELDS=[["neck","Collo"],["shoulders","Spalle"],["chest","Petto"],["underbust","Sottoseno"],["waist","Vita"],["lowerBelly","Pancia bassa"],["hipDips","Hip dips"],["hips","Fianchi"],["thigh","Coscia"],["calf","Polpaccio"],["arm","Braccio"],["wrist","Polso"]];
     function closeBodyCirc(){
-      bodyCircOpen=false;
+      bodyCircOpen=false;bodyCircEditDate=null;
       const cov=document.getElementById("bodyCircOverlay");if(cov)cov.remove();
       renderBodyMeasures();
     }
-    function openBodyCirc(){
-      bodyCircOpen=true;
+    function openBodyCirc(editDate){
+      bodyCircOpen=true;bodyCircEditDate=editDate||null;
       let cov=document.getElementById("bodyCircOverlay");
       if(!cov){cov=document.createElement("section");cov.id="bodyCircOverlay";
         cov.className="period-overlay bm-overlay bm-circ-overlay";
@@ -11903,10 +11912,11 @@
       const cov=document.getElementById("bodyCircOverlay");
       if(!cov||!bodyCircOpen)return;
       const m=normalizeBodyMeasures(personalData.bodyMeasures);
-      const circ=draftOverride||m.circumferences||{};
+      const editEntry=bodyCircEditDate?(m.circumferenceHistory||[]).find(e=>e.date===bodyCircEditDate):null;
+      const circ=draftOverride||(editEntry?editEntry.values:m.circumferences)||{};
       const fmtV=v=>String(v).replace(".",",");
       cov.innerHTML=`<div class="period-shell">
-        <div class="period-head"><div class="period-kicker-top">MISURE DEL CORPO · SOLO TUE</div>
+        <div class="period-head"><div class="period-kicker-top">${bodyCircEditDate?"MISURE DEL "+periodFormatDay(bodyCircEditDate,true).toUpperCase():"MISURE DEL CORPO · SOLO TUE"}</div>
         <button type="button" class="period-close" id="bmCircCloseBtn" aria-label="Chiudi Misure del corpo" style="margin-left:auto">×</button></div>
         <div class="bm-body-stage"><div class="bm-circ-figure" id="bmCircFigure">${bodyFigureHtml(m,circ,{labels:true,sex:currentUser==="samuele"?"male":"female"})}</div></div>
         <div class="bm-body-caption">Tocca un'etichetta o un campo e inserisci i centimetri. Tutte facoltative.</div>
@@ -11955,11 +11965,51 @@
         morph();});
       document.getElementById("bmCircSaveBtn").onclick=async()=>{
         const d=draft();
-        const ranges={neck:[20,70],shoulders:[60,180],chest:[50,180],underbust:[45,170],waist:[40,180],hips:[50,200],thigh:[25,110],calf:[18,80],arm:[15,70],wrist:[8,35]};
+        const ranges={neck:[20,70],shoulders:[60,180],chest:[50,180],underbust:[45,170],waist:[40,180],lowerBelly:[40,200],hipDips:[50,200],hips:[50,200],thigh:[25,110],calf:[18,80],arm:[15,70],wrist:[8,35]};
         for(const k of Object.keys(d)){
           if(d[k]<ranges[k][0]||d[k]>ranges[k][1]){showToast("Controlla le misure del corpo.");return;}}
+        if(bodyCircEditDate){
+          const hist=(m.circumferenceHistory||[]).map(e=>e.date===bodyCircEditDate?{date:e.date,values:d}:e)
+            .filter(e=>Object.keys(e.values).length);
+          const latestHist=hist.length?hist[hist.length-1]:null;
+          await saveBodyMeasures({heightCm:m.heightCm,weights:m.weights,
+            circumferences:latestHist?latestHist.values:{},circumferenceHistory:hist,
+            skipCircSnapshot:true},"Misure del "+periodFormatDay(bodyCircEditDate,true)+" salvate ✓");
+          renderBodyCirc(d);return;
+        }
         await saveBodyMeasures({heightCm:m.heightCm,weights:m.weights,circumferences:d},"Misure del corpo salvate ✓");
         renderBodyCirc(d);};
+    }
+
+    /* v69 storico misure visibile: elenco date circonferenze con
+       modifica/elimina, in Tutti i dati e in Cronologia corpo. */
+    function bodyCircSummary(values){
+      const fmtV=v=>String(v).replace(".",",");
+      return BODY_CIRC_FIELDS.filter(([k])=>values&&values[k]>0)
+        .map(([k,label])=>`${(k==="underbust"&&currentUser==="samuele")?"Torace":label} ${fmtV(values[k])}`)
+        .join(" · ");
+    }
+    function bodyCircHistoryHtml(m){
+      const hist=[...(m.circumferenceHistory||[])].reverse();
+      if(!hist.length)return `<p class="period-small">Nessuna misura del corpo datata ancora.</p>`;
+      return hist.map(e=>`
+        <div class="bm-history-row bm-circ-history-row" data-bm-circ-date="${e.date}">
+          <div class="bm-circ-history-main"><b>${periodFormatDay(e.date,true)}</b>
+          <span class="bm-circ-history-vals">${escapeHtml(bodyCircSummary(e.values))} cm</span></div>
+          <button type="button" data-bm-circ-edit="${e.date}">Modifica</button>
+          <button type="button" data-bm-circ-del="${e.date}">Elimina</button>
+        </div>`).join("");
+    }
+    function bindBodyCircHistory(root,m,rerender){
+      root.querySelectorAll("[data-bm-circ-edit]").forEach(b=>b.onclick=()=>openBodyCirc(b.dataset.bmCircEdit));
+      root.querySelectorAll("[data-bm-circ-del]").forEach(b=>b.onclick=async()=>{
+        const hist=(m.circumferenceHistory||[]).filter(e=>e.date!==b.dataset.bmCircDel);
+        const latestHist=hist.length?hist[hist.length-1]:null;
+        await saveBodyMeasures({heightCm:m.heightCm,weights:m.weights,
+          circumferences:latestHist?latestHist.values:{},circumferenceHistory:hist,
+          skipCircSnapshot:true},"Misure eliminate ✓");
+        if(rerender)rerender();
+      });
     }
     /* v61 cronologia corpo B: schermata dedicata X/Esc, Misure pulita */
     function closeBodyTimeline(){bodyTimelineOpen=false;
@@ -11996,12 +12046,16 @@
           <input type="range" id="bmTimelineSlider" min="${tlStartMs}" max="${tlEndMs}" step="86400000" value="${bodyTimelineMs}"
             aria-label="Cronologia corpo: scorri per vedere il corpo nel tempo">
           <div class="bm-timeline-ends"><span>${periodFormatDay(new Date(tlStartMs).toISOString().slice(0,10),true)}</span><span>${periodFormatDay(new Date(tlEndMs).toISOString().slice(0,10),true)}</span></div>
+          <div class="bm-timeline-circ" id="bmTimelineCirc">${escapeHtml(bodyCircSummary(tlAt.circ))}</div>
           <div class="bm-timeline-ranges" role="group" aria-label="Periodo cronologia">
             ${[["all","Tutto"],["1A","1 anno"],["6M","6 mesi"],["3M","3 mesi"]].map(([r,label])=>`<button type="button" data-bm-timeline-range="${r}" class="${bodyTimelineRange===r?"active":""}">${label}</button>`).join("")}
           </div>
         </div>
+        <h3 class="bm-history-title">Storico misure</h3>
+        <div class="bm-history" id="bmTimelineHistory">${bodyCircHistoryHtml(m)}</div>
       </div>`;
       document.getElementById("bmTimelineCloseBtn").onclick=closeBodyTimeline;
+      bindBodyCircHistory(tov,m,renderBodyTimeline);
       bindBodyFigure(tov,tlAt.kg?{...m,weights:[{id:"tl",date:tlIso,kg:tlAt.kg}]}:m,tlAt.circ,{sex});
       const tlSlider=document.getElementById("bmTimelineSlider");
       tlSlider.addEventListener("input",()=>{
@@ -12015,6 +12069,8 @@
         document.getElementById("bmTimelineKg").textContent=(at.kg?fmtKg(at.kg)+" kg":"")+(b2?" · IMC "+b2.toFixed(1).replace(".",","):"");
         const tl=document.getElementById("bmTimeline");
         tl.dataset.date=iso;tl.dataset.kg=at.kg||"";tl.dataset.waist=at.circ.waist?Math.round(at.circ.waist*10)/10:"";
+        const circEl=document.getElementById("bmTimelineCirc");
+        if(circEl)circEl.textContent=bodyCircSummary(at.circ);
       });
       tov.querySelectorAll("[data-bm-timeline-range]").forEach(b=>b.onclick=()=>{
         bodyTimelineRange=b.dataset.bmTimelineRange;bodyTimelineMs=null;renderBodyTimeline();});
@@ -12097,16 +12153,20 @@
           <button type="button" class="period-back" id="bmHistoryBackBtn" aria-label="Torna a Misure corporee">‹</button>
           <div class="period-kicker-top">TUTTI I DATI</div>
           <button type="button" class="period-close" id="bmCloseBtn" aria-label="Chiudi Misure corporee" style="margin-left:auto">×</button></div>
+        <h3 class="bm-history-title">Pesi</h3>
         <div class="bm-history">${[...m.weights].reverse().map(w=>`
           <div class="bm-history-row"><span>${periodFormatDay(w.date,true)}</span><b>${String(w.kg).replace(".",",")} kg</b>
           <button type="button" data-bm-edit="${escapeAttr(w.id)}">Modifica</button>
           <button type="button" data-bm-del="${escapeAttr(w.id)}">Elimina</button></div>`).join("")||`<p class="period-small">Nessuna misura ancora.</p>`}</div>
+        <h3 class="bm-history-title">Storico misure</h3>
+        <div class="bm-history" id="bmCircHistoryList">${bodyCircHistoryHtml(m)}</div>
         </div>`;
         document.getElementById("bmCloseBtn").onclick=closeBodyMeasures;
         document.getElementById("bmHistoryBackBtn").onclick=()=>{bodyHistoryOpen=false;renderBodyMeasures();};
         ov.querySelectorAll("[data-bm-edit]").forEach(b=>b.onclick=()=>{bodyMeasureEditId=b.dataset.bmEdit;bodyHistoryOpen=false;renderBodyMeasures();ov.scrollTop=0;});
         ov.querySelectorAll("[data-bm-del]").forEach(b=>b.onclick=async()=>{
           await saveBodyMeasures({heightCm:m.heightCm,weights:m.weights.filter(w=>w.id!==b.dataset.bmDel)},"Misura eliminata ✓");});
+        bindBodyCircHistory(ov,m,null);
         return;
       }
       const latest=m.weights.length?m.weights[m.weights.length-1]:null;
@@ -12323,7 +12383,7 @@
         bodyHeightEditOpen=false;
         await saveBodyMeasures({heightCm:h,weights:m.weights},"Altezza salvata ✓");};
       document.getElementById("bmImportToggleBtn").onclick=()=>{bodyImportOpen=!bodyImportOpen;bodyImportPreview=null;bodyImportInfoOpen=false;renderBodyMeasures();};
-      document.getElementById("bmCircToggleBtn").onclick=openBodyCirc;
+      document.getElementById("bmCircToggleBtn").onclick=()=>openBodyCirc();
       ov.onclick=e=>{if(bodyImportInfoOpen&&!e.target.closest("#bmImportInfo,#bmImportInfoBtn")){
         bodyImportInfoOpen=false;renderBodyMeasures();}};
       ov.onkeydown=e=>{if(e.key==="Escape"&&bodyImportInfoOpen){e.stopPropagation();
