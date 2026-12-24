@@ -10695,7 +10695,7 @@
         neckF: blend(zoneF(0.006,0.94,1.10), circ.neck, heightCm * 0.21),
         shouldersF: blend(bmiF, circ.shoulders, heightCm * 0.62),
         chestF: blend(bmiF, circ.chest, heightCm * 0.52),
-        underbustF: blend(zoneF(male?0.010:0.012,0.90,1.16), circ.underbust, heightCm * 0.45),
+        underbustF: blend(zoneF(male?0.009:0.010,0.90,1.14), circ.underbust, heightCm * 0.45),
         waistF: blend(zoneF(male?0.019:0.016,0.86,1.28), circ.waist, heightCm * 0.42),
         lowerBellyF: blend(zoneF(male?0.018:0.017,0.86,1.28), circ.lowerBelly, heightCm * 0.50),
         hipDipsF: blend(zoneF(male?0.015:0.017,0.88,1.26), circ.hipDips, heightCm * 0.52),
@@ -10759,9 +10759,9 @@
         const regionDeltas = [
           (P.neckF - 1) * band(yn, 0.86, 0.045) * Math.max(0, 1 - Math.max(0, Math.abs(x) - 0.06) / 0.06),
           (P.shouldersF - 1) * band(yn, 0.79, 0.05) * (0.35 + 0.65 * Math.max(0, 1 - Math.max(0, Math.abs(x) - 0.17) / 0.10)),
-          (P.chestF - 1) * band(yn, 0.72, 0.07) * (0.25 + 0.75 * Math.max(0, 1 - Math.max(0, Math.abs(x) - 0.15) / 0.10)),
-          (P.underbustF - 1) * band(yn, 0.665, 0.045) * (0.2 + 0.8 * Math.max(0, 1 - Math.max(0, Math.abs(x) - 0.15) / 0.10)),
-          (P.waistF - 1) * band(yn, 0.60, 0.085) * (0.2 + 0.8 * Math.max(0, 1 - Math.max(0, Math.abs(x) - 0.14) / 0.10)),
+          (P.chestF - 1) * band(yn, 0.72, 0.095) * (0.25 + 0.75 * Math.max(0, 1 - Math.max(0, Math.abs(x) - 0.15) / 0.10)),
+          (P.underbustF - 1) * band(yn, 0.655, 0.09) * (0.2 + 0.8 * Math.max(0, 1 - Math.max(0, Math.abs(x) - 0.15) / 0.10)),
+          (P.waistF - 1) * band(yn, 0.595, 0.105) * (0.2 + 0.8 * Math.max(0, 1 - Math.max(0, Math.abs(x) - 0.14) / 0.10)),
           (P.lowerBellyF - 1) * band(yn, 0.555, 0.07) * (0.2 + 0.8 * Math.max(0, 1 - Math.max(0, Math.abs(x) - 0.15) / 0.10)),
           (P.hipDipsF - 1) * band(yn, 0.53, 0.06) * (0.3 + 0.7 * Math.max(0, 1 - Math.max(0, Math.abs(x) - 0.15) / 0.10)),
           (P.hipsF - 1) * band(yn, 0.51, 0.105) * (0.3 + 0.7 * Math.max(0, 1 - Math.max(0, Math.abs(x) - 0.15) / 0.10)),
@@ -10781,7 +10781,10 @@
         const legCx = Math.sign(x) * 0.09 * legW * Math.max(0, 1 - Math.max(0, yn - 0.44) / 0.12);
         const cx = Math.sign(x) * 0.27 * armW + legCx * (1 - armW);
         let ox = cx + (x - cx) * f;
-        /* v71 profilo: la scala regionale resta piena in larghezza,
+        /* v72: transizione seno-addome naturale: banda sottoseno
+           larga, profondita' addominale che sale dolcemente sotto
+           il seno, niente rigonfiamento/scalino (donna 168x90).
+           v71 profilo: la scala regionale resta piena in larghezza,
            ma in profondita' le bande sovrapposte (vita/pancia bassa/
            hip dips/fianchi) non devono moltiplicarsi: prima a IMC
            alto nascevano glutei a mensola ("culo a papera") e pancia
@@ -10791,10 +10794,10 @@
         const gluteBand = band(yn, 0.515, 0.14);
         const backness = Math.min(1, Math.max(0, -z / 0.085));
         const frontness = Math.min(1, Math.max(0, z / 0.085));
-        const abdomenBand = band(yn, 0.585, 0.20);
+        const abdomenBand = band(yn, 0.565, 0.23);
         let depthRatio = 0.78;
         depthRatio -= gluteBand * backness * (P.male ? 0.30 : 0.24);
-        depthRatio += abdomenBand * frontness * 0.18;
+        depthRatio += abdomenBand * frontness * 0.13 * Math.min(1, Math.max(0, (0.685 - yn) / 0.09));
         depthRatio = Math.min(0.96, Math.max(0.24, depthRatio));
         let oz = z * (1 + (f - 1) * depthRatio);
         /* Compressione dolce della sola sporgenza posteriore del
@@ -10822,9 +10825,14 @@
              banda verticale piu' ampia, esponente frontale dolce,
              sporgenza aggiunta ridotta (la profondita' base e' gia'
              separata dalla larghezza sopra). */
-          oz *= 1 + belly * 0.065 * band(yn, 0.585, 0.20) * torsoW;
-          oz += belly * (P.male ? 0.027 : 0.018) * band(yn, 0.585, 0.20) * Math.pow(front, 1.35) * torsoW;
-          oz += Math.max(0, P.chestF - 1) * 0.016 * band(yn, 0.72, 0.10) * front * torsoW;
+          oz *= 1 + belly * 0.048 * band(yn, 0.565, 0.23) * torsoW;
+          oz += belly * (P.male ? 0.022 : 0.013) * band(yn, 0.565, 0.23) * Math.pow(front, 1.35) * torsoW;
+          oz += Math.max(0, P.chestF - 1) * 0.009 * band(yn, 0.72, 0.13) * front * torsoW;
+          /* v72: niente mensola sotto seno/petto: la sporgenza
+             frontale nella banda sottoseno rientra dolcemente,
+             piu' a IMC alto; transizione seno-addome continua. */
+          const shelf = band(yn, 0.645, 0.06) * front * torsoW;
+          oz *= 1 - shelf * (0.035 + 0.075 * excess) * (P.male ? 0.55 : 1);
         }
         if (yn > 0.845 && Math.abs(x) < 0.13) {
           const soft = excess * 0.075 + Math.max(0, P.neckF - 1) * 0.35;
