@@ -7233,7 +7233,11 @@
     .bm-fluid-meta{text-align:right;padding-bottom:3px}
     .bm-fluid-meta b{display:block;font-family:'Playfair Display',Georgia,serif;font-size:21px;color:#9a6a35}
     body[data-theme="dark"] .bm-fluid-meta b{color:#e8c98a}
-    .bm-fluid-meta span{display:block;margin-top:3px;font-size:13px;color:var(--ink-muted)}
+    .bm-fluid-meta .bm-height-value{display:block;margin:3px 0 0 auto;padding:2px 0;border:0;background:none;font:inherit;font-size:13px;color:var(--ink-muted);cursor:pointer}
+    .bm-height-edit{display:flex;align-items:center;justify-content:flex-end;gap:6px;margin-top:4px;font-size:13px;color:var(--ink-muted)}
+    .bm-height-edit input{width:52px;border:0;border-bottom:1px solid var(--border);background:transparent;color:inherit;font:inherit;font-weight:800;text-align:center;padding:2px;outline:none}
+    body[data-theme="dark"] .bm-height-edit input{border-color:rgba(220,210,185,.35)}
+    .bm-height-edit button{background:none;border:0;color:inherit;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;text-decoration:underline;text-underline-offset:3px;padding:2px}
     .bm-fluid-period{display:flex;align-items:center;gap:8px;margin-top:5px;font-size:12.5px;color:var(--ink-muted)}
     .bm-fluid-period .bm-period-label{min-width:0;text-align:left;font-size:12px;white-space:nowrap}
     .bm-fluid-period button{width:26px;height:26px;flex:none;border-radius:50%;border:1px solid var(--border);background:transparent;color:inherit;cursor:pointer;font-size:15px;line-height:1}
@@ -7259,10 +7263,6 @@
     .bm-date-chip input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
     .bm-save{margin-top:10px;padding:13px}
     .bm-add-hint{text-align:center;font-size:12px;color:var(--ink-muted);margin-top:7px}
-    .bm-height-row{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:16px;font-size:13px;color:var(--ink-muted)}
-    .bm-height-row input{width:62px;border:0;border-bottom:1px solid var(--border);background:transparent;color:inherit;font:inherit;font-weight:800;text-align:center;padding:4px 2px;outline:none}
-    body[data-theme="dark"] .bm-height-row input{border-color:rgba(220,210,185,.35)}
-    .bm-height-row button{background:none;border:0;color:inherit;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
     .bm-overlay .period-discreet-actions{margin-top:12px}
     .bm-show-all{display:flex;justify-content:space-between;align-items:center;text-align:left;padding:15px 2px 4px}
     @media(max-width:380px){.bm-fluid-head .bm-avg b{font-size:36px}.bm-kg-wrap input{width:66px;font-size:22px}.bm-step-btn{width:34px;height:34px}.bm-date-chip{font-size:14px}}
@@ -8378,7 +8378,7 @@
     let periodSelectedDay = "";
     let periodRegisterOpen=false;let periodHistoryOpen=false;let periodHistoryFilter='6';let periodDraftDays=null;let periodDraftSuggested=new Set();let periodDraftRemovedSuggested=new Set();let periodConfirmDay="";
     let periodImportOpen = false;
-    let bodyMeasuresOpen=false;let bodyMeasuresRange="M";let bodyMeasureEditId="";let bodyImportOpen=false;let bodyImportPreview=null;let bodyHistoryOpen=false;let bodyWindowOffset=0;
+    let bodyMeasuresOpen=false;let bodyMeasuresRange="M";let bodyMeasureEditId="";let bodyImportOpen=false;let bodyImportPreview=null;let bodyHistoryOpen=false;let bodyWindowOffset=0;let bodyHeightEditOpen=false;
     let periodImportPreview = null;
     /* 21: firma dell'ultimo render del pannello preferenze. Gli snapshot
        Firestore lo ri-renderizzavano anche a contenuto invariato mentre
@@ -11180,9 +11180,9 @@
 
 
     /* v43 Misure corporee schermata dedicata */
-    function bodyMeasuresEsc(e){if(e.key==="Escape"){if(bodyHistoryOpen){bodyHistoryOpen=false;renderBodyMeasures();}else closeBodyMeasures();}}
+    function bodyMeasuresEsc(e){if(e.key==="Escape"){if(bodyHeightEditOpen){bodyHeightEditOpen=false;renderBodyMeasures();}else if(bodyHistoryOpen){bodyHistoryOpen=false;renderBodyMeasures();}else closeBodyMeasures();}}
     function openBodyMeasures(){
-      if(!currentUser)return;bodyMeasuresOpen=true;bodyMeasureEditId="";bodyImportOpen=false;bodyImportPreview=null;bodyHistoryOpen=false;bodyWindowOffset=0;
+      if(!currentUser)return;bodyMeasuresOpen=true;bodyMeasureEditId="";bodyImportOpen=false;bodyImportPreview=null;bodyHistoryOpen=false;bodyWindowOffset=0;bodyHeightEditOpen=false;
       let ov=document.getElementById("bodyMeasuresOverlay");
       if(!ov){ov=document.createElement("section");ov.id="bodyMeasuresOverlay";ov.className="period-overlay bm-overlay";
         ov.setAttribute("role","dialog");ov.setAttribute("aria-modal","true");ov.setAttribute("aria-label","Misure corporee");
@@ -11194,7 +11194,7 @@
     function closeBodyMeasures(){
       const ov=document.getElementById("bodyMeasuresOverlay");if(ov)ov.remove();
       document.body.classList.remove("period-open");
-      document.removeEventListener("keydown",bodyMeasuresEsc);bodyMeasuresOpen=false;bodyHistoryOpen=false;bodyWindowOffset=0;
+      document.removeEventListener("keydown",bodyMeasuresEsc);bodyMeasuresOpen=false;bodyHistoryOpen=false;bodyWindowOffset=0;bodyHeightEditOpen=false;
     }
     async function saveBodyMeasures(next,msg){
       const clean=normalizeBodyMeasures({...next,updatedAt:Date.now()});
@@ -11277,7 +11277,10 @@
         <div class="bm-fluid-head">
           <div class="bm-avg"><span>MEDIA ${rangeWord.toUpperCase()}</span><b id="bmAvgVal">${avg?fmtKg(avg)+" kg":"—"}</b></div>
           <div class="bm-fluid-meta"><b>${bmi?"IMC "+bmi.toFixed(1).replace(".",","):"IMC —"}</b>
-          <span>${m.heightCm?"altezza "+fmtKg(m.heightCm)+" cm":"altezza da aggiungere"}</span></div>
+          ${bodyHeightEditOpen?`<form class="bm-height-edit" id="bmHeightForm">
+            <input type="text" id="bmHeight" inputmode="decimal" autocomplete="off" aria-label="Altezza in cm" value="${m.heightCm?fmtKg(m.heightCm):""}" placeholder="—"><span>cm</span>
+            <button type="submit">Salva</button></form>`
+          :`<button type="button" class="bm-height-value" id="bmHeightValueBtn" title="Tocca per modificare l'altezza" aria-label="Altezza ${m.heightCm?fmtKg(m.heightCm)+" centimetri":"da aggiungere"}. Tocca per modificare">${m.heightCm?"altezza "+fmtKg(m.heightCm)+" cm":"altezza da aggiungere"}</button>`}</div>
         </div>
         <div class="bm-fluid-period">
           <button type="button" id="bmPrevWindowBtn" aria-label="Periodo precedente">‹</button>
@@ -11303,11 +11306,6 @@
           <button type="submit" class="period-register-btn bm-save">${edit?"Salva modifica":"Salva misura"}</button>
           <div class="bm-add-hint">Stepper 0,1 kg · tocca il numero per scrivere</div>
           ${edit?`<button type="button" class="period-cancel" id="bmEditCancel">Annulla modifica</button>`:""}
-        </form>
-        <form class="bm-height-row" id="bmHeightForm">
-          <label for="bmHeight">Altezza</label>
-          <input type="text" id="bmHeight" inputmode="decimal" autocomplete="off" value="${m.heightCm?fmtKg(m.heightCm):""}" placeholder="—"><span>cm</span>
-          <button type="submit">${m.heightCm?"Aggiorna":"Aggiungi"}</button>
         </form>
         <div class="period-discreet-actions"><button type="button" id="bmImportToggleBtn">Importa storico</button></div>
         ${bodyImportOpen?`<div class="period-card">
@@ -11461,9 +11459,14 @@
         else weights.push({id:date+"-"+Date.now(),date,kg});
         bodyMeasureEditId="";await saveBodyMeasures({heightCm:m.heightCm,weights});};
       const ec=document.getElementById("bmEditCancel");if(ec)ec.onclick=()=>{bodyMeasureEditId="";renderBodyMeasures();};
-      document.getElementById("bmHeightForm").onsubmit=async e=>{e.preventDefault();
+      const bmHeightValueBtn=document.getElementById("bmHeightValueBtn");
+      if(bmHeightValueBtn)bmHeightValueBtn.onclick=()=>{bodyHeightEditOpen=true;renderBodyMeasures();
+        const hi=document.getElementById("bmHeight");if(hi){hi.focus();hi.select();}};
+      const bmHeightForm=document.getElementById("bmHeightForm");
+      if(bmHeightForm)bmHeightForm.onsubmit=async e=>{e.preventDefault();
         const h=Number(String(document.getElementById("bmHeight").value).trim().replace(",","."));
         if(!(h>=80&&h<=250)){showToast("Controlla l'altezza.");return;}
+        bodyHeightEditOpen=false;
         await saveBodyMeasures({heightCm:h,weights:m.weights},"Altezza salvata ✓");};
       document.getElementById("bmImportToggleBtn").onclick=()=>{bodyImportOpen=!bodyImportOpen;bodyImportPreview=null;renderBodyMeasures();};
       if(bodyImportOpen){
