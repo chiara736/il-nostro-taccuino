@@ -7239,6 +7239,9 @@
     .bm-rows{margin-top:14px;border-top:1px solid var(--border)}
     .bm-row{display:flex;justify-content:space-between;padding:13px 2px;border-bottom:1px solid var(--border)}
     .bm-history-title{font-family:'Playfair Display',Georgia,serif;margin:24px 0 6px}
+    .bm-history-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:10px 2px;margin:18px 0 2px;background:none;border:0;border-top:1px solid var(--line);color:var(--ink);font-family:'Playfair Display',Georgia,serif;font-size:19px;font-weight:600;text-align:left;cursor:pointer}
+    .bm-history-toggle .bm-history-chevron{font-family:'Plus Jakarta Sans',sans-serif;font-size:18px;color:var(--ink-muted);transition:transform .2s}
+    .bm-history-toggle[aria-expanded="true"] .bm-history-chevron{transform:rotate(90deg)}
     .bm-history-row{display:flex;align-items:center;gap:12px;padding:10px 2px;border-bottom:1px solid var(--border);font-size:14px}
     .bm-history-row b{margin-left:auto}
     .bm-history-row button{background:none;border:0;color:var(--ink-muted);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
@@ -8542,7 +8545,7 @@
     let periodRegisterOpen=false;let periodHistoryOpen=false;let periodSettingsOpen=false;let periodHistoryFilter='6';let periodDraftDays=null;let periodDraftSuggested=new Set();let periodDraftRemovedSuggested=new Set();let periodConfirmDay="";
     let periodImportOpen = false;
     let periodManualOpen = false;
-    let bodyMeasuresOpen=false;let bodyMeasuresRange="M";let bodyMeasureEditId="";let bodyImportOpen=false;let bodyImportPreview=null;let bodyImportInfoOpen=false;let bodyHistoryOpen=false;let bodyWindowOffset=0;let bodyHeightEditOpen=false;let bodyCircOpen=false;let bodyCircEditDate=null;let bodyTimelineRange="all";let bodyTimelineMs=null;let bodyTimelineOpen=false;
+    let bodyMeasuresOpen=false;let bodyMeasuresRange="M";let bodyMeasureEditId="";let bodyImportOpen=false;let bodyImportPreview=null;let bodyImportInfoOpen=false;let bodyHistoryOpen=false;let bodyWindowOffset=0;let bodyHeightEditOpen=false;let bodyCircOpen=false;let bodyCircEditDate=null;let bodyTimelineRange="all";let bodyTimelineMs=null;let bodyTimelineOpen=false;let bodyCircHistoryOpen=false;
     let periodImportPreview = null;
     /* 21: firma dell'ultimo render del pannello preferenze. Gli snapshot
        Firestore lo ri-renderizzavano anche a contenuto invariato mentre
@@ -10987,7 +10990,7 @@
       requestAnimationFrame(draw);
     }
 
-    /* v60 cronologia corpo: interpolazione morbida peso/circonferenze */
+    /* v60 cronologia corpo: peso interpolato, circonferenze esatte a gradino (v70) */
     function bodyTimelineAt(m, ms) {
       const ws = m.weights || [];
       let kg = null;
@@ -10999,20 +11002,16 @@
           const f = (ms - t(ws[i-1])) / Math.max(1, t(ws[i]) - t(ws[i-1]));
           kg = ws[i-1].kg + (ws[i].kg - ws[i-1].kg) * f; break; }
       }
+      /* Circonferenze: SOLO valori esatti inseriti, niente medie
+         o interpolazioni. A gradino: ultima registrazione reale
+         disponibile a quella data, cambia solo alle date registrate.
+         Prima della prima registrazione nessuna circonferenza. */
       const hist = m.circumferenceHistory || [];
-      const circ = {};
-      const keys = new Set([...Object.keys(m.circumferences || {}),
-        ...hist.flatMap(e => Object.keys(e.values || {}))]);
-      keys.forEach(k => {
-        const pts = hist.filter(e => e.values && e.values[k] > 0)
-          .map(e => ({ t: periodParseIso(e.date).getTime(), v: e.values[k] }));
-        if (!pts.length) { if (m.circumferences && m.circumferences[k]) circ[k] = m.circumferences[k]; return; }
-        if (ms <= pts[0].t) circ[k] = pts[0].v;
-        else if (ms >= pts[pts.length-1].t) circ[k] = pts[pts.length-1].v;
-        else for (let i = 1; i < pts.length; i++) if (ms <= pts[i].t) {
-          const f = (ms - pts[i-1].t) / Math.max(1, pts[i].t - pts[i-1].t);
-          circ[k] = pts[i-1].v + (pts[i].v - pts[i-1].v) * f; break; }
-      });
+      let circ = {};
+      for (const e of hist) {
+        if (periodParseIso(e.date).getTime() <= ms) circ = { ...(e.values || {}) };
+        else break;
+      }
       return { kg: kg === null ? null : Math.round(kg*10)/10, circ };
     }
     function bodyBmi(m) {
@@ -11860,7 +11859,7 @@
     /* v43 Misure corporee schermata dedicata */
     function bodyMeasuresEsc(e){if(e.key==="Escape"){if(bodyImportInfoOpen){bodyImportInfoOpen=false;renderBodyMeasures();}else if(bodyTimelineOpen){closeBodyTimeline();}else if(bodyCircOpen){closeBodyCirc();}else if(bodyHeightEditOpen){bodyHeightEditOpen=false;renderBodyMeasures();}else if(bodyHistoryOpen){bodyHistoryOpen=false;renderBodyMeasures();}else closeBodyMeasures();}}
     function openBodyMeasures(){
-      if(!currentUser)return;bodyMeasuresOpen=true;bodyMeasureEditId="";bodyImportOpen=false;bodyImportPreview=null;bodyImportInfoOpen=false;bodyHistoryOpen=false;bodyWindowOffset=0;bodyHeightEditOpen=false;bodyCircOpen=false;bodyTimelineOpen=false;
+      if(!currentUser)return;bodyMeasuresOpen=true;bodyMeasureEditId="";bodyImportOpen=false;bodyImportPreview=null;bodyImportInfoOpen=false;bodyHistoryOpen=false;bodyWindowOffset=0;bodyHeightEditOpen=false;bodyCircOpen=false;bodyTimelineOpen=false;bodyCircHistoryOpen=false;
       let ov=document.getElementById("bodyMeasuresOverlay");
       if(!ov){ov=document.createElement("section");ov.id="bodyMeasuresOverlay";ov.className="period-overlay bm-overlay";
         ov.setAttribute("role","dialog");ov.setAttribute("aria-modal","true");ov.setAttribute("aria-label","Misure corporee");
@@ -11914,7 +11913,7 @@
       const m=normalizeBodyMeasures(personalData.bodyMeasures);
       const editEntry=bodyCircEditDate?(m.circumferenceHistory||[]).find(e=>e.date===bodyCircEditDate):null;
       const circ=draftOverride||(editEntry?editEntry.values:m.circumferences)||{};
-      const fmtV=v=>String(v).replace(".",",");
+      const fmtV=v=>String(Math.round(v*10)/10).replace(".",",");
       cov.innerHTML=`<div class="period-shell">
         <div class="period-head"><div class="period-kicker-top">${bodyCircEditDate?"MISURE DEL "+periodFormatDay(bodyCircEditDate,true).toUpperCase():"MISURE DEL CORPO · SOLO TUE"}</div>
         <button type="button" class="period-close" id="bmCircCloseBtn" aria-label="Chiudi Misure del corpo" style="margin-left:auto">×</button></div>
@@ -11984,7 +11983,7 @@
     /* v69 storico misure visibile: elenco date circonferenze con
        modifica/elimina, in Tutti i dati e in Cronologia corpo. */
     function bodyCircSummary(values){
-      const fmtV=v=>String(v).replace(".",",");
+      const fmtV=v=>String(Math.round(v*10)/10).replace(".",",");
       return BODY_CIRC_FIELDS.filter(([k])=>values&&values[k]>0)
         .map(([k,label])=>`${(k==="underbust"&&currentUser==="samuele")?"Torace":label} ${fmtV(values[k])}`)
         .join(" · ");
@@ -12000,7 +11999,14 @@
           <button type="button" data-bm-circ-del="${e.date}">Elimina</button>
         </div>`).join("");
     }
+    function bodyCircHistorySectionHtml(m,id){
+      return `<button type="button" class="bm-history-toggle" data-bm-circ-history-toggle aria-expanded="${bodyCircHistoryOpen}" aria-controls="${id}"><span>Storico misure</span><span class="bm-history-chevron" aria-hidden="true">›</span></button>
+        ${bodyCircHistoryOpen?`<div class="bm-history" id="${id}">${bodyCircHistoryHtml(m)}</div>`:`<div class="bm-history" id="${id}" hidden></div>`}`;
+    }
     function bindBodyCircHistory(root,m,rerender){
+      root.querySelectorAll("[data-bm-circ-history-toggle]").forEach(b=>b.onclick=()=>{
+        bodyCircHistoryOpen=!bodyCircHistoryOpen;
+        if(root.id==="bodyTimelineOverlay")renderBodyTimeline();else renderBodyMeasures();});
       root.querySelectorAll("[data-bm-circ-edit]").forEach(b=>b.onclick=()=>openBodyCirc(b.dataset.bmCircEdit));
       root.querySelectorAll("[data-bm-circ-del]").forEach(b=>b.onclick=async()=>{
         const hist=(m.circumferenceHistory||[]).filter(e=>e.date!==b.dataset.bmCircDel);
@@ -12014,7 +12020,7 @@
     /* v61 cronologia corpo B: schermata dedicata X/Esc, Misure pulita */
     function closeBodyTimeline(){bodyTimelineOpen=false;
       const tov=document.getElementById("bodyTimelineOverlay");if(tov)tov.remove();}
-    function openBodyTimeline(){bodyTimelineOpen=true;bodyTimelineMs=null;
+    function openBodyTimeline(){bodyTimelineOpen=true;bodyTimelineMs=null;bodyCircHistoryOpen=false;
       let tov=document.getElementById("bodyTimelineOverlay");
       if(!tov){tov=document.createElement("section");tov.id="bodyTimelineOverlay";
         tov.className="period-overlay bm-overlay bm-timeline-overlay";
@@ -12025,7 +12031,7 @@
       const tov=document.getElementById("bodyTimelineOverlay");
       if(!tov||!bodyTimelineOpen)return;
       const m=normalizeBodyMeasures(personalData.bodyMeasures);
-      const today=getTodayIsoKey();const fmtKg=v=>String(v).replace(".",",");
+      const today=getTodayIsoKey();const fmtKg=v=>String(Math.round(v*10)/10).replace(".",",");
       const tlDates=[...m.weights.map(w=>w.date),...(m.circumferenceHistory||[]).map(e=>e.date)].sort();
       const tlEndMs=tlDates.length?periodParseIso(tlDates[tlDates.length-1]).getTime():periodParseIso(today).getTime();
       const tlSpanDays={all:null,"3M":92,"6M":183,"1A":365}[bodyTimelineRange];
@@ -12051,8 +12057,7 @@
             ${[["all","Tutto"],["1A","1 anno"],["6M","6 mesi"],["3M","3 mesi"]].map(([r,label])=>`<button type="button" data-bm-timeline-range="${r}" class="${bodyTimelineRange===r?"active":""}">${label}</button>`).join("")}
           </div>
         </div>
-        <h3 class="bm-history-title">Storico misure</h3>
-        <div class="bm-history" id="bmTimelineHistory">${bodyCircHistoryHtml(m)}</div>
+        ${bodyCircHistorySectionHtml(m,"bmTimelineHistory")}
       </div>`;
       document.getElementById("bmTimelineCloseBtn").onclick=closeBodyTimeline;
       bindBodyCircHistory(tov,m,renderBodyTimeline);
@@ -12158,8 +12163,7 @@
           <div class="bm-history-row"><span>${periodFormatDay(w.date,true)}</span><b>${String(w.kg).replace(".",",")} kg</b>
           <button type="button" data-bm-edit="${escapeAttr(w.id)}">Modifica</button>
           <button type="button" data-bm-del="${escapeAttr(w.id)}">Elimina</button></div>`).join("")||`<p class="period-small">Nessuna misura ancora.</p>`}</div>
-        <h3 class="bm-history-title">Storico misure</h3>
-        <div class="bm-history" id="bmCircHistoryList">${bodyCircHistoryHtml(m)}</div>
+        ${bodyCircHistorySectionHtml(m,"bmCircHistoryList")}
         </div>`;
         document.getElementById("bmCloseBtn").onclick=closeBodyMeasures;
         document.getElementById("bmHistoryBackBtn").onclick=()=>{bodyHistoryOpen=false;renderBodyMeasures();};
