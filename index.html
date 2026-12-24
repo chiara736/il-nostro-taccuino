@@ -7170,6 +7170,36 @@
     .period-discreet-actions button{white-space:nowrap}
     .period-legend{margin-top:10px;font-size:12.5px}
     @media(max-width:380px){.period-ring{width:86px;height:86px}.period-hero .period-phrase{font-size:22px}.period-day{width:38px;max-height:38px}}
+    /* v45 Period interfaccia Flo: settimana in alto, visuale luna/topografica, frase, Registra, mese */
+    .period-head{gap:10px}
+    .period-date-pill{margin-left:auto;padding:7px 13px;font-size:13px;background:rgba(255,253,248,.35)}
+    body[data-theme="dark"] .period-date-pill{background:rgba(220,210,185,.08)}
+    .period-weekstrip{margin-top:14px;padding:4px 0 0}
+    .period-weekstrip .dow{font-size:10.5px}
+    .period-weekstrip .dnum{width:34px;height:34px;font-size:14.5px;margin-top:4px}
+    .period-visual{position:relative;display:flex;justify-content:center;margin-top:18px}
+    .period-moon{position:absolute;top:-6px;left:50%;width:104px;height:104px;border-radius:50%;
+      transform:translateX(-38%);
+      box-shadow:inset -22px 6px 0 0 rgba(232,201,138,.85);
+      opacity:.9;pointer-events:none}
+    body:not([data-theme="dark"]) .period-moon{box-shadow:inset -22px 6px 0 0 rgba(154,106,53,.75)}
+    .period-visual .period-ring{width:92px;height:92px;position:relative}
+    .period-visual .period-ring b{font-size:31px}
+    .period-prediction{text-align:center;margin-top:16px}
+    .period-prediction .period-kicker{font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-muted)}
+    .period-prediction .period-phrase{font-size:27px;line-height:1.22;margin-top:6px}
+    .period-register-btn{margin-top:18px;padding:13px;font-size:15.5px}
+    .period-cal-card{margin-top:18px}
+    .period-day{width:38px;max-height:38px;font-size:14px}
+    @media(max-width:380px){.period-prediction .period-phrase{font-size:24px}.period-day{width:35px;max-height:35px}.period-visual .period-ring{width:84px;height:84px}}
+    .bm-period-nav{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:8px}
+    .bm-period-nav button{width:32px;height:32px;border-radius:50%;border:1px solid var(--border);background:transparent;color:inherit;cursor:pointer;font-size:17px}
+    body[data-theme="dark"] .bm-period-nav button{border-color:rgba(220,210,185,.35)}
+    .bm-period-nav button:disabled{opacity:.35;cursor:default}
+    .bm-period-label{font-size:13px;font-weight:700;color:var(--ink-muted);min-width:150px;text-align:center}
+    .bm-chart-wrap{touch-action:pan-y}
+    .bm-show-all{display:block;width:100%;margin-top:22px;padding:14px;background:none;border:0;border-top:1px solid var(--border);color:inherit;font:inherit;font-size:15px;font-weight:700;cursor:pointer;text-align:center}
+    body[data-theme="dark"] .bm-show-all{border-color:rgba(220,210,185,.22)}
     .bm-zone{display:block;width:100%;text-align:left;background:transparent;border:0;color:inherit;font:inherit;cursor:pointer;padding:14px 2px}
     .bm-zone-head{display:flex;justify-content:space-between;font-size:11px;font-weight:900;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-muted)}
     .bm-zone-main{display:flex;align-items:center;gap:18px;margin-top:8px}
@@ -8266,7 +8296,7 @@
     let periodSelectedDay = "";
     let periodRegisterOpen=false;let periodHistoryOpen=false;let periodHistoryFilter='6';let periodDraftDays=null;let periodDraftSuggested=new Set();let periodDraftRemovedSuggested=new Set();let periodConfirmDay="";
     let periodImportOpen = false;
-    let bodyMeasuresOpen=false;let bodyMeasuresRange="M";let bodyMeasureEditId="";let bodyImportOpen=false;let bodyImportPreview=null;
+    let bodyMeasuresOpen=false;let bodyMeasuresRange="M";let bodyMeasureEditId="";let bodyImportOpen=false;let bodyImportPreview=null;let bodyHistoryOpen=false;let bodyWindowOffset=0;
     let periodImportPreview = null;
     /* 21: firma dell'ultimo render del pannello preferenze. Gli snapshot
        Firestore lo ri-renderizzavano anche a contenuto invariato mentre
@@ -8432,8 +8462,7 @@
         if (Array.isArray(d.timeCapsules)) timeCapsules = d.timeCapsules;
         if (d.personalData) applyOwnPersonalData(d.personalData);
         if (currentUser === "chiara" && d.periodData) {
-          const incomingSnap = normalizePeriodData(d.periodData);
-          if ((incomingSnap.updatedAt||0) >= (periodData.updatedAt||0)) periodData = incomingSnap;
+          applyIncomingPeriodData(d.periodData);
           periodLoaded = true;
         }
         if (typeof d.stickyNote === "string" && stickyNoteTextarea
@@ -10395,14 +10424,32 @@
 
     function normalizePeriodData(raw) {
       const src = raw && typeof raw === "object" ? raw : {};
+      const updatedAt = Number(src.updatedAt || 0);
+      /* v45 tombstone: giorni rimossi esplicitamente. Un vecchio
+         snapshot/listener che li contiene ancora non li risuscita. */
+      const removedDays = {};
+      if (src.removedDays && typeof src.removedDays === "object") {
+        Object.entries(src.removedDays).forEach(([k, v]) => {
+          if (/^\d{4}-\d{2}-\d{2}$/.test(k) && periodParseIso(k) && Number(v) > 0) {
+            removedDays[k] = Number(v);
+          }
+        });
+      }
       const days = {};
       if (src.days && typeof src.days === "object") {
         const todayIso = getTodayIsoKey();
+        /* Un giorno oltre la data dell'ultimo salvataggio era futuro
+           quando e' stato scritto (bug suggeriti/previsione): non
+           diventa effettivo col passare dei giorni. */
+        let maxIso = todayIso;
+        if (updatedAt > 0) {
+          const d = new Date(updatedAt);
+          const savedIso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+          if (savedIso < maxIso) maxIso = savedIso;
+        }
         Object.entries(src.days).forEach(([k, v]) => {
-          /* v43: un giorno futuro non e' mai mestruazioni effettive:
-             e' solo previsione. I futuri salvati da bug precedenti
-             vengono scartati qui, ovunque arrivino (cloud/cache/snapshot). */
-          if (/^\d{4}-\d{2}-\d{2}$/.test(k) && periodParseIso(k) && v && k <= todayIso) days[k] = true;
+          if (/^\d{4}-\d{2}-\d{2}$/.test(k) && periodParseIso(k) && v
+              && k <= maxIso && !removedDays[k]) days[k] = true;
         });
       }
       let settings = null;
@@ -10411,7 +10458,27 @@
         const cyc = Math.min(60, Math.max(15, Math.round(Number(src.settings.usualCycleLength) || 28)));
         settings = { usualDuration: dur, usualCycleLength: cyc };
       }
-      return { days, settings, updatedAt: Number(src.updatedAt || 0) };
+      return { days, removedDays, settings, updatedAt };
+    }
+    /* v45: uno snapshot Period entra solo se piu' recente di quello
+       locale; uguale o vecchio (listener in ritardo, cache, snapshot
+       offline) non risuscita giorni rimossi. Le tombstone locali
+       piu' recenti dello snapshot in arrivo restano applicate. */
+    function applyIncomingPeriodData(raw) {
+      if (currentUser !== "chiara" || !raw) return false;
+      const incoming = normalizePeriodData(raw);
+      if (!((incoming.updatedAt || 0) > (periodData.updatedAt || 0)
+            || !(periodData.updatedAt || 0))) return false;
+      const localTomb = periodData.removedDays || {};
+      Object.entries(localTomb).forEach(([iso, ts]) => {
+        if (ts > (incoming.updatedAt || 0)) {
+          delete incoming.days[iso];
+          incoming.removedDays[iso] = Math.max(ts, incoming.removedDays[iso] || 0);
+        }
+      });
+      periodData = incoming;
+      periodLoaded = true;
+      return true;
     }
     function getPeriodLocalKey() {
       return `taccuino_period_${currentAuthUid || "guest"}`;
@@ -10420,8 +10487,7 @@
       if (currentUser !== "chiara") return;
       try {
         const raw = localStorage.getItem(getPeriodLocalKey());
-        if (raw) { const cached = normalizePeriodData(JSON.parse(raw));
-          if ((cached.updatedAt||0) >= (periodData.updatedAt||0)) { periodData = cached; periodLoaded = true; } }
+        if (raw) applyIncomingPeriodData(JSON.parse(raw));
       } catch (_) {}
     }
     function periodParseIso(iso) {
@@ -10524,20 +10590,62 @@
     }
     async function savePeriodData(next, successMessage = "") {
       if (currentUser !== "chiara") return false;
-      periodData = normalizePeriodData({ ...next, updatedAt: Date.now() });
+      const previous = periodData;
+      const now = Date.now();
+      const nextDays = (next && next.days) || {};
+      const removedDays = { ...(previous.removedDays || {}), ...((next && next.removedDays) || {}) };
+      Object.keys(previous.days || {}).forEach((iso) => {
+        if (!nextDays[iso]) removedDays[iso] = now;
+      });
+      Object.keys(nextDays).forEach((iso) => { delete removedDays[iso]; });
+      /* Tieni solo le tombstone piu' recenti: bastano a bloccare
+         snapshot vecchi, senza far crescere il documento. */
+      const tombKeys = Object.keys(removedDays).sort((a, b) => removedDays[b] - removedDays[a]);
+      tombKeys.slice(400).forEach((iso) => { delete removedDays[iso]; });
+      periodData = normalizePeriodData({ ...next, removedDays, updatedAt: now });
       periodLoaded = true;
       try { localStorage.setItem(getPeriodLocalKey(), JSON.stringify(periodData)); } catch (_) {}
       scheduleOfflineSnapshotSave();
       renderPeriodOverlay();
       const ownerId = getPrivateNoteOwnerId();
       if (!ownerId) return false;
+      const savedPeriod = periodData;
       return safeCloudSave({
-        saveFn: () => setDoc(doc(db, "taccuino_private_notes", ownerId), {
-          ownerUid: currentAuthUid || null,
-          profile: "chiara",
-          periodData,
-          updatedAt: Date.now()
-        }, { merge: true }),
+        saveFn: async () => {
+          const ref = doc(db, "taccuino_private_notes", ownerId);
+          /* v45: MAI setDoc merge sulla mappa days: Firestore fonde
+             ricorsivamente le mappe annidate, quindi una chiave
+             cancellata restava sul server e il listener la
+             risuscitava. Qui ogni giorno rimosso va via con
+             deleteField() sul suo percorso, ogni giorno presente
+             viene scritto sul suo percorso. */
+          const patch = {
+            ownerUid: currentAuthUid || null,
+            profile: "chiara",
+            updatedAt: now,
+            "periodData.settings": savedPeriod.settings || null,
+            "periodData.updatedAt": now,
+            "periodData.removedDays": savedPeriod.removedDays || {}
+          };
+          Object.keys(savedPeriod.days).forEach((iso) => {
+            patch[`periodData.days.${iso}`] = true;
+          });
+          Object.keys(previous.days || {}).forEach((iso) => {
+            if (!savedPeriod.days[iso]) patch[`periodData.days.${iso}`] = deleteField();
+          });
+          try {
+            await updateDoc(ref, patch);
+          } catch (err) {
+            if (err && (err.code === "not-found" || /no document/i.test(String(err.message || "")))) {
+              await setDoc(ref, {
+                ownerUid: currentAuthUid || null,
+                profile: "chiara",
+                periodData: savedPeriod,
+                updatedAt: now
+              }, { mergeFields: ["ownerUid", "profile", "periodData", "updatedAt"] });
+            } else throw err;
+          }
+        },
         backupTag: "periodData_chiara",
         backupPayload: { days: Object.keys(periodData.days).length },
         successMessage,
@@ -10739,8 +10847,10 @@
       <div class="period-shell">
         <div class="period-head">
           <div class="period-kicker-top">PERIOD · SOLO PER TE</div>
-          <button type="button" class="period-close" id="periodCloseBtn" aria-label="Chiudi Period" style="margin-left:auto">×</button>
+          <div class="period-date-pill">${periodFormatDay(todayIso)}</div>
+          <button type="button" class="period-close" id="periodCloseBtn" aria-label="Chiudi Period">×</button>
         </div>
+        <div class="period-weekstrip" aria-label="Questa settimana">${weekCells}</div>
         ${needsSetup?`
         <div class="period-card">
           <h3>Cominciamo da qui</h3>
@@ -10752,14 +10862,16 @@
             <button type="submit" class="period-register-btn">Salva e inizia</button>
           </form>
         </div>`:`
-        <div class="period-hero">
-          <div class="period-ring" style="--period-progress:${cycleDay&&stats.cycleLength?Math.min(100,Math.round(cycleDay/stats.cycleLength*100)):0}%;--period-real:${stats.cycleLength?Math.round((stats.duration||4)/stats.cycleLength*100):12}%" aria-hidden="true"><b>${cycleDay||"–"}</b><span>GIORNO<br>DEL CICLO</span></div>
-          <div class="period-prediction">
-            <p class="period-phrase">${escapeHtml(phrase)}</p>
-            <div class="period-cycle-meta">${stats.nextStart?`Previsione ${periodFormatDay(stats.nextStart)}`:""}${stats.ovulation?` · ovulazione stimata ${periodFormatDay(stats.ovulation)}`:""}.</div>
-          </div>
-        </div>`}
-        <div class="period-weekstrip" aria-label="Questa settimana">${weekCells}</div>
+        <div class="period-visual" aria-hidden="true">
+          <div class="period-moon"></div>
+          <div class="period-ring" style="--period-progress:${cycleDay&&stats.cycleLength?Math.min(100,Math.round(cycleDay/stats.cycleLength*100)):0}%;--period-real:${stats.cycleLength?Math.round((stats.duration||4)/stats.cycleLength*100):12}%"><b>${cycleDay||"–"}</b><span>GIORNO<br>DEL CICLO</span></div>
+        </div>
+        <div class="period-prediction">
+          <div class="period-kicker">Previsione</div>
+          <p class="period-phrase">${escapeHtml(phrase)}</p>
+          <div class="period-cycle-meta">${stats.nextStart?`Previsione ${periodFormatDay(stats.nextStart)}`:""}${stats.ovulation?` · ovulazione stimata ${periodFormatDay(stats.ovulation)}`:""}.</div>
+        </div>
+        <button type="button" class="period-register-btn" id="periodRegisterBtn">Registra mestruazioni</button>`}
         <div class="period-cal-card">
         <div class="period-cal-head">
           <h3>${PERIOD_MONTHS[viewMonth.getUTCMonth()][0].toUpperCase()+PERIOD_MONTHS[viewMonth.getUTCMonth()].slice(1)} ${viewMonth.getUTCFullYear()}</h3>
@@ -10779,7 +10891,6 @@
         </div>
         ${stats.avgDuration?`<div class="period-averages"><span>Durata media <b>${stats.avgDuration} giorni</b></span></div>`:""}
         </div>
-        <button type="button" class="period-register-btn" id="periodRegisterBtn">Registra mestruazioni</button>
         <p class="period-readonly-note">Tocca un giorno per aggiungere o togliere le mestruazioni.</p>
         <div class="period-discreet-actions">
           <button type="button" id="periodHistoryBtn">Cronologia dei cicli ›</button>
@@ -10829,7 +10940,8 @@
         const settings=periodData.settings||{usualDuration:stats.duration||5,usualCycleLength:stats.cycleLength||28};
         await savePeriodData({days,settings},days[iso]?"Mestruazioni aggiunte ✓":"Giorno tolto ✓");
       };
-      document.getElementById("periodRegisterBtn").onclick=()=>{
+      const periodRegisterBtnEl=document.getElementById("periodRegisterBtn");
+      if(periodRegisterBtnEl)periodRegisterBtnEl.onclick=()=>{
         periodDraftDays={...periodData.days};periodDraftSuggested=new Set();periodDraftRemovedSuggested=new Set();periodRegisterOpen=true;renderPeriodOverlay();
         const sc=document.getElementById("periodRegisterScroll");
         const todayEl=sc&&sc.querySelector(`[data-period-reg-day="${todayIso}"]`);
@@ -10962,9 +11074,9 @@
 
 
     /* v43 Misure corporee schermata dedicata */
-    function bodyMeasuresEsc(e){if(e.key==="Escape")closeBodyMeasures();}
+    function bodyMeasuresEsc(e){if(e.key==="Escape"){if(bodyHistoryOpen){bodyHistoryOpen=false;renderBodyMeasures();}else closeBodyMeasures();}}
     function openBodyMeasures(){
-      if(!currentUser)return;bodyMeasuresOpen=true;bodyMeasureEditId="";bodyImportOpen=false;bodyImportPreview=null;
+      if(!currentUser)return;bodyMeasuresOpen=true;bodyMeasureEditId="";bodyImportOpen=false;bodyImportPreview=null;bodyHistoryOpen=false;bodyWindowOffset=0;
       let ov=document.getElementById("bodyMeasuresOverlay");
       if(!ov){ov=document.createElement("section");ov.id="bodyMeasuresOverlay";ov.className="period-overlay bm-overlay";
         ov.setAttribute("role","dialog");ov.setAttribute("aria-modal","true");ov.setAttribute("aria-label","Misure corporee");
@@ -10976,7 +11088,7 @@
     function closeBodyMeasures(){
       const ov=document.getElementById("bodyMeasuresOverlay");if(ov)ov.remove();
       document.body.classList.remove("period-open");
-      document.removeEventListener("keydown",bodyMeasuresEsc);bodyMeasuresOpen=false;
+      document.removeEventListener("keydown",bodyMeasuresEsc);bodyMeasuresOpen=false;bodyHistoryOpen=false;bodyWindowOffset=0;
     }
     async function saveBodyMeasures(next,msg){
       const clean=normalizeBodyMeasures({...next,updatedAt:Date.now()});
@@ -10988,17 +11100,45 @@
       const m=normalizeBodyMeasures(personalData.bodyMeasures);const bmi=bodyBmi(m);
       const today=getTodayIsoKey();
       const ranges={G:1,S:7,M:30,"6M":183,A:365};
-      const from=periodAddDays(today,-(ranges[bodyMeasuresRange]-1));
-      const inRange=m.weights.filter(w=>w.date>=from);
+      const size=ranges[bodyMeasuresRange];
+      /* v45 finestra scorrevole: offset 0 = fino a oggi, -1 = finestra
+         precedente, mai oltre il futuro ne' prima del primo dato. */
+      if(bodyWindowOffset>0)bodyWindowOffset=0;
+      const firstDate=m.weights.length?m.weights[0].date:today;
+      while(bodyWindowOffset<0&&periodAddDays(today,bodyWindowOffset*size)<firstDate)bodyWindowOffset++;
+      const end=periodAddDays(today,bodyWindowOffset*size);
+      const from=periodAddDays(end,-(size-1));
+      const inRange=m.weights.filter(w=>w.date>=from&&w.date<=end);
+      const periodLabel=bodyWindowOffset===0&&size===1?"Oggi"
+        :size===1?periodFormatDay(end,true)
+        :`${periodFormatDay(from)} – ${periodFormatDay(end,true)}`;
       const avg=inRange.length?Math.round(inRange.reduce((a,w)=>a+w.kg,0)/inRange.length*10)/10:null;
       let chart="";
       if(inRange.length>1){const ks=inRange.map(w=>w.kg),mn=Math.min(...ks)-1,mx=Math.max(...ks)+1;
-        const t0=periodParseIso(from).getTime(),t1=periodParseIso(today).getTime()||t0+1;
+        const t0=periodParseIso(from).getTime(),t1=periodParseIso(end).getTime()||t0+1;
         chart=`<svg class="bm-chart" viewBox="0 0 320 130" role="img" aria-label="Grafico andamento peso">
         ${[0,1,2].map(i=>`<line x1="0" x2="320" y1="${15+i*50}" y2="${15+i*50}" stroke="rgba(140,140,130,.25)"/>`).join("")}
         <polyline points="${inRange.map(w=>`${((periodParseIso(w.date).getTime()-t0)/Math.max(1,t1-t0)*306+7).toFixed(1)},${(115-(w.kg-mn)/(mx-mn)*100).toFixed(1)}`).join(" ")}" fill="none" stroke="#c49a4a" stroke-width="2.5" stroke-linecap="round"/>
         ${inRange.map(w=>`<circle cx="${((periodParseIso(w.date).getTime()-t0)/Math.max(1,t1-t0)*306+7).toFixed(1)}" cy="${(115-(w.kg-mn)/(mx-mn)*100).toFixed(1)}" r="3.5" fill="#173325" stroke="#c49a4a" stroke-width="2"/>`).join("")}</svg>`;}
       const edit=m.weights.find(w=>w.id===bodyMeasureEditId);
+      if(bodyHistoryOpen){
+        ov.innerHTML=`<div class="period-shell">
+        <div class="period-head">
+          <button type="button" class="period-back" id="bmHistoryBackBtn" aria-label="Torna a Misure corporee">‹</button>
+          <div class="period-kicker-top">TUTTI I DATI</div>
+          <button type="button" class="period-close" id="bmCloseBtn" aria-label="Chiudi Misure corporee" style="margin-left:auto">×</button></div>
+        <div class="bm-history">${[...m.weights].reverse().map(w=>`
+          <div class="bm-history-row"><span>${periodFormatDay(w.date,true)}</span><b>${String(w.kg).replace(".",",")} kg</b>
+          <button type="button" data-bm-edit="${escapeAttr(w.id)}">Modifica</button>
+          <button type="button" data-bm-del="${escapeAttr(w.id)}">Elimina</button></div>`).join("")||`<p class="period-small">Nessuna misura ancora.</p>`}</div>
+        </div>`;
+        document.getElementById("bmCloseBtn").onclick=closeBodyMeasures;
+        document.getElementById("bmHistoryBackBtn").onclick=()=>{bodyHistoryOpen=false;renderBodyMeasures();};
+        ov.querySelectorAll("[data-bm-edit]").forEach(b=>b.onclick=()=>{bodyMeasureEditId=b.dataset.bmEdit;bodyHistoryOpen=false;renderBodyMeasures();ov.scrollTop=0;});
+        ov.querySelectorAll("[data-bm-del]").forEach(b=>b.onclick=async()=>{
+          await saveBodyMeasures({heightCm:m.heightCm,weights:m.weights.filter(w=>w.id!==b.dataset.bmDel)},"Misura eliminata ✓");});
+        return;
+      }
       ov.innerHTML=`<div class="period-shell">
         <div class="period-head"><div class="period-kicker-top">MISURE CORPOREE · SOLO TUE</div>
         <button type="button" class="period-close" id="bmCloseBtn" aria-label="Chiudi Misure corporee" style="margin-left:auto">×</button></div>
@@ -11006,7 +11146,12 @@
           ${Object.keys(ranges).map(r=>`<button type="button" data-bm-range="${r}" class="${bodyMeasuresRange===r?"active":""}">${r}</button>`).join("")}
         </div>
         <div class="bm-avg"><span>MEDIA PESO</span><b>${avg?String(avg).replace(".",",")+" kg":"—"}</b></div>
-        ${chart||`<p class="period-small">Aggiungi almeno due pesi per vedere il grafico.</p>`}
+        <div class="bm-period-nav">
+          <button type="button" id="bmPrevWindowBtn" aria-label="Periodo precedente">‹</button>
+          <span class="bm-period-label">${escapeHtml(periodLabel)}</span>
+          <button type="button" id="bmNextWindowBtn" aria-label="Periodo successivo" ${bodyWindowOffset>=0?"disabled":""}>›</button>
+        </div>
+        <div class="bm-chart-wrap" id="bmChartWrap">${chart||`<p class="period-small">${inRange.length?"Un solo peso in questo periodo.":"Nessun peso in questo periodo."}</p>`}</div>
         <div class="bm-rows">
           <div class="bm-row"><span>Peso</span><b>${m.weights.length?String(m.weights[m.weights.length-1].kg).replace(".",",")+" kg":"—"}</b></div>
           <div class="bm-row"><span>Altezza</span><b>${m.heightCm?String(m.heightCm).replace(".",",")+" cm":"—"}</b></div>
@@ -11037,14 +11182,28 @@
             </div>
           </form>
         </div>`:""}
-        <h3 class="bm-history-title">Storico</h3>
-        <div class="bm-history">${[...m.weights].reverse().map(w=>`
-          <div class="bm-history-row"><span>${periodFormatDay(w.date,true)}</span><b>${String(w.kg).replace(".",",")} kg</b>
-          <button type="button" data-bm-edit="${escapeAttr(w.id)}">Modifica</button>
-          <button type="button" data-bm-del="${escapeAttr(w.id)}">Elimina</button></div>`).join("")||`<p class="period-small">Nessuna misura ancora.</p>`}</div>
+        <button type="button" class="bm-show-all" id="bmShowAllBtn">Mostra tutti i dati ›</button>
       </div>`;
       document.getElementById("bmCloseBtn").onclick=closeBodyMeasures;
-      ov.querySelectorAll("[data-bm-range]").forEach(b=>b.onclick=()=>{bodyMeasuresRange=b.dataset.bmRange;renderBodyMeasures();});
+      ov.querySelectorAll("[data-bm-range]").forEach(b=>b.onclick=()=>{bodyMeasuresRange=b.dataset.bmRange;bodyWindowOffset=0;renderBodyMeasures();});
+      const bmShift=(dir)=>{const next=Math.min(0,bodyWindowOffset+dir);
+        if(next===bodyWindowOffset)return;bodyWindowOffset=next;renderBodyMeasures();};
+      document.getElementById("bmPrevWindowBtn").onclick=()=>bmShift(-1);
+      document.getElementById("bmNextWindowBtn").onclick=()=>bmShift(1);
+      document.getElementById("bmShowAllBtn").onclick=()=>{bodyHistoryOpen=true;renderBodyMeasures();ov.scrollTop=0;};
+      const chartWrap=document.getElementById("bmChartWrap");
+      let bmTouchX=null,bmTouchY=null;
+      chartWrap.addEventListener("touchstart",e=>{bmTouchX=e.touches[0].clientX;bmTouchY=e.touches[0].clientY;},{passive:true});
+      chartWrap.addEventListener("touchend",e=>{
+        if(bmTouchX===null)return;
+        const dx=e.changedTouches[0].clientX-bmTouchX;
+        const dy=e.changedTouches[0].clientY-bmTouchY;
+        bmTouchX=null;bmTouchY=null;
+        /* swipe orizzontale netto: destra = periodo precedente,
+           sinistra = successivo; verticale resta scroll pagina */
+        if(Math.abs(dx)<48||Math.abs(dx)<Math.abs(dy)*1.5)return;
+        bmShift(dx>0?-1:1);
+      },{passive:true});
       document.getElementById("bmWeightForm").onsubmit=async e=>{e.preventDefault();
         const kg=Number(document.getElementById("bmKg").value),date=document.getElementById("bmDate").value;
         if(!(kg>20&&kg<400)||!periodParseIso(date)||date>today){showToast("Controlla peso e data.");return;}
@@ -11637,11 +11796,9 @@
           privateEntries = [];
         }
         if (currentUser === "chiara" && noteData.periodData) {
-          const incomingPeriod = normalizePeriodData(noteData.periodData);
-          if ((incomingPeriod.updatedAt||0) >= (periodData.updatedAt||0)
-              && JSON.stringify(incomingPeriod) !== JSON.stringify(periodData)) {
-            periodData = incomingPeriod;
-            periodLoaded = true;
+          const beforePeriod = JSON.stringify(periodData);
+          if (applyIncomingPeriodData(noteData.periodData)
+              && JSON.stringify(periodData) !== beforePeriod) {
             try { localStorage.setItem(getPeriodLocalKey(), JSON.stringify(periodData)); } catch (_) {}
             if (document.getElementById("periodOverlay")) renderPeriodOverlay();
           }
@@ -12583,8 +12740,7 @@
         noteFirestoreSnapshotMetadata(metaSnap);
         const ownRaw = ownSnap.exists() ? ownSnap.data() : {};
         if (currentUser === "chiara" && ownRaw.periodData) {
-          const incomingOwn = normalizePeriodData(ownRaw.periodData);
-          if ((incomingOwn.updatedAt||0) >= (periodData.updatedAt||0)) periodData = incomingOwn;
+          applyIncomingPeriodData(ownRaw.periodData);
           periodLoaded = true;
           try { localStorage.setItem(getPeriodLocalKey(), JSON.stringify(periodData)); } catch (_) {}
         }
