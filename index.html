@@ -7219,6 +7219,47 @@
     .bm-history-row{display:flex;align-items:center;gap:12px;padding:10px 2px;border-bottom:1px solid var(--border);font-size:14px}
     .bm-history-row b{margin-left:auto}
     .bm-history-row button{background:none;border:0;color:var(--ink-muted);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+    /* v46 Misure A fluida editoriale: superficie unica, stepper compatto */
+    .bm-overlay .period-shell{padding-bottom:34px}
+    .bm-fluid-head{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin-top:20px}
+    .bm-fluid-head .bm-avg{margin-top:0}
+    .bm-fluid-head .bm-avg b{font-size:42px;line-height:1.05;font-weight:650}
+    .bm-fluid-meta{text-align:right;padding-bottom:3px}
+    .bm-fluid-meta b{display:block;font-family:'Playfair Display',Georgia,serif;font-size:21px;color:#9a6a35}
+    body[data-theme="dark"] .bm-fluid-meta b{color:#e8c98a}
+    .bm-fluid-meta span{display:block;margin-top:3px;font-size:13px;color:var(--ink-muted)}
+    .bm-fluid-period{display:flex;align-items:center;gap:8px;margin-top:5px;font-size:12.5px;color:var(--ink-muted)}
+    .bm-fluid-period .bm-period-label{min-width:0;text-align:left;font-size:12px;white-space:nowrap}
+    .bm-fluid-period button{width:26px;height:26px;flex:none;border-radius:50%;border:1px solid var(--border);background:transparent;color:inherit;cursor:pointer;font-size:15px;line-height:1}
+    body[data-theme="dark"] .bm-fluid-period button{border-color:rgba(220,210,185,.35)}
+    .bm-fluid-period button:disabled{opacity:.3;cursor:default}
+    .bm-fluid-period .bm-swipe-hint{margin-left:auto;white-space:nowrap}
+    .bm-overlay .bm-chart{margin-top:4px}
+    .bm-chart-dates{display:flex;justify-content:space-between;font-size:11.5px;color:var(--ink-muted);margin-top:-2px}
+    .bm-latest{display:flex;align-items:baseline;justify-content:space-between;gap:14px;margin-top:18px}
+    .bm-latest b{font-family:'Playfair Display',Georgia,serif;font-size:21px;font-weight:650}
+    .bm-latest span{font-size:13px;color:var(--ink-muted);text-align:right}
+    .bm-add{margin-top:12px}
+    .bm-add-row{display:flex;gap:10px;align-items:stretch}
+    .bm-stepper{flex:1.55;display:flex;align-items:center;gap:6px;border:1px solid rgba(154,106,53,.65);border-radius:999px;padding:5px 7px;background:rgba(255,253,248,.38);min-width:0}
+    body[data-theme="dark"] .bm-stepper{border-color:rgba(232,201,138,.55);background:rgba(15,36,26,.42)}
+    .bm-step-btn{flex:none;width:38px;height:38px;border-radius:50%;border:1px solid rgba(154,106,53,.75);background:transparent;color:inherit;font-size:21px;line-height:1;cursor:pointer}
+    .bm-step-btn.plus{background:linear-gradient(180deg,#e8c98a,#c49a4a);border-color:transparent;color:#2a2110;font-weight:800}
+    .bm-kg-wrap{flex:1;display:flex;align-items:baseline;justify-content:center;gap:4px;min-width:0}
+    .bm-kg-wrap input{width:76px;max-width:100%;border:0;background:transparent;color:inherit;font-family:'Playfair Display',Georgia,serif;font-size:25px;font-weight:700;text-align:right;outline:none;padding:0}
+    .bm-kg-wrap span{font-family:'Playfair Display',Georgia,serif;font-size:19px;font-weight:650}
+    .bm-date-chip{position:relative;flex:1;display:flex;align-items:center;justify-content:center;border-radius:999px;background:#dce8d2;color:#173325;font-weight:800;font-size:15px;cursor:pointer;min-height:50px;overflow:hidden}
+    body[data-theme="dark"] .bm-date-chip{background:#2a4d39;color:#f3ebd8}
+    .bm-date-chip input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+    .bm-save{margin-top:10px;padding:13px}
+    .bm-add-hint{text-align:center;font-size:12px;color:var(--ink-muted);margin-top:7px}
+    .bm-height-row{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:16px;font-size:13px;color:var(--ink-muted)}
+    .bm-height-row input{width:62px;border:0;border-bottom:1px solid var(--border);background:transparent;color:inherit;font:inherit;font-weight:800;text-align:center;padding:4px 2px;outline:none}
+    body[data-theme="dark"] .bm-height-row input{border-color:rgba(220,210,185,.35)}
+    .bm-height-row button{background:none;border:0;color:inherit;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+    .bm-overlay .period-discreet-actions{margin-top:12px}
+    .bm-show-all{display:flex;justify-content:space-between;align-items:center;text-align:left;padding:15px 2px 4px}
+    @media(max-width:380px){.bm-fluid-head .bm-avg b{font-size:36px}.bm-kg-wrap input{width:66px;font-size:22px}.bm-step-btn{width:34px;height:34px}.bm-date-chip{font-size:14px}}
     /* Allenamenti A dashboard fluida: superficie unica topografica */
     .widget-card[data-widget="workouts"]{background:
       repeating-radial-gradient(ellipse 420px 240px at 92% 0%,transparent 0 26px,rgba(154,106,53,.10) 26px 27px,transparent 27px 54px),
@@ -11139,34 +11180,52 @@
           await saveBodyMeasures({heightCm:m.heightCm,weights:m.weights.filter(w=>w.id!==b.dataset.bmDel)},"Misura eliminata ✓");});
         return;
       }
+      const latest=m.weights.length?m.weights[m.weights.length-1]:null;
+      const delta=inRange.length>1?Math.round((inRange[inRange.length-1].kg-inRange[0].kg)*10)/10:null;
+      const rangeWord={G:"del giorno",S:"della settimana",M:"del mese","6M":"dei 6 mesi",A:"dell'anno"}[bodyMeasuresRange];
+      const fmtKg=v=>String(v).replace(".",",");
+      const draftKg=edit?edit.kg:(latest?latest.kg:"");
+      const draftDate=edit?edit.date:today;
       ov.innerHTML=`<div class="period-shell">
         <div class="period-head"><div class="period-kicker-top">MISURE CORPOREE · SOLO TUE</div>
         <button type="button" class="period-close" id="bmCloseBtn" aria-label="Chiudi Misure corporee" style="margin-left:auto">×</button></div>
         <div class="bm-ranges" role="group" aria-label="Intervallo grafico">
           ${Object.keys(ranges).map(r=>`<button type="button" data-bm-range="${r}" class="${bodyMeasuresRange===r?"active":""}">${r}</button>`).join("")}
         </div>
-        <div class="bm-avg"><span>MEDIA PESO</span><b>${avg?String(avg).replace(".",",")+" kg":"—"}</b></div>
-        <div class="bm-period-nav">
+        <div class="bm-fluid-head">
+          <div class="bm-avg"><span>MEDIA ${rangeWord.toUpperCase()}</span><b>${avg?fmtKg(avg)+" kg":"—"}</b></div>
+          <div class="bm-fluid-meta"><b>${bmi?"IMC "+bmi.toFixed(1).replace(".",","):"IMC —"}</b>
+          <span>${m.heightCm?"altezza "+fmtKg(m.heightCm)+" cm":"altezza da aggiungere"}</span></div>
+        </div>
+        <div class="bm-fluid-period">
           <button type="button" id="bmPrevWindowBtn" aria-label="Periodo precedente">‹</button>
           <span class="bm-period-label">${escapeHtml(periodLabel)}</span>
           <button type="button" id="bmNextWindowBtn" aria-label="Periodo successivo" ${bodyWindowOffset>=0?"disabled":""}>›</button>
+          <span class="bm-swipe-hint">scorri sul grafico</span>
         </div>
-        <div class="bm-chart-wrap" id="bmChartWrap">${chart||`<p class="period-small">${inRange.length?"Un solo peso in questo periodo.":"Nessun peso in questo periodo."}</p>`}</div>
-        <div class="bm-rows">
-          <div class="bm-row"><span>Peso</span><b>${m.weights.length?String(m.weights[m.weights.length-1].kg).replace(".",",")+" kg":"—"}</b></div>
-          <div class="bm-row"><span>Altezza</span><b>${m.heightCm?String(m.heightCm).replace(".",",")+" cm":"—"}</b></div>
-          <div class="bm-row"><span>Indice di massa corporea</span><b>${bmi?bmi.toFixed(1).replace(".",",")+" IMC":"—"}</b></div>
+        <div class="bm-chart-wrap" id="bmChartWrap">${chart||`<p class="period-small">${inRange.length?"Un solo peso in questo periodo.":"Nessun peso in questo periodo."}</p>`}
+          ${chart?`<div class="bm-chart-dates"><span>${periodFormatDay(from)}</span><span>${periodFormatDay(end)}</span></div>`:""}
         </div>
-        <form class="period-form" id="bmWeightForm">
-          <label class="period-field">${edit?"Modifica peso (kg)":"Aggiungi peso (kg)"}
-            <input type="number" id="bmKg" step="0.1" min="20" max="400" required value="${edit?edit.kg:""}"></label>
-          <label class="period-field">Data<input type="date" id="bmDate" required max="${today}" value="${edit?edit.date:today}"></label>
-          <button type="submit" class="period-register-btn">${edit?"Salva modifica":"+ Aggiungi peso"}</button>
+        <div class="bm-latest"><b>${latest?(latest.date===today?"Oggi ":"Ultimo peso ")+fmtKg(latest.kg)+" kg":"Nessun peso ancora"}</b>
+          <span>${delta!==null?(delta>0?"+":"")+fmtKg(delta)+" kg nel periodo":(latest?periodFormatDay(latest.date,true):"")}</span></div>
+        <form class="bm-add" id="bmWeightForm">
+          <div class="bm-add-row">
+            <div class="bm-stepper">
+              <button type="button" class="bm-step-btn" id="bmStepDown" aria-label="Togli 0,1 kg">−</button>
+              <label class="bm-kg-wrap"><input type="text" id="bmKg" inputmode="decimal" autocomplete="off" aria-label="${edit?"Modifica peso in kg":"Peso in kg"}" value="${draftKg?fmtKg(draftKg):""}" placeholder="0,0"><span>kg</span></label>
+              <button type="button" class="bm-step-btn plus" id="bmStepUp" aria-label="Aggiungi 0,1 kg">+</button>
+            </div>
+            <label class="bm-date-chip"><span id="bmDateLabel">${periodFormatDay(draftDate).replace(/ (gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre)$/,m=>" "+m.trim().slice(0,3))}</span>
+              <input type="date" id="bmDate" aria-label="Data della misura" required max="${today}" value="${draftDate}"></label>
+          </div>
+          <button type="submit" class="period-register-btn bm-save">${edit?"Salva modifica":"Salva misura"}</button>
+          <div class="bm-add-hint">Stepper 0,1 kg · tocca il numero per scrivere</div>
           ${edit?`<button type="button" class="period-cancel" id="bmEditCancel">Annulla modifica</button>`:""}
         </form>
-        <form class="period-form" id="bmHeightForm">
-          <label class="period-field">Altezza (cm)<input type="number" id="bmHeight" step="0.5" min="80" max="250" required value="${m.heightCm||""}"></label>
-          <button type="submit" class="period-secondary">+ Altezza</button>
+        <form class="bm-height-row" id="bmHeightForm">
+          <label for="bmHeight">Altezza</label>
+          <input type="text" id="bmHeight" inputmode="decimal" autocomplete="off" value="${m.heightCm?fmtKg(m.heightCm):""}" placeholder="—"><span>cm</span>
+          <button type="submit">${m.heightCm?"Aggiorna":"Aggiungi"}</button>
         </form>
         <div class="period-discreet-actions"><button type="button" id="bmImportToggleBtn">Importa storico</button></div>
         ${bodyImportOpen?`<div class="period-card">
@@ -11182,7 +11241,7 @@
             </div>
           </form>
         </div>`:""}
-        <button type="button" class="bm-show-all" id="bmShowAllBtn">Mostra tutti i dati ›</button>
+        <button type="button" class="bm-show-all" id="bmShowAllBtn"><span>Mostra tutti i dati</span><span aria-hidden="true">›</span></button>
       </div>`;
       document.getElementById("bmCloseBtn").onclick=closeBodyMeasures;
       ov.querySelectorAll("[data-bm-range]").forEach(b=>b.onclick=()=>{bodyMeasuresRange=b.dataset.bmRange;bodyWindowOffset=0;renderBodyMeasures();});
@@ -11204,8 +11263,20 @@
         if(Math.abs(dx)<48||Math.abs(dx)<Math.abs(dy)*1.5)return;
         bmShift(dx>0?-1:1);
       },{passive:true});
+      const bmKgInput=document.getElementById("bmKg");
+      const bmParseKg=()=>Number(String(bmKgInput.value).trim().replace(",","."));
+      const bmStep=dir=>{const cur=bmParseKg();const base=cur>20&&cur<400?cur:(latest?latest.kg:60);
+        const next=Math.min(399.9,Math.max(20.1,Math.round((base+dir*0.1)*10)/10));
+        bmKgInput.value=String(next).replace(".",",");};
+      document.getElementById("bmStepDown").onclick=()=>bmStep(-1);
+      document.getElementById("bmStepUp").onclick=()=>bmStep(1);
+      bmKgInput.addEventListener("blur",()=>{const v=bmParseKg();
+        if(v>20&&v<400)bmKgInput.value=String(Math.round(v*10)/10).replace(".",",");});
+      const bmDateInput=document.getElementById("bmDate");
+      bmDateInput.addEventListener("change",()=>{
+        if(periodParseIso(bmDateInput.value))document.getElementById("bmDateLabel").textContent=periodFormatDay(bmDateInput.value).replace(/ (gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre)$/,m=>" "+m.trim().slice(0,3));});
       document.getElementById("bmWeightForm").onsubmit=async e=>{e.preventDefault();
-        const kg=Number(document.getElementById("bmKg").value),date=document.getElementById("bmDate").value;
+        const kg=Math.round(bmParseKg()*10)/10,date=bmDateInput.value;
         if(!(kg>20&&kg<400)||!periodParseIso(date)||date>today){showToast("Controlla peso e data.");return;}
         let weights=[...m.weights];
         if(edit)weights=weights.map(w=>w.id===edit.id?{...w,kg,date}:w);
@@ -11213,7 +11284,7 @@
         bodyMeasureEditId="";await saveBodyMeasures({heightCm:m.heightCm,weights});};
       const ec=document.getElementById("bmEditCancel");if(ec)ec.onclick=()=>{bodyMeasureEditId="";renderBodyMeasures();};
       document.getElementById("bmHeightForm").onsubmit=async e=>{e.preventDefault();
-        const h=Number(document.getElementById("bmHeight").value);
+        const h=Number(String(document.getElementById("bmHeight").value).trim().replace(",","."));
         if(!(h>=80&&h<=250)){showToast("Controlla l'altezza.");return;}
         await saveBodyMeasures({heightCm:h,weights:m.weights},"Altezza salvata ✓");};
       document.getElementById("bmImportToggleBtn").onclick=()=>{bodyImportOpen=!bodyImportOpen;bodyImportPreview=null;renderBodyMeasures();};
