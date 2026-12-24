@@ -7335,6 +7335,24 @@
     .bm-circ-fields .bm-circ-row{padding:6px 0;border-bottom:1px solid var(--border)}
     body[data-theme="dark"] .bm-circ-fields .bm-circ-row{border-color:rgba(220,210,185,.16)}
     .bm-circ-fields .bm-circ-save{margin-top:16px}
+
+    /* v57 visualizzatore corporeo 3D rotabile */
+    .bm-3d-stage{position:relative;width:min(100%,330px);height:470px;margin:0 auto;
+      -webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+    .bm-circ-figure .bm-3d-stage{height:500px}
+    .bm-3d-canvas{display:block;width:100%;height:100%;touch-action:pan-y;cursor:grab;
+      -webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+    .bm-3d-canvas:active{cursor:grabbing}
+    .bm-3d-hint{position:absolute;left:0;right:0;bottom:2px;text-align:center;font-size:11px;
+      font-weight:700;color:var(--ink-muted);pointer-events:none}
+    .bm-3d-lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+    .bm-3d-lines line{stroke:rgba(196,154,74,.85);stroke-width:1.2;stroke-dasharray:3 3}
+    .bm-3d-lines circle{fill:#c49a4a}
+    .bm-3d-label{position:absolute;transform:translateY(-50%);background:none;border:0;padding:6px 2px;
+      font:inherit;font-size:11px;font-weight:750;color:var(--ink-muted);cursor:pointer;white-space:nowrap}
+    body[data-theme="dark"] .bm-3d-label{color:#cfd8c2}
+    .bm-3d-label.left{left:0;text-align:left}
+    .bm-3d-label.right{right:0;text-align:right}
     /* Allenamenti A dashboard fluida: superficie unica topografica */
     .widget-card[data-widget="workouts"]{background:
       repeating-radial-gradient(ellipse 420px 240px at 92% 0%,transparent 0 26px,rgba(154,106,53,.10) 26px 27px,transparent 27px 54px),
@@ -10583,10 +10601,13 @@
         if (v >= circRanges[k][0] && v <= circRanges[k][1]) circumferences[k] = Math.round(v*10)/10; });
       return { heightCm: h >= 80 && h <= 250 ? Math.round(h*10)/10 : null, weights, circumferences, updatedAt: Number(src.updatedAt||0) };
     }
-    /* v55 figura femminile 3D-like grigio-salvia: proporzioni dolci da
-       altezza/peso/IMC, rifinite dalle circonferenze opzionali se presenti.
-       Nessuna categoria ne' giudizio: solo un riferimento visivo. */
-    function bodyFigureSvg(m, circOverride, opts) {
+    /* v57 visualizzatore corporeo 3D rotabile 360 (riferimento
+       body-visualizer, senza parte gialla): mesh procedurale Canvas,
+       nessuna libreria/CDN, funziona offline. Figura femminile per
+       Chiara, maschile per Samuele; proporzioni da altezza/peso/IMC
+       rifinite dalle circonferenze opzionali. Nessuna categoria. */
+    let bodyFigureAngle = 0;
+    function bodyFigureParams(m, circOverride, opts) {
       const circ = circOverride || m.circumferences || {};
       const male = !!(opts && opts.sex === "male");
       const heightCm = m.heightCm || 168;
@@ -10596,113 +10617,282 @@
       const bmiF = clamp(1 + (bmi - 22) * 0.016, 0.84, 1.30);
       const rel = (val, expected) => val ? clamp(val / expected, 0.76, 1.34) : null;
       const blend = (base, val, expected) => { const r = rel(val, expected);
-        return r === null ? base : clamp(base * 0.35 + r * 0.85, 0.74, 1.38); };
-      const neckF = blend(1, circ.neck, heightCm * 0.21);
-      const shouldersF = blend(bmiF, circ.shoulders, heightCm * 0.62);
-      const chestF = blend(bmiF, circ.chest, heightCm * 0.52);
-      const underbustF = blend(clamp(bmiF,0.86,1.26), circ.underbust, heightCm * 0.45);
-      const waistF = blend(clamp(bmiF,0.86,1.26), circ.waist, heightCm * 0.42);
-      const hipsF  = blend(bmiF, circ.hips,  heightCm * 0.54);
-      const thighF = blend(bmiF, circ.thigh, heightCm * 0.32);
-      const calfF  = blend(clamp(bmiF,0.88,1.24), circ.calf, heightCm * 0.21);
-      const armF   = blend(clamp(bmiF,0.88,1.24), circ.arm, heightCm * 0.16);
-      const wristF = blend(1, circ.wrist, heightCm * 0.095);
-      const figH = clamp(250 + (heightCm - 140) * 1.15, 262, 326);
-      const top = 348 - figH, cx = 122;
-      const Y = f => top + figH * f;
-      const smooth = pts => {
-        let d = `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
-        for (let i = 0; i < pts.length - 1; i++) {
-          const p0 = pts[Math.max(0,i-1)], p1 = pts[i], p2 = pts[i+1], p3 = pts[Math.min(pts.length-1,i+2)];
-          d += ` C${(p1[0]+(p2[0]-p0[0])/6).toFixed(1)},${(p1[1]+(p2[1]-p0[1])/6).toFixed(1)} ${(p2[0]-(p3[0]-p1[0])/6).toFixed(1)},${(p2[1]-(p3[1]-p1[1])/6).toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`;
-        }
-        return d;
-      };
-      const outline = halfPts => {
-        const right = halfPts.map(([dx,y]) => [cx+dx,y]);
-        const left = [...halfPts].reverse().map(([dx,y]) => [cx-dx,y]);
-        return smooth([...right, ...left]) + " Z";
-      };
-      const torso = outline(male ? [
-        [7.5*neckF, Y(0.115)], [29*shouldersF, Y(0.155)], [30*chestF, Y(0.235)],
-        [27*underbustF, Y(0.305)], [23*waistF, Y(0.395)], [24*hipsF, Y(0.465)],
-        [26*hipsF, Y(0.525)], [15*hipsF, Y(0.560)], [0, Y(0.572)]
-      ] : [
-        [6.5*neckF, Y(0.115)], [25*shouldersF, Y(0.155)], [29*chestF, Y(0.235)],
-        [25*underbustF, Y(0.305)], [20*waistF, Y(0.395)], [24*hipsF, Y(0.465)],
-        [29*hipsF, Y(0.525)], [16*hipsF, Y(0.560)], [0, Y(0.572)]
-      ]);
-      const leg = side => {
-        const hipX = cx + side*13*hipsF, outHip = cx + side*(male?24:27)*hipsF;
-        const kneeOut = cx + side*(12*thighF+3), kneeIn = cx + side*3.5;
-        const ankOut = cx + side*10.5, ankIn = cx + side*2.5;
-        return `M${outHip.toFixed(1)},${Y(0.515).toFixed(1)}
-          C${(cx+side*24*thighF).toFixed(1)},${Y(0.60).toFixed(1)} ${kneeOut.toFixed(1)},${Y(0.70).toFixed(1)} ${kneeOut.toFixed(1)},${Y(0.775).toFixed(1)}
-          C${(cx+side*(11*calfF+3)).toFixed(1)},${Y(0.845).toFixed(1)} ${ankOut.toFixed(1)},${Y(0.93).toFixed(1)} ${ankOut.toFixed(1)},${Y(0.968).toFixed(1)}
-          L${(ankOut+side*7).toFixed(1)},${Y(0.992).toFixed(1)} L${ankIn.toFixed(1)},${Y(0.992).toFixed(1)}
-          C${ankIn.toFixed(1)},${Y(0.92).toFixed(1)} ${(cx+side*4.5*calfF).toFixed(1)},${Y(0.845).toFixed(1)} ${kneeIn.toFixed(1)},${Y(0.775).toFixed(1)}
-          C${kneeIn.toFixed(1)},${Y(0.68).toFixed(1)} ${(cx+side*7*thighF).toFixed(1)},${Y(0.60).toFixed(1)} ${hipX.toFixed(1)},${Y(0.565).toFixed(1)} Z`;
-      };
-      const arm = side => {
-        const shX = cx + side*(male?29:25)*shouldersF, shY = Y(0.165);
-        const wrX = cx + side*(42+8*armF), wrY = Y(0.545);
-        const w = 6.5*wristF;
-        return `M${shX.toFixed(1)},${shY.toFixed(1)}
-          C${(cx+side*(36+8*armF)).toFixed(1)},${Y(0.30).toFixed(1)} ${(wrX-side*2).toFixed(1)},${Y(0.45).toFixed(1)} ${wrX.toFixed(1)},${wrY.toFixed(1)}
-          L${(wrX+side*3).toFixed(1)},${(wrY+figH*0.045).toFixed(1)} L${(wrX-side*w).toFixed(1)},${(wrY+figH*0.035).toFixed(1)}
-          C${(cx+side*(30+5*armF)).toFixed(1)},${Y(0.42).toFixed(1)} ${(cx+side*22*shouldersF).toFixed(1)},${Y(0.28).toFixed(1)} ${(cx+side*17*shouldersF).toFixed(1)},${Y(0.205).toFixed(1)} Z`;
-      };
-      const headR = figH * 0.052;
-      const ticks = [0, 50, 100, 150].filter(v => v < heightCm - 12);
-      if (m.heightCm) ticks.push(Math.round(heightCm));
-      const scale = ticks.map(v => {
-        const y = 348 - (v / heightCm) * figH;
-        return `<line class="bm-scale-line" x1="38" x2="46" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}"/><text class="bm-scale-label" x="34" y="${(y+3).toFixed(1)}" text-anchor="end">${v}</text>`;
-      }).join("");
-      const guides = (opts && opts.labels) ? [
-        ["neck","Collo",0.105,7*neckF,1],["shoulders","Spalle",0.16,(male?29:25)*shouldersF,-1],
-        ["chest","Petto",0.245,(male?30:29)*chestF,1],["underbust",male?"Torace":"Sottoseno",0.31,(male?27:25)*underbustF,-1],
-        ["waist","Vita",0.395,(male?23:20)*waistF,1],["hips","Fianchi",0.515,(male?26:29)*hipsF,-1],
-        ["thigh","Coscia",0.625,20*thighF,1],["calf","Polpaccio",0.845,13*calfF,-1],
-        ["arm","Braccio",0.33,42*armF,1],["wrist","Polso",0.555,52*wristF,-1]
-      ].map(([k,label,fr,half,side]) => {
-        const y = Y(fr), x1 = cx-half, x2 = cx+half;
-        const yOff = {wrist:16, hips:-7, arm:-9, waist:7}[k] || 0;
-        const ly = y + yOff;
-        const lx = side > 0 ? 176 : 60;
-        const anchor = side > 0 ? "start" : "end";
-        const edgeX = side > 0 ? x2 : x1;
-        const leaderX = side > 0 ? lx-4 : lx+4;
-        return `<g data-bm-circ-label="${k}" style="cursor:pointer"><line class="bm-circ-guide" x1="${x1.toFixed(1)}" x2="${x2.toFixed(1)}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}"/><line class="bm-circ-guide" x1="${edgeX.toFixed(1)}" x2="${leaderX.toFixed(1)}" y1="${y.toFixed(1)}" y2="${ly.toFixed(1)}"/><circle class="bm-circ-guide-dot" cx="${edgeX.toFixed(1)}" cy="${y.toFixed(1)}" r="2.2"/><rect x="${side>0?180:4}" y="${(ly-9).toFixed(1)}" width="40" height="18" fill="transparent"/><text class="bm-circ-label" x="${lx}" y="${(ly+3.5).toFixed(1)}" text-anchor="${anchor}">${label}</text></g>`;
-      }).join("") : "";
-      return `<svg viewBox="0 0 220 360" role="img" aria-label="Visualizzatore corporeo proporzionato ad altezza e peso"
-        data-bm-body-figure="1" data-sex="${male?"male":"female"}" data-chest-f="${chestF.toFixed(3)}" data-waist-f="${waistF.toFixed(3)}"
-        data-hips-f="${hipsF.toFixed(3)}" data-thigh-f="${thighF.toFixed(3)}" data-arm-f="${armF.toFixed(3)}" data-neck-f="${neckF.toFixed(3)}" data-shoulders-f="${shouldersF.toFixed(3)}" data-underbust-f="${underbustF.toFixed(3)}" data-calf-f="${calfF.toFixed(3)}" data-wrist-f="${wristF.toFixed(3)}" data-fig-h="${figH.toFixed(1)}">
-        <defs>
-          <linearGradient id="bmBodyGrad" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0" stop-color="#7e9484"/><stop offset="0.32" stop-color="#b9c8b8"/>
-            <stop offset="0.55" stop-color="#d7e0d2"/><stop offset="0.78" stop-color="#a7bba6"/>
-            <stop offset="1" stop-color="#71876f"/>
-          </linearGradient>
-          <radialGradient id="bmBodyGlow" cx="0.5" cy="0.42" r="0.55">
-            <stop offset="0" stop-color="rgba(196,154,74,.20)"/><stop offset="1" stop-color="rgba(196,154,74,0)"/>
-          </radialGradient>
-        </defs>
-        <ellipse cx="${cx}" cy="${Y(0.46).toFixed(1)}" rx="86" ry="${(figH*0.52).toFixed(1)}" fill="url(#bmBodyGlow)"/>
-        ${opts&&opts.labels?"":`<line class="bm-scale-line" x1="46" x2="46" y1="${top.toFixed(1)}" y2="348"/>${scale}<text class="bm-scale-label" x="46" y="359" text-anchor="middle">cm</text>`}
-        <ellipse cx="${cx}" cy="350" rx="46" ry="5" fill="rgba(0,0,0,.18)"/>
-        <path d="${arm(-1)}" fill="url(#bmBodyGrad)"/>
-        <path d="${arm(1)}" fill="url(#bmBodyGrad)"/>
-        <path d="${leg(-1)}" fill="url(#bmBodyGrad)"/>
-        <path d="${leg(1)}" fill="url(#bmBodyGrad)"/>
-        <path d="${torso}" fill="url(#bmBodyGrad)"/>
-        <rect x="${(cx-(male?7:6)*neckF).toFixed(1)}" y="${Y(0.085).toFixed(1)}" width="${((male?14:12)*neckF).toFixed(1)}" height="${(figH*0.05).toFixed(1)}" rx="5" fill="url(#bmBodyGrad)"/>
-        <ellipse cx="${cx}" cy="${(top+headR).toFixed(1)}" rx="${(headR*(male?0.88:0.82)).toFixed(1)}" ry="${headR.toFixed(1)}" fill="url(#bmBodyGrad)"/>
-        <ellipse cx="${(cx-headR*0.28).toFixed(1)}" cy="${(top+headR*0.78).toFixed(1)}" rx="${(headR*0.34).toFixed(1)}" ry="${(headR*0.55).toFixed(1)}" fill="rgba(255,255,255,.20)"/>
-        <path d="M${(cx-13*chestF).toFixed(1)},${Y(0.20).toFixed(1)} C${(cx-15*chestF).toFixed(1)},${Y(0.34).toFixed(1)} ${(cx-11*waistF).toFixed(1)},${Y(0.44).toFixed(1)} ${(cx-13*hipsF).toFixed(1)},${Y(0.52).toFixed(1)}" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="5" stroke-linecap="round"/>
-        ${guides}
-      </svg>`;
+        return r === null ? base : clamp(base * 0.45 + r * 0.65, 0.76, 1.30); };
+      return { male, heightCm, bmi,
+        neckF: blend(1, circ.neck, heightCm * 0.21),
+        shouldersF: blend(bmiF, circ.shoulders, heightCm * 0.62),
+        chestF: blend(bmiF, circ.chest, heightCm * 0.52),
+        underbustF: blend(clamp(bmiF,0.86,1.26), circ.underbust, heightCm * 0.45),
+        waistF: blend(clamp(bmiF,0.86,1.26), circ.waist, heightCm * 0.42),
+        hipsF: blend(bmiF, circ.hips, heightCm * 0.54),
+        thighF: blend(bmiF, circ.thigh, heightCm * 0.32),
+        calfF: blend(clamp(bmiF,0.88,1.24), circ.calf, heightCm * 0.21),
+        armF: blend(clamp(bmiF,0.88,1.24), circ.arm, heightCm * 0.16),
+        wristF: blend(1, circ.wrist, heightCm * 0.095) };
     }
+    function bodyFigureMesh(P) {
+      const tris = [];
+      const V = (x,y,z) => [x,y,z];
+      const quad = (a,b,c,d) => { tris.push([a,b,c],[a,c,d]); };
+      const ringPts = (cx,y,cz,rx,rz,seg) => {
+        const pts = [];
+        for (let i=0;i<seg;i++){ const t=i/seg*Math.PI*2;
+          pts.push(V(cx+Math.cos(t)*rx, y, cz+Math.sin(t)*rz)); }
+        return pts;
+      };
+      const lathe = (profile, seg) => {
+        const rings = profile.map(p => ringPts(p[3]||0, p[0], p[4]||0, p[1], p[2], seg||30));
+        for (let r=0;r<rings.length-1;r++)
+          for (let i=0;i<seg;i++){ const j=(i+1)%seg;
+            quad(rings[r][i], rings[r][j], rings[r+1][j], rings[r+1][i]); }
+      };
+      const ellipsoid = (cx,cy,cz,rx,ry,rz,seg,ringsN) => {
+        seg = seg||22; ringsN = ringsN||15;
+        const prof = [];
+        for (let r=0;r<=ringsN;r++){ const ph = r/ringsN*Math.PI;
+          prof.push([cy+Math.cos(ph)*ry, Math.max(0.0015,Math.sin(ph)*rx),
+                     Math.max(0.0015,Math.sin(ph)*rz), cx, cz]); }
+        lathe(prof, seg);
+      };
+      const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
+      const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+      const norm=a=>{const l=Math.hypot(a[0],a[1],a[2])||1;return [a[0]/l,a[1]/l,a[2]/l];};
+      const tube = (a,b,r0,r1,bulge,seg,caps) => {
+        seg = seg||20;
+        const axis = norm(sub(b,a));
+        let u = norm(cross(axis,[0,0,1])); if (!isFinite(u[0])||Math.hypot(...u)<.1) u=[1,0,0];
+        const v = norm(cross(axis,u));
+        const steps = 7, rings = [];
+        for (let s=0;s<=steps;s++){ const t=s/steps;
+          const c=[a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t, a[2]+(b[2]-a[2])*t];
+          const r=(r0+(r1-r0)*t)*(1+(bulge||0)*Math.sin(t*Math.PI));
+          const pts=[];
+          for (let i=0;i<seg;i++){ const th=i/seg*Math.PI*2, co=Math.cos(th)*r, si=Math.sin(th)*r;
+            pts.push(V(c[0]+u[0]*co+v[0]*si, c[1]+u[1]*co+v[1]*si, c[2]+u[2]*co+v[2]*si)); }
+          rings.push(pts); }
+        for (let r=0;r<steps;r++) for (let i=0;i<seg;i++){ const j=(i+1)%seg;
+          quad(rings[r][i],rings[r][j],rings[r+1][j],rings[r+1][i]); }
+        if (caps !== false) { ellipsoid(a[0],a[1],a[2],r0,r0,r0,seg,9);
+        ellipsoid(b[0],b[1],b[2],r1,r1,r1,seg,9); }
+      };
+      const male = P.male;
+      /* Torso: profilo continuo bacino->collo, larghezze per zona. */
+      const prof = male ? [
+        [0.76,0.108,0.076,P.hipsF],[0.82,0.136,0.090,P.hipsF],[0.88,0.142,0.094,P.hipsF],
+        [0.94,0.132,0.086,P.waistF],[1.00,0.116,0.078,P.waistF],[1.07,0.126,0.082,P.underbustF],
+        [1.14,0.140,0.088,P.chestF],[1.21,0.152,0.094,P.chestF],[1.27,0.150,0.088,P.chestF],
+        [1.33,0.142,0.078,P.shouldersF],[1.38,0.112,0.064,P.shouldersF],[1.42,0.058,0.052,P.neckF]
+      ] : [
+        [0.76,0.110,0.078,P.hipsF],[0.82,0.146,0.094,P.hipsF],[0.88,0.158,0.100,P.hipsF],
+        [0.94,0.140,0.088,P.hipsF],[1.00,0.108,0.072,P.waistF],[1.07,0.120,0.078,P.underbustF],
+        [1.14,0.132,0.086,P.underbustF],[1.20,0.144,0.094,P.chestF],[1.26,0.140,0.086,P.chestF],
+        [1.32,0.130,0.074,P.shouldersF],[1.37,0.100,0.060,P.shouldersF],[1.41,0.052,0.048,P.neckF]
+      ];
+      lathe(prof.map(p=>[p[0],p[1]*p[3],p[2]*(0.72+0.28*p[3])]), 34);
+      /* Seno/pettorali e glutei morbidi, senza parte gialla. */
+      [-1,1].forEach(s=>{
+        if (male) ellipsoid(s*0.072*P.chestF,1.215,0.070,0.068*P.chestF,0.052,0.038,20,12);
+        else ellipsoid(s*0.062*P.chestF,1.200,0.062,0.054*P.chestF,0.052,0.045,20,12);
+        ellipsoid(s*0.066*P.hipsF,0.895,-0.058,0.068*P.hipsF,0.078,0.044,20,12);
+        ellipsoid(s*0.152*P.shouldersF,1.325,0,0.062*P.armF,0.072,0.060*P.armF,20,12);
+      });
+      /* Collo e testa (calva beige come riferimento). */
+      tube([0,1.36,0],[0,1.50,0.004],0.047*P.neckF,0.043*P.neckF,0,20);
+      ellipsoid(0,1.592,0,0.084,0.140,0.092,30,20);
+      ellipsoid(0,1.545,0.088,0.009,0.018,0.013,12,9); /* naso */
+      /* Braccia aperte A-pose come riferimento. */
+      [-1,1].forEach(s=>{
+        const sh=[s*0.158*P.shouldersF,1.335,0], el=[s*0.295,1.125,0.012], wr=[s*0.408,0.935,0.030];
+        tube(sh,el,0.056*P.armF,0.043*P.armF,0.10,20,false);
+        tube(el,wr,0.042*P.armF,0.027*P.wristF,0.14,20,false);
+        ellipsoid(s*0.438,0.872,0.038,0.034*P.wristF,0.070,0.017,16,11); /* mano */
+        for (let f=0;f<4;f++){
+          const fx=s*(0.420+f*0.013), fy=0.822-Math.abs(f-1.5)*0.006;
+          tube([fx,fy+0.035,0.040],[fx+s*0.006,fy-0.018,0.044],0.0062,0.005,0,8);
+        }
+      });
+      /* Gambe e piedi. */
+      [-1,1].forEach(s=>{
+        const hip=[s*0.082*P.hipsF,0.885,0], knee=[s*0.092,0.465,0.008], ank=[s*0.098,0.045,0.002];
+        ellipsoid(hip[0],0.862,0,0.080*P.thighF,0.085,0.078*P.thighF,22,13);
+        tube(hip,knee,0.084*P.thighF,0.054*P.thighF,0.06,24,false);
+        tube([s*0.092,0.525,0.006],ank,0.058*P.calfF,0.030*P.calfF,0.05,22,false);
+        ellipsoid(s*0.095,0.380,-0.016,0.045*P.calfF,0.072,0.042*P.calfF,18,12); /* polpaccio */
+        ellipsoid(s*0.098,0.024,0.064,0.034,0.022,0.108,18,11); /* piede */
+      });
+      return tris;
+    }
+    function bodyFigureDraw(canvas, P, angle, tilt, opts) {
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const W = canvas.clientWidth || 300, H = canvas.clientHeight || 430;
+      if (canvas.width !== Math.round(W*dpr)) { canvas.width = Math.round(W*dpr); canvas.height = Math.round(H*dpr); }
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(dpr,0,0,dpr,0,0);
+      ctx.clearRect(0,0,W,H);
+      const tris = canvas._bmTris || (canvas._bmTris = bodyFigureMesh(P));
+      const ca = Math.cos(angle), sa = Math.sin(angle);
+      const ct = Math.cos(tilt), st = Math.sin(tilt);
+      const scale = H * 0.515, cx = W/2, baseY = H * 0.965;
+      const proj = p => {
+        const x = p[0]*ca + p[2]*sa, z = -p[0]*sa + p[2]*ca;
+        const y = p[1]*ct - z*st, zz = p[1]*st + z*ct;
+        const persp = 1 + zz * 0.10;
+        return [cx + x*scale*persp, baseY - y*scale*persp, zz];
+      };
+      /* Ombra a terra + scala cm discreta (solo vista principale). */
+      ctx.beginPath(); ctx.ellipse(cx, baseY+4, W*0.20, 7, 0, 0, Math.PI*2);
+      ctx.fillStyle = "rgba(40,50,38,.18)"; ctx.fill();
+      if (!opts || !opts.labels) {
+        ctx.font = "600 9.5px 'Plus Jakarta Sans',sans-serif";
+        ctx.fillStyle = "rgba(120,130,115,.95)"; ctx.strokeStyle = "rgba(140,150,135,.55)";
+        ctx.lineWidth = 1; ctx.textAlign = "right";
+        const sx = Math.max(30, cx - W*0.40);
+        ctx.beginPath(); ctx.moveTo(sx, baseY); ctx.lineTo(sx, baseY - 1.752*scale); ctx.stroke();
+        [0,50,100,150].filter(v=>v<P.heightCm-12).concat([Math.round(P.heightCm)]).forEach(v=>{
+          const y = baseY - (v/P.heightCm)*1.752*scale;
+          ctx.beginPath(); ctx.moveTo(sx-4,y); ctx.lineTo(sx+4,y); ctx.stroke();
+          ctx.fillText(String(v), sx-7, y+3);
+        });
+        ctx.textAlign = "center"; ctx.fillText("cm", sx, baseY+15);
+      }
+      const light = [-0.45,0.62,0.78];
+      const rendered = tris.map(t=>{
+        const a=proj(t[0]), b=proj(t[1]), c=proj(t[2]);
+        const ux=b[0]-a[0], uy=b[1]-a[1], vx=c[0]-a[0], vy=c[1]-a[1];
+        return {a,b,c,z:(a[2]+b[2]+c[2])/3, area:ux*vy-uy*vx, t};
+      }).filter(r=>r.area>0).sort((p,q)=>p.z-q.z);
+      const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
+      const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+      if (!canvas._bmNormals) {
+        const map = new Map();
+        tris.forEach(t=>{ let n=cross(sub(t[1],t[0]),sub(t[2],t[0]));
+          const nl=Math.hypot(n[0],n[1],n[2])||1; n=[n[0]/nl,n[1]/nl,n[2]/nl];
+          t.forEach(p=>{ const k=p.map(v=>v.toFixed(3)).join(',');
+            const cur=map.get(k)||[0,0,0]; cur[0]+=n[0];cur[1]+=n[1];cur[2]+=n[2]; map.set(k,cur); }); });
+        canvas._bmNormals = map;
+      }
+      rendered.forEach(r=>{
+        const t=r.t;
+        let n=[0,0,0];
+        t.forEach(p=>{ const v=canvas._bmNormals.get(p.map(x=>x.toFixed(3)).join(','))||[0,0,1];
+          n[0]+=v[0];n[1]+=v[1];n[2]+=v[2]; });
+        const nl=Math.hypot(n[0],n[1],n[2])||1; n=[n[0]/nl,n[1]/nl,n[2]/nl];
+        const nx=n[0]*ca+n[2]*sa, nz=-n[0]*sa+n[2]*ca;
+        let diff = Math.max(0, nx*light[0]+n[1]*light[1]+nz*light[2]);
+        const shade = 0.70 + diff*0.46;
+        const R=Math.min(255,Math.round(222*shade)), G=Math.min(255,Math.round(220*shade)), B=Math.min(255,Math.round(203*shade));
+        ctx.beginPath(); ctx.moveTo(r.a[0],r.a[1]); ctx.lineTo(r.b[0],r.b[1]); ctx.lineTo(r.c[0],r.c[1]); ctx.closePath();
+        ctx.fillStyle = `rgb(${R},${G},${B})`; ctx.fill();
+        ctx.strokeStyle = `rgb(${R},${G},${B})`; ctx.lineWidth = 1.1; ctx.stroke();
+      });
+      /* Ancore etichette proiettate (schermata Misure del corpo). */
+      const anchors = {
+        neck:[0.05*P.neckF,1.45,0], shoulders:[0.16*P.shouldersF,1.34,0],
+        chest:[0.145*P.chestF,1.21,0.02], underbust:[0.132*P.underbustF,1.14,0.02],
+        waist:[0.118*P.waistF,1.01,0.02], hips:[0.152*P.hipsF,0.89,0],
+        thigh:[0.165*P.thighF,0.72,0], calf:[0.145*P.calfF,0.37,0],
+        arm:[0.235,1.235,0.01], wrist:[0.41,0.94,0.03]
+      };
+      const out = {};
+      Object.keys(anchors).forEach(k=>{ const a=anchors[k];
+        const side=(typeof BODY_CIRC_LABEL_POS!=="undefined"&&BODY_CIRC_LABEL_POS[k])?BODY_CIRC_LABEL_POS[k][0]:1;
+        const p=proj([Math.abs(a[0])*side,a[1],a[2]]); out[k]=[p[0],p[1]]; });
+      canvas.dataset.angle = angle.toFixed(3);
+      return out;
+    }
+    const BODY_CIRC_LABEL_POS = {
+      neck:[1,0.155], shoulders:[-1,0.225], chest:[1,0.285], underbust:[-1,0.355],
+      waist:[-1,0.430], hips:[1,0.515], thigh:[1,0.600], calf:[-1,0.795],
+      arm:[1,0.340], wrist:[-1,0.565]
+    };
+    function bodyFigureHtml(m, circOverride, opts) {
+      const P = bodyFigureParams(m, circOverride, opts);
+      const labels = !!(opts && opts.labels);
+      const labelBtns = labels ? BODY_CIRC_FIELDS.map(([k,labelRaw])=>{
+        const label = (k==="underbust" && P.male) ? "Torace" : labelRaw;
+        const pos = BODY_CIRC_LABEL_POS[k];
+        return `<button type="button" class="bm-3d-label ${pos[0]>0?"right":"left"}"
+          data-bm-circ-label="${k}" style="top:${(pos[1]*100).toFixed(1)}%">${label}</button>`;
+      }).join("") : "";
+      return `<div class="bm-3d-stage" data-bm-body-figure="1" data-sex="${P.male?"male":"female"}"
+        data-chest-f="${P.chestF.toFixed(3)}" data-waist-f="${P.waistF.toFixed(3)}"
+        data-hips-f="${P.hipsF.toFixed(3)}" data-thigh-f="${P.thighF.toFixed(3)}"
+        data-arm-f="${P.armF.toFixed(3)}" data-neck-f="${P.neckF.toFixed(3)}"
+        data-shoulders-f="${P.shouldersF.toFixed(3)}" data-underbust-f="${P.underbustF.toFixed(3)}"
+        data-calf-f="${P.calfF.toFixed(3)}" data-wrist-f="${P.wristF.toFixed(3)}"
+        data-fig-h="${Math.round(P.heightCm)}" data-angle="${bodyFigureAngle.toFixed(3)}">
+        <canvas class="bm-3d-canvas" role="img"
+          aria-label="Visualizzatore corporeo 3D: trascina per ruotare"></canvas>
+        ${labels?`<svg class="bm-3d-lines" aria-hidden="true"></svg>${labelBtns}`:""}
+        <div class="bm-3d-hint">Trascina per ruotare 360°</div>
+      </div>`;
+    }
+    function bindBodyFigure(root, m, circOverride, opts) {
+      const stage = root && root.querySelector ? root.querySelector("[data-bm-body-figure]") : null;
+      if (!stage) return;
+      const canvas = stage.querySelector(".bm-3d-canvas");
+      let P = bodyFigureParams(m, circOverride, opts);
+      let angle = bodyFigureAngle, tilt = 0.035, vel = 0, raf = 0;
+      const draw = () => {
+        const anchors = bodyFigureDraw(canvas, P, angle, tilt, opts);
+        stage.dataset.angle = angle.toFixed(3);
+        const svg = stage.querySelector(".bm-3d-lines");
+        if (svg) {
+          const W = stage.clientWidth, H = stage.clientHeight;
+          svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+          const fade = Math.max(0, Math.cos(angle));
+          svg.style.opacity = fade.toFixed(2);
+          stage.querySelectorAll(".bm-3d-label").forEach(b=>{ b.style.opacity = (0.25+0.75*fade).toFixed(2); });
+          svg.innerHTML = BODY_CIRC_FIELDS.map(([k])=>{
+            const pos = BODY_CIRC_LABEL_POS[k], a = anchors[k];
+            const lx = pos[0] > 0 ? W - 62 : 62, ly = pos[1] * H;
+            return `<line x1="${lx}" y1="${ly}" x2="${a[0].toFixed(1)}" y2="${a[1].toFixed(1)}"/>
+              <circle cx="${a[0].toFixed(1)}" cy="${a[1].toFixed(1)}" r="2.4"/>`;
+          }).join("");
+        }
+      };
+      const spin = () => {
+        if (Math.abs(vel) < 0.0004) { raf = 0; return; }
+        angle += vel; vel *= 0.94; bodyFigureAngle = angle; draw();
+        raf = requestAnimationFrame(spin);
+      };
+      let drag = null;
+      canvas.addEventListener("pointerdown", e=>{
+        drag = { x:e.clientX, y:e.clientY, angle, tilt, t:performance.now(), moved:0 };
+        vel = 0; if (raf) cancelAnimationFrame(raf); raf = 0;
+        try { canvas.setPointerCapture(e.pointerId); } catch(_){}
+      });
+      canvas.addEventListener("pointermove", e=>{
+        if (!drag) return;
+        const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+        drag.moved = Math.max(drag.moved, Math.abs(dx));
+        angle = drag.angle + dx * 0.011;
+        tilt = Math.min(0.16, Math.max(-0.05, drag.tilt + dy * 0.0006));
+        vel = dx * 0.011 / Math.max(1, (performance.now()-drag.t)/16.7) * 0.35;
+        bodyFigureAngle = angle; draw();
+      });
+      const end = ()=>{ if (!drag) return; drag = null;
+        if (Math.abs(vel) > 0.004) raf = requestAnimationFrame(spin); };
+      canvas.addEventListener("pointerup", end);
+      canvas.addEventListener("pointercancel", end);
+      ["touchstart","touchmove"].forEach(ev=>canvas.addEventListener(ev,e=>e.preventDefault(),{passive:false}));
+      canvas.addEventListener("contextmenu", e=>e.preventDefault());
+      stage._bmUpdate = (m2, circ2, opts2) => {
+        P = bodyFigureParams(m2, circ2, opts2 || opts);
+        canvas._bmTris = null; canvas._bmNormals = null;
+        stage.dataset.sex = P.male ? "male" : "female";
+        stage.dataset.chestF = P.chestF.toFixed(3); stage.dataset.waistF = P.waistF.toFixed(3);
+        stage.dataset.hipsF = P.hipsF.toFixed(3); stage.dataset.thighF = P.thighF.toFixed(3);
+        stage.dataset.armF = P.armF.toFixed(3); stage.dataset.neckF = P.neckF.toFixed(3);
+        stage.dataset.shouldersF = P.shouldersF.toFixed(3);
+        stage.dataset.underbustF = P.underbustF.toFixed(3);
+        stage.dataset.calfF = P.calfF.toFixed(3); stage.dataset.wristF = P.wristF.toFixed(3);
+        draw();
+      };
+      stage._bmSetAngle = a => { angle = a; bodyFigureAngle = a; vel = 0; draw(); };
+      requestAnimationFrame(draw);
+    }
+
     function bodyBmi(m) {
       const w = m && m.weights.length ? m.weights[m.weights.length-1].kg : null;
       return (w && m.heightCm) ? Math.round(w / Math.pow(m.heightCm/100,2) * 10) / 10 : null;
@@ -11505,7 +11695,7 @@
       cov.innerHTML=`<div class="period-shell">
         <div class="period-head"><div class="period-kicker-top">MISURE DEL CORPO · SOLO TUE</div>
         <button type="button" class="period-close" id="bmCircCloseBtn" aria-label="Chiudi Misure del corpo" style="margin-left:auto">×</button></div>
-        <div class="bm-body-stage"><div class="bm-circ-figure" id="bmCircFigure">${bodyFigureSvg(m,circ,{labels:true,sex:currentUser==="samuele"?"male":"female"})}</div></div>
+        <div class="bm-body-stage"><div class="bm-circ-figure" id="bmCircFigure">${bodyFigureHtml(m,circ,{labels:true,sex:currentUser==="samuele"?"male":"female"})}</div></div>
         <div class="bm-body-caption">Tocca un'etichetta o un campo e inserisci i centimetri. Tutte facoltative.</div>
         <div class="bm-circ-fields">
           ${BODY_CIRC_FIELDS.map(([k,labelRaw])=>{const label=(k==="underbust"&&currentUser==="samuele")?"Torace":labelRaw;return `
@@ -11521,16 +11711,17 @@
         </div>
       </div>`;
       document.getElementById("bmCircCloseBtn").onclick=closeBodyCirc;
+      bindBodyFigure(cov,m,circ,{labels:true,sex:currentUser==="samuele"?"male":"female"});
       const draft=()=>{const out={};
         cov.querySelectorAll("[data-bm-circ]").forEach(inp=>{
           const v=Number(String(inp.value).trim().replace(",","."));
           if(v>0)out[inp.dataset.bmCirc]=v;});
         return out;};
       const morph=()=>{const d=draft();
-        const fig=document.getElementById("bmCircFigure");
-        if(fig){fig.innerHTML=bodyFigureSvg(m,d,{labels:true,sex:currentUser==="samuele"?"male":"female"});bindLabels();}
-        const main=document.getElementById("bmBodyFigure");
-        if(main)main.innerHTML=bodyFigureSvg(m,d,{sex:currentUser==="samuele"?"male":"female"});};
+        const fig=document.querySelector("#bmCircFigure [data-bm-body-figure]");
+        if(fig&&fig._bmUpdate)fig._bmUpdate(m,d,{labels:true,sex:currentUser==="samuele"?"male":"female"});
+        const main=document.querySelector("#bmBodyFigure [data-bm-body-figure]");
+        if(main&&main._bmUpdate)main._bmUpdate(m,d,{sex:currentUser==="samuele"?"male":"female"});};
       const bindLabels=()=>{
         cov.querySelectorAll("[data-bm-circ-label]").forEach(g=>{
           g.addEventListener("click",()=>{
@@ -11701,7 +11892,7 @@
           </form>
         </div>`:""}
         <div class="bm-body">
-          <div class="bm-body-stage"><div class="bm-body-figure" id="bmBodyFigure">${bodyFigureSvg(m,null,{sex:currentUser==="samuele"?"male":"female"})}</div></div>
+          <div class="bm-body-stage"><div class="bm-body-figure" id="bmBodyFigure">${bodyFigureHtml(m,null,{sex:currentUser==="samuele"?"male":"female"})}</div></div>
           <div class="bm-body-caption">${m.heightCm&&latest?`<b>${fmtKg(m.heightCm)} cm</b> · <b>${fmtKg(latest.kg)} kg</b>${bmi?` · IMC <b>${bmi.toFixed(1).replace(".",",")}</b>`:""}`:"Aggiungi altezza e peso per proporzionarla"}</div>
           <button type="button" class="bm-circ-toggle" id="bmCircToggleBtn" aria-haspopup="dialog" aria-controls="bodyCircOverlay">
             <span>Misure del corpo</span><span>Facoltative ›</span></button>
@@ -11709,6 +11900,7 @@
         <button type="button" class="bm-show-all" id="bmShowAllBtn"><span>Mostra tutti i dati</span><span aria-hidden="true">›</span></button>
       </div>`;
       document.getElementById("bmCloseBtn").onclick=closeBodyMeasures;
+      bindBodyFigure(ov,m,null,{sex:currentUser==="samuele"?"male":"female"});
       ov.querySelectorAll("[data-bm-range]").forEach(b=>b.onclick=()=>{bodyMeasuresRange=b.dataset.bmRange;bodyWindowOffset=0;renderBodyMeasures();});
       const bmShift=(dir)=>{const next=Math.min(0,bodyWindowOffset+dir);
         if(next===bodyWindowOffset)return;bodyWindowOffset=next;renderBodyMeasures();};
