@@ -8266,7 +8266,7 @@
     let periodSelectedDay = "";
     let periodRegisterOpen=false;let periodHistoryOpen=false;let periodHistoryFilter='6';let periodDraftDays=null;let periodDraftSuggested=new Set();let periodDraftRemovedSuggested=new Set();let periodConfirmDay="";
     let periodImportOpen = false;
-    let bodyMeasuresOpen=false;let bodyMeasuresRange="M";let bodyMeasureEditId="";
+    let bodyMeasuresOpen=false;let bodyMeasuresRange="M";let bodyMeasureEditId="";let bodyImportOpen=false;let bodyImportPreview=null;
     let periodImportPreview = null;
     /* 21: firma dell'ultimo render del pannello preferenze. Gli snapshot
        Firestore lo ri-renderizzavano anche a contenuto invariato mentre
@@ -10361,6 +10361,30 @@
       const w = m && m.weights.length ? m.weights[m.weights.length-1].kg : null;
       return (w && m.heightCm) ? Math.round(w / Math.pow(m.heightCm/100,2) * 10) / 10 : null;
     }
+    /* v44 Importa storico Misure: righe "Altezza: 168 cm" e
+       "gg/mm/aaaa - xx,x kg". Duplicati stessa data/valore saltati. */
+    function parseBodyMeasuresImport(text, existing) {
+      const cur = normalizeBodyMeasures(existing);
+      const seen = new Set(cur.weights.map(w => w.date + "|" + w.kg));
+      const today = getTodayIsoKey();
+      let heightCm = null; const weights = []; const errors = []; let duplicates = 0;
+      String(text || "").split(/\r?\n/).forEach(raw => {
+        const line = raw.trim(); if (!line) return;
+        const hm = /^altezza\s*[:\-]?\s*(\d+(?:[.,]\d+)?)\s*cm$/i.exec(line);
+        if (hm) { const h = Number(hm[1].replace(",", "."));
+          if (h >= 80 && h <= 250) heightCm = Math.round(h * 10) / 10; else errors.push(line);
+          return; }
+        const wm = /^(\d{1,2})\/(\d{1,2})\/(\d{4})\s*[-\u2013]\s*(\d+(?:[.,]\d+)?)\s*kg$/i.exec(line);
+        if (!wm) { errors.push(line); return; }
+        const iso = wm[3] + "-" + wm[2].padStart(2, "0") + "-" + wm[1].padStart(2, "0");
+        const kg = Math.round(Number(wm[4].replace(",", ".")) * 10) / 10;
+        if (!periodParseIso(iso) || iso > today || !(kg > 20 && kg < 400)) { errors.push(line); return; }
+        const key = iso + "|" + kg;
+        if (seen.has(key)) { duplicates++; return; }
+        seen.add(key); weights.push({ id: iso + "-import-" + kg, date: iso, kg });
+      });
+      return { heightCm, weights, duplicates, errors };
+    }
     /* ===== v39 Period (solo Chia) =====
        Dati: campo aggiuntivo periodData nel documento privato esistente
        taccuino_private_notes/<uid di Chia>, merge mirato. Per Samu
@@ -10940,7 +10964,7 @@
     /* v43 Misure corporee schermata dedicata */
     function bodyMeasuresEsc(e){if(e.key==="Escape")closeBodyMeasures();}
     function openBodyMeasures(){
-      if(!currentUser)return;bodyMeasuresOpen=true;bodyMeasureEditId="";
+      if(!currentUser)return;bodyMeasuresOpen=true;bodyMeasureEditId="";bodyImportOpen=false;bodyImportPreview=null;
       let ov=document.getElementById("bodyMeasuresOverlay");
       if(!ov){ov=document.createElement("section");ov.id="bodyMeasuresOverlay";ov.className="period-overlay bm-overlay";
         ov.setAttribute("role","dialog");ov.setAttribute("aria-modal","true");ov.setAttribute("aria-label","Misure corporee");
@@ -10999,6 +11023,20 @@
           <label class="period-field">Altezza (cm)<input type="number" id="bmHeight" step="0.5" min="80" max="250" required value="${m.heightCm||""}"></label>
           <button type="submit" class="period-secondary">+ Altezza</button>
         </form>
+        <div class="period-discreet-actions"><button type="button" id="bmImportToggleBtn">Importa storico</button></div>
+        ${bodyImportOpen?`<div class="period-card">
+          <h3>Importa storico</h3>
+          <p>Incolla l'altezza e una riga per peso, per esempio<br><b>Altezza: 170 cm</b><br><b>08/12/2026 - 60,5 kg</b><br>I duplicati vengono saltati.</p>
+          <form class="period-form" id="bmImportForm">
+            <label class="period-field">Misure da importare
+              <textarea id="bmImportText" rows="6" placeholder="Altezza: 170 cm&#10;08/12/2026 - 60,5 kg"></textarea></label>
+            ${bodyImportPreview?`<div class="period-import-preview">${escapeHtml(bodyImportPreview.label)}</div>`:""}
+            <div class="period-actions" style="margin-top:0">
+              <button type="submit" class="period-secondary">Controlla</button>
+              ${bodyImportPreview&&(bodyImportPreview.weights.length||bodyImportPreview.heightCm)?`<button type="button" class="period-secondary" id="bmImportConfirmBtn">Importa</button>`:""}
+            </div>
+          </form>
+        </div>`:""}
         <h3 class="bm-history-title">Storico</h3>
         <div class="bm-history">${[...m.weights].reverse().map(w=>`
           <div class="bm-history-row"><span>${periodFormatDay(w.date,true)}</span><b>${String(w.kg).replace(".",",")} kg</b>
@@ -11019,6 +11057,22 @@
         const h=Number(document.getElementById("bmHeight").value);
         if(!(h>=80&&h<=250)){showToast("Controlla l'altezza.");return;}
         await saveBodyMeasures({heightCm:h,weights:m.weights},"Altezza salvata ✓");};
+      document.getElementById("bmImportToggleBtn").onclick=()=>{bodyImportOpen=!bodyImportOpen;bodyImportPreview=null;renderBodyMeasures();};
+      if(bodyImportOpen){
+        const ta=document.getElementById("bmImportText");
+        if(bodyImportPreview&&bodyImportPreview.text)ta.value=bodyImportPreview.text;
+        document.getElementById("bmImportForm").onsubmit=e=>{e.preventDefault();
+          const text=ta.value;const r=parseBodyMeasuresImport(text,m);
+          let label=`${r.weights.length} pesi da importare`+(r.heightCm?` · altezza ${String(r.heightCm).replace(".",",")} cm`:"");
+          if(r.duplicates)label+=` · ${r.duplicates} duplicati (saltati)`;
+          if(r.errors.length)label+=`\nRighe non capite (${r.errors.length}):\n`+r.errors.slice(0,5).join("\n");
+          const bmiAfter=bodyBmi({heightCm:r.heightCm||m.heightCm,weights:[...m.weights,...r.weights].sort((a,b)=>a.date<b.date?-1:1)});
+          if(bmiAfter)label+=`\nIMC dopo l'importazione: ${bmiAfter.toFixed(1).replace(".",",")}`;
+          bodyImportPreview={...r,text,label};renderBodyMeasures();};
+        const cb=document.getElementById("bmImportConfirmBtn");
+        if(cb)cb.onclick=async()=>{const r=bodyImportPreview;bodyImportOpen=false;bodyImportPreview=null;
+          await saveBodyMeasures({heightCm:r.heightCm||m.heightCm,weights:[...m.weights,...r.weights]},"Storico misure importato ✓");};
+      }
       ov.querySelectorAll("[data-bm-edit]").forEach(b=>b.onclick=()=>{bodyMeasureEditId=b.dataset.bmEdit;renderBodyMeasures();ov.scrollTop=0;});
       ov.querySelectorAll("[data-bm-del]").forEach(b=>b.onclick=async()=>{
         await saveBodyMeasures({heightCm:m.heightCm,weights:m.weights.filter(w=>w.id!==b.dataset.bmDel)},"Misura eliminata ✓");});
