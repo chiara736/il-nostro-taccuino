@@ -7341,6 +7341,36 @@
     .period-inline-confirm .act{background:#d96f4e;color:#fff8ec}
     .period-inline-confirm .cancel{background:transparent;color:var(--ink-muted);padding:9px 6px}
     @media(max-width:380px){.period-cycle-circle{width:164px;height:164px}.period-cycle-state{font-size:16.5px}}
+    /* v54 Period impostazioni: ingranaggio + popover compatto */
+    .period-gear{flex:none;width:38px;height:38px;border-radius:50%;border:1px solid var(--border);
+      background:transparent;color:var(--ink-muted);cursor:pointer;display:grid;place-items:center;padding:0}
+    body[data-theme="dark"] .period-gear{border-color:rgba(220,210,185,.35);color:#e8c98a}
+    .period-gear svg{width:18px;height:18px}
+    .period-gear[aria-expanded="true"]{background:rgba(143,174,139,.22);color:inherit}
+    .period-settings-pop{position:absolute;top:64px;right:18px;z-index:30;width:min(300px,calc(100% - 36px));
+      border-radius:18px;padding:16px;box-sizing:border-box;
+      background:linear-gradient(165deg,#2a4d39,#173325 70%);color:#f3ebd8;
+      border:1px solid rgba(232,201,138,.38);box-shadow:0 18px 44px rgba(10,25,16,.38)}
+    body:not([data-theme="dark"]) .period-settings-pop{
+      background:linear-gradient(165deg,#dce8d2,#f3ebd8 75%);color:#173325;
+      border-color:rgba(154,106,53,.42);box-shadow:0 18px 44px rgba(23,51,37,.20)}
+    .period-settings-pop h3{margin:0 0 12px;font-family:'Playfair Display',Georgia,serif;font-size:19px;font-weight:650}
+    .period-settings-mode{display:flex;gap:4px;padding:3px;border-radius:999px;
+      background:rgba(143,174,139,.18);border:1px solid rgba(143,174,139,.35);margin-bottom:14px}
+    .period-settings-mode button{flex:1;border:0;border-radius:999px;padding:8px 6px;background:transparent;
+      color:inherit;font:inherit;font-size:13px;font-weight:800;cursor:pointer}
+    .period-settings-mode button.active{background:#8fae8b;color:#173325}
+    body[data-theme="dark"] .period-settings-mode button.active{background:#a9c99b}
+    .period-settings-row{display:flex;align-items:center;gap:10px;padding:9px 0}
+    .period-settings-row+.period-settings-row{border-top:1px solid rgba(220,210,185,.18)}
+    .period-settings-row .lab{flex:1;min-width:0;font-size:14px;font-weight:700}
+    .period-settings-row .lab small{display:block;font-size:11.5px;font-weight:600;opacity:.72;margin-top:1px}
+    .period-stepper{display:flex;align-items:center;gap:8px;flex:none}
+    .period-stepper button{width:30px;height:30px;border-radius:50%;border:1px solid rgba(232,201,138,.55);
+      background:transparent;color:inherit;font-size:17px;line-height:1;cursor:pointer;padding:0}
+    .period-stepper button:disabled{opacity:.32;cursor:default}
+    .period-stepper b{min-width:52px;text-align:center;font-family:'Playfair Display',Georgia,serif;font-size:17px}
+    .period-settings-note{margin:10px 0 0;font-size:12px;line-height:1.4;opacity:.78}
   </style>
 </head>
 <body>
@@ -8417,7 +8447,7 @@
     let periodLoaded = false;
     let periodViewOffset = 0;
     let periodSelectedDay = "";
-    let periodRegisterOpen=false;let periodHistoryOpen=false;let periodHistoryFilter='6';let periodDraftDays=null;let periodDraftSuggested=new Set();let periodDraftRemovedSuggested=new Set();let periodConfirmDay="";
+    let periodRegisterOpen=false;let periodHistoryOpen=false;let periodSettingsOpen=false;let periodHistoryFilter='6';let periodDraftDays=null;let periodDraftSuggested=new Set();let periodDraftRemovedSuggested=new Set();let periodConfirmDay="";
     let periodImportOpen = false;
     let bodyMeasuresOpen=false;let bodyMeasuresRange="M";let bodyMeasureEditId="";let bodyImportOpen=false;let bodyImportPreview=null;let bodyHistoryOpen=false;let bodyWindowOffset=0;let bodyHeightEditOpen=false;
     let periodImportPreview = null;
@@ -10579,7 +10609,7 @@
       if (src.settings && typeof src.settings === "object") {
         const dur = Math.min(14, Math.max(1, Math.round(Number(src.settings.usualDuration) || 5)));
         const cyc = Math.min(60, Math.max(15, Math.round(Number(src.settings.usualCycleLength) || 28)));
-        settings = { usualDuration: dur, usualCycleLength: cyc };
+        settings = { usualDuration: dur, usualCycleLength: cyc, mode: src.settings.mode === "manual" ? "manual" : "auto" };
       }
       return { days, removedDays, settings, updatedAt };
     }
@@ -10666,10 +10696,13 @@
         if (len >= 15 && len <= 60) cycleLens.push(len);
       }
       const recentCycles = cycleLens.slice(-6);
-      const cycleLength = recentCycles.length
+      const manual = settings.mode === "manual";
+      const cycleLength = manual ? settings.usualCycleLength
+        : recentCycles.length
         ? periodMedian(recentCycles) : settings.usualCycleLength;
       const recentDurations = groups.slice(-6).map((g) => g.length);
-      const duration = recentDurations.length
+      const duration = manual ? settings.usualDuration
+        : recentDurations.length
         ? Math.min(14, Math.max(1, periodMedian(recentDurations)))
         : settings.usualDuration;
       let nextStart = null;
@@ -10835,13 +10868,13 @@
       renderPeriodOverlay();
       overlay.scrollTop = 0;
     }
-    function periodEscHandler(e){if(e.key==="Escape"){if(periodConfirmDay){periodConfirmDay="";periodSelectedDay="";renderPeriodOverlay();}else if(periodRegisterOpen){periodRegisterOpen=false;periodDraftDays=null;periodDraftSuggested=new Set();periodDraftRemovedSuggested=new Set();renderPeriodOverlay();}else if(periodHistoryOpen){periodHistoryOpen=false;renderPeriodOverlay();}else closePeriod();}}
+    function periodEscHandler(e){if(e.key==="Escape"){if(periodSettingsOpen){periodSettingsOpen=false;renderPeriodOverlay();}else if(periodConfirmDay){periodConfirmDay="";periodSelectedDay="";renderPeriodOverlay();}else if(periodRegisterOpen){periodRegisterOpen=false;periodDraftDays=null;periodDraftSuggested=new Set();periodDraftRemovedSuggested=new Set();renderPeriodOverlay();}else if(periodHistoryOpen){periodHistoryOpen=false;renderPeriodOverlay();}else closePeriod();}}
     function closePeriod() {
       const overlay = document.getElementById("periodOverlay");
       if (overlay) overlay.remove();
       document.body.classList.remove("period-open");document.documentElement.classList.remove("period-open");
       document.removeEventListener("keydown",periodEscHandler);
-      periodHistoryOpen=false;
+      periodHistoryOpen=false;periodSettingsOpen=false;
       periodSelectedDay = "";
       periodImportOpen = false;
       periodImportPreview = null;
@@ -10981,8 +11014,27 @@
         <div class="period-head">
           <div class="period-kicker-top">PERIOD · SOLO PER TE</div>
           <div class="period-date-pill">${periodFormatDay(todayIso)}</div>
+          <button type="button" class="period-gear" id="periodSettingsBtn" aria-label="Impostazioni Period" aria-expanded="${periodSettingsOpen}" aria-haspopup="dialog">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          </button>
           <button type="button" class="period-close" id="periodCloseBtn" aria-label="Chiudi Period">×</button>
         </div>
+        ${periodSettingsOpen?(()=>{const st=periodData.settings||{usualDuration:stats.duration||5,usualCycleLength:stats.cycleLength||28,mode:"auto"};
+          const manual=st.mode==="manual";
+          const cycVal=manual?st.usualCycleLength:(stats.cycleLength||st.usualCycleLength);
+          const durVal=manual?st.usualDuration:(stats.duration||st.usualDuration);
+          return `<div class="period-settings-pop" role="dialog" aria-label="Impostazioni Period">
+          <h3>Impostazioni</h3>
+          <div class="period-settings-mode" role="group" aria-label="Calcolo previsioni">
+            <button type="button" data-period-mode="auto" class="${manual?"":"active"}" aria-pressed="${!manual}">Automatico dai dati</button>
+            <button type="button" data-period-mode="manual" class="${manual?"active":""}" aria-pressed="${manual}">Manuale</button>
+          </div>
+          <div class="period-settings-row"><div class="lab">Durata ciclo<small>${manual?"usata per le previsioni":"dai tuoi dati"}</small></div>
+            <div class="period-stepper"><button type="button" data-period-step="cycle:-1" ${manual?"":"disabled"} aria-label="Riduci durata ciclo">−</button><b>${cycVal} gg</b><button type="button" data-period-step="cycle:1" ${manual?"":"disabled"} aria-label="Aumenta durata ciclo">+</button></div></div>
+          <div class="period-settings-row"><div class="lab">Durata mestruazioni<small>${manual?"usata per le previsioni":"dai tuoi dati"}</small></div>
+            <div class="period-stepper"><button type="button" data-period-step="duration:-1" ${manual?"":"disabled"} aria-label="Riduci durata mestruazioni">−</button><b>${durVal} gg</b><button type="button" data-period-step="duration:1" ${manual?"":"disabled"} aria-label="Aumenta durata mestruazioni">+</button></div></div>
+          <p class="period-settings-note">${manual?"Le previsioni usano questi valori.":"Le previsioni si calcolano dai cicli che segni."}</p>
+        </div>`;})():""}
         <div class="period-weekstrip" aria-label="Questa settimana">${weekCells}</div>
         ${needsSetup?`
         <div class="period-card">
@@ -11058,6 +11110,20 @@
         </div>
       </div>`:""}`;
       document.getElementById("periodCloseBtn").onclick=closePeriod;
+      const settingsBtn=document.getElementById("periodSettingsBtn");
+      if(settingsBtn)settingsBtn.onclick=e=>{e.stopPropagation();periodSettingsOpen=!periodSettingsOpen;renderPeriodOverlay();};
+      overlay.querySelectorAll("[data-period-mode]").forEach(b=>{b.onclick=async()=>{
+        const cur=periodData.settings||{usualDuration:stats.duration||5,usualCycleLength:stats.cycleLength||28};
+        const settings={usualDuration:cur.usualDuration,usualCycleLength:cur.usualCycleLength,mode:b.dataset.periodMode};
+        if(settings.mode==="manual"&&!periodData.settings){settings.usualDuration=stats.duration||5;settings.usualCycleLength=stats.cycleLength||28;}
+        await savePeriodData({days:{...periodData.days},settings},"Impostazioni salvate ✓");};});
+      overlay.querySelectorAll("[data-period-step]").forEach(b=>{b.onclick=async()=>{
+        const [which,deltaRaw]=b.dataset.periodStep.split(":");const delta=Number(deltaRaw);
+        const cur=periodData.settings||{usualDuration:stats.duration||5,usualCycleLength:stats.cycleLength||28,mode:"manual"};
+        const settings={...cur,mode:"manual"};
+        if(which==="cycle")settings.usualCycleLength=Math.min(60,Math.max(15,cur.usualCycleLength+delta));
+        else settings.usualDuration=Math.min(14,Math.max(1,cur.usualDuration+delta));
+        await savePeriodData({days:{...periodData.days},settings},"Impostazioni salvate ✓");};});
       document.getElementById("periodHistoryBtn").onclick=()=>{periodHistoryOpen=true;renderPeriodOverlay();overlay.scrollTop=0;};
       document.getElementById("periodPrevBtn").onclick=()=>{periodViewOffset-=1;renderPeriodOverlay();};
       document.getElementById("periodNextBtn").onclick=()=>{periodViewOffset+=1;renderPeriodOverlay();};
@@ -11071,6 +11137,8 @@
         btn.onclick=()=>{periodConfirmDay=btn.dataset.periodDay;periodSelectedDay=periodConfirmDay;renderPeriodOverlay();};
       });
       overlay.onclick=e=>{
+        if(periodSettingsOpen&&!e.target.closest(".period-settings-pop")&&!e.target.closest("#periodSettingsBtn")){
+          periodSettingsOpen=false;renderPeriodOverlay();return;}
         if(!periodConfirmDay)return;
         if(e.target.closest(".period-inline-confirm")||e.target.closest("[data-period-day]"))return;
         periodConfirmDay="";periodSelectedDay="";renderPeriodOverlay();
