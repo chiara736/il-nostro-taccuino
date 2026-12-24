@@ -10617,8 +10617,20 @@
       const bmiF = clamp(1 + (bmi - 22) * 0.016, 0.84, 1.30);
       const rel = (val, expected) => val ? clamp(val / expected, 0.76, 1.34) : null;
       const blend = (base, val, expected) => { const r = rel(val, expected);
-        return r === null ? base : clamp(base * 0.45 + r * 0.65, 0.76, 1.30); };
-      return { male, heightCm, bmi,
+        return r === null ? base : clamp(base * 0.25 + r * 0.75, 0.76, 1.30); };
+      /* v59: atletico solo se i dati lo giustificano. Muscolo graduale
+         da IMC + circonferenze; sovrappeso -> morph peso morbido,
+         muscolo/defnizione azzerati. Entrambi i sessi. */
+      const ss=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
+      let muscleF=ss(16.5,20.5,bmi)*(1-ss(25.5,29,bmi));
+      let muscleCap=male?0.55:0.30;
+      const waistH=circ.waist?circ.waist/heightCm:null;
+      if(waistH!==null){muscleF*=1-ss(0.50,0.58,waistH); if(waistH<=0.46)muscleCap=male?0.80:0.45;}
+      if(circ.chest&&circ.waist){const diff=circ.chest-circ.waist;
+        muscleF*=ss(-2,10,diff); if(diff>=12&&bmi<26)muscleCap=male?0.85:0.45;}
+      if(bmi>=27)muscleF*=Math.max(0,1-(bmi-27)/3);
+      muscleF=Math.round(clamp(muscleF,0,1)*muscleCap*1000)/1000;
+      return { male, heightCm, bmi, muscleF,
         neckF: blend(1, circ.neck, heightCm * 0.21),
         shouldersF: blend(bmiF, circ.shoulders, heightCm * 0.62),
         chestF: blend(bmiF, circ.chest, heightCm * 0.52),
@@ -10649,9 +10661,9 @@
             let off = 16;
             const read = (scale) => { const a = new Float32Array(nv * 3);
               for (let i = 0; i < nv * 3; i++) { a[i] = dv.getInt16(off, true) / scale; off += 2; } return a; };
-            const pos = read(1000), dMin = read(10000), dMax = read(10000);
+            const pos = read(1000), dMin = read(10000), dMax = read(10000), dMuscle = read(10000);
             const idx = new Uint16Array(buf, off, nf * 3);
-            return { pos, dMin, dMax, idx: new Uint16Array(idx), nv, nf };
+            return { pos, dMin, dMax, dMuscle, idx: new Uint16Array(idx), nv, nf };
           });
       }
       return bodyMeshCache[key];
@@ -10663,27 +10675,51 @@
       const band = (y, c, half) => Math.max(0, 1 - Math.abs(y - c) / half);
       for (let i = 0; i < mesh.nv; i++) {
         const j = i * 3;
-        let x = mesh.pos[j] + delta[j] * w;
-        let y = mesh.pos[j + 1] + delta[j + 1] * w;
-        let z = mesh.pos[j + 2] + delta[j + 2] * w;
+        const mf=P.muscleF||0;
+        let x = mesh.pos[j] + delta[j] * w + mesh.dMuscle[j] * mf;
+        let y = mesh.pos[j + 1] + delta[j + 1] * w + mesh.dMuscle[j + 1] * mf;
+        let z = mesh.pos[j + 2] + delta[j + 2] * w + mesh.dMuscle[j + 2] * mf;
         /* Scala regionale dolce dalle circonferenze (y in metri, figura 1.70). */
         const yn = y / 1.70;
         let f = 1;
         f *= 1 + (P.neckF - 1) * band(yn, 0.86, 0.045) * (Math.abs(x) < 0.09 ? 1 : 0);
+        f *= 1 + (P.shouldersF - 1) * band(yn, 0.79, 0.05) * (Math.abs(x) < 0.23 ? 1 : 0.35);
         f *= 1 + (P.chestF - 1) * band(yn, 0.72, 0.07) * (Math.abs(x) < 0.20 ? 1 : 0.25);
-        f *= 1 + (P.waistF - 1) * band(yn, 0.60, 0.06) * (Math.abs(x) < 0.19 ? 1 : 0.2);
-        f *= 1 + (P.hipsF - 1) * band(yn, 0.51, 0.07) * (Math.abs(x) < 0.20 ? 1 : 0.3);
+        f *= 1 + (P.underbustF - 1) * band(yn, 0.665, 0.045) * (Math.abs(x) < 0.20 ? 1 : 0.2);
+        f *= 1 + (P.waistF - 1) * band(yn, 0.60, 0.085) * (Math.abs(x) < 0.19 ? 1 : 0.2);
+        f *= 1 + (P.hipsF - 1) * band(yn, 0.51, 0.105) * (Math.abs(x) < 0.20 ? 1 : 0.3);
         const leg = Math.abs(x) > 0.03 && Math.abs(x) < 0.17;
         if (leg) {
-          f *= 1 + (P.thighF - 1) * band(yn, 0.40, 0.09);
-          f *= 1 + (P.calfF - 1) * band(yn, 0.20, 0.08);
+          f *= 1 + (P.thighF - 1) * band(yn, 0.40, 0.13);
+          f *= 1 + (P.calfF - 1) * band(yn, 0.20, 0.11);
         }
         const arm = Math.abs(x) >= 0.17;
         if (arm) f *= 1 + (P.armF - 1) * 0.8;
         const cx = arm ? Math.sign(x) * 0.24 : (leg && yn < 0.5 ? Math.sign(x) * 0.09 : 0);
-        out[j] = cx + (x - cx) * f;
+        let ox = cx + (x - cx) * f;
+        let oz = z * f;
+        /* v59 distribuzione realistica: eccesso IMC/circonferenze non
+           uniforme ma pancia in avanti, fianchi/cosce/braccia e
+           viso/collo morbidi. Muscolo gia' azzerato se sovrappeso. */
+        const excess = Math.min(1, Math.max(0, (P.bmi - 24) / 8));
+        const torso = Math.abs(x) < 0.21;
+        if (torso) {
+          const belly = Math.max(excess, Math.max(0, P.waistF - 1) * 1.4);
+          const front = Math.min(1, Math.max(0, z / 0.10));
+          oz += belly * 0.038 * band(yn, 0.60, 0.085) * front;
+          oz += Math.max(0, P.chestF - 1) * 0.020 * band(yn, 0.72, 0.07) * front;
+          oz -= Math.max(excess, Math.max(0, P.hipsF - 1)) * 0.010 * band(yn, 0.51, 0.105) * Math.min(1, Math.max(0, -z / 0.10));
+        }
+        if (yn > 0.845 && Math.abs(x) < 0.13) {
+          const soft = excess * 0.075 + Math.max(0, P.neckF - 1) * 0.35;
+          const jaw = band(yn, 0.905, 0.055);
+          const headW = Math.min(1, Math.max(0, (yn - 0.845) / 0.035));
+          ox *= 1 + soft * headW * (0.45 + 0.55 * jaw);
+          oz = 0.015 + (oz - 0.015) * (1 + soft * 0.7 * headW);
+        }
+        out[j] = ox;
         out[j + 1] = y * (P.heightCm / 170) * (170 / 170);
-        out[j + 2] = z * f;
+        out[j + 2] = oz;
       }
       return out;
     }
@@ -10698,7 +10734,7 @@
         chest:[0.145*P.chestF,1.21,0.02], underbust:[0.132*P.underbustF,1.14,0.02],
         waist:[0.118*P.waistF,1.01,0.02], hips:[0.152*P.hipsF,0.89,0],
         thigh:[0.165*P.thighF,0.72,0], calf:[0.145*P.calfF,0.37,0],
-        arm:[0.235,1.235,0.01], wrist:[0.41,0.94,0.03]
+        arm:P.male?[0.24,1.18,0.01]:[0.235,1.235,0.01], wrist:P.male?[0.27,0.82,0.03]:[0.41,0.94,0.03]
       };
       const out = {};
       Object.keys(anchors).forEach(k => { const a = anchors[k];
@@ -10738,7 +10774,7 @@
           gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, canvas._bmIdx);
           gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, mesh.idx, gl.STATIC_DRAW);
         }
-        const key = [P.male, P.bmi.toFixed(2), P.chestF, P.waistF, P.hipsF,
+        const key = [P.male, P.bmi.toFixed(2), P.muscleF, P.chestF, P.waistF, P.hipsF,
           P.thighF, P.calfF, P.armF, P.neckF].join("|");
         if (canvas._bmKey !== key) {
           canvas._bmKey = key;
@@ -10796,7 +10832,7 @@
         data-arm-f="${P.armF.toFixed(3)}" data-neck-f="${P.neckF.toFixed(3)}"
         data-shoulders-f="${P.shouldersF.toFixed(3)}" data-underbust-f="${P.underbustF.toFixed(3)}"
         data-calf-f="${P.calfF.toFixed(3)}" data-wrist-f="${P.wristF.toFixed(3)}"
-        data-fig-h="${Math.round(P.heightCm)}" data-angle="${bodyFigureAngle.toFixed(3)}">
+        data-fig-h="${Math.round(P.heightCm)}" data-muscle-f="${P.muscleF.toFixed(3)}" data-angle="${bodyFigureAngle.toFixed(3)}">
         <canvas class="bm-3d-canvas" role="img"
           aria-label="Visualizzatore corporeo 3D: trascina per ruotare"></canvas>
         ${labels?`<svg class="bm-3d-lines" aria-hidden="true"></svg>${labelBtns}`:""}
@@ -10856,7 +10892,7 @@
       stage._bmUpdate = (m2, circ2, opts2) => {
         P = bodyFigureParams(m2, circ2, opts2 || opts);
         canvas._bmKey = null;
-        stage.dataset.sex = P.male ? "male" : "female";
+        stage.dataset.sex = P.male ? "male" : "female"; stage.dataset.muscleF = P.muscleF.toFixed(3);
         stage.dataset.chestF = P.chestF.toFixed(3); stage.dataset.waistF = P.waistF.toFixed(3);
         stage.dataset.hipsF = P.hipsF.toFixed(3); stage.dataset.thighF = P.thighF.toFixed(3);
         stage.dataset.armF = P.armF.toFixed(3); stage.dataset.neckF = P.neckF.toFixed(3);
