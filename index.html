@@ -6916,7 +6916,6 @@
     }
 
     /* v39 Period: solo account Chia, calendario compatto C approvato */
-    .pref-row[data-pref-row="period"]{order:10}
     .pref-row[data-pref-row="respiro-frasi"]{order:11}
     .pref-row[data-pref-row="scorciatoie"]{order:12}
     .period-pref-btn{width:100%;display:flex;align-items:center;gap:13px;
@@ -6926,6 +6925,11 @@
       display:inline-flex;align-items:center;justify-content:center;
       background:#e4edda;color:#1e4634;font-size:19px}
     body[data-theme="dark"] .period-pref-icon{background:#2c4a38;color:#e8c98a}
+    .profile-period-entry{margin:8px 0 4px;padding:10px 12px;border:1px solid var(--border);border-radius:14px;background:#f4eedb}
+    body[data-theme="dark"] .profile-period-entry{background:#213d2f}
+    .profile-period-entry.hidden{display:none!important}
+    .profile-wrapped-entry{margin:12px 0 4px;padding:14px 16px;border-radius:16px;background:#1e4634;color:#f3ebd8}
+    .profile-wrapped-entry .wrapped-pref-sub{color:rgba(243,235,216,.78)}
     .period-pref-main{flex:1;min-width:0}
     .period-pref-title{display:block;font-weight:800;font-size:16px}
     .period-pref-sub{display:block;margin-top:2px;font-size:13px;color:var(--ink-muted)}
@@ -6982,12 +6986,14 @@
     .period-day{position:relative;aspect-ratio:1;max-height:52px;border:0;
       background:transparent;color:inherit;border-radius:50%;font:inherit;
       font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center}
-    .period-day.is-real{background:#b96a4b;color:#fff8ec;font-weight:800}
-    .period-day.is-predicted{border:2px dotted #c49a4a;color:inherit}
-    .period-day.is-ovulation{box-shadow:inset 0 0 0 2px #8fae8b;font-weight:800}
+    .period-day.is-real{background:#d96f4e;color:#fff8ec;font-weight:800}
+    .period-day.is-predicted{background:rgba(185,106,75,.30);color:#e08a68;font-weight:800}
+    body:not([data-theme="dark"]) .period-day.is-predicted{background:rgba(185,106,75,.20);color:#a44f33}
+    .period-day.is-ovulation{border:2px dotted rgba(143,174,139,.75);font-weight:800}
     .period-day.is-ovulation::after{content:"";position:absolute;bottom:5px;
       width:5px;height:5px;border-radius:50%;background:#c49a4a}
-    .period-day.is-today{outline:2px solid currentColor;outline-offset:-2px}
+    .period-day.is-today{background:rgba(140,140,130,.35);color:inherit;outline:2px solid rgba(140,140,130,.65);outline-offset:-2px}
+    .period-day .today-tag{position:absolute;top:-9px;left:50%;transform:translateX(-50%);font-size:8px;font-weight:900;letter-spacing:.08em;color:var(--ink-muted)}
     .period-day.is-selected{box-shadow:0 0 0 2px var(--card),0 0 0 4px currentColor}
     .period-legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin:18px 2px 0;
       font-size:13px;color:var(--ink-muted)}
@@ -7048,8 +7054,10 @@
     .period-weekstrip .dnum{width:36px;height:36px;margin:5px auto 0;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700}
     .period-weekstrip .dnum.is-today{background:#f3ebd8;color:#173325}
     body:not([data-theme="dark"]) .period-weekstrip .dnum.is-today{background:#1e4634;color:#f7f3ea}
-    .period-weekstrip .dnum.is-real{background:#c97a5a;color:#fff8ec}
-    .period-weekstrip .dnum.is-predicted{border:2px dotted #c97a5a;color:#c97a5a}
+    .period-weekstrip .dnum.is-real{background:#d96f4e;color:#fff8ec}
+    .period-weekstrip .dnum.is-predicted{background:rgba(185,106,75,.30);color:#e08a68}
+    .period-weekstrip .dnum.is-ovulation{border:2px dotted rgba(143,174,139,.75)}
+    .period-weekstrip .dnum.is-today{background:rgba(140,140,130,.40);color:inherit}
     .period-prediction{margin-top:22px}
     .period-prediction .period-kicker{color:#b96a4b}
     .period-phrase{font-family:'Playfair Display',Georgia,serif;font-size:31px;line-height:1.18;font-weight:650;margin:6px 0 0}
@@ -7059,7 +7067,8 @@
     .period-cal-nav{margin-left:auto;display:flex;gap:6px}
     .period-cal-nav button{width:32px;height:32px;border-radius:50%;border:1px solid var(--border);background:transparent;color:inherit;cursor:pointer}
     body[data-theme="dark"] .period-cal-nav button{border-color:rgba(220,210,185,.35)}
-    .period-readonly .period-day{cursor:default}
+    .period-readonly .period-day{cursor:pointer}
+    .period-confirm-btn{width:100%;margin-top:14px;border:0;background:#d96f4e;color:#fff8ec;border-radius:999px;padding:14px;font:inherit;font-weight:800;cursor:pointer}
     .period-readonly .period-month-title{display:none}
     .period-register-btn{display:block;width:100%;margin-top:22px;border:0;border-radius:999px;padding:16px;background:#c97a5a;color:#fff8ec;font:inherit;font-size:16.5px;font-weight:800;cursor:pointer;box-shadow:0 10px 26px rgba(140,70,40,.28)}
     .period-readonly-note{text-align:center;font-size:12.5px;color:var(--ink-muted);margin-top:10px}
@@ -7088,6 +7097,44 @@
     .period-register-foot{flex:none;display:flex;justify-content:space-between;gap:16px;padding:14px 22px calc(14px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--border);background:inherit}
     body[data-theme="dark"] .period-register-foot{border-color:rgba(220,210,185,.22)}
     .period-register-foot button{background:none;border:0;font:inherit;font-size:17px;font-weight:800;cursor:pointer;color:#c97a5a;padding:6px 10px}
+    /* v42 Period B topografica immersiva scelta da Chiara */
+    .period-overlay{background:
+      radial-gradient(ellipse 90% 55% at 85% -10%,rgba(196,154,74,.20),transparent 60%),
+      radial-gradient(ellipse 80% 50% at -20% 35%,rgba(143,174,139,.16),transparent 60%),
+      linear-gradient(165deg,#f7f0dd,#efe3c8 55%,#e9dcbc)}
+    body[data-theme="dark"] .period-overlay{background:
+      radial-gradient(ellipse 90% 55% at 85% -10%,rgba(196,154,74,.16),transparent 60%),
+      radial-gradient(ellipse 80% 50% at -20% 35%,rgba(143,174,139,.12),transparent 60%),
+      linear-gradient(165deg,#173325,#0f241a 55%,#0a1a11)}
+    .period-shell{position:relative}
+    .period-shell::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.55;
+      background:
+      repeating-radial-gradient(ellipse 420px 240px at 88% 4%,transparent 0 26px,rgba(154,106,53,.14) 26px 27px,transparent 27px 54px),
+      repeating-radial-gradient(ellipse 520px 300px at -15% 42%,transparent 0 30px,rgba(30,70,52,.10) 30px 31px,transparent 31px 62px)}
+    body[data-theme="dark"] .period-shell::before{opacity:.8;background:
+      repeating-radial-gradient(ellipse 420px 240px at 88% 4%,transparent 0 26px,rgba(232,201,138,.10) 26px 27px,transparent 27px 54px),
+      repeating-radial-gradient(ellipse 520px 300px at -15% 42%,transparent 0 30px,rgba(169,201,155,.08) 30px 31px,transparent 31px 62px)}
+    .period-shell>*{position:relative}
+    .period-head{border-bottom:0;padding-bottom:4px;align-items:center}
+    .period-kicker-top{font-size:11px;font-weight:900;letter-spacing:.24em;color:#9a6a35}
+    body[data-theme="dark"] .period-kicker-top{color:#e8c98a}
+    .period-hero{display:flex;gap:18px;align-items:center;margin-top:20px}
+    .period-ring{flex:none;width:118px;height:118px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+      background:radial-gradient(circle at center,#f7f0dd 58%,transparent 59%),conic-gradient(#d96f4e 0 var(--period-real,12%),#8fae8b var(--period-real,12%) var(--period-progress,50%),rgba(140,140,130,.28) var(--period-progress,50%) 100%);
+      box-shadow:0 14px 34px rgba(20,40,28,.18)}
+    body[data-theme="dark"] .period-ring{background:radial-gradient(circle at center,#173325 58%,transparent 59%),conic-gradient(#d96f4e 0 var(--period-real,12%),#a9c99b var(--period-real,12%) var(--period-progress,50%),rgba(220,210,185,.16) var(--period-progress,50%) 100%)}
+    .period-ring b{font-family:'Playfair Display',Georgia,serif;font-size:38px;line-height:1}
+    .period-ring span{font-size:9px;font-weight:900;letter-spacing:.18em;color:var(--ink-muted);margin-top:5px;line-height:1.5}
+    .period-hero .period-phrase{font-size:29px;margin:0}
+    .period-weekstrip{border:0;background:transparent;padding:14px 2px 4px;margin-top:14px}
+    body[data-theme="dark"] .period-weekstrip{background:transparent}
+    .period-cal-card{border:1px solid rgba(154,106,53,.55);border-radius:22px;padding:16px 14px 12px;margin-top:14px;background:rgba(255,253,248,.42);box-shadow:0 18px 40px rgba(20,40,28,.10)}
+    body[data-theme="dark"] .period-cal-card{background:rgba(15,36,26,.55);border-color:rgba(232,201,138,.38)}
+    .period-cal-card .period-cal-head{margin-top:0}.period-cal-head h3{white-space:nowrap;font-size:21px}
+    .period-cal-card .period-legend{margin-top:12px}
+    .period-register-btn{background:linear-gradient(180deg,#e8c98a,#c49a4a);color:#2a2110;box-shadow:0 14px 30px rgba(140,100,40,.32)}
+    .period-discreet-actions button{text-decoration:none;letter-spacing:.14em;text-transform:uppercase;font-size:11.5px}
+    @media(max-width:380px){.period-ring{width:102px;height:102px}.period-hero .period-phrase{font-size:25px}}
 
     .period-close{flex:none;width:40px;height:40px;border-radius:50%;border:1px solid var(--border);background:transparent;color:inherit;font-size:18px;cursor:pointer}
     body[data-theme="dark"] .period-close{border-color:rgba(220,210,185,.35)}
@@ -7222,6 +7269,21 @@
         <span id="preferencesChevron" class="preferences-toggle-chevron">Apri ▾</span>
       </button>
       <div id="preferencesPanelBody" class="preferences-panel-body hidden"></div>
+      <div class="profile-period-entry hidden" id="profilePeriodEntry">
+        <button type="button" class="period-pref-btn" id="openPeriodBtn">
+          <span class="period-pref-icon" aria-hidden="true">◐</span>
+          <span class="period-pref-main">
+            <span class="period-pref-title">Period · Solo per te</span>
+          </span>
+          <span aria-hidden="true">›</span>
+        </button>
+      </div>
+      <div class="profile-wrapped-entry" id="profileWrappedEntry">
+        <div class="wrapped-pref-kicker">✦ VENT'ANNI WRAPPED</div>
+        <div class="wrapped-pref-title">I tuoi anni in Vent'anni</div>
+        <div class="wrapped-pref-sub" id="profileWrappedSub"></div>
+        <div class="wrapped-pref-years" id="profileWrappedYears"></div>
+      </div>
     </section>
 
     <div id="widgetsContainer" class="widgets-stack"></div>
@@ -8158,7 +8220,7 @@
     let periodLoaded = false;
     let periodViewOffset = 0;
     let periodSelectedDay = "";
-    let periodRegisterOpen=false;let periodHistoryOpen=false;let periodHistoryFilter='6';let periodDraftDays=null;let periodDraftSuggested=new Set();
+    let periodRegisterOpen=false;let periodHistoryOpen=false;let periodHistoryFilter='6';let periodDraftDays=null;let periodDraftSuggested=new Set();let periodDraftRemovedSuggested=new Set();let periodConfirmDay="";
     let periodImportOpen = false;
     let periodImportPreview = null;
     /* 21: firma dell'ultimo render del pannello preferenze. Gli snapshot
@@ -10440,7 +10502,7 @@
       renderPeriodOverlay();
       overlay.scrollTop = 0;
     }
-    function periodEscHandler(e){if(e.key==="Escape"){if(periodRegisterOpen){periodRegisterOpen=false;periodDraftDays=null;periodDraftSuggested=new Set();renderPeriodOverlay();}else if(periodHistoryOpen){periodHistoryOpen=false;renderPeriodOverlay();}else closePeriod();}}
+    function periodEscHandler(e){if(e.key==="Escape"){if(periodConfirmDay){periodConfirmDay="";periodSelectedDay="";renderPeriodOverlay();}else if(periodRegisterOpen){periodRegisterOpen=false;periodDraftDays=null;periodDraftSuggested=new Set();periodDraftRemovedSuggested=new Set();renderPeriodOverlay();}else if(periodHistoryOpen){periodHistoryOpen=false;renderPeriodOverlay();}else closePeriod();}}
     function closePeriod() {
       const overlay = document.getElementById("periodOverlay");
       if (overlay) overlay.remove();
@@ -10450,7 +10512,7 @@
       periodSelectedDay = "";
       periodImportOpen = false;
       periodImportPreview = null;
-      periodRegisterOpen=false;periodDraftDays=null;periodDraftSuggested=new Set();
+      periodRegisterOpen=false;periodDraftDays=null;periodDraftSuggested=new Set();periodDraftRemovedSuggested=new Set();periodConfirmDay="";
     }
     function periodMonthHtml(year, month, stats, todayIso) {
       const first = new Date(Date.UTC(year, month, 1));
@@ -10471,7 +10533,7 @@
           : stats.predicted.has(iso) ? `${periodFormatDay(iso, true)}, ciclo previsto`
           : stats.ovulations.has(iso) ? `${periodFormatDay(iso, true)}, ovulazione stimata`
           : periodFormatDay(iso, true);
-        cells += `<span class="${classes.join(" ")}" data-period-day="${iso}" role="img" aria-label="${escapeHtml(label)}">${d}</span>`;
+        cells += `<button type="button" class="${classes.join(" ")}" data-period-day="${iso}" aria-label="${escapeHtml(label)}">${iso===todayIso?`<span class="today-tag">OGGI</span>`:""}${d}</button>`;
       }
       return `<div class="period-month">
         <h3 class="period-month-title">${PERIOD_MONTHS[month][0].toUpperCase() + PERIOD_MONTHS[month].slice(1)} ${year}</h3>
@@ -10521,7 +10583,7 @@
       const dow=["LUN","MAR","MER","GIO","VEN","SAB","DOM"];
       const weekCells=Array.from({length:7},(_,i)=>{
         const iso=periodAddDays(monday,i);const dt=periodParseIso(iso);
-        const cls=periodData.days[iso]?"is-real":stats.predicted.has(iso)?"is-predicted":"";
+        const cls=periodData.days[iso]?"is-real":stats.predicted.has(iso)?"is-predicted":stats.ovulations.has(iso)?"is-ovulation":"";
         return `<div><div class="dow${iso===todayIso?" today":""}">${iso===todayIso?"OGGI":dow[i]}</div><div class="dnum ${cls}${iso===todayIso?" is-today":""}">${dt.getUTCDate()}</div></div>`;
       }).join("");
       const regMonths=[];
@@ -10574,12 +10636,9 @@
       overlay.innerHTML=`
       <div class="period-shell">
         <div class="period-head">
-          <button type="button" class="period-back" id="periodBackBtn" aria-label="Chiudi Period">‹</button>
-          <div><h2 class="period-title">Period</h2><div class="period-sub">Solo per te</div></div>
-          <span class="period-date-pill">${periodFormatDay(todayIso)}</span>
-          <button type="button" class="period-close" id="periodCloseBtn" aria-label="Chiudi Period">×</button>
+          <div class="period-kicker-top">PERIOD · SOLO PER TE</div>
+          <button type="button" class="period-close" id="periodCloseBtn" aria-label="Chiudi Period" style="margin-left:auto">×</button>
         </div>
-        <div class="period-weekstrip" aria-label="Questa settimana">${weekCells}</div>
         ${needsSetup?`
         <div class="period-card">
           <h3>Cominciamo da qui</h3>
@@ -10591,13 +10650,18 @@
             <button type="submit" class="period-register-btn">Salva e inizia</button>
           </form>
         </div>`:`
-        <div class="period-prediction">
-          <div class="period-kicker">Previsione</div>
-          <p class="period-phrase">${escapeHtml(phrase)}</p>
-          <div class="period-cycle-meta">${cycleDay?`Giorno ${cycleDay} del ciclo`:""}${stats.ovulation?` · ovulazione stimata ${periodFormatDay(stats.ovulation)}`:""}${stats.nextStart?` · previsto ${periodFormatDay(stats.nextStart)}`:""}</div>
+        <div class="period-hero">
+          <div class="period-ring" style="--period-progress:${cycleDay&&stats.cycleLength?Math.min(100,Math.round(cycleDay/stats.cycleLength*100)):0}%;--period-real:${stats.cycleLength?Math.round((stats.duration||4)/stats.cycleLength*100):12}%" aria-hidden="true"><b>${cycleDay||"–"}</b><span>GIORNO<br>DEL CICLO</span></div>
+          <div class="period-prediction">
+            <p class="period-phrase">${escapeHtml(phrase)}</p>
+            <div class="period-cycle-meta">${stats.nextStart?`Previsione ${periodFormatDay(stats.nextStart)}`:""}${stats.ovulation?` · ovulazione stimata ${periodFormatDay(stats.ovulation)}`:""}. I giorni veri restano pieni, la previsione in trasparenza.</div>
+          </div>
         </div>`}
+        <div class="period-weekstrip" aria-label="Questa settimana">${weekCells}</div>
+        <div class="period-cal-card">
         <div class="period-cal-head">
           <h3>${PERIOD_MONTHS[viewMonth.getUTCMonth()][0].toUpperCase()+PERIOD_MONTHS[viewMonth.getUTCMonth()].slice(1)} ${viewMonth.getUTCFullYear()}</h3>
+          ${stats.avgCycle?`<span class="period-kicker">Ciclo medio ${stats.avgCycle} gg</span>`:""}
           <div class="period-cal-nav">
             <button type="button" id="periodPrevBtn" aria-label="Mese precedente">‹</button>
             <button type="button" id="periodNextBtn" aria-label="Mese successivo">›</button>
@@ -10607,15 +10671,16 @@
           ${periodMonthHtml(viewMonth.getUTCFullYear(),viewMonth.getUTCMonth(),stats,todayIso)}
         </div>
         <div class="period-legend">
-          <span><i class="period-dot" style="background:#c97a5a"></i>Ciclo</span>
-          <span><i class="period-dot" style="border:2px dotted #c49a4a;background:transparent"></i>Previsto</span>
-          <span><i class="period-dot" style="background:#c49a4a"></i>Ovulazione stimata</span>
+          <span><i class="period-dot" style="background:#d96f4e"></i>Effettivo</span>
+          <span><i class="period-dot" style="background:rgba(185,106,75,.35)"></i>Previsto</span>
+          <span><i class="period-dot" style="border:2px dotted rgba(143,174,139,.8);background:transparent"></i>Ovulazione stimata</span>
         </div>
-        ${stats.avgDuration||stats.avgCycle?`<div class="period-averages">${stats.avgDuration?`<span>Durata media <b>${stats.avgDuration} giorni</b></span>`:""}${stats.avgCycle?`<span>Ciclo medio <b>${stats.avgCycle} giorni</b></span>`:""}</div>`:""}
+        ${stats.avgDuration?`<div class="period-averages"><span>Durata media <b>${stats.avgDuration} giorni</b></span></div>`:""}
+        </div>
         <button type="button" class="period-register-btn" id="periodRegisterBtn">Registra mestruazioni</button>
-        <p class="period-readonly-note">Il calendario è solo da guardare: si modifica da Registra.</p>
+        <p class="period-readonly-note">Tocca un giorno per aggiungere o togliere le mestruazioni.</p>
         <div class="period-discreet-actions">
-          <button type="button" id="periodHistoryBtn">Cronologia</button>
+          <button type="button" id="periodHistoryBtn">Cronologia dei cicli ›</button>
           <button type="button" id="periodImportToggleBtn">Importa storico</button>
           <button type="button" id="periodManualToggleBtn">Aggiungi ciclo passato</button>
           ${periodViewOffset!==0?`<button type="button" id="periodTodayBtn">Oggi</button>`:""}
@@ -10623,6 +10688,13 @@
         <div id="periodExtra"></div>
         <p class="period-disclaimer">Le date previste e l'ovulazione sono stime calcolate dai giorni che segni: utili per orientarti, non sono un metodo contraccettivo.</p>
       </div>
+      ${periodConfirmDay?`
+      <div class="period-sheet" role="dialog" aria-modal="true" aria-label="Conferma giorno Period">
+        <div class="period-sheet-head"><span class="period-sheet-date">${escapeHtml(periodFormatDay(periodConfirmDay,true))}</span></div>
+        <p class="period-sheet-note">${periodData.days[periodConfirmDay]?"Questo giorno è segnato come mestruazioni. Vuoi toglierlo?":"Vuoi aggiungere le mestruazioni in questo giorno?"}</p>
+        <button type="button" class="period-confirm-btn" id="periodConfirmBtn">${periodData.days[periodConfirmDay]?"Togli":"Aggiungi"}</button>
+        <button type="button" class="period-cancel" id="periodConfirmCancelBtn">Annulla</button>
+      </div>`:""}
       ${periodRegisterOpen?`
       <div class="period-register" role="dialog" aria-modal="true" aria-label="Registra mestruazioni">
         <div class="period-register-head"><h3>Registra mestruazioni</h3><p>Tocca i giorni di ciclo. Nulla si salva finché non tocchi Salva.</p></div>
@@ -10632,7 +10704,6 @@
           <button type="button" id="periodRegisterSaveBtn">Salva</button>
         </div>
       </div>`:""}`;
-      document.getElementById("periodBackBtn").onclick=closePeriod;
       document.getElementById("periodCloseBtn").onclick=closePeriod;
       document.getElementById("periodHistoryBtn").onclick=()=>{periodHistoryOpen=true;renderPeriodOverlay();overlay.scrollTop=0;};
       document.getElementById("periodPrevBtn").onclick=()=>{periodViewOffset-=1;renderPeriodOverlay();};
@@ -10643,8 +10714,21 @@
       let touchX=null;
       monthsEl.addEventListener("touchstart",e=>{touchX=e.touches[0].clientX;},{passive:true});
       monthsEl.addEventListener("touchend",e=>{if(touchX===null)return;const dx=e.changedTouches[0].clientX-touchX;touchX=null;if(Math.abs(dx)<56)return;periodViewOffset+=dx<0?1:-1;renderPeriodOverlay();},{passive:true});
+      overlay.querySelectorAll("[data-period-day]").forEach(btn=>{
+        btn.onclick=()=>{periodConfirmDay=btn.dataset.periodDay;periodSelectedDay=periodConfirmDay;renderPeriodOverlay();};
+      });
+      const confirmCancel=document.getElementById("periodConfirmCancelBtn");
+      if(confirmCancel)confirmCancel.onclick=()=>{periodConfirmDay="";periodSelectedDay="";renderPeriodOverlay();};
+      const confirmBtn=document.getElementById("periodConfirmBtn");
+      if(confirmBtn)confirmBtn.onclick=async()=>{
+        const iso=periodConfirmDay;const days={...periodData.days};
+        if(days[iso])delete days[iso];else days[iso]=true;
+        periodConfirmDay="";periodSelectedDay="";
+        const settings=periodData.settings||{usualDuration:stats.duration||5,usualCycleLength:stats.cycleLength||28};
+        await savePeriodData({days,settings},days[iso]?"Mestruazioni aggiunte ✓":"Giorno tolto ✓");
+      };
       document.getElementById("periodRegisterBtn").onclick=()=>{
-        periodDraftDays={...periodData.days};periodDraftSuggested=new Set();periodRegisterOpen=true;renderPeriodOverlay();
+        periodDraftDays={...periodData.days};periodDraftSuggested=new Set();periodDraftRemovedSuggested=new Set();periodRegisterOpen=true;renderPeriodOverlay();
         const sc=document.getElementById("periodRegisterScroll");
         const todayEl=sc&&sc.querySelector(`[data-period-reg-day="${todayIso}"]`);
         if(sc&&todayEl)sc.scrollTop=Math.max(0,todayEl.offsetTop-sc.clientHeight/2);
@@ -10654,11 +10738,16 @@
           btn.onclick=()=>{
             const iso=btn.dataset.periodRegDay;
             if(periodDraftDays[iso])delete periodDraftDays[iso];
-            else if(periodDraftSuggested.has(iso)){periodDraftSuggested.delete(iso);periodDraftDays[iso]=true;}
+            else if(periodDraftSuggested.has(iso)){
+              /* v42 bug 25: toccare un suggerito tratteggiato lo TOGLIE,
+                 non lo converte in giorno pieno salvato. */
+              periodDraftSuggested.delete(iso);periodDraftRemovedSuggested.add(iso);
+            }
             else{
+              periodDraftRemovedSuggested.delete(iso);
               periodDraftDays[iso]=true;
               const dur=stats.duration||5;
-              for(let d=1;d<dur;d++){const sIso=periodAddDays(iso,d);if(!periodDraftDays[sIso])periodDraftSuggested.add(sIso);}
+              for(let d=1;d<dur;d++){const sIso=periodAddDays(iso,d);if(!periodDraftDays[sIso]&&!periodDraftRemovedSuggested.has(sIso))periodDraftSuggested.add(sIso);}
             }
             const sc=document.getElementById("periodRegisterScroll");const keep=sc?sc.scrollTop:0;
             renderPeriodOverlay();
@@ -10666,11 +10755,11 @@
           };
         });
         document.getElementById("periodRegisterCancelBtn").onclick=()=>{
-          periodRegisterOpen=false;periodDraftDays=null;periodDraftSuggested=new Set();renderPeriodOverlay();
+          periodRegisterOpen=false;periodDraftDays=null;periodDraftSuggested=new Set();periodDraftRemovedSuggested=new Set();renderPeriodOverlay();
         };
         document.getElementById("periodRegisterSaveBtn").onclick=async()=>{
           const days={...periodDraftDays};
-          periodRegisterOpen=false;periodDraftDays=null;periodDraftSuggested=new Set();
+          periodRegisterOpen=false;periodDraftDays=null;periodDraftSuggested=new Set();periodDraftRemovedSuggested=new Set();
           const settings=periodData.settings||{usualDuration:stats.duration||5,usualCycleLength:stats.cycleLength||28};
           await savePeriodData({days,settings},"Mestruazioni registrate ✓");
         };
@@ -10771,6 +10860,30 @@
 
     function renderPreferencesPanel() {
       if (!currentUser || !preferencesPanelBody) return;
+      /* v42: Period voce discreta nel menu profilo (solo Chia),
+         fuori dalle sezioni Preferenze. */
+      const periodEntry = document.getElementById("profilePeriodEntry");
+      if (periodEntry) periodEntry.classList.toggle("hidden", currentUser !== "chiara");
+      const periodEntryBtn = document.getElementById("openPeriodBtn");
+      if (periodEntryBtn) periodEntryBtn.onclick = () => openPeriod();
+      /* v42: Wrapped in fondo al menu profilo, fuori dalle Preferenze,
+         per entrambi; blocco 31 dicembre invariato. */
+      const wrappedEntryYears = getWrappedAvailableYears();
+      const wrappedSub = document.getElementById("profileWrappedSub");
+      const wrappedYearsEl = document.getElementById("profileWrappedYears");
+      if (wrappedSub) wrappedSub.textContent = !wrappedEntryYears.length
+        ? "Il primo arriva il 31 dicembre 2026."
+        : (isWrappedUnlocked(wrappedEntryYears[0])
+          ? "Rivedi la storia di ogni anno, quando vuoi."
+          : `Il Wrapped ${wrappedEntryYears[0]} si sblocca il 31 dicembre.`);
+      if (wrappedYearsEl) {
+        wrappedYearsEl.innerHTML = wrappedEntryYears.map((y) => isWrappedUnlocked(y)
+          ? `<button type="button" class="wrapped-year-btn" data-wrapped-year="${y}">${y}</button>`
+          : `<button type="button" class="wrapped-year-btn" data-wrapped-year="${y}" data-wrapped-locked="true" aria-label="Wrapped ${y}: si sblocca il 31 dicembre ${y}">${y}</button>`).join("");
+        wrappedYearsEl.querySelectorAll("[data-wrapped-year]").forEach((btn) => {
+          btn.onclick = () => openWrapped(Number(btn.dataset.wrappedYear), { auto: false });
+        });
+      }
       const ownName = getDisplayName(currentUser);
       if (preferencesOwnerTag) {
         preferencesOwnerTag.textContent = `Account di ${ownName}`;
@@ -10887,32 +11000,7 @@
           </div>
         </div>
 
-        <div class="wrapped-pref-card" data-pref-row="wrapped">
-          <div class="wrapped-pref-kicker">✦ VENT'ANNI WRAPPED</div>
-          <div class="wrapped-pref-title">I tuoi anni in Vent'anni</div>
-          <div class="wrapped-pref-sub">${!wrappedYears.length
-            ? "Il primo arriva il 31 dicembre 2026."
-            : (isWrappedUnlocked(wrappedYears[0])
-              ? "Rivedi la storia di ogni anno, quando vuoi."
-              : `Il Wrapped ${wrappedYears[0]} si sblocca il 31 dicembre.`)}</div>
-          <div class="wrapped-pref-years">
-            ${wrappedYears.map((y) => isWrappedUnlocked(y)
-              ? `<button type="button" class="wrapped-year-btn" data-wrapped-year="${y}">${y}</button>`
-              : `<button type="button" class="wrapped-year-btn" data-wrapped-year="${y}" data-wrapped-locked="true" aria-label="Wrapped ${y}: si sblocca il 31 dicembre ${y}">${y}</button>`).join("")}
-          </div>
-        </div>
 
-        ${currentUser === "chiara" ? `
-        <div class="pref-row" data-pref-row="period">
-          <button type="button" class="period-pref-btn" id="openPeriodBtn">
-            <span class="period-pref-icon" aria-hidden="true">◐</span>
-            <span class="period-pref-main">
-              <span class="period-pref-title">Period</span>
-              <span class="period-pref-sub">Solo per te</span>
-            </span>
-            <span aria-hidden="true">›</span>
-          </button>
-        </div>` : ""}
 
         ${currentUser === "chiara" ? `
         <div class="pref-row breath-phrases-row" data-pref-row="respiro-frasi">
@@ -10975,7 +11063,7 @@
         if(foto) foto.after(main); else body.prepend(main);
         const val=(txt)=>txt||"";
         const sections=[
-          ["profilo","Profilo",["offline","wrapped","period"],(row("offline")?.querySelector(".push-status-pill")?.textContent||"").trim()],
+          ["profilo","Profilo",["offline"],(row("offline")?.querySelector(".push-status-pill")?.textContent||"").trim()],
           ["privacy","Privacy",["stato"],prefs.studyStatusVisible?"Visibile":"Non visibile"],
           ["studio","Studio e allenamenti",["minuti","dettagli"],`${prefs.studyMinutesVisible?"Minuti visibili":"Minuti privati"}`],
           ...(currentUser==="chiara"?[["respiro","Respiro",["respiro-frasi"],`${getBreathSupportPhrases().length} frasi`]]:[]),
@@ -11002,12 +11090,6 @@
         });
       })();
 
-      preferencesPanelBody.querySelectorAll("[data-wrapped-year]").forEach((btn) => {
-        btn.onclick = () => openWrapped(Number(btn.dataset.wrappedYear), { auto: false });
-      });
-
-      const openPeriodBtn = document.getElementById("openPeriodBtn");
-      if (openPeriodBtn) openPeriodBtn.onclick = () => openPeriod();
       const shortcutsEditorBtn = document.getElementById("openShortcutsEditorBtn");
       if (shortcutsEditorBtn) {
         shortcutsEditorBtn.onclick = () => openShortcutsEditor();
