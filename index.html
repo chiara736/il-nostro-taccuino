@@ -10881,7 +10881,10 @@
       /* Ancore etichette approssimate, stessa proiezione della mesh. */
       const guide = opts && opts.guideKey ? BODY_TAPE_GUIDE[opts.guideKey] : null;
       const zoom = guide ? 1.62 : 1;
-      const scale = H * 0.528 * zoom, cx = W / 2;
+      const scale = H * 0.528 * zoom;
+      /* v74: zoom centrato anche in orizzontale sulla zona (polso/
+         braccio/coscia non tagliati al bordo), segue la rotazione. */
+      const cx = W / 2 - (guide && guide.cx ? guide.cx * Math.cos(angle) * scale * 0.78 : 0);
       const focusY = guide ? H * 0.44 : H * 0.965;
       const centerY = guide ? guide.y : 0;
       const ca = Math.cos(angle), sa = Math.sin(angle);
@@ -10902,8 +10905,11 @@
         const side = (typeof BODY_CIRC_LABEL_POS !== "undefined" && BODY_CIRC_LABEL_POS[k]) ? BODY_CIRC_LABEL_POS[k][0] : 1;
         out[k] = proj([Math.abs(a[0]) * side, a[1], a[2]]); });
       canvas.dataset.angle = angle.toFixed(3);
+      /* v74: proiezione SVG IDENTICA al vertex shader WebGL
+         (tilt vero): prima yt=p.y-zr*0.22 spostava l'anello in
+         profilo, dove zr e' grande. */
       out._proj = p => { const xr = p[0] * ca + p[2] * sa, zr = -p[0] * sa + p[2] * ca;
-        const yt = p[1] - zr * 0.22;
+        const yt = p[1] * Math.cos(tilt) - zr * Math.sin(tilt);
         return [cx + xr * scale, guide ? focusY - (yt - centerY) * scale : focusY - yt * scale]; };
       out._guide = guide; out._P = P; out._angle = angle;
       loadBodyMesh(P.male).then(mesh => {
@@ -10915,13 +10921,13 @@
         gl.viewport(0, 0, canvas.width, canvas.height);
         if (!canvas._bmProg) {
           const vs = `attribute vec3 p; attribute vec3 n; uniform float a; uniform float t;
-            uniform vec2 s; uniform float zm; uniform float cy; uniform float oy; varying vec3 vn; varying float vy;
+            uniform vec2 s; uniform float zm; uniform float cy; uniform float oy; uniform float ox; varying vec3 vn; varying float vy;
             void main(){ float ca=cos(a), sa=sin(a);
               vec3 q=vec3(p.x*ca+p.z*sa, p.y, -p.x*sa+p.z*ca);
               float ct=cos(t), st=sin(t);
               q=vec3(q.x, q.y*ct-q.z*st, q.y*st+q.z*ct);
               vn=vec3(n.x*ca+n.z*sa, n.y, -n.x*sa+n.z*ca); vy=p.y;
-              gl_Position=vec4(q.x*s.x*zm, oy+(q.y-cy)*s.y*zm, -q.z*0.5, 1.0); }`;
+              gl_Position=vec4(ox+q.x*s.x*zm, oy+(q.y-cy)*s.y*zm, -q.z*0.5, 1.0); }`;
           const fs = `precision mediump float; varying vec3 vn; varying float vy;
             void main(){ vec3 n=normalize(vn);
               float d=max(0.0, dot(n, normalize(vec3(-0.45,0.62,0.78)))); float fill=max(0.0, dot(n, normalize(vec3(0.65,0.15,0.55))));
@@ -10969,6 +10975,7 @@
             gl.bindBuffer(gl.ARRAY_BUFFER, b);
             gl.bufferData(gl.ARRAY_BUFFER, data, gl.DYNAMIC_DRAW); return b; };
           canvas._bmPos = mk(pos); canvas._bmNor = mk(nor);
+          canvas._bmPosData = pos; /* v74: sezione reale per anello metro */
           canvas.dataset.meshVerts = mesh.nv;
         }
         const prog = canvas._bmProg; gl.useProgram(prog);
@@ -10984,9 +10991,12 @@
         gl.uniform1f(gl.getUniformLocation(prog, "zm"), zoom);
         gl.uniform1f(gl.getUniformLocation(prog, "cy"), guide ? centerY : 0.88);
         gl.uniform1f(gl.getUniformLocation(prog, "oy"), guide ? (1 - 2 * 0.44) : 0);
+        gl.uniform1f(gl.getUniformLocation(prog, "ox"), (cx - W / 2) / (W / 2));
         gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, canvas._bmIdx);
         gl.drawElements(gl.TRIANGLES, mesh.nf * 3, gl.UNSIGNED_SHORT, 0);
         canvas.dataset.meshReady = "1";
+        if (canvas._bmOnMesh && canvas._bmMeshCbKey !== canvas._bmKey) {
+          canvas._bmMeshCbKey = canvas._bmKey; canvas._bmOnMesh(); }
       }).catch(() => { canvas.dataset.meshReady = "error"; });
       return out;
     }
@@ -11064,28 +11074,81 @@
           const W = stage.clientWidth, H = stage.clientHeight;
           tape.setAttribute("viewBox", `0 0 ${W} ${H}`);
           const g = anchors._guide, P2 = anchors._P, proj = anchors._proj;
-          const f = P2[g.f] || 1;
+          const key0 = stage.dataset.guideKey;
+          /* v74: anello aderente alla mesh morphata. Centro e raggi
+             dalla sezione reale dei vertici all'altezza della misura
+             (la mesh e' centrata in z ~0.03-0.06, non 0: prima in
+             profilo l'anello galleggiava fuori dal corpo, braccio
+             incluso). Fallback ai valori guida finche' la mesh carica. */
+          let C = null, U = [1,0,0], V = [0,0,1], RX = 0, RZ = 0;
+          const posData = canvas._bmPosData;
+          if (posData) {
+            const limbDef = {
+              arm:  { c:[0.295,1.185,0.035], a:[0.52,-0.78,0.24] },
+              wrist:{ c:[0.465,0.955,0.235], a:[0.45,-0.62,0.55] }
+            }[key0];
+            if (limbDef) {
+              const al = Math.hypot(...limbDef.a), A = limbDef.a.map(v=>v/al);
+              let u = [A[1], -A[0], 0]; const ul = Math.hypot(...u) || 1; u = u.map(v=>v/ul);
+              const v = [A[1]*u[2]-A[2]*u[1], A[2]*u[0]-A[0]*u[2], A[0]*u[1]-A[1]*u[0]];
+              const slice = [];
+              for (let i = 0; i < posData.length; i += 3) {
+                const dx = posData[i]-limbDef.c[0], dy = posData[i+1]-limbDef.c[1], dz = posData[i+2]-limbDef.c[2];
+                if (Math.abs(dx*A[0]+dy*A[1]+dz*A[2]) > (key0 === "wrist" ? 0.009 : 0.014)) continue;
+                const ru = dx*u[0]+dy*u[1]+dz*u[2], rv = dx*v[0]+dy*v[1]+dz*v[2];
+                if (Math.hypot(ru,rv) < (key0 === "wrist" ? 0.065 : 0.10) && posData[i] > 0.12) slice.push([posData[i],posData[i+1],posData[i+2]]);
+              }
+              if (slice.length > 8) {
+                C = [0,1,2].map(k => slice.reduce((a,p)=>a+p[k],0)/slice.length);
+                RX = RZ = 0;
+                for (const p of slice) {
+                  const d = [p[0]-C[0], p[1]-C[1], p[2]-C[2]];
+                  RX = Math.max(RX, Math.abs(d[0]*u[0]+d[1]*u[1]+d[2]*u[2]));
+                  RZ = Math.max(RZ, Math.abs(d[0]*v[0]+d[1]*v[1]+d[2]*v[2]));
+                }
+                U = u; V = v; RX += 0.005; RZ += 0.005;
+              }
+            } else {
+              const leg = key0 === "thigh" || key0 === "calf";
+              const xMax = key0 === "neck" ? 0.10 : key0 === "shoulders" ? 0.32 : (key0 === "chest" || key0 === "underbust") ? 0.165 : 0.20;
+              let xmin=1e9,xmax=-1e9,zmin=1e9,zmax=-1e9,n=0;
+              for (let i = 0; i < posData.length; i += 3) {
+                const x = posData[i], y = posData[i+1], z = posData[i+2];
+                if (Math.abs(y - g.y) > 0.014) continue;
+                if (leg ? x <= 0.005 : Math.abs(x) > xMax) continue;
+                xmin=Math.min(xmin,x); xmax=Math.max(xmax,x);
+                zmin=Math.min(zmin,z); zmax=Math.max(zmax,z); n++;
+              }
+              if (n > 8) {
+                C = [(xmin+xmax)/2, g.y, (zmin+zmax)/2];
+                RX = (xmax-xmin)/2 + 0.005; RZ = (zmax-zmin)/2 + 0.005;
+              }
+            }
+          }
+          if (!C) { const f = P2[g.f] || 1;
+            C = [g.cx || 0, g.y, g.cz || 0.04]; RX = g.rx * f; RZ = g.rz * f;
+            if (g.limb) { U = [0.835,0.55,0]; } }
+          stage.dataset.tapeC = C.map(v=>v.toFixed(3)).join(",");
+          stage.dataset.tapeR = RX.toFixed(3) + "," + RZ.toFixed(3);
           const pts = [];
           for (let i = 0; i <= 72; i++) {
-            const t = i / 72 * Math.PI * 2;
-            let p;
-            if (g.limb) {
-              const axis = [0.55, -0.835, 0], u = [0.835, 0.55, 0];
-              p = [g.cx + (u[0] * Math.cos(t)) * g.rx * f,
-                   g.y + (u[1] * Math.cos(t)) * g.rx * f,
-                   (g.cz || 0) + Math.sin(t) * g.rz * f];
-            } else {
-              p = [(g.cx || 0) + Math.cos(t) * g.rx * f, g.y, Math.sin(t) * g.rz * f];
-            }
+            const t = i / 72 * Math.PI * 2, ct = Math.cos(t), st = Math.sin(t);
+            const p = [C[0] + U[0]*ct*RX + V[0]*st*RZ,
+                       C[1] + U[1]*ct*RX + V[1]*st*RZ,
+                       C[2] + U[2]*ct*RX + V[2]*st*RZ];
             const q = proj(p);
             const depth = -p[0] * Math.sin(anchors._angle) + p[2] * Math.cos(anchors._angle);
             pts.push({ q, depth, t });
           }
           const path = arr => arr.map((o,i)=>(i?"L":"M")+o.q[0].toFixed(1)+" "+o.q[1].toFixed(1)).join(" ");
-          const front = pts.filter(o=>o.depth >= -0.004), back = pts.filter(o=>o.depth < 0.004);
+          /* v74: fronte/retro relativi al centro dell'anello: per gli
+             arti laterali in profilo la profondita' assoluta e' tutta
+             negativa e la meta' piena spariva. */
+          const depthC = -C[0] * Math.sin(anchors._angle) + C[2] * Math.cos(anchors._angle);
+          const front = pts.filter(o=>o.depth >= depthC - 0.004), back = pts.filter(o=>o.depth < depthC + 0.004);
           let ticks = "";
           for (let i = 0; i < pts.length; i += 3) {
-            const o = pts[i]; if (o.depth < 0) continue;
+            const o = pts[i]; if (o.depth < depthC) continue;
             ticks += `<line class="bm-tape-tick" x1="${o.q[0].toFixed(1)}" y1="${(o.q[1]-3).toFixed(1)}" x2="${o.q[0].toFixed(1)}" y2="${(o.q[1]+3).toFixed(1)}"/>`;
           }
           tape.innerHTML = `<path class="bm-tape-back" d="${path(back)}"/><path class="bm-tape-front" d="${path(front)}"/>${ticks}`;
@@ -11137,6 +11200,7 @@
         stage.dataset.calfF = P.calfF.toFixed(3); stage.dataset.wristF = P.wristF.toFixed(3);
         draw();
       };
+      canvas._bmOnMesh = () => draw();
       stage._bmSetAngle = a => { angle = a; bodyFigureAngle = a; vel = 0; draw(); };
       stage._bmSetGuide = key => { opts = { ...(opts||{}), guideKey:key };
         stage.dataset.guideKey = key;
