@@ -11992,7 +11992,6 @@
           <button type="button" id="bmPrevWindowBtn" aria-label="Periodo precedente">‹</button>
           <span class="bm-period-label" id="bmPeriodLabel">${escapeHtml(periodLabel)}</span>
           <button type="button" id="bmNextWindowBtn" aria-label="Periodo successivo" ${bodyWindowOffset>=0?"disabled":""}>›</button>
-          <span class="bm-swipe-hint">scorri sul grafico</span>
         </div>
         <div class="bm-chart-wrap" id="bmChartWrap">${chart||`<p class="period-small">Nessun peso ancora.</p>`}
           ${chart?`<div class="bm-chart-dates"><span id="bmDateFrom">${periodFormatDay(from)}</span><span id="bmDateEnd">${periodFormatDay(end)}</span></div>`:""}
