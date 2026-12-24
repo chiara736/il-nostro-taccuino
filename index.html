@@ -10588,6 +10588,7 @@
        Nessuna categoria ne' giudizio: solo un riferimento visivo. */
     function bodyFigureSvg(m, circOverride, opts) {
       const circ = circOverride || m.circumferences || {};
+      const male = !!(opts && opts.sex === "male");
       const heightCm = m.heightCm || 168;
       const latestKg = m.weights && m.weights.length ? m.weights[m.weights.length-1].kg : null;
       const bmi = (latestKg && m.heightCm) ? latestKg / Math.pow(m.heightCm/100, 2) : 22;
@@ -10622,13 +10623,17 @@
         const left = [...halfPts].reverse().map(([dx,y]) => [cx-dx,y]);
         return smooth([...right, ...left]) + " Z";
       };
-      const torso = outline([
+      const torso = outline(male ? [
+        [7.5*neckF, Y(0.115)], [29*shouldersF, Y(0.155)], [30*chestF, Y(0.235)],
+        [27*underbustF, Y(0.305)], [23*waistF, Y(0.395)], [24*hipsF, Y(0.465)],
+        [26*hipsF, Y(0.525)], [15*hipsF, Y(0.560)], [0, Y(0.572)]
+      ] : [
         [6.5*neckF, Y(0.115)], [25*shouldersF, Y(0.155)], [29*chestF, Y(0.235)],
         [25*underbustF, Y(0.305)], [20*waistF, Y(0.395)], [24*hipsF, Y(0.465)],
         [29*hipsF, Y(0.525)], [16*hipsF, Y(0.560)], [0, Y(0.572)]
       ]);
       const leg = side => {
-        const hipX = cx + side*13*hipsF, outHip = cx + side*27*hipsF;
+        const hipX = cx + side*13*hipsF, outHip = cx + side*(male?24:27)*hipsF;
         const kneeOut = cx + side*(12*thighF+3), kneeIn = cx + side*3.5;
         const ankOut = cx + side*10.5, ankIn = cx + side*2.5;
         return `M${outHip.toFixed(1)},${Y(0.515).toFixed(1)}
@@ -10639,7 +10644,7 @@
           C${kneeIn.toFixed(1)},${Y(0.68).toFixed(1)} ${(cx+side*7*thighF).toFixed(1)},${Y(0.60).toFixed(1)} ${hipX.toFixed(1)},${Y(0.565).toFixed(1)} Z`;
       };
       const arm = side => {
-        const shX = cx + side*25*shouldersF, shY = Y(0.165);
+        const shX = cx + side*(male?29:25)*shouldersF, shY = Y(0.165);
         const wrX = cx + side*(42+8*armF), wrY = Y(0.545);
         const w = 6.5*wristF;
         return `M${shX.toFixed(1)},${shY.toFixed(1)}
@@ -10655,9 +10660,9 @@
         return `<line class="bm-scale-line" x1="38" x2="46" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}"/><text class="bm-scale-label" x="34" y="${(y+3).toFixed(1)}" text-anchor="end">${v}</text>`;
       }).join("");
       const guides = (opts && opts.labels) ? [
-        ["neck","Collo",0.105,7*neckF,1],["shoulders","Spalle",0.16,25*shouldersF,-1],
-        ["chest","Petto",0.245,29*chestF,1],["underbust","Sottoseno",0.31,25*underbustF,-1],
-        ["waist","Vita",0.395,20*waistF,1],["hips","Fianchi",0.515,29*hipsF,-1],
+        ["neck","Collo",0.105,7*neckF,1],["shoulders","Spalle",0.16,(male?29:25)*shouldersF,-1],
+        ["chest","Petto",0.245,(male?30:29)*chestF,1],["underbust",male?"Torace":"Sottoseno",0.31,(male?27:25)*underbustF,-1],
+        ["waist","Vita",0.395,(male?23:20)*waistF,1],["hips","Fianchi",0.515,(male?26:29)*hipsF,-1],
         ["thigh","Coscia",0.625,20*thighF,1],["calf","Polpaccio",0.845,13*calfF,-1],
         ["arm","Braccio",0.33,42*armF,1],["wrist","Polso",0.555,52*wristF,-1]
       ].map(([k,label,fr,half,side]) => {
@@ -10671,7 +10676,7 @@
         return `<g data-bm-circ-label="${k}" style="cursor:pointer"><line class="bm-circ-guide" x1="${x1.toFixed(1)}" x2="${x2.toFixed(1)}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}"/><line class="bm-circ-guide" x1="${edgeX.toFixed(1)}" x2="${leaderX.toFixed(1)}" y1="${y.toFixed(1)}" y2="${ly.toFixed(1)}"/><circle class="bm-circ-guide-dot" cx="${edgeX.toFixed(1)}" cy="${y.toFixed(1)}" r="2.2"/><rect x="${side>0?180:4}" y="${(ly-9).toFixed(1)}" width="40" height="18" fill="transparent"/><text class="bm-circ-label" x="${lx}" y="${(ly+3.5).toFixed(1)}" text-anchor="${anchor}">${label}</text></g>`;
       }).join("") : "";
       return `<svg viewBox="0 0 220 360" role="img" aria-label="Visualizzatore corporeo proporzionato ad altezza e peso"
-        data-bm-body-figure="1" data-chest-f="${chestF.toFixed(3)}" data-waist-f="${waistF.toFixed(3)}"
+        data-bm-body-figure="1" data-sex="${male?"male":"female"}" data-chest-f="${chestF.toFixed(3)}" data-waist-f="${waistF.toFixed(3)}"
         data-hips-f="${hipsF.toFixed(3)}" data-thigh-f="${thighF.toFixed(3)}" data-arm-f="${armF.toFixed(3)}" data-neck-f="${neckF.toFixed(3)}" data-shoulders-f="${shouldersF.toFixed(3)}" data-underbust-f="${underbustF.toFixed(3)}" data-calf-f="${calfF.toFixed(3)}" data-wrist-f="${wristF.toFixed(3)}" data-fig-h="${figH.toFixed(1)}">
         <defs>
           <linearGradient id="bmBodyGrad" x1="0" y1="0" x2="1" y2="0">
@@ -10684,16 +10689,15 @@
           </radialGradient>
         </defs>
         <ellipse cx="${cx}" cy="${Y(0.46).toFixed(1)}" rx="86" ry="${(figH*0.52).toFixed(1)}" fill="url(#bmBodyGlow)"/>
-        <line class="bm-scale-line" x1="46" x2="46" y1="${top.toFixed(1)}" y2="348"/>${scale}
-        <text class="bm-scale-label" x="46" y="359" text-anchor="middle">cm</text>
+        ${opts&&opts.labels?"":`<line class="bm-scale-line" x1="46" x2="46" y1="${top.toFixed(1)}" y2="348"/>${scale}<text class="bm-scale-label" x="46" y="359" text-anchor="middle">cm</text>`}
         <ellipse cx="${cx}" cy="350" rx="46" ry="5" fill="rgba(0,0,0,.18)"/>
         <path d="${arm(-1)}" fill="url(#bmBodyGrad)"/>
         <path d="${arm(1)}" fill="url(#bmBodyGrad)"/>
         <path d="${leg(-1)}" fill="url(#bmBodyGrad)"/>
         <path d="${leg(1)}" fill="url(#bmBodyGrad)"/>
         <path d="${torso}" fill="url(#bmBodyGrad)"/>
-        <rect x="${(cx-6*neckF).toFixed(1)}" y="${Y(0.085).toFixed(1)}" width="${(12*neckF).toFixed(1)}" height="${(figH*0.05).toFixed(1)}" rx="5" fill="url(#bmBodyGrad)"/>
-        <ellipse cx="${cx}" cy="${(top+headR).toFixed(1)}" rx="${(headR*0.82).toFixed(1)}" ry="${headR.toFixed(1)}" fill="url(#bmBodyGrad)"/>
+        <rect x="${(cx-(male?7:6)*neckF).toFixed(1)}" y="${Y(0.085).toFixed(1)}" width="${((male?14:12)*neckF).toFixed(1)}" height="${(figH*0.05).toFixed(1)}" rx="5" fill="url(#bmBodyGrad)"/>
+        <ellipse cx="${cx}" cy="${(top+headR).toFixed(1)}" rx="${(headR*(male?0.88:0.82)).toFixed(1)}" ry="${headR.toFixed(1)}" fill="url(#bmBodyGrad)"/>
         <ellipse cx="${(cx-headR*0.28).toFixed(1)}" cy="${(top+headR*0.78).toFixed(1)}" rx="${(headR*0.34).toFixed(1)}" ry="${(headR*0.55).toFixed(1)}" fill="rgba(255,255,255,.20)"/>
         <path d="M${(cx-13*chestF).toFixed(1)},${Y(0.20).toFixed(1)} C${(cx-15*chestF).toFixed(1)},${Y(0.34).toFixed(1)} ${(cx-11*waistF).toFixed(1)},${Y(0.44).toFixed(1)} ${(cx-13*hipsF).toFixed(1)},${Y(0.52).toFixed(1)}" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="5" stroke-linecap="round"/>
         ${guides}
@@ -11501,10 +11505,10 @@
       cov.innerHTML=`<div class="period-shell">
         <div class="period-head"><div class="period-kicker-top">MISURE DEL CORPO · SOLO TUE</div>
         <button type="button" class="period-close" id="bmCircCloseBtn" aria-label="Chiudi Misure del corpo" style="margin-left:auto">×</button></div>
-        <div class="bm-body-stage"><div class="bm-circ-figure" id="bmCircFigure">${bodyFigureSvg(m,circ,{labels:true})}</div></div>
+        <div class="bm-body-stage"><div class="bm-circ-figure" id="bmCircFigure">${bodyFigureSvg(m,circ,{labels:true,sex:currentUser==="samuele"?"male":"female"})}</div></div>
         <div class="bm-body-caption">Tocca un'etichetta o un campo e inserisci i centimetri. Tutte facoltative.</div>
         <div class="bm-circ-fields">
-          ${BODY_CIRC_FIELDS.map(([k,label])=>`
+          ${BODY_CIRC_FIELDS.map(([k,labelRaw])=>{const label=(k==="underbust"&&currentUser==="samuele")?"Torace":labelRaw;return `
           <div class="bm-circ-row"><label for="bmCirc-${k}">${label}</label>
             <div class="bm-circ-step">
               <button type="button" data-bm-circ-step="${k}:-1" aria-label="Diminuisci ${label.toLowerCase()}">−</button>
@@ -11512,7 +11516,7 @@
                 value="${circ[k]?fmtV(circ[k]):""}" placeholder="—" aria-label="${label} in centimetri">
               <button type="button" data-bm-circ-step="${k}:1" aria-label="Aumenta ${label.toLowerCase()}">+</button>
               <span>cm</span>
-            </div></div>`).join("")}
+            </div></div>`;}).join("")}
           <button type="button" class="bm-circ-save" id="bmCircSaveBtn">Salva misure</button>
         </div>
       </div>`;
@@ -11524,9 +11528,9 @@
         return out;};
       const morph=()=>{const d=draft();
         const fig=document.getElementById("bmCircFigure");
-        if(fig){fig.innerHTML=bodyFigureSvg(m,d,{labels:true});bindLabels();}
+        if(fig){fig.innerHTML=bodyFigureSvg(m,d,{labels:true,sex:currentUser==="samuele"?"male":"female"});bindLabels();}
         const main=document.getElementById("bmBodyFigure");
-        if(main)main.innerHTML=bodyFigureSvg(m,d);};
+        if(main)main.innerHTML=bodyFigureSvg(m,d,{sex:currentUser==="samuele"?"male":"female"});};
       const bindLabels=()=>{
         cov.querySelectorAll("[data-bm-circ-label]").forEach(g=>{
           g.addEventListener("click",()=>{
@@ -11583,10 +11587,9 @@
          con transform durante il pan (niente rebuild DOM a ogni frame).
          La linea collega anche punti fuori finestra; clip sul plot. */
       const bmPlot={w:320,h:150,left:4,right:284,top:16,bottom:128};
-      /* v53 scala zoom A: asse Y adattato ai dati visibili (con i
-         vicini ai bordi, cosi' la linea continua non esce), margine
-         morbido, tacche leggibili; durante il pan il dominio si
-         interpola senza salti. */
+      /* v53 scala zoom A + v56 stabilita': dominio quantizzato a
+         tacche leggibili, FERMO durante il pan (niente oscillazioni),
+         si riadatta una sola volta a fine snap o al cambio selettore. */
       const bmDomainFor=(offsetFloat)=>{
         if(!m.weights.length)return[50,70];
         const v=bmChartAt(offsetFloat);
@@ -11598,7 +11601,9 @@
         let lo=Math.min(...ks),hi=Math.max(...ks);
         if(hi-lo<2){const mid=(hi+lo)/2;lo=mid-1;hi=mid+1;}
         const margin=Math.max(.7,(hi-lo)*.18);
-        return[Math.floor((lo-margin)*2)/2,Math.ceil((hi+margin)*2)/2];
+        const rawLo=lo-margin,rawHi=hi+margin;
+        const step=(rawHi-rawLo)<=6?1:(rawHi-rawLo)<=14?2:5;
+        return[Math.floor(rawLo/step)*step,Math.ceil(rawHi/step)*step];
       };
       let bmYDomain=bmDomainFor(bodyWindowOffset);
       const bmTicksFor=(dom)=>{
@@ -11696,7 +11701,7 @@
           </form>
         </div>`:""}
         <div class="bm-body">
-          <div class="bm-body-stage"><div class="bm-body-figure" id="bmBodyFigure">${bodyFigureSvg(m)}</div></div>
+          <div class="bm-body-stage"><div class="bm-body-figure" id="bmBodyFigure">${bodyFigureSvg(m,null,{sex:currentUser==="samuele"?"male":"female"})}</div></div>
           <div class="bm-body-caption">${m.heightCm&&latest?`<b>${fmtKg(m.heightCm)} cm</b> · <b>${fmtKg(latest.kg)} kg</b>${bmi?` · IMC <b>${bmi.toFixed(1).replace(".",",")}</b>`:""}`:"Aggiungi altezza e peso per proporzionarla"}</div>
           <button type="button" class="bm-circ-toggle" id="bmCircToggleBtn" aria-haspopup="dialog" aria-controls="bodyCircOverlay">
             <span>Misure del corpo</span><span>Facoltative ›</span></button>
@@ -11767,19 +11772,19 @@
         };
         bmDomainRaf=requestAnimationFrame(step);
       };
+      let bmLastLabels={};
+      const bmSetText=(id,text)=>{if(bmLastLabels[id]===text)return;
+        bmLastLabels[id]=text;const el=document.getElementById(id);
+        if(el)el.textContent=text;};
       const bmApplyOffset=(offsetFloat)=>{
         bmSetTransform(offsetFloat);
-        bmEaseDomainTo(bmDomainFor(offsetFloat));
+        /* dominio Y e tacche fermi durante il pan: niente oscillazioni */
         const v=bmChartAt(offsetFloat);
-        const avgEl=document.getElementById("bmAvgVal");
-        if(avgEl)avgEl.textContent=v.avg?fmtKg(v.avg)+" kg":"—";
-        const labEl=document.getElementById("bmPeriodLabel");
-        if(labEl)labEl.textContent=v.label;
-        const df=document.getElementById("bmDateFrom"),de=document.getElementById("bmDateEnd");
-        if(df)df.textContent=periodFormatDay(v.from);
-        if(de)de.textContent=periodFormatDay(v.end);
-        const dEl=document.getElementById("bmDeltaVal");
-        if(dEl)dEl.textContent=v.delta!==null?(v.delta>0?"+":"")+fmtKg(v.delta)+" kg nel periodo":"";
+        bmSetText("bmAvgVal",v.avg?fmtKg(v.avg)+" kg":"—");
+        bmSetText("bmPeriodLabel",v.label);
+        bmSetText("bmDateFrom",periodFormatDay(v.from));
+        bmSetText("bmDateEnd",periodFormatDay(v.end));
+        bmSetText("bmDeltaVal",v.delta!==null?(v.delta>0?"+":"")+fmtKg(v.delta)+" kg nel periodo":"");
         const nextBtn=document.getElementById("bmNextWindowBtn");
         if(nextBtn)nextBtn.disabled=offsetFloat>=-0.001;
         const prevBtn=document.getElementById("bmPrevWindowBtn");
@@ -11816,7 +11821,7 @@
         if(!bmPan||e.pointerId!==bmPan.id)return;
         const wasMoved=bmPan.moved,fromOff=bmPan.offset,heldMs=performance.now()-bmPan.t0;
         bmPan=null;chartWrap.classList.remove("bm-panning");
-        if(cancelled){bmHideScrub();return;}
+        if(cancelled){bmHideScrub();bmApplyOffset(bodyWindowOffset);return;}
         if(!wasMoved){if(heldMs<350)bmShowScrub(e.clientX,bodyWindowOffset);else bmHideScrub();return;}
         const target=Math.max(minOffset,Math.min(0,Math.round(fromOff)));
         bodyWindowOffset=target;
@@ -11825,6 +11830,7 @@
           const k=Math.min(1,(t-t0)/dur),ease=1-Math.pow(1-k,3);
           bmApplyOffset(fromOff+(target-fromOff)*ease);
           if(k<1)bmRaf=requestAnimationFrame(step);
+          else bmEaseDomainTo(bmDomainFor(target));
         };
         cancelAnimationFrame(bmRaf);bmRaf=requestAnimationFrame(step);
       };
