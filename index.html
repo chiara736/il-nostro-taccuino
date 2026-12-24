@@ -7197,7 +7197,13 @@
     body[data-theme="dark"] .bm-period-nav button{border-color:rgba(220,210,185,.35)}
     .bm-period-nav button:disabled{opacity:.35;cursor:default}
     .bm-period-label{font-size:13px;font-weight:700;color:var(--ink-muted);min-width:150px;text-align:center}
-    .bm-chart-wrap{touch-action:pan-y}
+    .bm-chart-wrap{position:relative;touch-action:pan-y;cursor:grab}
+    .bm-scrub-line{position:absolute;top:6px;bottom:26px;width:1.5px;background:rgba(196,154,74,.75);pointer-events:none;transform:translateX(-50%);z-index:2}
+    .bm-scrub-tip{position:absolute;top:-4px;transform:translateX(-50%);z-index:3;pointer-events:none;white-space:nowrap;
+      background:#173325;color:#f3ebd8;border:1px solid rgba(232,201,138,.55);border-radius:10px;padding:6px 10px;
+      font-size:12.5px;font-weight:700;box-shadow:0 8px 22px rgba(0,0,0,.28)}
+    body:not([data-theme="dark"]) .bm-scrub-tip{background:#fffdf8;color:#173325;border-color:rgba(154,106,53,.55)}
+    .bm-scrub-tip b{font-size:14px}.bm-chart-wrap.bm-panning{cursor:grabbing}.bm-chart-wrap svg{overflow:hidden}
     .bm-show-all{display:block;width:100%;margin-top:22px;padding:14px;background:none;border:0;border-top:1px solid var(--border);color:inherit;font:inherit;font-size:15px;font-weight:700;cursor:pointer;text-align:center}
     body[data-theme="dark"] .bm-show-all{border-color:rgba(220,210,185,.22)}
     .bm-zone{display:block;width:100%;text-align:left;background:transparent;border:0;color:inherit;font:inherit;cursor:pointer;padding:14px 2px}
@@ -7269,6 +7275,41 @@
     .widget-card[data-widget="workouts"] .gym-sheet-row{background:transparent;border:0;border-bottom:1px solid var(--border);border-radius:0;box-shadow:none}
     .widget-card[data-widget="workouts"] .gym-week-card{background:transparent!important;border:0!important;box-shadow:none!important}
     .widget-card[data-widget="workouts"] .gym-week-pill{border-radius:999px}
+
+    /* v49 Period cerchio riferimento + conferma inline A */
+    .period-moon{display:none!important}
+    .period-visual{margin-top:16px}
+    .period-cycle-circle{position:relative;width:176px;height:176px;flex:none}
+    .period-cycle-circle svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+    .period-cycle-track{fill:none;stroke:rgba(140,140,130,.25);stroke-width:7}
+    body[data-theme="dark"] .period-cycle-track{stroke:rgba(220,210,185,.16)}
+    .period-cycle-seg{fill:none;stroke-width:7;stroke-linecap:round}
+    .period-cycle-seg.real{stroke:#d96f4e}
+    .period-cycle-seg.predicted{stroke:rgba(217,111,78,.42)}
+    .period-cycle-seg.ovulation{stroke:#c49a4a}
+    .period-cycle-seg.progress{stroke:#8fae8b;stroke-width:2;opacity:.55}
+    body[data-theme="dark"] .period-cycle-seg.progress{stroke:#a9c99b}
+    .period-cycle-marker{fill:#f7f3ea;stroke:#9a6a35;stroke-width:2}
+    body[data-theme="dark"] .period-cycle-marker{fill:#f3ebd8;stroke:#e8c98a}
+    .period-cycle-inner{position:absolute;inset:17px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px 18px 16px;box-sizing:border-box;
+      background:radial-gradient(circle at 35% 28%,rgba(255,253,248,.95),rgba(243,235,216,.92) 58%,rgba(220,232,210,.9));color:#173325;box-shadow:inset 0 0 0 1px rgba(154,106,53,.28),0 14px 34px rgba(20,40,28,.14)}
+    body[data-theme="dark"] .period-cycle-inner{background:radial-gradient(circle at 35% 28%,#2a4d39,#173325 62%,#10261a);color:#f3ebd8;box-shadow:inset 0 0 0 1px rgba(232,201,138,.30),0 14px 34px rgba(0,0,0,.28)}
+    .period-cycle-kicker{font-size:9.5px;font-weight:900;letter-spacing:.20em;text-transform:uppercase;color:#9a6a35}
+    body[data-theme="dark"] .period-cycle-kicker{color:#e8c98a}
+    .period-cycle-state{font-family:'Playfair Display',Georgia,serif;font-size:17px;line-height:1.18;font-weight:650;margin-top:5px}
+    .period-cycle-day{margin-top:7px;font-size:12px;font-weight:800;color:var(--ink-muted)}
+    body[data-theme="dark"] .period-cycle-day{color:rgba(243,235,216,.78)}
+    .period-cycle-day b{font-family:'Playfair Display',Georgia,serif;font-size:17px;color:inherit}
+    .period-prediction{margin-top:10px}
+    .period-inline-confirm{display:flex;align-items:center;gap:10px;margin-top:12px;padding:10px 12px;border:1px solid rgba(154,106,53,.45);border-radius:14px;background:rgba(255,253,248,.55);font-size:13.5px}
+    body[data-theme="dark"] .period-inline-confirm{background:rgba(23,51,37,.72);border-color:rgba(232,201,138,.34)}
+    .period-inline-confirm .txt{flex:1;min-width:0;line-height:1.35}
+    .period-inline-confirm .txt b{display:block;font-size:14px}
+    .period-inline-confirm .txt span{color:var(--ink-muted);font-size:12.5px}
+    .period-inline-confirm button{flex:none;border:0;border-radius:999px;padding:9px 15px;font:inherit;font-weight:800;cursor:pointer}
+    .period-inline-confirm .act{background:#d96f4e;color:#fff8ec}
+    .period-inline-confirm .cancel{background:transparent;color:var(--ink-muted);padding:9px 6px}
+    @media(max-width:380px){.period-cycle-circle{width:164px;height:164px}.period-cycle-state{font-size:16.5px}}
   </style>
 </head>
 <body>
@@ -10830,6 +10871,16 @@
         else if(diff>1)phrase=`Le mestruazioni potrebbero iniziare tra ${diff} giorni`;
         else phrase="Le mestruazioni potrebbero iniziare da un momento all'altro";
       }
+      const segCycleLen=Math.max(15,stats.cycleLength||28);
+      const segReal=Math.min(45,Math.max(4,Math.round((stats.duration||4)/segCycleLen*100)));
+      const segPredicted=segReal;
+      const segPredictedStart=100-segPredicted;
+      const segOvulation=4;
+      const segOvulationStart=Math.max(0,Math.min(96,Math.round((segCycleLen-14)/segCycleLen*100)-2));
+      const segProgress=cycleDay?Math.min(100,Math.round(cycleDay/segCycleLen*100)):0;
+      const markerAngle=(segProgress/100)*Math.PI*2;
+      const markerX=(50+44*Math.cos(markerAngle)).toFixed(1);
+      const markerY=(50+44*Math.sin(markerAngle)).toFixed(1);
       const monday=periodAddDays(todayIso,-((base.getUTCDay()+6)%7));
       const dow=["LUN","MAR","MER","GIO","VEN","SAB","DOM"];
       const weekCells=Array.from({length:7},(_,i)=>{
@@ -10903,14 +10954,25 @@
             <button type="submit" class="period-register-btn">Salva e inizia</button>
           </form>
         </div>`:`
-        <div class="period-visual" aria-hidden="true">
-          <div class="period-moon"></div>
-          <div class="period-ring" style="--period-progress:${cycleDay&&stats.cycleLength?Math.min(100,Math.round(cycleDay/stats.cycleLength*100)):0}%;--period-real:${stats.cycleLength?Math.round((stats.duration||4)/stats.cycleLength*100):12}%"><b>${cycleDay||"–"}</b><span>GIORNO<br>DEL CICLO</span></div>
+        <div class="period-visual">
+          <div class="period-cycle-circle" role="img" aria-label="${escapeHtml(phrase)}${cycleDay?`, giorno ${cycleDay} del ciclo`:""}">
+            <svg viewBox="0 0 100 100" aria-hidden="true">
+              <circle class="period-cycle-track" cx="50" cy="50" r="44" pathLength="100"></circle>
+              <circle class="period-cycle-seg predicted" cx="50" cy="50" r="44" pathLength="100" stroke-dasharray="${segPredicted} ${100-segPredicted}" stroke-dashoffset="${-segPredictedStart}"></circle>
+              <circle class="period-cycle-seg real" cx="50" cy="50" r="44" pathLength="100" stroke-dasharray="${segReal} ${100-segReal}"></circle>
+              <circle class="period-cycle-seg ovulation" cx="50" cy="50" r="44" pathLength="100" stroke-dasharray="${segOvulation} ${100-segOvulation}" stroke-dashoffset="${-segOvulationStart}"></circle>
+              <circle class="period-cycle-seg progress" cx="50" cy="50" r="44" pathLength="100" stroke-dasharray="${segProgress} ${100-segProgress}"></circle>
+              <circle class="period-cycle-marker" cx="${markerX}" cy="${markerY}" r="3.2"></circle>
+            </svg>
+            <div class="period-cycle-inner">
+              <div class="period-cycle-kicker">${todayMarked?"Ciclo":"Previsione"}</div>
+              <div class="period-cycle-state period-phrase">${escapeHtml(phrase)}</div>
+              <div class="period-cycle-day">${cycleDay?`Giorno <b>${cycleDay}</b> del ciclo`:"Giorno del ciclo –"}</div>
+            </div>
+          </div>
         </div>
         <div class="period-prediction">
-          <div class="period-kicker">Previsione</div>
-          <p class="period-phrase">${escapeHtml(phrase)}</p>
-          <div class="period-cycle-meta">${stats.nextStart?`Previsione ${periodFormatDay(stats.nextStart)}`:""}${stats.ovulation?` · ovulazione stimata ${periodFormatDay(stats.ovulation)}`:""}.</div>
+          <div class="period-cycle-meta">${stats.nextStart?`Previsione ${periodFormatDay(stats.nextStart)}`:""}${stats.ovulation?` · ovulazione stimata ${periodFormatDay(stats.ovulation)}`:""}${stats.nextStart||stats.ovulation?".":""}</div>
         </div>
         <button type="button" class="period-register-btn" id="periodRegisterBtn">Registra mestruazioni</button>`}
         <div class="period-cal-card">
@@ -10931,6 +10993,11 @@
           <span><i class="period-dot" style="border:2px dotted rgba(143,174,139,.8);background:transparent"></i>Ovulazione stimata</span>
         </div>
         ${stats.avgDuration?`<div class="period-averages"><span>Durata media <b>${stats.avgDuration} giorni</b></span></div>`:""}
+        ${periodConfirmDay?`<div class="period-inline-confirm" role="dialog" aria-label="Conferma giorno Period">
+          <div class="txt"><b>${escapeHtml(periodFormatDay(periodConfirmDay,true))}</b><span>${periodData.days[periodConfirmDay]?"Segnato come mestruazioni":periodConfirmDay>todayIso?"Solo una previsione":"Aggiungere le mestruazioni?"}</span></div>
+          ${periodConfirmDay>todayIso&&!periodData.days[periodConfirmDay]?"":`<button type="button" class="act" id="periodConfirmBtn">${periodData.days[periodConfirmDay]?"Togli":"Aggiungi"}</button>`}
+          <button type="button" class="cancel" id="periodConfirmCancelBtn">Annulla</button>
+        </div>`:""}
         </div>
         <p class="period-readonly-note">Tocca un giorno per aggiungere o togliere le mestruazioni.</p>
         <div class="period-discreet-actions">
@@ -10942,13 +11009,6 @@
         <div id="periodExtra"></div>
         <p class="period-disclaimer">Le date previste e l'ovulazione sono stime calcolate dai giorni che segni: utili per orientarti, non sono un metodo contraccettivo.</p>
       </div>
-      ${periodConfirmDay?`
-      <div class="period-sheet" role="dialog" aria-modal="true" aria-label="Conferma giorno Period">
-        <div class="period-sheet-head"><span class="period-sheet-date">${escapeHtml(periodFormatDay(periodConfirmDay,true))}</span></div>
-        <p class="period-sheet-note">${periodData.days[periodConfirmDay]?"Questo giorno è segnato come mestruazioni. Vuoi toglierlo?":periodConfirmDay>todayIso?"Questo giorno è solo una previsione: le mestruazioni si registrano dal giorno in cui iniziano.":"Vuoi aggiungere le mestruazioni in questo giorno?"}</p>
-        ${periodConfirmDay>todayIso&&!periodData.days[periodConfirmDay]?"":`<button type="button" class="period-confirm-btn" id="periodConfirmBtn">${periodData.days[periodConfirmDay]?"Togli":"Aggiungi"}</button>`}
-        <button type="button" class="period-cancel" id="periodConfirmCancelBtn">Annulla</button>
-      </div>`:""}
       ${periodRegisterOpen?`
       <div class="period-register" role="dialog" aria-modal="true" aria-label="Registra mestruazioni">
         <div class="period-register-head"><h3>Registra mestruazioni</h3><p>Tocca i giorni di ciclo. Nulla si salva finché non tocchi Salva.</p></div>
@@ -10971,6 +11031,11 @@
       overlay.querySelectorAll("[data-period-day]").forEach(btn=>{
         btn.onclick=()=>{periodConfirmDay=btn.dataset.periodDay;periodSelectedDay=periodConfirmDay;renderPeriodOverlay();};
       });
+      overlay.onclick=e=>{
+        if(!periodConfirmDay)return;
+        if(e.target.closest(".period-inline-confirm")||e.target.closest("[data-period-day]"))return;
+        periodConfirmDay="";periodSelectedDay="";renderPeriodOverlay();
+      };
       const confirmCancel=document.getElementById("periodConfirmCancelBtn");
       if(confirmCancel)confirmCancel.onclick=()=>{periodConfirmDay="";periodSelectedDay="";renderPeriodOverlay();};
       const confirmBtn=document.getElementById("periodConfirmBtn");
@@ -11142,25 +11207,42 @@
       const today=getTodayIsoKey();
       const ranges={G:1,S:7,M:30,"6M":183,A:365};
       const size=ranges[bodyMeasuresRange];
-      /* v45 finestra scorrevole: offset 0 = fino a oggi, -1 = finestra
-         precedente, mai oltre il futuro ne' prima del primo dato. */
+      /* v49 pan continuo: offset float durante il dito, snap morbido
+         alla finestra intera G/S/M/6M/A al rilascio. Clamp: mai oltre
+         oggi, mai con fine prima del primo dato. */
       if(bodyWindowOffset>0)bodyWindowOffset=0;
       const firstDate=m.weights.length?m.weights[0].date:today;
-      while(bodyWindowOffset<0&&periodAddDays(today,bodyWindowOffset*size)<firstDate)bodyWindowOffset++;
-      const end=periodAddDays(today,bodyWindowOffset*size);
-      const from=periodAddDays(end,-(size-1));
-      const inRange=m.weights.filter(w=>w.date>=from&&w.date<=end);
-      const periodLabel=bodyWindowOffset===0&&size===1?"Oggi"
-        :size===1?periodFormatDay(end,true)
-        :`${periodFormatDay(from)} – ${periodFormatDay(end,true)}`;
-      const avg=inRange.length?Math.round(inRange.reduce((a,w)=>a+w.kg,0)/inRange.length*10)/10:null;
-      let chart="";
-      if(inRange.length>1){const ks=inRange.map(w=>w.kg),mn=Math.min(...ks)-1,mx=Math.max(...ks)+1;
-        const t0=periodParseIso(from).getTime(),t1=periodParseIso(end).getTime()||t0+1;
-        chart=`<svg class="bm-chart" viewBox="0 0 320 130" role="img" aria-label="Grafico andamento peso">
-        ${[0,1,2].map(i=>`<line x1="0" x2="320" y1="${15+i*50}" y2="${15+i*50}" stroke="rgba(140,140,130,.25)"/>`).join("")}
-        <polyline points="${inRange.map(w=>`${((periodParseIso(w.date).getTime()-t0)/Math.max(1,t1-t0)*306+7).toFixed(1)},${(115-(w.kg-mn)/(mx-mn)*100).toFixed(1)}`).join(" ")}" fill="none" stroke="#c49a4a" stroke-width="2.5" stroke-linecap="round"/>
-        ${inRange.map(w=>`<circle cx="${((periodParseIso(w.date).getTime()-t0)/Math.max(1,t1-t0)*306+7).toFixed(1)}" cy="${(115-(w.kg-mn)/(mx-mn)*100).toFixed(1)}" r="3.5" fill="#173325" stroke="#c49a4a" stroke-width="2"/>`).join("")}</svg>`;}
+      const minOffset=Math.min(0,Math.ceil(periodDiffDays(today,firstDate)/size));
+      if(bodyWindowOffset<minOffset)bodyWindowOffset=minOffset;
+      const fmtKg0=v=>String(v).replace(".",",");
+      const bmChartAt=(offsetFloat)=>{
+        const endMs=periodParseIso(today).getTime()+offsetFloat*size*86400000;
+        const fromMs=endMs-(size-1)*86400000;
+        const endIso=new Date(endMs).toISOString().slice(0,10);
+        const fromIso=new Date(fromMs).toISOString().slice(0,10);
+        const visible=m.weights.filter(w=>{const t=periodParseIso(w.date).getTime();return t>=fromMs&&t<=endMs;});
+        const avgV=visible.length?Math.round(visible.reduce((a,w)=>a+w.kg,0)/visible.length*10)/10:null;
+        const label=offsetFloat===0&&size===1?"Oggi":size===1?periodFormatDay(endIso,true)
+          :`${periodFormatDay(fromIso)} – ${periodFormatDay(endIso,true)}`;
+        let svg="";
+        const near=m.weights.filter(w=>{const t=periodParseIso(w.date).getTime();
+          return t>=fromMs-size*86400000&&t<=endMs+size*86400000;});
+        if(near.length>1&&visible.length){
+          const allKs=m.weights.map(w=>w.kg),mn=Math.min(...allKs)-1,mx=Math.max(...allKs)+1;
+          const span=Math.max(86400000,endMs-fromMs);
+          const X=w=>((periodParseIso(w.date).getTime()-fromMs)/span*306+7).toFixed(1);
+          const Y=w=>(115-(w.kg-mn)/(mx-mn)*100).toFixed(1);
+          svg=`<svg class="bm-chart" viewBox="0 0 320 130" role="img" aria-label="Grafico andamento peso">
+          ${[0,1,2].map(i=>`<line x1="0" x2="320" y1="${15+i*50}" y2="${15+i*50}" stroke="rgba(140,140,130,.25)"/>`).join("")}
+          <polyline points="${near.map(w=>`${X(w)},${Y(w)}`).join(" ")}" fill="none" stroke="#c49a4a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+          ${near.map(w=>`<circle cx="${X(w)}" cy="${Y(w)}" r="3.5" fill="#173325" stroke="#c49a4a" stroke-width="2" data-bm-date="${w.date}" data-bm-kg="${w.kg}"/>`).join("")}</svg>`;
+        }
+        const deltaV=visible.length>1?Math.round((visible[visible.length-1].kg-visible[0].kg)*10)/10:null;
+        return{svg,avg:avgV,label,from:fromIso,end:endIso,visible,delta:deltaV};
+      };
+      const bmView=bmChartAt(bodyWindowOffset);
+      const end=bmView.end,from=bmView.from,inRange=bmView.visible;
+      const periodLabel=bmView.label,avg=bmView.avg,chart=bmView.svg;
       const edit=m.weights.find(w=>w.id===bodyMeasureEditId);
       if(bodyHistoryOpen){
         ov.innerHTML=`<div class="period-shell">
@@ -11181,7 +11263,7 @@
         return;
       }
       const latest=m.weights.length?m.weights[m.weights.length-1]:null;
-      const delta=inRange.length>1?Math.round((inRange[inRange.length-1].kg-inRange[0].kg)*10)/10:null;
+      const delta=bmView.delta;
       const rangeWord={G:"del giorno",S:"della settimana",M:"del mese","6M":"dei 6 mesi",A:"dell'anno"}[bodyMeasuresRange];
       const fmtKg=v=>String(v).replace(".",",");
       const draftKg=edit?edit.kg:(latest?latest.kg:"");
@@ -11193,21 +11275,21 @@
           ${Object.keys(ranges).map(r=>`<button type="button" data-bm-range="${r}" class="${bodyMeasuresRange===r?"active":""}">${r}</button>`).join("")}
         </div>
         <div class="bm-fluid-head">
-          <div class="bm-avg"><span>MEDIA ${rangeWord.toUpperCase()}</span><b>${avg?fmtKg(avg)+" kg":"—"}</b></div>
+          <div class="bm-avg"><span>MEDIA ${rangeWord.toUpperCase()}</span><b id="bmAvgVal">${avg?fmtKg(avg)+" kg":"—"}</b></div>
           <div class="bm-fluid-meta"><b>${bmi?"IMC "+bmi.toFixed(1).replace(".",","):"IMC —"}</b>
           <span>${m.heightCm?"altezza "+fmtKg(m.heightCm)+" cm":"altezza da aggiungere"}</span></div>
         </div>
         <div class="bm-fluid-period">
           <button type="button" id="bmPrevWindowBtn" aria-label="Periodo precedente">‹</button>
-          <span class="bm-period-label">${escapeHtml(periodLabel)}</span>
+          <span class="bm-period-label" id="bmPeriodLabel">${escapeHtml(periodLabel)}</span>
           <button type="button" id="bmNextWindowBtn" aria-label="Periodo successivo" ${bodyWindowOffset>=0?"disabled":""}>›</button>
           <span class="bm-swipe-hint">scorri sul grafico</span>
         </div>
         <div class="bm-chart-wrap" id="bmChartWrap">${chart||`<p class="period-small">${inRange.length?"Un solo peso in questo periodo.":"Nessun peso in questo periodo."}</p>`}
-          ${chart?`<div class="bm-chart-dates"><span>${periodFormatDay(from)}</span><span>${periodFormatDay(end)}</span></div>`:""}
+          ${chart?`<div class="bm-chart-dates"><span id="bmDateFrom">${periodFormatDay(from)}</span><span id="bmDateEnd">${periodFormatDay(end)}</span></div>`:""}
         </div>
         <div class="bm-latest"><b>${latest?(latest.date===today?"Oggi ":"Ultimo peso ")+fmtKg(latest.kg)+" kg":"Nessun peso ancora"}</b>
-          <span>${delta!==null?(delta>0?"+":"")+fmtKg(delta)+" kg nel periodo":(latest?periodFormatDay(latest.date,true):"")}</span></div>
+          <span id="bmDeltaVal">${delta!==null?(delta>0?"+":"")+fmtKg(delta)+" kg nel periodo":(latest?periodFormatDay(latest.date,true):"")}</span></div>
         <form class="bm-add" id="bmWeightForm">
           <div class="bm-add-row">
             <div class="bm-stepper">
@@ -11251,18 +11333,114 @@
       document.getElementById("bmNextWindowBtn").onclick=()=>bmShift(1);
       document.getElementById("bmShowAllBtn").onclick=()=>{bodyHistoryOpen=true;renderBodyMeasures();ov.scrollTop=0;};
       const chartWrap=document.getElementById("bmChartWrap");
-      let bmTouchX=null,bmTouchY=null;
-      chartWrap.addEventListener("touchstart",e=>{bmTouchX=e.touches[0].clientX;bmTouchY=e.touches[0].clientY;},{passive:true});
+      /* Pan continuo: linea/punti/assi scorrono col dito, media e
+         intervallo aggiornati durante lo scroll; snap morbido alla
+         finestra intera al rilascio. Verticale = scroll pagina. */
+      let bmPan=null,bmRaf=0,bmScrubX=null;
+      const bmHideScrub=()=>{bmScrubX=null;
+        chartWrap.querySelectorAll(".bm-scrub-line,.bm-scrub-tip").forEach(e=>e.remove());};
+      const bmUpdateScrub=()=>{
+        if(bmScrubX===null)return;
+        const svgEl=chartWrap.querySelector("svg.bm-chart");if(!svgEl)return;
+        const w=chartWrap.clientWidth||320;
+        let best=null,bestD=1e9;
+        svgEl.querySelectorAll("circle[data-bm-date]").forEach(c=>{
+          const cx=Number(c.getAttribute("cx"))/320*w;
+          const d=Math.abs(cx-bmScrubX);
+          if(d<bestD){bestD=d;best={cx,date:c.getAttribute("data-bm-date"),kg:c.getAttribute("data-bm-kg")};}
+        });
+        if(!best){bmHideScrub();return;}
+        let line=chartWrap.querySelector(".bm-scrub-line");
+        if(!line){line=document.createElement("div");line.className="bm-scrub-line";chartWrap.appendChild(line);}
+        let tip=chartWrap.querySelector(".bm-scrub-tip");
+        if(!tip){tip=document.createElement("div");tip.className="bm-scrub-tip";chartWrap.appendChild(tip);}
+        line.style.left=best.cx+"px";
+        tip.innerHTML=`<b>${String(best.kg).replace(".",",")} kg</b> · ${periodFormatDay(best.date,true)}`;
+        tip.style.left=Math.max(64,Math.min(w-64,best.cx))+"px";
+      };
+      const bmApplyOffset=(offsetFloat)=>{
+        const v=bmChartAt(offsetFloat);
+        const svgEl=chartWrap.querySelector("svg.bm-chart");
+        if(svgEl&&v.svg){const tmp=document.createElement("div");tmp.innerHTML=v.svg;
+          svgEl.replaceWith(tmp.firstElementChild);}
+        bmUpdateScrub();
+        const avgEl=document.getElementById("bmAvgVal");
+        if(avgEl)avgEl.textContent=v.avg?fmtKg(v.avg)+" kg":"—";
+        const labEl=document.getElementById("bmPeriodLabel");
+        if(labEl)labEl.textContent=v.label;
+        const df=document.getElementById("bmDateFrom"),de=document.getElementById("bmDateEnd");
+        if(df)df.textContent=periodFormatDay(v.from);
+        if(de)de.textContent=periodFormatDay(v.end);
+        const dEl=document.getElementById("bmDeltaVal");
+        if(dEl&&v.delta!==null)dEl.textContent=(v.delta>0?"+":"")+fmtKg(v.delta)+" kg nel periodo";
+        const nextBtn=document.getElementById("bmNextWindowBtn");
+        if(nextBtn)nextBtn.disabled=offsetFloat>=-0.001;
+        const prevBtn=document.getElementById("bmPrevWindowBtn");
+        if(prevBtn)prevBtn.disabled=offsetFloat<=minOffset+0.001;
+        return v;
+      };
+      const bmPanStart=(x,y)=>{
+        cancelAnimationFrame(bmRaf);
+        bmScrubX=x-chartWrap.getBoundingClientRect().left;bmUpdateScrub();
+        bmPan={x0:x,y0:y,offset0:bodyWindowOffset,offset:bodyWindowOffset,lock:null,width:chartWrap.clientWidth||320};
+      };
+      const bmPanMove=(x,y)=>{
+        if(!bmPan)return false;
+        const dx=x-bmPan.x0,dy=y-bmPan.y0;
+        if(!bmPan.lock){
+          bmScrubX=x-chartWrap.getBoundingClientRect().left;bmUpdateScrub();
+          if(Math.abs(dx)<8&&Math.abs(dy)<8)return false;
+          bmPan.lock=Math.abs(dx)>=Math.abs(dy)?"h":"v";
+          if(bmPan.lock==="h")chartWrap.classList.add("bm-panning");
+        }
+        if(bmPan.lock!=="h"){bmHideScrub();return false;}
+        bmScrubX=x-chartWrap.getBoundingClientRect().left;
+        bmPan.offset=Math.max(minOffset,Math.min(0,bmPan.offset0-dx/bmPan.width));
+        cancelAnimationFrame(bmRaf);
+        const off=bmPan.offset;
+        bmRaf=requestAnimationFrame(()=>bmApplyOffset(off));
+        return true;
+      };
+      const bmPanEnd=()=>{
+        if(!bmPan)return;
+        const wasH=bmPan.lock==="h",fromOff=bmPan.offset;
+        bmPan=null;chartWrap.classList.remove("bm-panning");bmHideScrub();
+        if(!wasH)return;
+        const target=Math.max(minOffset,Math.min(0,Math.round(fromOff)));
+        bodyWindowOffset=target;
+        const t0=performance.now(),dur=240;
+        const step=(t)=>{
+          const k=Math.min(1,(t-t0)/dur),ease=1-Math.pow(1-k,3);
+          bmApplyOffset(fromOff+(target-fromOff)*ease);
+          if(k<1)bmRaf=requestAnimationFrame(step);
+        };
+        cancelAnimationFrame(bmRaf);bmRaf=requestAnimationFrame(step);
+      };
+      chartWrap.addEventListener("touchstart",e=>{
+        bmPanStart(e.touches[0].clientX,e.touches[0].clientY);},{passive:true});
+      chartWrap.addEventListener("touchmove",e=>{
+        if(bmPanMove(e.touches[0].clientX,e.touches[0].clientY))e.preventDefault();
+      },{passive:false});
       chartWrap.addEventListener("touchend",e=>{
-        if(bmTouchX===null)return;
-        const dx=e.changedTouches[0].clientX-bmTouchX;
-        const dy=e.changedTouches[0].clientY-bmTouchY;
-        bmTouchX=null;bmTouchY=null;
-        /* swipe orizzontale netto: destra = periodo precedente,
-           sinistra = successivo; verticale resta scroll pagina */
-        if(Math.abs(dx)<48||Math.abs(dx)<Math.abs(dy)*1.5)return;
-        bmShift(dx>0?-1:1);
-      },{passive:true});
+        const t=e.changedTouches&&e.changedTouches[0];
+        if(t&&bmPan&&!bmPan.lock)bmPanMove(t.clientX,t.clientY);
+        bmPanEnd();},{passive:true});
+      chartWrap.addEventListener("touchcancel",()=>bmPanEnd(),{passive:true});
+      chartWrap.addEventListener("pointerdown",e=>{
+        if(e.pointerType==="touch")return;
+        bmPanStart(e.clientX,e.clientY);
+        try{chartWrap.setPointerCapture(e.pointerId);}catch(_){}
+      });
+      chartWrap.addEventListener("pointermove",e=>{
+        if(e.pointerType==="touch")return;
+        bmPanMove(e.clientX,e.clientY);
+      });
+      chartWrap.addEventListener("pointerup",e=>{
+        if(e.pointerType==="touch")return;
+        if(bmPan&&!bmPan.lock)bmPanMove(e.clientX,e.clientY);
+        bmPanEnd();});
+      chartWrap.addEventListener("pointercancel",e=>{
+        if(e.pointerType==="touch")return;bmPanEnd();});
       const bmKgInput=document.getElementById("bmKg");
       const bmParseKg=()=>Number(String(bmKgInput.value).trim().replace(",","."));
       const bmStep=dir=>{const cur=bmParseKg();const base=cur>20&&cur<400?cur:(latest?latest.kg:60);
