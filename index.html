@@ -7374,6 +7374,35 @@
     .bm-circ-fields .bm-circ-row{padding:6px 0;border-bottom:1px solid var(--border)}
     body[data-theme="dark"] .bm-circ-fields .bm-circ-row{border-color:rgba(220,210,185,.16)}
     .bm-circ-fields .bm-circ-save{margin-top:16px}
+    /* v73 Misure metro C compatta: zoom zona, anello oro, descrizione */
+    .bm-circ-figure .bm-3d-stage{height:min(52dvh,460px)}
+    .bm-tape-zoom{position:absolute;left:10px;top:10px;z-index:3;padding:5px 10px;border:1px solid rgba(196,154,74,.75);
+      border-radius:999px;background:rgba(20,42,34,.72);color:#f3ebd8;font-size:9.5px;font-weight:900;letter-spacing:.13em}
+    body:not([data-theme="dark"]) .bm-tape-zoom{background:rgba(35,68,52,.88)}
+    .bm-tape-svg{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;overflow:visible}
+    .bm-tape-front{fill:none;stroke:#e0aa4e;stroke-width:5;stroke-linecap:round}
+    .bm-tape-back{fill:none;stroke:rgba(224,170,78,.62);stroke-width:3;stroke-dasharray:5 5;stroke-linecap:round}
+    .bm-tape-tick{stroke:#5d4315;stroke-width:1.4;stroke-linecap:round}
+    .bm-tape-pill{position:absolute;z-index:3;transform:translate(8px,-50%);padding:5px 11px;border-radius:999px;
+      background:#e0aa4e;color:#26351f;font-size:11px;font-weight:900;white-space:nowrap;pointer-events:none;
+      box-shadow:0 4px 14px rgba(0,0,0,.18)}
+    .bm-3d-label.active{color:#e0aa4e}
+    .bm-3d-stage[data-guide-key]:not([data-guide-key=""]) .bm-3d-label,
+    .bm-3d-stage[data-guide-key]:not([data-guide-key=""]) .bm-3d-lines{display:none}
+    .bm-tape-card{width:min(92%,340px);margin:10px auto 0;padding:11px 14px 12px;border-radius:18px;
+      border:1px solid rgba(143,174,139,.55);color:#f6f0df;
+      background:radial-gradient(ellipse 260px 120px at 92% 0%,rgba(220,210,185,.16),transparent 65%),
+      linear-gradient(150deg,#35634c,#28503d)}
+    body:not([data-theme="dark"]) .bm-tape-card{background:radial-gradient(ellipse 260px 120px at 92% 0%,rgba(255,255,255,.18),transparent 65%),linear-gradient(150deg,#3d7057,#2d5a45)}
+    .bm-tape-kicker{font-size:9px;font-weight:900;letter-spacing:.16em;color:#e8bd72}
+    .bm-tape-title{font-family:'Playfair Display',Georgia,serif;font-size:21px;line-height:1.1;margin:2px 0 4px}
+    .bm-tape-desc{font-size:12.5px;line-height:1.45;text-align:justify;text-justify:inter-word}
+    .bm-tape-chips{display:flex;gap:6px;overflow-x:auto;padding:10px 2px 2px;scrollbar-width:none}
+    .bm-tape-chips::-webkit-scrollbar{display:none}
+    .bm-tape-chips button{flex:none;border:1px solid rgba(143,174,139,.55);background:transparent;color:inherit;
+      border-radius:999px;padding:6px 12px;font:inherit;font-size:12px;font-weight:800;cursor:pointer}
+    .bm-tape-chips button.active{background:#e0aa4e;border-color:#e0aa4e;color:#26351f}
+    .bm-circ-row.active label{color:#c49a4a}
 
     /* v57 visualizzatore corporeo 3D rotabile */
     .bm-3d-stage{position:relative;width:min(100%,330px);height:470px;margin:0 auto;
@@ -8545,7 +8574,7 @@
     let periodRegisterOpen=false;let periodHistoryOpen=false;let periodSettingsOpen=false;let periodHistoryFilter='6';let periodDraftDays=null;let periodDraftSuggested=new Set();let periodDraftRemovedSuggested=new Set();let periodConfirmDay="";
     let periodImportOpen = false;
     let periodManualOpen = false;
-    let bodyMeasuresOpen=false;let bodyMeasuresRange="M";let bodyMeasureEditId="";let bodyImportOpen=false;let bodyImportPreview=null;let bodyImportInfoOpen=false;let bodyHistoryOpen=false;let bodyWindowOffset=0;let bodyHeightEditOpen=false;let bodyCircOpen=false;let bodyCircEditDate=null;let bodyTimelineRange="all";let bodyTimelineMs=null;let bodyTimelineOpen=false;let bodyCircHistoryOpen=false;
+    let bodyMeasuresOpen=false;let bodyMeasuresRange="M";let bodyMeasureEditId="";let bodyImportOpen=false;let bodyImportPreview=null;let bodyImportInfoOpen=false;let bodyHistoryOpen=false;let bodyWindowOffset=0;let bodyHeightEditOpen=false;let bodyCircOpen=false;let bodyCircEditDate=null;let bodyCircGuideKey="chest";let bodyTimelineRange="all";let bodyTimelineMs=null;let bodyTimelineOpen=false;let bodyCircHistoryOpen=false;
     let periodImportPreview = null;
     /* 21: firma dell'ultimo render del pannello preferenze. Gli snapshot
        Firestore lo ri-renderizzavano anche a contenuto invariato mentre
@@ -10850,9 +10879,16 @@
     function bodyFigureDraw(canvas, P, angle, tilt, opts) {
       const W = canvas.clientWidth || 300, H = canvas.clientHeight || 430;
       /* Ancore etichette approssimate, stessa proiezione della mesh. */
-      const scale = H * 0.515, cx = W / 2, baseY = H * 0.965;
+      const guide = opts && opts.guideKey ? BODY_TAPE_GUIDE[opts.guideKey] : null;
+      const zoom = guide ? 1.62 : 1;
+      const scale = H * 0.528 * zoom, cx = W / 2;
+      const focusY = guide ? H * 0.44 : H * 0.965;
+      const centerY = guide ? guide.y : 0;
       const ca = Math.cos(angle), sa = Math.sin(angle);
-      const proj = p => [cx + (p[0] * ca + p[2] * sa) * scale, baseY - p[1] * scale];
+      const proj = p => { const xr = p[0] * ca + p[2] * sa, zr = -p[0] * sa + p[2] * ca;
+        const yt = p[1] * Math.cos(tilt) - zr * Math.sin(tilt);
+        return [cx + xr * scale,
+          guide ? focusY - (yt - centerY * Math.cos(tilt)) * scale : focusY - yt * scale]; };
       const anchors = {
         neck:[0.05*P.neckF,1.45,0], shoulders:[0.16*P.shouldersF,1.34,0],
         chest:[0.145*P.chestF,1.21,0.02], underbust:[0.132*P.underbustF,1.14,0.02],
@@ -10866,6 +10902,10 @@
         const side = (typeof BODY_CIRC_LABEL_POS !== "undefined" && BODY_CIRC_LABEL_POS[k]) ? BODY_CIRC_LABEL_POS[k][0] : 1;
         out[k] = proj([Math.abs(a[0]) * side, a[1], a[2]]); });
       canvas.dataset.angle = angle.toFixed(3);
+      out._proj = p => { const xr = p[0] * ca + p[2] * sa, zr = -p[0] * sa + p[2] * ca;
+        const yt = p[1] - zr * 0.22;
+        return [cx + xr * scale, guide ? focusY - (yt - centerY) * scale : focusY - yt * scale]; };
+      out._guide = guide; out._P = P; out._angle = angle;
       loadBodyMesh(P.male).then(mesh => {
         if (!canvas.isConnected) return;
         const gl = canvas._bmGl || (canvas._bmGl = canvas.getContext("webgl", { alpha: true, antialias: true }));
@@ -10875,13 +10915,13 @@
         gl.viewport(0, 0, canvas.width, canvas.height);
         if (!canvas._bmProg) {
           const vs = `attribute vec3 p; attribute vec3 n; uniform float a; uniform float t;
-            uniform vec2 s; varying vec3 vn; varying float vy;
+            uniform vec2 s; uniform float zm; uniform float cy; uniform float oy; varying vec3 vn; varying float vy;
             void main(){ float ca=cos(a), sa=sin(a);
               vec3 q=vec3(p.x*ca+p.z*sa, p.y, -p.x*sa+p.z*ca);
               float ct=cos(t), st=sin(t);
               q=vec3(q.x, q.y*ct-q.z*st, q.y*st+q.z*ct);
               vn=vec3(n.x*ca+n.z*sa, n.y, -n.x*sa+n.z*ca); vy=p.y;
-              gl_Position=vec4(q.x*s.x, (q.y-0.88)*s.y, -q.z*0.5, 1.0); }`;
+              gl_Position=vec4(q.x*s.x*zm, oy+(q.y-cy)*s.y*zm, -q.z*0.5, 1.0); }`;
           const fs = `precision mediump float; varying vec3 vn; varying float vy;
             void main(){ vec3 n=normalize(vn);
               float d=max(0.0, dot(n, normalize(vec3(-0.45,0.62,0.78)))); float fill=max(0.0, dot(n, normalize(vec3(0.65,0.15,0.55))));
@@ -10941,6 +10981,9 @@
         gl.uniform1f(gl.getUniformLocation(prog, "t"), tilt);
         const sy = 1.86 / 1.76, sx = sy * H / W;
         gl.uniform2f(gl.getUniformLocation(prog, "s"), sx, sy);
+        gl.uniform1f(gl.getUniformLocation(prog, "zm"), zoom);
+        gl.uniform1f(gl.getUniformLocation(prog, "cy"), guide ? centerY : 0.88);
+        gl.uniform1f(gl.getUniformLocation(prog, "oy"), guide ? (1 - 2 * 0.44) : 0);
         gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, canvas._bmIdx);
         gl.drawElements(gl.TRIANGLES, mesh.nf * 3, gl.UNSIGNED_SHORT, 0);
         canvas.dataset.meshReady = "1";
@@ -10952,13 +10995,30 @@
       waist:[-1,0.430], lowerBelly:[1,0.475], hipDips:[-1,0.500], hips:[1,0.545], thigh:[1,0.620], calf:[-1,0.795],
       arm:[1,0.365], wrist:[-1,0.565]
     };
+    /* v73: percorso esatto del metro per ogni misura. y/radi in
+       metri sulla mesh 1.70; vita nel punto stretto sopra
+       l'ombelico (1.01), fianchi nel punto largo (0.89). */
+    const BODY_TAPE_GUIDE = {
+      neck:{y:1.455,rx:.070,rz:.062,f:"neckF",desc:"Metro intorno alla base del collo, orizzontale e aderente senza stringere. Davanti passa appena sotto il pomo d'Adamo, dietro resta alla stessa altezza."},
+      shoulders:{y:1.335,rx:.220,rz:.115,f:"shouldersF",desc:"Metro intorno a spalle e braccia nel punto più largo, orizzontale. Passa sulle punte delle spalle e dietro la schiena, senza stringere."},
+      chest:{y:1.21,rx:.172,rz:.118,f:"chestF",desc:"Metro orizzontale all'altezza dei capezzoli, sotto le ascelle. Passa dietro la schiena, senza stringere né allentare.",descMale:"Metro orizzontale nel punto più largo del petto, sotto le ascelle. Passa dietro la schiena, senza stringere né allentare."},
+      underbust:{y:1.135,rx:.154,rz:.106,f:"underbustF",desc:"Metro orizzontale subito sotto il seno, aderente alla cassa toracica. Passa dietro la schiena alla stessa altezza, senza stringere.",descMale:"Metro orizzontale subito sotto i pettorali, aderente alla cassa toracica. Passa dietro la schiena alla stessa altezza, senza stringere."},
+      waist:{y:1.01,rx:.140,rz:.098,f:"waistF",desc:"Nel punto più stretto, sopra l'ombelico e sotto le costole. Metro orizzontale tutto intorno, pancia rilassata e senza stringere."},
+      lowerBelly:{y:.95,rx:.158,rz:.108,f:"lowerBellyF",desc:"Metro orizzontale sotto l'ombelico, nel punto più sporgente della pancia bassa. Passa dietro alla stessa altezza, pancia rilassata."},
+      hipDips:{y:.905,rx:.172,rz:.112,f:"hipDipsF",desc:"Metro orizzontale nella rientranza sotto le creste iliache, sopra il punto più largo dei fianchi. Resta alla stessa altezza davanti e dietro."},
+      hips:{y:.885,rx:.180,rz:.118,f:"hipsF",desc:"Nel punto più largo di fianchi e glutei. Metro orizzontale tutto intorno, senza stringere e senza farlo scivolare."},
+      thigh:{y:.72,rx:.096,rz:.090,f:"thighF",cx:.09,desc:"Metro intorno alla parte alta della coscia, nel punto più largo sotto la piega del gluteo. Orizzontale, gamba rilassata e senza stringere."},
+      calf:{y:.37,rx:.070,rz:.066,f:"calfF",cx:.085,desc:"Metro intorno al polpaccio nel punto più largo, orizzontale. Gamba rilassata, peso distribuito su entrambi i piedi."},
+      arm:{y:1.175,rx:.062,rz:.062,f:"armF",cx:.305,cz:.10,limb:true,desc:"Metro intorno al braccio a metà tra spalla e gomito, nel punto più largo. Braccio rilassato lungo il fianco, metro perpendicolare al braccio."},
+      wrist:{y:.94,rx:.038,rz:.036,f:"wristF",cx:.445,cz:.15,limb:true,desc:"Metro intorno al polso sull'osso sporgente, appena sotto la mano. Aderente ma senza stringere."}
+    };
     function bodyFigureHtml(m, circOverride, opts) {
       const P = bodyFigureParams(m, circOverride, opts);
       const labels = !!(opts && opts.labels);
       const labelBtns = labels ? BODY_CIRC_FIELDS.map(([k,labelRaw])=>{
         const label = (k==="underbust" && P.male) ? "Torace" : labelRaw;
         const pos = BODY_CIRC_LABEL_POS[k];
-        return `<button type="button" class="bm-3d-label ${pos[0]>0?"right":"left"}"
+        return `<button type="button" class="bm-3d-label ${pos[0]>0?"right":"left"}${opts&&opts.guideKey===k?" active":""}"
           data-bm-circ-label="${k}" style="top:${(pos[1]*100).toFixed(1)}%">${label}</button>`;
       }).join("") : "";
       return `<div class="bm-3d-stage" data-bm-body-figure="1" data-sex="${P.male?"male":"female"}"
@@ -10967,10 +11027,11 @@
         data-arm-f="${P.armF.toFixed(3)}" data-neck-f="${P.neckF.toFixed(3)}"
         data-shoulders-f="${P.shouldersF.toFixed(3)}" data-underbust-f="${P.underbustF.toFixed(3)}"
         data-calf-f="${P.calfF.toFixed(3)}" data-wrist-f="${P.wristF.toFixed(3)}"
-        data-fig-h="${Math.round(P.heightCm)}" data-muscle-f="${P.muscleF.toFixed(3)}" data-angle="${bodyFigureAngle.toFixed(3)}">
+        data-fig-h="${Math.round(P.heightCm)}" data-muscle-f="${P.muscleF.toFixed(3)}" data-angle="${bodyFigureAngle.toFixed(3)}" data-guide-key="${opts&&opts.guideKey?opts.guideKey:""}">
         <canvas class="bm-3d-canvas" role="img"
           aria-label="Visualizzatore corporeo 3D: trascina per ruotare"></canvas>
         ${labels?`<svg class="bm-3d-lines" aria-hidden="true"></svg>${labelBtns}`:""}
+        ${opts&&opts.guideKey?`<div class="bm-tape-zoom">ZOOM GUIDA</div><svg class="bm-tape-svg" aria-hidden="true"></svg><div class="bm-tape-pill"></div>`:""}
         <div class="bm-3d-hint">Trascina per ruotare 360°</div>
       </div>`;
     }
@@ -10996,6 +11057,46 @@
             return `<line x1="${lx}" y1="${ly}" x2="${a[0].toFixed(1)}" y2="${a[1].toFixed(1)}"/>
               <circle cx="${a[0].toFixed(1)}" cy="${a[1].toFixed(1)}" r="2.4"/>`;
           }).join("");
+        }
+        const tape = stage.querySelector(".bm-tape-svg");
+        const pill = stage.querySelector(".bm-tape-pill");
+        if (tape && anchors._guide) {
+          const W = stage.clientWidth, H = stage.clientHeight;
+          tape.setAttribute("viewBox", `0 0 ${W} ${H}`);
+          const g = anchors._guide, P2 = anchors._P, proj = anchors._proj;
+          const f = P2[g.f] || 1;
+          const pts = [];
+          for (let i = 0; i <= 72; i++) {
+            const t = i / 72 * Math.PI * 2;
+            let p;
+            if (g.limb) {
+              const axis = [0.55, -0.835, 0], u = [0.835, 0.55, 0];
+              p = [g.cx + (u[0] * Math.cos(t)) * g.rx * f,
+                   g.y + (u[1] * Math.cos(t)) * g.rx * f,
+                   (g.cz || 0) + Math.sin(t) * g.rz * f];
+            } else {
+              p = [(g.cx || 0) + Math.cos(t) * g.rx * f, g.y, Math.sin(t) * g.rz * f];
+            }
+            const q = proj(p);
+            const depth = -p[0] * Math.sin(anchors._angle) + p[2] * Math.cos(anchors._angle);
+            pts.push({ q, depth, t });
+          }
+          const path = arr => arr.map((o,i)=>(i?"L":"M")+o.q[0].toFixed(1)+" "+o.q[1].toFixed(1)).join(" ");
+          const front = pts.filter(o=>o.depth >= -0.004), back = pts.filter(o=>o.depth < 0.004);
+          let ticks = "";
+          for (let i = 0; i < pts.length; i += 3) {
+            const o = pts[i]; if (o.depth < 0) continue;
+            ticks += `<line class="bm-tape-tick" x1="${o.q[0].toFixed(1)}" y1="${(o.q[1]-3).toFixed(1)}" x2="${o.q[0].toFixed(1)}" y2="${(o.q[1]+3).toFixed(1)}"/>`;
+          }
+          tape.innerHTML = `<path class="bm-tape-back" d="${path(back)}"/><path class="bm-tape-front" d="${path(front)}"/>${ticks}`;
+          if (pill) {
+            const right = pts.reduce((a,o)=>o.q[0]>a.q[0]?o:a, pts[0]);
+            const key = stage.dataset.guideKey;
+            const field = BODY_CIRC_FIELDS.find(([k])=>k===key);
+            pill.textContent = field ? ((key==="underbust"&&P2.male)?"Torace":field[1]) : "";
+            pill.style.left = Math.min(W-92, right.q[0]) + "px";
+            pill.style.top = right.q[1] + "px";
+          }
         }
       };
       const spin = () => {
@@ -11037,6 +11138,10 @@
         draw();
       };
       stage._bmSetAngle = a => { angle = a; bodyFigureAngle = a; vel = 0; draw(); };
+      stage._bmSetGuide = key => { opts = { ...(opts||{}), guideKey:key };
+        stage.dataset.guideKey = key;
+        stage.querySelectorAll(".bm-3d-label").forEach(b=>b.classList.toggle("active", b.dataset.bmCircLabel===key));
+        draw(); };
       requestAnimationFrame(draw);
     }
 
@@ -11967,11 +12072,13 @@
       cov.innerHTML=`<div class="period-shell">
         <div class="period-head"><div class="period-kicker-top">${bodyCircEditDate?"MISURE DEL "+periodFormatDay(bodyCircEditDate,true).toUpperCase():"MISURE DEL CORPO · SOLO TUE"}</div>
         <button type="button" class="period-close" id="bmCircCloseBtn" aria-label="Chiudi Misure del corpo" style="margin-left:auto">×</button></div>
-        <div class="bm-body-stage"><div class="bm-circ-figure" id="bmCircFigure">${bodyFigureHtml(m,circ,{labels:true,sex:currentUser==="samuele"?"male":"female"})}</div></div>
-        <div class="bm-body-caption">Tocca un'etichetta o un campo e inserisci i centimetri. Tutte facoltative.</div>
+        <div class="bm-body-stage"><div class="bm-circ-figure" id="bmCircFigure">${bodyFigureHtml(m,circ,{labels:true,guideKey:bodyCircGuideKey,sex:currentUser==="samuele"?"male":"female"})}</div></div>
+        <div class="bm-tape-card" id="bmTapeCard" aria-live="polite"></div>
+        <div class="bm-tape-chips" id="bmTapeChips">${BODY_CIRC_FIELDS.map(([k,labelRaw])=>`<button type="button" data-bm-tape-chip="${k}" class="${k===bodyCircGuideKey?"active":""}" aria-pressed="${k===bodyCircGuideKey}">${(k==="underbust"&&currentUser==="samuele")?"Torace":labelRaw}</button>`).join("")}</div>
+        <div class="bm-body-caption">Tocca una misura per vedere dove far passare il metro. Tutte facoltative.</div>
         <div class="bm-circ-fields">
           ${BODY_CIRC_FIELDS.map(([k,labelRaw])=>{const label=(k==="underbust"&&currentUser==="samuele")?"Torace":labelRaw;return `
-          <div class="bm-circ-row"><label for="bmCirc-${k}">${label}</label>
+          <div class="bm-circ-row ${k===bodyCircGuideKey?"active":""}" data-bm-circ-row="${k}"><label for="bmCirc-${k}">${label}</label>
             <div class="bm-circ-step">
               <button type="button" data-bm-circ-step="${k}:-1" aria-label="Diminuisci ${label.toLowerCase()}">−</button>
               <input type="text" id="bmCirc-${k}" data-bm-circ="${k}" inputmode="decimal" autocomplete="off"
@@ -11983,7 +12090,7 @@
         </div>
       </div>`;
       document.getElementById("bmCircCloseBtn").onclick=closeBodyCirc;
-      bindBodyFigure(cov,m,circ,{labels:true,sex:currentUser==="samuele"?"male":"female"});
+      bindBodyFigure(cov,m,circ,{labels:true,guideKey:bodyCircGuideKey,sex:currentUser==="samuele"?"male":"female"});
       const draft=()=>{const out={};
         cov.querySelectorAll("[data-bm-circ]").forEach(inp=>{
           const v=Number(String(inp.value).trim().replace(",","."));
@@ -11991,22 +12098,39 @@
         return out;};
       const morph=()=>{const d=draft();
         const fig=document.querySelector("#bmCircFigure [data-bm-body-figure]");
-        if(fig&&fig._bmUpdate)fig._bmUpdate(m,d,{labels:true,sex:currentUser==="samuele"?"male":"female"});
+        if(fig&&fig._bmUpdate)fig._bmUpdate(m,d,{labels:true,guideKey:bodyCircGuideKey,sex:currentUser==="samuele"?"male":"female"});
         const main=document.querySelector("#bmBodyFigure [data-bm-body-figure]");
         if(main&&main._bmUpdate)main._bmUpdate(m,d,{sex:currentUser==="samuele"?"male":"female"});};
       const bindLabels=()=>{
         cov.querySelectorAll("[data-bm-circ-label]").forEach(g=>{
           g.addEventListener("click",()=>{
-            const inp=document.getElementById("bmCirc-"+g.dataset.bmCircLabel);
-            if(inp){inp.scrollIntoView({block:"center",behavior:"smooth"});inp.focus();inp.select();}
+            /* v73: etichetta seleziona zoom guida metro */
           });});};
       bindLabels();
+      const setGuide=(key,scrollChip)=>{
+        bodyCircGuideKey=key;
+        const fig=document.querySelector("#bmCircFigure [data-bm-body-figure]");
+        if(fig&&fig._bmSetGuide)fig._bmSetGuide(key);
+        const field=BODY_CIRC_FIELDS.find(([k])=>k===key);
+        const label=field?((key==="underbust"&&currentUser==="samuele")?"Torace":field[1]):key;
+        const g=BODY_TAPE_GUIDE[key];
+        const card=document.getElementById("bmTapeCard");
+        if(card&&g)card.innerHTML=`<div class="bm-tape-kicker">COME MISURARE</div><div class="bm-tape-title">${label}</div><div class="bm-tape-desc">${(currentUser==="samuele"&&g.descMale)?g.descMale:g.desc}</div>`;
+        cov.querySelectorAll("[data-bm-tape-chip]").forEach(b=>{
+          const on=b.dataset.bmTapeChip===key;b.classList.toggle("active",on);b.setAttribute("aria-pressed",on);
+          if(on&&scrollChip)b.scrollIntoView({block:"nearest",inline:"center",behavior:"smooth"});});
+        cov.querySelectorAll("[data-bm-circ-row]").forEach(r=>r.classList.toggle("active",r.dataset.bmCircRow===key));
+      };
+      cov.querySelectorAll("[data-bm-tape-chip]").forEach(b=>b.onclick=()=>setGuide(b.dataset.bmTapeChip,false));
+      cov.querySelectorAll("[data-bm-circ-label]").forEach(g=>g.addEventListener("click",()=>setGuide(g.dataset.bmCircLabel,true)));
+      setGuide(bodyCircGuideKey,false);
       const estimate=k=>{const h=m.heightCm||168;
         return Math.round({neck:h*.21,shoulders:h*.62,chest:h*.52,underbust:h*.45,waist:h*.42,lowerBelly:h*.50,hipDips:h*.52,hips:h*.54,thigh:h*.32,calf:h*.21,arm:h*.16,wrist:h*.095}[k]);};
       cov.querySelectorAll("[data-bm-circ]").forEach(inp=>{
-        inp.addEventListener("input",morph);});
+        inp.addEventListener("input",morph);
+        inp.addEventListener("focus",()=>setGuide(inp.dataset.bmCirc,true));});
       cov.querySelectorAll("[data-bm-circ-step]").forEach(b=>b.onclick=()=>{
-        const [k,deltaRaw]=b.dataset.bmCircStep.split(":");
+        const [k,deltaRaw]=b.dataset.bmCircStep.split(":");setGuide(k,true);
         const inp=document.getElementById("bmCirc-"+k);
         const cur=Number(String(inp.value).trim().replace(",","."));
         const next=(cur>0?cur:estimate(k))+Number(deltaRaw);
