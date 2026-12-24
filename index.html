@@ -11040,7 +11040,6 @@
           <button type="button" class="cancel" id="periodConfirmCancelBtn">Annulla</button>
         </div>`:""}
         </div>
-        <p class="period-readonly-note">Tocca un giorno per aggiungere o togliere le mestruazioni.</p>
         <div class="period-discreet-actions">
           <button type="button" id="periodHistoryBtn">Cronologia dei cicli ›</button>
           <button type="button" id="periodImportToggleBtn">Importa storico</button>
@@ -11048,7 +11047,6 @@
           ${periodViewOffset!==0?`<button type="button" id="periodTodayBtn">Oggi</button>`:""}
         </div>
         <div id="periodExtra"></div>
-        <p class="period-disclaimer">Le date previste e l'ovulazione sono stime calcolate dai giorni che segni: utili per orientarti, non sono un metodo contraccettivo.</p>
       </div>
       ${periodRegisterOpen?`
       <div class="period-register" role="dialog" aria-modal="true" aria-label="Registra mestruazioni">
@@ -11272,25 +11270,42 @@
          con transform durante il pan (niente rebuild DOM a ogni frame).
          La linea collega anche punti fuori finestra; clip sul plot. */
       const bmPlot={w:320,h:150,left:4,right:284,top:16,bottom:128};
-      const bmYDomain=(()=>{
+      /* v53 scala zoom A: asse Y adattato ai dati visibili (con i
+         vicini ai bordi, cosi' la linea continua non esce), margine
+         morbido, tacche leggibili; durante il pan il dominio si
+         interpola senza salti. */
+      const bmDomainFor=(offsetFloat)=>{
         if(!m.weights.length)return[50,70];
-        const ks=m.weights.map(w=>w.kg);
-        const lo=Math.min(50,Math.floor(Math.min(...ks)/5)*5);
-        const hi=Math.max(70,Math.ceil(Math.max(...ks)/5)*5);
-        return[lo,hi];
-      })();
-      const bmTickStep=(bmYDomain[1]-bmYDomain[0])>30?10:5;const bmTicks=[];for(let v=bmYDomain[0];v<=bmYDomain[1];v+=bmTickStep)bmTicks.push(v);
+        const v=bmChartAt(offsetFloat);
+        let ks=v.visible.map(w=>w.kg);
+        const before=[...m.weights].reverse().find(w=>w.date<v.from);
+        const after=m.weights.find(w=>w.date>v.end);
+        if(before)ks.push(before.kg);if(after)ks.push(after.kg);
+        if(!ks.length)ks=[m.weights[m.weights.length-1].kg];
+        let lo=Math.min(...ks),hi=Math.max(...ks);
+        if(hi-lo<2){const mid=(hi+lo)/2;lo=mid-1;hi=mid+1;}
+        const margin=Math.max(.7,(hi-lo)*.18);
+        return[Math.floor((lo-margin)*2)/2,Math.ceil((hi+margin)*2)/2];
+      };
+      let bmYDomain=bmDomainFor(bodyWindowOffset);
+      const bmTicksFor=(dom)=>{
+        const range=dom[1]-dom[0];
+        const step=range<=6?1:range<=14?2:5;const out=[];
+        for(let v=Math.ceil(dom[0]/step)*step;v<=dom[1]+1e-9;v+=step)out.push(Math.round(v*10)/10);
+        return out;
+      };
+      const bmTicks=bmTicksFor(bmYDomain);
       const bmPxDay=(bmPlot.right-bmPlot.left)/Math.max(1,size-1);
       const bmX0=w=>bmPlot.right-(periodParseIso(today).getTime()-periodParseIso(w.date).getTime())/86400000*bmPxDay;
       const bmY=w=>bmPlot.bottom-(w.kg-bmYDomain[0])/(bmYDomain[1]-bmYDomain[0])*(bmPlot.bottom-bmPlot.top);
       const bmTickY=v=>bmPlot.bottom-(v-bmYDomain[0])/(bmYDomain[1]-bmYDomain[0])*(bmPlot.bottom-bmPlot.top);
-      const bmChartSvg=m.weights.length?`<svg class="bm-chart" viewBox="0 0 ${bmPlot.w} ${bmPlot.h}" role="img" aria-label="Grafico andamento peso">
+      const bmChartSvg=m.weights.length?`<svg class="bm-chart" id="bmChartSvg" data-y-domain="${bmYDomain.join("-")}" viewBox="0 0 ${bmPlot.w} ${bmPlot.h}" role="img" aria-label="Grafico andamento peso">
         <defs><clipPath id="bmPlotClip"><rect x="${bmPlot.left}" y="0" width="${bmPlot.right-bmPlot.left}" height="${bmPlot.h}"/></clipPath></defs>
         <line class="bm-y-axis-line" x1="${bmPlot.right}" x2="${bmPlot.right}" y1="${bmPlot.top}" y2="${bmPlot.bottom}"/>
-        ${bmTicks.map(v=>`<line class="bm-grid-line" x1="${bmPlot.left}" x2="${bmPlot.right}" y1="${bmTickY(v).toFixed(1)}" y2="${bmTickY(v).toFixed(1)}"/><text class="bm-y-label" x="${bmPlot.right+7}" y="${(bmTickY(v)+3.5).toFixed(1)}">${v}</text>`).join("")}
+        <g id="bmYAxis">${bmTicks.map(v=>`<line class="bm-grid-line" x1="${bmPlot.left}" x2="${bmPlot.right}" y1="${bmTickY(v).toFixed(1)}" y2="${bmTickY(v).toFixed(1)}"/><text class="bm-y-label" x="${bmPlot.right+7}" y="${(bmTickY(v)+3.5).toFixed(1)}">${String(v).replace(".",",")}</text>`).join("")}</g>
         <g clip-path="url(#bmPlotClip)"><g id="bmChartGroup">
         ${m.weights.length>1?`<polyline points="${m.weights.map(w=>`${bmX0(w).toFixed(1)},${bmY(w).toFixed(1)}`).join(" ")}" fill="none" stroke="#c49a4a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`:""}
-        ${m.weights.map(w=>`<circle cx="${bmX0(w).toFixed(1)}" cy="${bmY(w).toFixed(1)}" r="10" fill="transparent" data-bm-hit="1" data-bm-date="${w.date}" data-bm-kg="${w.kg}"/><circle cx="${bmX0(w).toFixed(1)}" cy="${bmY(w).toFixed(1)}" r="3.5" fill="#173325" stroke="#c49a4a" stroke-width="2" pointer-events="none"/>`).join("")}
+        ${m.weights.map(w=>`<circle cx="${bmX0(w).toFixed(1)}" cy="${bmY(w).toFixed(1)}" r="10" fill="transparent" data-bm-hit="1" data-bm-date="${w.date}" data-bm-kg="${w.kg}"/><circle cx="${bmX0(w).toFixed(1)}" cy="${bmY(w).toFixed(1)}" r="3.5" data-bm-point="1" fill="#173325" stroke="#c49a4a" stroke-width="2" pointer-events="none"/>`).join("")}
         </g></g></svg>`:"";
       const bmView=bmChartAt(bodyWindowOffset);
       const end=bmView.end,from=bmView.from,inRange=bmView.visible;
@@ -11408,8 +11423,34 @@
         tip.style.left=Math.max(tipHalf,Math.min(w-40-tipHalf,best.cx))+"px";
         return best;
       };
+      const bmSvgEl=chartWrap.querySelector("#bmChartSvg");
+      const bmAxisEl=chartWrap.querySelector("#bmYAxis");
+      const bmLineEl=chartWrap.querySelector("#bmChartGroup polyline");
+      const bmPointEls=[...chartWrap.querySelectorAll("[data-bm-point]")];
+      const bmHitEls=[...chartWrap.querySelectorAll("[data-bm-hit]")];
+      let bmDomainRaf=0;
+      const bmRenderDomain=()=>{
+        const yOf=kg=>bmPlot.bottom-(kg-bmYDomain[0])/(bmYDomain[1]-bmYDomain[0])*(bmPlot.bottom-bmPlot.top);
+        if(bmLineEl)bmLineEl.setAttribute("points",m.weights.map(w=>`${bmX0(w).toFixed(1)},${yOf(w.kg).toFixed(1)}`).join(" "));
+        bmPointEls.forEach((el,i)=>el.setAttribute("cy",yOf(m.weights[i].kg).toFixed(1)));
+        bmHitEls.forEach((el,i)=>el.setAttribute("cy",yOf(m.weights[i].kg).toFixed(1)));
+        if(bmAxisEl)bmAxisEl.innerHTML=bmTicksFor(bmYDomain).map(v=>`<line class="bm-grid-line" x1="${bmPlot.left}" x2="${bmPlot.right}" y1="${yOf(v).toFixed(1)}" y2="${yOf(v).toFixed(1)}"/><text class="bm-y-label" x="${bmPlot.right+7}" y="${(yOf(v)+3.5).toFixed(1)}">${String(v).replace(".",",")}</text>`).join("");
+        if(bmSvgEl)bmSvgEl.dataset.yDomain=bmYDomain.map(v=>v.toFixed(2)).join("-");
+      };
+      const bmEaseDomainTo=(target)=>{
+        cancelAnimationFrame(bmDomainRaf);
+        const step=()=>{
+          const d0=target[0]-bmYDomain[0],d1=target[1]-bmYDomain[1];
+          if(Math.abs(d0)<.01&&Math.abs(d1)<.01){bmYDomain=[...target];bmRenderDomain();return;}
+          bmYDomain=[bmYDomain[0]+d0*.22,bmYDomain[1]+d1*.22];
+          bmRenderDomain();
+          bmDomainRaf=requestAnimationFrame(step);
+        };
+        bmDomainRaf=requestAnimationFrame(step);
+      };
       const bmApplyOffset=(offsetFloat)=>{
         bmSetTransform(offsetFloat);
+        bmEaseDomainTo(bmDomainFor(offsetFloat));
         const v=bmChartAt(offsetFloat);
         const avgEl=document.getElementById("bmAvgVal");
         if(avgEl)avgEl.textContent=v.avg?fmtKg(v.avg)+" kg":"—";
