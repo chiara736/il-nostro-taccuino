@@ -10630,162 +10630,69 @@
         armF: blend(clamp(bmiF,0.88,1.24), circ.arm, heightCm * 0.16),
         wristF: blend(1, circ.wrist, heightCm * 0.095) };
     }
-    function bodyFigureMesh(P) {
-      const tris = [];
-      const V = (x,y,z) => [x,y,z];
-      const quad = (a,b,c,d) => { tris.push([a,b,c],[a,c,d]); };
-      const ringPts = (cx,y,cz,rx,rz,seg) => {
-        const pts = [];
-        for (let i=0;i<seg;i++){ const t=i/seg*Math.PI*2;
-          pts.push(V(cx+Math.cos(t)*rx, y, cz+Math.sin(t)*rz)); }
-        return pts;
-      };
-      const lathe = (profile, seg) => {
-        const rings = profile.map(p => ringPts(p[3]||0, p[0], p[4]||0, p[1], p[2], seg||30));
-        for (let r=0;r<rings.length-1;r++)
-          for (let i=0;i<seg;i++){ const j=(i+1)%seg;
-            quad(rings[r][i], rings[r][j], rings[r+1][j], rings[r+1][i]); }
-      };
-      const ellipsoid = (cx,cy,cz,rx,ry,rz,seg,ringsN) => {
-        seg = seg||22; ringsN = ringsN||15;
-        const prof = [];
-        for (let r=0;r<=ringsN;r++){ const ph = r/ringsN*Math.PI;
-          prof.push([cy+Math.cos(ph)*ry, Math.max(0.0015,Math.sin(ph)*rx),
-                     Math.max(0.0015,Math.sin(ph)*rz), cx, cz]); }
-        lathe(prof, seg);
-      };
-      const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
-      const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
-      const norm=a=>{const l=Math.hypot(a[0],a[1],a[2])||1;return [a[0]/l,a[1]/l,a[2]/l];};
-      const tube = (a,b,r0,r1,bulge,seg,caps) => {
-        seg = seg||20;
-        const axis = norm(sub(b,a));
-        let u = norm(cross(axis,[0,0,1])); if (!isFinite(u[0])||Math.hypot(...u)<.1) u=[1,0,0];
-        const v = norm(cross(axis,u));
-        const steps = 7, rings = [];
-        for (let s=0;s<=steps;s++){ const t=s/steps;
-          const c=[a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t, a[2]+(b[2]-a[2])*t];
-          const r=(r0+(r1-r0)*t)*(1+(bulge||0)*Math.sin(t*Math.PI));
-          const pts=[];
-          for (let i=0;i<seg;i++){ const th=i/seg*Math.PI*2, co=Math.cos(th)*r, si=Math.sin(th)*r;
-            pts.push(V(c[0]+u[0]*co+v[0]*si, c[1]+u[1]*co+v[1]*si, c[2]+u[2]*co+v[2]*si)); }
-          rings.push(pts); }
-        for (let r=0;r<steps;r++) for (let i=0;i<seg;i++){ const j=(i+1)%seg;
-          quad(rings[r][i],rings[r][j],rings[r+1][j],rings[r+1][i]); }
-        if (caps !== false) { ellipsoid(a[0],a[1],a[2],r0,r0,r0,seg,9);
-        ellipsoid(b[0],b[1],b[2],r1,r1,r1,seg,9); }
-      };
-      const male = P.male;
-      /* Torso: profilo continuo bacino->collo, larghezze per zona. */
-      const prof = male ? [
-        [0.76,0.108,0.076,P.hipsF],[0.82,0.136,0.090,P.hipsF],[0.88,0.142,0.094,P.hipsF],
-        [0.94,0.132,0.086,P.waistF],[1.00,0.116,0.078,P.waistF],[1.07,0.126,0.082,P.underbustF],
-        [1.14,0.140,0.088,P.chestF],[1.21,0.152,0.094,P.chestF],[1.27,0.150,0.088,P.chestF],
-        [1.33,0.142,0.078,P.shouldersF],[1.38,0.112,0.064,P.shouldersF],[1.42,0.058,0.052,P.neckF]
-      ] : [
-        [0.76,0.110,0.078,P.hipsF],[0.82,0.146,0.094,P.hipsF],[0.88,0.158,0.100,P.hipsF],
-        [0.94,0.140,0.088,P.hipsF],[1.00,0.108,0.072,P.waistF],[1.07,0.120,0.078,P.underbustF],
-        [1.14,0.132,0.086,P.underbustF],[1.20,0.144,0.094,P.chestF],[1.26,0.140,0.086,P.chestF],
-        [1.32,0.130,0.074,P.shouldersF],[1.37,0.100,0.060,P.shouldersF],[1.41,0.052,0.048,P.neckF]
-      ];
-      lathe(prof.map(p=>[p[0],p[1]*p[3],p[2]*(0.72+0.28*p[3])]), 34);
-      /* Seno/pettorali e glutei morbidi, senza parte gialla. */
-      [-1,1].forEach(s=>{
-        if (male) ellipsoid(s*0.072*P.chestF,1.215,0.070,0.068*P.chestF,0.052,0.038,20,12);
-        else ellipsoid(s*0.062*P.chestF,1.200,0.062,0.054*P.chestF,0.052,0.045,20,12);
-        ellipsoid(s*0.066*P.hipsF,0.895,-0.058,0.068*P.hipsF,0.078,0.044,20,12);
-        ellipsoid(s*0.152*P.shouldersF,1.325,0,0.062*P.armF,0.072,0.060*P.armF,20,12);
-      });
-      /* Collo e testa (calva beige come riferimento). */
-      tube([0,1.36,0],[0,1.50,0.004],0.047*P.neckF,0.043*P.neckF,0,20);
-      ellipsoid(0,1.592,0,0.084,0.140,0.092,30,20);
-      ellipsoid(0,1.545,0.088,0.009,0.018,0.013,12,9); /* naso */
-      /* Braccia aperte A-pose come riferimento. */
-      [-1,1].forEach(s=>{
-        const sh=[s*0.158*P.shouldersF,1.335,0], el=[s*0.295,1.125,0.012], wr=[s*0.408,0.935,0.030];
-        tube(sh,el,0.056*P.armF,0.043*P.armF,0.10,20,false);
-        tube(el,wr,0.042*P.armF,0.027*P.wristF,0.14,20,false);
-        ellipsoid(s*0.438,0.872,0.038,0.034*P.wristF,0.070,0.017,16,11); /* mano */
-        for (let f=0;f<4;f++){
-          const fx=s*(0.420+f*0.013), fy=0.822-Math.abs(f-1.5)*0.006;
-          tube([fx,fy+0.035,0.040],[fx+s*0.006,fy-0.018,0.044],0.0062,0.005,0,8);
+    /* v58: mesh umana vera MakeHuman (dati CC0 1.0, nessun codice
+       MakeHuman): body-female.b64/body-male.b64 generati da
+       tools/build-body-assets.py, morph min/max peso + scala regionale
+       circonferenze, rendering WebGL, rotazione 360. */
+    const bodyMeshCache = {};
+    function loadBodyMesh(male) {
+      const key = male ? "male" : "female";
+      if (!bodyMeshCache[key]) {
+        bodyMeshCache[key] = fetch("body-" + key + ".b64")
+          .then(r => { if (!r.ok) throw new Error("mesh"); return r.text(); })
+          .then(txt => { const bin = atob(txt.trim()); const buf = new ArrayBuffer(bin.length);
+            const u8 = new Uint8Array(buf);
+            for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); return buf; })
+          .then(buf => {
+            const dv = new DataView(buf);
+            const nv = dv.getUint32(4, true), nf = dv.getUint32(8, true);
+            let off = 16;
+            const read = (scale) => { const a = new Float32Array(nv * 3);
+              for (let i = 0; i < nv * 3; i++) { a[i] = dv.getInt16(off, true) / scale; off += 2; } return a; };
+            const pos = read(1000), dMin = read(10000), dMax = read(10000);
+            const idx = new Uint16Array(buf, off, nf * 3);
+            return { pos, dMin, dMax, idx: new Uint16Array(idx), nv, nf };
+          });
+      }
+      return bodyMeshCache[key];
+    }
+    function bodyFigurePositions(mesh, P) {
+      const out = new Float32Array(mesh.pos);
+      const t = Math.max(-1, Math.min(1, (P.bmi - 22) / 8));
+      const delta = t < 0 ? mesh.dMin : mesh.dMax, w = Math.abs(t);
+      const band = (y, c, half) => Math.max(0, 1 - Math.abs(y - c) / half);
+      for (let i = 0; i < mesh.nv; i++) {
+        const j = i * 3;
+        let x = mesh.pos[j] + delta[j] * w;
+        let y = mesh.pos[j + 1] + delta[j + 1] * w;
+        let z = mesh.pos[j + 2] + delta[j + 2] * w;
+        /* Scala regionale dolce dalle circonferenze (y in metri, figura 1.70). */
+        const yn = y / 1.70;
+        let f = 1;
+        f *= 1 + (P.neckF - 1) * band(yn, 0.86, 0.045) * (Math.abs(x) < 0.09 ? 1 : 0);
+        f *= 1 + (P.chestF - 1) * band(yn, 0.72, 0.07) * (Math.abs(x) < 0.20 ? 1 : 0.25);
+        f *= 1 + (P.waistF - 1) * band(yn, 0.60, 0.06) * (Math.abs(x) < 0.19 ? 1 : 0.2);
+        f *= 1 + (P.hipsF - 1) * band(yn, 0.51, 0.07) * (Math.abs(x) < 0.20 ? 1 : 0.3);
+        const leg = Math.abs(x) > 0.03 && Math.abs(x) < 0.17;
+        if (leg) {
+          f *= 1 + (P.thighF - 1) * band(yn, 0.40, 0.09);
+          f *= 1 + (P.calfF - 1) * band(yn, 0.20, 0.08);
         }
-      });
-      /* Gambe e piedi. */
-      [-1,1].forEach(s=>{
-        const hip=[s*0.082*P.hipsF,0.885,0], knee=[s*0.092,0.465,0.008], ank=[s*0.098,0.045,0.002];
-        ellipsoid(hip[0],0.862,0,0.080*P.thighF,0.085,0.078*P.thighF,22,13);
-        tube(hip,knee,0.084*P.thighF,0.054*P.thighF,0.06,24,false);
-        tube([s*0.092,0.525,0.006],ank,0.058*P.calfF,0.030*P.calfF,0.05,22,false);
-        ellipsoid(s*0.095,0.380,-0.016,0.045*P.calfF,0.072,0.042*P.calfF,18,12); /* polpaccio */
-        ellipsoid(s*0.098,0.024,0.064,0.034,0.022,0.108,18,11); /* piede */
-      });
-      return tris;
+        const arm = Math.abs(x) >= 0.17;
+        if (arm) f *= 1 + (P.armF - 1) * 0.8;
+        const cx = arm ? Math.sign(x) * 0.24 : (leg && yn < 0.5 ? Math.sign(x) * 0.09 : 0);
+        out[j] = cx + (x - cx) * f;
+        out[j + 1] = y * (P.heightCm / 170) * (170 / 170);
+        out[j + 2] = z * f;
+      }
+      return out;
     }
     function bodyFigureDraw(canvas, P, angle, tilt, opts) {
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
       const W = canvas.clientWidth || 300, H = canvas.clientHeight || 430;
-      if (canvas.width !== Math.round(W*dpr)) { canvas.width = Math.round(W*dpr); canvas.height = Math.round(H*dpr); }
-      const ctx = canvas.getContext("2d");
-      ctx.setTransform(dpr,0,0,dpr,0,0);
-      ctx.clearRect(0,0,W,H);
-      const tris = canvas._bmTris || (canvas._bmTris = bodyFigureMesh(P));
+      /* Ancore etichette approssimate, stessa proiezione della mesh. */
+      const scale = H * 0.515, cx = W / 2, baseY = H * 0.965;
       const ca = Math.cos(angle), sa = Math.sin(angle);
-      const ct = Math.cos(tilt), st = Math.sin(tilt);
-      const scale = H * 0.515, cx = W/2, baseY = H * 0.965;
-      const proj = p => {
-        const x = p[0]*ca + p[2]*sa, z = -p[0]*sa + p[2]*ca;
-        const y = p[1]*ct - z*st, zz = p[1]*st + z*ct;
-        const persp = 1 + zz * 0.10;
-        return [cx + x*scale*persp, baseY - y*scale*persp, zz];
-      };
-      /* Ombra a terra + scala cm discreta (solo vista principale). */
-      ctx.beginPath(); ctx.ellipse(cx, baseY+4, W*0.20, 7, 0, 0, Math.PI*2);
-      ctx.fillStyle = "rgba(40,50,38,.18)"; ctx.fill();
-      if (!opts || !opts.labels) {
-        ctx.font = "600 9.5px 'Plus Jakarta Sans',sans-serif";
-        ctx.fillStyle = "rgba(120,130,115,.95)"; ctx.strokeStyle = "rgba(140,150,135,.55)";
-        ctx.lineWidth = 1; ctx.textAlign = "right";
-        const sx = Math.max(30, cx - W*0.40);
-        ctx.beginPath(); ctx.moveTo(sx, baseY); ctx.lineTo(sx, baseY - 1.752*scale); ctx.stroke();
-        [0,50,100,150].filter(v=>v<P.heightCm-12).concat([Math.round(P.heightCm)]).forEach(v=>{
-          const y = baseY - (v/P.heightCm)*1.752*scale;
-          ctx.beginPath(); ctx.moveTo(sx-4,y); ctx.lineTo(sx+4,y); ctx.stroke();
-          ctx.fillText(String(v), sx-7, y+3);
-        });
-        ctx.textAlign = "center"; ctx.fillText("cm", sx, baseY+15);
-      }
-      const light = [-0.45,0.62,0.78];
-      const rendered = tris.map(t=>{
-        const a=proj(t[0]), b=proj(t[1]), c=proj(t[2]);
-        const ux=b[0]-a[0], uy=b[1]-a[1], vx=c[0]-a[0], vy=c[1]-a[1];
-        return {a,b,c,z:(a[2]+b[2]+c[2])/3, area:ux*vy-uy*vx, t};
-      }).filter(r=>r.area>0).sort((p,q)=>p.z-q.z);
-      const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
-      const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
-      if (!canvas._bmNormals) {
-        const map = new Map();
-        tris.forEach(t=>{ let n=cross(sub(t[1],t[0]),sub(t[2],t[0]));
-          const nl=Math.hypot(n[0],n[1],n[2])||1; n=[n[0]/nl,n[1]/nl,n[2]/nl];
-          t.forEach(p=>{ const k=p.map(v=>v.toFixed(3)).join(',');
-            const cur=map.get(k)||[0,0,0]; cur[0]+=n[0];cur[1]+=n[1];cur[2]+=n[2]; map.set(k,cur); }); });
-        canvas._bmNormals = map;
-      }
-      rendered.forEach(r=>{
-        const t=r.t;
-        let n=[0,0,0];
-        t.forEach(p=>{ const v=canvas._bmNormals.get(p.map(x=>x.toFixed(3)).join(','))||[0,0,1];
-          n[0]+=v[0];n[1]+=v[1];n[2]+=v[2]; });
-        const nl=Math.hypot(n[0],n[1],n[2])||1; n=[n[0]/nl,n[1]/nl,n[2]/nl];
-        const nx=n[0]*ca+n[2]*sa, nz=-n[0]*sa+n[2]*ca;
-        let diff = Math.max(0, nx*light[0]+n[1]*light[1]+nz*light[2]);
-        const shade = 0.70 + diff*0.46;
-        const R=Math.min(255,Math.round(222*shade)), G=Math.min(255,Math.round(220*shade)), B=Math.min(255,Math.round(203*shade));
-        ctx.beginPath(); ctx.moveTo(r.a[0],r.a[1]); ctx.lineTo(r.b[0],r.b[1]); ctx.lineTo(r.c[0],r.c[1]); ctx.closePath();
-        ctx.fillStyle = `rgb(${R},${G},${B})`; ctx.fill();
-        ctx.strokeStyle = `rgb(${R},${G},${B})`; ctx.lineWidth = 1.1; ctx.stroke();
-      });
-      /* Ancore etichette proiettate (schermata Misure del corpo). */
+      const proj = p => [cx + (p[0] * ca + p[2] * sa) * scale, baseY - p[1] * scale];
       const anchors = {
         neck:[0.05*P.neckF,1.45,0], shoulders:[0.16*P.shouldersF,1.34,0],
         chest:[0.145*P.chestF,1.21,0.02], underbust:[0.132*P.underbustF,1.14,0.02],
@@ -10794,10 +10701,79 @@
         arm:[0.235,1.235,0.01], wrist:[0.41,0.94,0.03]
       };
       const out = {};
-      Object.keys(anchors).forEach(k=>{ const a=anchors[k];
-        const side=(typeof BODY_CIRC_LABEL_POS!=="undefined"&&BODY_CIRC_LABEL_POS[k])?BODY_CIRC_LABEL_POS[k][0]:1;
-        const p=proj([Math.abs(a[0])*side,a[1],a[2]]); out[k]=[p[0],p[1]]; });
+      Object.keys(anchors).forEach(k => { const a = anchors[k];
+        const side = (typeof BODY_CIRC_LABEL_POS !== "undefined" && BODY_CIRC_LABEL_POS[k]) ? BODY_CIRC_LABEL_POS[k][0] : 1;
+        out[k] = proj([Math.abs(a[0]) * side, a[1], a[2]]); });
       canvas.dataset.angle = angle.toFixed(3);
+      loadBodyMesh(P.male).then(mesh => {
+        if (!canvas.isConnected) return;
+        const gl = canvas._bmGl || (canvas._bmGl = canvas.getContext("webgl", { alpha: true, antialias: true }));
+        if (!gl) return;
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        if (canvas.width !== Math.round(W * dpr)) { canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); }
+        gl.viewport(0, 0, canvas.width, canvas.height);
+        if (!canvas._bmProg) {
+          const vs = `attribute vec3 p; attribute vec3 n; uniform float a; uniform float t;
+            uniform vec2 s; varying vec3 vn; varying float vy;
+            void main(){ float ca=cos(a), sa=sin(a);
+              vec3 q=vec3(p.x*ca+p.z*sa, p.y, -p.x*sa+p.z*ca);
+              float ct=cos(t), st=sin(t);
+              q=vec3(q.x, q.y*ct-q.z*st, q.y*st+q.z*ct);
+              vn=vec3(n.x*ca+n.z*sa, n.y, -n.x*sa+n.z*ca); vy=p.y;
+              gl_Position=vec4(q.x*s.x, (q.y-0.88)*s.y, -q.z*0.5, 1.0); }`;
+          const fs = `precision mediump float; varying vec3 vn; varying float vy;
+            void main(){ vec3 n=normalize(vn);
+              float d=max(0.0, dot(n, normalize(vec3(-0.45,0.62,0.78))));
+              float rim=pow(1.0-abs(n.z), 2.0)*0.10;
+              vec3 base=vec3(0.855,0.835,0.775);
+              vec3 col=base*(0.58+0.55*d)+rim;
+              gl_FragColor=vec4(col,1.0); }`;
+          const sh = (type, src) => { const o = gl.createShader(type);
+            gl.shaderSource(o, src); gl.compileShader(o); return o; };
+          const prog = gl.createProgram();
+          gl.attachShader(prog, sh(gl.VERTEX_SHADER, vs));
+          gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, fs));
+          gl.linkProgram(prog); canvas._bmProg = prog;
+          canvas._bmIdx = gl.createBuffer();
+          gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, canvas._bmIdx);
+          gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, mesh.idx, gl.STATIC_DRAW);
+        }
+        const key = [P.male, P.bmi.toFixed(2), P.chestF, P.waistF, P.hipsF,
+          P.thighF, P.calfF, P.armF, P.neckF].join("|");
+        if (canvas._bmKey !== key) {
+          canvas._bmKey = key;
+          const pos = bodyFigurePositions(mesh, P);
+          const nor = new Float32Array(mesh.nv * 3);
+          for (let f = 0; f < mesh.nf; f++) {
+            const a = mesh.idx[f*3]*3, b = mesh.idx[f*3+1]*3, c = mesh.idx[f*3+2]*3;
+            const ux=pos[b]-pos[a], uy=pos[b+1]-pos[a+1], uz=pos[b+2]-pos[a+2];
+            const vx=pos[c]-pos[a], vy=pos[c+1]-pos[a+1], vz=pos[c+2]-pos[a+2];
+            const nx=uy*vz-uz*vy, ny=uz*vx-ux*vz, nz=ux*vy-uy*vx;
+            [a,b,c].forEach(j => { nor[j]+=nx; nor[j+1]+=ny; nor[j+2]+=nz; });
+          }
+          for (let i = 0; i < mesh.nv; i++) { const j=i*3;
+            const l=Math.hypot(nor[j],nor[j+1],nor[j+2])||1;
+            nor[j]/=l; nor[j+1]/=l; nor[j+2]/=l; }
+          const mk = (data) => { const b = gl.createBuffer();
+            gl.bindBuffer(gl.ARRAY_BUFFER, b);
+            gl.bufferData(gl.ARRAY_BUFFER, data, gl.DYNAMIC_DRAW); return b; };
+          canvas._bmPos = mk(pos); canvas._bmNor = mk(nor);
+          canvas.dataset.meshVerts = mesh.nv;
+        }
+        const prog = canvas._bmProg; gl.useProgram(prog);
+        gl.enable(gl.DEPTH_TEST); gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+        const bind = (name, buf) => { const loc = gl.getAttribLocation(prog, name);
+          gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.enableVertexAttribArray(loc);
+          gl.vertexAttribPointer(loc, 3, gl.FLOAT, false, 0, 0); };
+        bind("p", canvas._bmPos); bind("n", canvas._bmNor);
+        gl.uniform1f(gl.getUniformLocation(prog, "a"), angle);
+        gl.uniform1f(gl.getUniformLocation(prog, "t"), tilt);
+        const sy = 1.86 / 1.76, sx = sy * H / W;
+        gl.uniform2f(gl.getUniformLocation(prog, "s"), sx, sy);
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, canvas._bmIdx);
+        gl.drawElements(gl.TRIANGLES, mesh.nf * 3, gl.UNSIGNED_SHORT, 0);
+        canvas.dataset.meshReady = "1";
+      }).catch(() => { canvas.dataset.meshReady = "error"; });
       return out;
     }
     const BODY_CIRC_LABEL_POS = {
@@ -10879,7 +10855,7 @@
       canvas.addEventListener("contextmenu", e=>e.preventDefault());
       stage._bmUpdate = (m2, circ2, opts2) => {
         P = bodyFigureParams(m2, circ2, opts2 || opts);
-        canvas._bmTris = null; canvas._bmNormals = null;
+        canvas._bmKey = null;
         stage.dataset.sex = P.male ? "male" : "female";
         stage.dataset.chestF = P.chestF.toFixed(3); stage.dataset.waistF = P.waistF.toFixed(3);
         stage.dataset.hipsF = P.hipsF.toFixed(3); stage.dataset.thighF = P.thighF.toFixed(3);

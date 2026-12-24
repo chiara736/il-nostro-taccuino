@@ -1,7 +1,7 @@
 /* Taccuino - cache offline della pagina, dei moduli Firebase e delle
    risorse essenziali. v37 offline + v36 push: shell servita subito
    dalla cache e aggiornata in background. */
-const CACHE_NAME = "taccuino-offline-shell-v57";
+const CACHE_NAME = "taccuino-offline-shell-v58";
 const APP_SHELL = new URL("./index.html", self.registration.scope).href;
 const FIREBASE_MODULES = [
   "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js",
@@ -12,6 +12,8 @@ const ESSENTIAL_ASSETS = [
   APP_SHELL,
   new URL("./icon-192.PNG?v=2", self.registration.scope).href,
   new URL("./icon-512.PNG?v=2", self.registration.scope).href,
+  new URL("./body-female.b64", self.registration.scope).href,
+  new URL("./body-male.b64", self.registration.scope).href,
   "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css",
   "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js",
   "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400;1,600&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
