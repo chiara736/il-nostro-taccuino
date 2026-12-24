@@ -7306,6 +7306,18 @@
     .bm-body-figure svg{display:block;width:min(100%,300px);height:auto;margin:0 auto}
     .bm-body-caption{text-align:center;font-size:12.5px;color:var(--ink-muted);margin-top:2px}
     .bm-body-caption b{color:inherit}
+    /* v60 cronologia corpo A: slider sotto il modello */
+    .bm-timeline{margin:14px 2px 2px}
+    .bm-timeline-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+    .bm-timeline-date{font-family:'Playfair Display',Georgia,serif;font-size:19px;font-weight:650}
+    .bm-timeline-kg{font-size:13px;font-weight:800;color:var(--ink-muted);white-space:nowrap}
+    .bm-timeline input[type=range]{width:100%;margin:12px 0 4px;accent-color:#c49a4a;height:28px;cursor:pointer}
+    .bm-timeline-ends{display:flex;justify-content:space-between;font-size:11px;font-weight:700;color:var(--ink-muted)}
+    .bm-timeline-ranges{display:flex;gap:6px;justify-content:center;margin-top:10px}
+    .bm-timeline-ranges button{border:1px solid var(--border);background:transparent;color:var(--ink-muted);
+      border-radius:999px;padding:6px 13px;font:inherit;font-size:12px;font-weight:800;cursor:pointer}
+    body[data-theme="dark"] .bm-timeline-ranges button{border-color:rgba(220,210,185,.28)}
+    .bm-timeline-ranges button.active{background:rgba(143,174,139,.28);color:inherit;border-color:rgba(143,174,139,.65)}
     .bm-circ-toggle{display:flex;width:100%;align-items:center;justify-content:space-between;gap:12px;
       margin-top:12px;padding:12px 2px;background:none;border:0;color:inherit;font:inherit;
       font-size:14.5px;font-weight:750;cursor:pointer;text-align:left}
@@ -8506,7 +8518,7 @@
     let periodRegisterOpen=false;let periodHistoryOpen=false;let periodSettingsOpen=false;let periodHistoryFilter='6';let periodDraftDays=null;let periodDraftSuggested=new Set();let periodDraftRemovedSuggested=new Set();let periodConfirmDay="";
     let periodImportOpen = false;
     let periodManualOpen = false;
-    let bodyMeasuresOpen=false;let bodyMeasuresRange="M";let bodyMeasureEditId="";let bodyImportOpen=false;let bodyImportPreview=null;let bodyHistoryOpen=false;let bodyWindowOffset=0;let bodyHeightEditOpen=false;let bodyCircOpen=false;
+    let bodyMeasuresOpen=false;let bodyMeasuresRange="M";let bodyMeasureEditId="";let bodyImportOpen=false;let bodyImportPreview=null;let bodyHistoryOpen=false;let bodyWindowOffset=0;let bodyHeightEditOpen=false;let bodyCircOpen=false;let bodyTimelineRange="all";let bodyTimelineMs=null;
     let periodImportPreview = null;
     /* 21: firma dell'ultimo render del pannello preferenze. Gli snapshot
        Firestore lo ri-renderizzavano anche a contenuto invariato mentre
@@ -10599,7 +10611,15 @@
       const circumferences = {};
       Object.keys(circRanges).forEach(k => { const v = Number(circSrc[k]);
         if (v >= circRanges[k][0] && v <= circRanges[k][1]) circumferences[k] = Math.round(v*10)/10; });
-      return { heightCm: h >= 80 && h <= 250 ? Math.round(h*10)/10 : null, weights, circumferences, updatedAt: Number(src.updatedAt||0) };
+      const histSrc = Array.isArray(src.circumferenceHistory) ? src.circumferenceHistory : [];
+      const histMap = {};
+      histSrc.forEach(e => { if (!e || !/^\d{4}-\d{2}-\d{2}$/.test(e.date)) return;
+        const vals = {}; const vs = e.values && typeof e.values === "object" ? e.values : {};
+        Object.keys(circRanges).forEach(k => { const v = Number(vs[k]);
+          if (v >= circRanges[k][0] && v <= circRanges[k][1]) vals[k] = Math.round(v*10)/10; });
+        if (Object.keys(vals).length) histMap[e.date] = { date: e.date, values: vals }; });
+      const circumferenceHistory = Object.values(histMap).sort((a,b)=>a.date<b.date?-1:1).slice(-500);
+      return { heightCm: h >= 80 && h <= 250 ? Math.round(h*10)/10 : null, weights, circumferences, circumferenceHistory, updatedAt: Number(src.updatedAt||0) };
     }
     /* v57 visualizzatore corporeo 3D rotabile 360 (riferimento
        body-visualizer, senza parte gialla): mesh procedurale Canvas,
@@ -10905,6 +10925,34 @@
       requestAnimationFrame(draw);
     }
 
+    /* v60 cronologia corpo: interpolazione morbida peso/circonferenze */
+    function bodyTimelineAt(m, ms) {
+      const ws = m.weights || [];
+      let kg = null;
+      if (ws.length) {
+        const t = w => periodParseIso(w.date).getTime();
+        if (ms <= t(ws[0])) kg = ws[0].kg;
+        else if (ms >= t(ws[ws.length-1])) kg = ws[ws.length-1].kg;
+        else for (let i = 1; i < ws.length; i++) if (ms <= t(ws[i])) {
+          const f = (ms - t(ws[i-1])) / Math.max(1, t(ws[i]) - t(ws[i-1]));
+          kg = ws[i-1].kg + (ws[i].kg - ws[i-1].kg) * f; break; }
+      }
+      const hist = m.circumferenceHistory || [];
+      const circ = {};
+      const keys = new Set([...Object.keys(m.circumferences || {}),
+        ...hist.flatMap(e => Object.keys(e.values || {}))]);
+      keys.forEach(k => {
+        const pts = hist.filter(e => e.values && e.values[k] > 0)
+          .map(e => ({ t: periodParseIso(e.date).getTime(), v: e.values[k] }));
+        if (!pts.length) { if (m.circumferences && m.circumferences[k]) circ[k] = m.circumferences[k]; return; }
+        if (ms <= pts[0].t) circ[k] = pts[0].v;
+        else if (ms >= pts[pts.length-1].t) circ[k] = pts[pts.length-1].v;
+        else for (let i = 1; i < pts.length; i++) if (ms <= pts[i].t) {
+          const f = (ms - pts[i-1].t) / Math.max(1, pts[i].t - pts[i-1].t);
+          circ[k] = pts[i-1].v + (pts[i].v - pts[i-1].v) * f; break; }
+      });
+      return { kg: kg === null ? null : Math.round(kg*10)/10, circ };
+    }
     function bodyBmi(m) {
       const w = m && m.weights.length ? m.weights[m.weights.length-1].kg : null;
       return (w && m.heightCm) ? Math.round(w / Math.pow(m.heightCm/100,2) * 10) / 10 : null;
@@ -11677,7 +11725,16 @@
       document.removeEventListener("keydown",bodyMeasuresEsc);bodyMeasuresOpen=false;bodyHistoryOpen=false;bodyWindowOffset=0;bodyHeightEditOpen=false;bodyCircOpen=false;
     }
     async function saveBodyMeasures(next,msg){
-      if(!("circumferences" in next))next={...next,circumferences:(personalData.bodyMeasures||{}).circumferences};
+      const prev=normalizeBodyMeasures(personalData.bodyMeasures);
+      if(!("circumferences" in next))next={...next,circumferences:prev.circumferences};
+      if(!("circumferenceHistory" in next))next={...next,circumferenceHistory:prev.circumferenceHistory};
+      /* v60: snapshot circonferenze con data a ogni salvataggio cambiato */
+      const circChanged=JSON.stringify(next.circumferences||{})!==JSON.stringify(prev.circumferences||{});
+      if(circChanged&&next.circumferences&&Object.keys(next.circumferences).length){
+        const todayIso=getTodayIsoKey();
+        next={...next,circumferenceHistory:[...(next.circumferenceHistory||[]).filter(e=>e.date!==todayIso),
+          {date:todayIso,values:{...next.circumferences}}]};
+      }
       const clean=normalizeBodyMeasures({...next,updatedAt:Date.now()});
       personalData.bodyMeasures=clean;renderBodyMeasures();refreshWorkoutsWidgetOnly();
       await saveOwnPersonalData({bodyMeasures:clean},{successMessage:msg||"Misure salvate ✓"});
@@ -11855,6 +11912,26 @@
       const rangeWord={G:"del giorno",S:"della settimana",M:"del mese","6M":"dei 6 mesi",A:"dell'anno"}[bodyMeasuresRange];
       const fmtKg=v=>String(v).replace(".",",");
       const draftKg=edit?edit.kg:(latest?latest.kg:"");
+      /* v60 cronologia corpo A */
+      const tlDates=[...m.weights.map(w=>w.date),...(m.circumferenceHistory||[]).map(e=>e.date)].sort();
+      const tlEndMs=tlDates.length?periodParseIso(tlDates[tlDates.length-1]).getTime():periodParseIso(today).getTime();
+      const tlSpanDays={all:null,"3M":92,"6M":183,"1A":365}[bodyTimelineRange];
+      let tlStartMs=tlDates.length?periodParseIso(tlDates[0]).getTime():tlEndMs;
+      if(tlSpanDays)tlStartMs=Math.max(tlStartMs,tlEndMs-tlSpanDays*86400000);
+      if(bodyTimelineMs===null||bodyTimelineMs>tlEndMs||bodyTimelineMs<tlStartMs)bodyTimelineMs=tlEndMs;
+      const tlAt=bodyTimelineAt(m,bodyTimelineMs);
+      const tlIso=new Date(bodyTimelineMs).toISOString().slice(0,10);
+      const tlBmi=(tlAt.kg&&m.heightCm)?tlAt.kg/Math.pow(m.heightCm/100,2):null;
+      const tlHtml=m.weights.length>1?`<div class="bm-timeline" id="bmTimeline">
+          <div class="bm-timeline-head"><span class="bm-timeline-date" id="bmTimelineDate">${periodFormatDay(tlIso,true)}</span>
+          <span class="bm-timeline-kg" id="bmTimelineKg">${tlAt.kg?fmtKg(tlAt.kg)+" kg":""}${tlBmi?" · IMC "+tlBmi.toFixed(1).replace(".",","):""}</span></div>
+          <input type="range" id="bmTimelineSlider" min="${tlStartMs}" max="${tlEndMs}" step="86400000" value="${bodyTimelineMs}"
+            aria-label="Cronologia corpo: scorri per vedere il corpo nel tempo">
+          <div class="bm-timeline-ends"><span>${periodFormatDay(new Date(tlStartMs).toISOString().slice(0,10),true)}</span><span>${periodFormatDay(new Date(tlEndMs).toISOString().slice(0,10),true)}</span></div>
+          <div class="bm-timeline-ranges" role="group" aria-label="Periodo cronologia">
+            ${[["all","Tutto"],["1A","1 anno"],["6M","6 mesi"],["3M","3 mesi"]].map(([r,label])=>`<button type="button" data-bm-timeline-range="${r}" class="${bodyTimelineRange===r?"active":""}">${label}</button>`).join("")}
+          </div>
+        </div>`:"";
       const draftDate=edit?edit.date:today;
       ov.innerHTML=`<div class="period-shell">
         <div class="period-head"><div class="period-kicker-top">MISURE CORPOREE · SOLO TUE</div>
@@ -11904,15 +11981,32 @@
           </form>
         </div>`:""}
         <div class="bm-body">
-          <div class="bm-body-stage"><div class="bm-body-figure" id="bmBodyFigure">${bodyFigureHtml(m,null,{sex:currentUser==="samuele"?"male":"female"})}</div></div>
-          <div class="bm-body-caption">${m.heightCm&&latest?`<b>${fmtKg(m.heightCm)} cm</b> · <b>${fmtKg(latest.kg)} kg</b>${bmi?` · IMC <b>${bmi.toFixed(1).replace(".",",")}</b>`:""}`:"Aggiungi altezza e peso per proporzionarla"}</div>
+          <div class="bm-body-stage"><div class="bm-body-figure" id="bmBodyFigure">${bodyFigureHtml(tlAt.kg?{...m,weights:[{id:"tl",date:tlIso,kg:tlAt.kg}]}:m,tlAt.circ,{sex:currentUser==="samuele"?"male":"female"})}</div></div>
+          ${tlHtml}
+          ${tlHtml?"":`<div class="bm-body-caption">${m.heightCm&&latest?`<b>${fmtKg(m.heightCm)} cm</b> · <b>${fmtKg(latest.kg)} kg</b>${bmi?` · IMC <b>${bmi.toFixed(1).replace(".",",")}</b>`:""}`:"Aggiungi altezza e peso per proporzionarla"}</div>`}
           <button type="button" class="bm-circ-toggle" id="bmCircToggleBtn" aria-haspopup="dialog" aria-controls="bodyCircOverlay">
             <span>Misure del corpo</span><span>Facoltative ›</span></button>
         </div>
         <button type="button" class="bm-show-all" id="bmShowAllBtn"><span>Mostra tutti i dati</span><span aria-hidden="true">›</span></button>
       </div>`;
       document.getElementById("bmCloseBtn").onclick=closeBodyMeasures;
-      bindBodyFigure(ov,m,null,{sex:currentUser==="samuele"?"male":"female"});
+      bindBodyFigure(ov,tlAt.kg?{...m,weights:[{id:"tl",date:tlIso,kg:tlAt.kg}]}:m,tlAt.circ,{sex:currentUser==="samuele"?"male":"female"});
+      const tlSlider=document.getElementById("bmTimelineSlider");
+      if(tlSlider)tlSlider.addEventListener("input",()=>{
+        bodyTimelineMs=Number(tlSlider.value);
+        const at=bodyTimelineAt(m,bodyTimelineMs);
+        const iso=new Date(bodyTimelineMs).toISOString().slice(0,10);
+        const fig=document.querySelector("#bmBodyFigure [data-bm-body-figure]");
+        if(fig&&fig._bmUpdate)fig._bmUpdate(at.kg?{...m,weights:[{id:"tl",date:iso,kg:at.kg}]}:m,at.circ,{sex:currentUser==="samuele"?"male":"female"});
+        const dEl=document.getElementById("bmTimelineDate");if(dEl)dEl.textContent=periodFormatDay(iso,true);
+        const kEl=document.getElementById("bmTimelineKg");
+        const b2=(at.kg&&m.heightCm)?at.kg/Math.pow(m.heightCm/100,2):null;
+        if(kEl)kEl.textContent=(at.kg?fmtKg(at.kg)+" kg":"")+(b2?" · IMC "+b2.toFixed(1).replace(".",","):"");
+        const tl=document.getElementById("bmTimeline");
+        if(tl){tl.dataset.date=iso;tl.dataset.kg=at.kg||"";tl.dataset.waist=at.circ.waist?Math.round(at.circ.waist*10)/10:"";}
+      });
+      ov.querySelectorAll("[data-bm-timeline-range]").forEach(b=>b.onclick=()=>{
+        bodyTimelineRange=b.dataset.bmTimelineRange;bodyTimelineMs=null;renderBodyMeasures();});
       ov.querySelectorAll("[data-bm-range]").forEach(b=>b.onclick=()=>{bodyMeasuresRange=b.dataset.bmRange;bodyWindowOffset=0;renderBodyMeasures();});
       const bmShift=(dir)=>{const next=Math.min(0,bodyWindowOffset+dir);
         if(next===bodyWindowOffset)return;bodyWindowOffset=next;renderBodyMeasures();};
