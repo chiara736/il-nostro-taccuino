@@ -1,7 +1,7 @@
 /* Taccuino - cache offline della pagina, dei moduli Firebase e delle
    risorse essenziali. v37 offline + v36 push: shell servita subito
    dalla cache e aggiornata in background. */
-const CACHE_NAME = "taccuino-offline-shell-v50";
+const CACHE_NAME = "taccuino-offline-shell-v51";
 const APP_SHELL = new URL("./index.html", self.registration.scope).href;
 const FIREBASE_MODULES = [
   "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js",
@@ -128,9 +128,14 @@ self.addEventListener("fetch", (event) => {
         .then((fresh) => putIfOk(cache, APP_SHELL, fresh))
         .catch(() => null);
       if (cached) {
-        /* Shell subito, aggiornamento in background: niente attesa
-           rete lenta all'apertura. La nuova shell vale dal prossimo
-           avvio (o ricaricamento). */
+        /* v51: online la shell nuova arriva subito (rete con breve
+           attesa), offline/lenta si apre dalla cache. Cosi' gli
+           aggiornamenti pubblicati si vedono alla prima riapertura. */
+        const fresh = await Promise.race([
+          update,
+          new Promise((resolve) => setTimeout(() => resolve(null), 1500))
+        ]);
+        if (fresh) return fresh;
         event.waitUntil(update);
         return cached;
       }

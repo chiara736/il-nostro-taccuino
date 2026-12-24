@@ -7266,6 +7266,25 @@
     .bm-overlay .period-discreet-actions{margin-top:12px}
     .bm-show-all{display:flex;justify-content:space-between;align-items:center;text-align:left;padding:15px 2px 4px}
     @media(max-width:380px){.bm-fluid-head .bm-avg b{font-size:36px}.bm-kg-wrap input{width:66px;font-size:22px}.bm-step-btn{width:34px;height:34px}.bm-date-chip{font-size:14px}}
+
+    /* v51 Misure grafico continuo + layer isolato + aggiunta sobria */
+    html.period-open,body.period-open{overflow:hidden!important;overscroll-behavior:none}
+    .period-overlay{overscroll-behavior:contain;touch-action:pan-y}
+    .bm-chart-wrap{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+    .bm-chart-wrap svg{display:block;width:100%;height:auto;overflow:hidden}
+    .bm-y-label{font-size:10px;fill:var(--ink-muted);font-weight:700}
+    .bm-grid-line{stroke:rgba(140,140,130,.22);stroke-width:1}
+    .bm-fluid-period .bm-period-label{flex:1;overflow:hidden;text-overflow:ellipsis}
+    .bm-add{margin-top:20px;padding-top:16px;border-top:1px solid var(--border)}
+    body[data-theme="dark"] .bm-add{border-color:rgba(220,210,185,.20)}
+    .bm-add-line{display:flex;align-items:baseline;gap:12px}
+    .bm-add-when{font-size:11px;font-weight:900;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-muted);white-space:nowrap}
+    .bm-kg-wrap{flex:1;justify-content:flex-end;gap:5px;border-bottom:1px solid rgba(143,174,139,.55);padding-bottom:3px}
+    .bm-kg-wrap input{width:92px;font-size:30px;text-align:right}
+    .bm-kg-wrap span{font-size:16px;color:var(--ink-muted)}
+    .bm-save{flex:none;width:auto;margin:0;padding:10px 18px;border:1px solid rgba(143,174,139,.65);border-radius:999px;background:rgba(143,174,139,.20);color:inherit;box-shadow:none;font:inherit;font-size:14px;font-weight:800;cursor:pointer}
+    body[data-theme="dark"] .bm-save{background:rgba(169,201,155,.16);border-color:rgba(169,201,155,.55);color:#f3ebd8}
+    .bm-edit-cancel{display:block;margin:10px auto 0;background:none;border:0;color:var(--ink-muted);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
     /* Allenamenti A dashboard fluida: superficie unica topografica */
     .widget-card[data-widget="workouts"]{background:
       repeating-radial-gradient(ellipse 420px 240px at 92% 0%,transparent 0 26px,rgba(154,106,53,.10) 26px 27px,transparent 27px 54px),
@@ -7672,8 +7691,18 @@
         && (location.protocol === "https:"
           || location.hostname === "localhost"
           || location.hostname === "127.0.0.1")) {
+      var hadController = !!navigator.serviceWorker.controller;
+      navigator.serviceWorker.addEventListener("controllerchange", function () {
+        if (!hadController) return;
+        try {
+          if (sessionStorage.getItem("taccuino-sw-reloaded")) return;
+          sessionStorage.setItem("taccuino-sw-reloaded", "1");
+        } catch (_) {}
+        location.reload();
+      });
       window.__taccuinoSwRegistration = navigator.serviceWorker
-        .register("./sw.js", { scope: "./" })
+        .register("./sw.js", { scope: "./", updateViaCache: "none" })
+        .then(function (reg) { if (reg) reg.update().catch(function () {}); return reg; })
         .catch((err) => {
           console.warn("Service worker offline non registrato:", err);
           return null;
@@ -10789,7 +10818,7 @@
         document.body.appendChild(overlay);
       }
       overlay.classList.remove("hidden");
-      document.body.classList.add("period-open");
+      document.body.classList.add("period-open");document.documentElement.classList.add("period-open");
       document.addEventListener("keydown",periodEscHandler);
       renderPeriodOverlay();
       overlay.scrollTop = 0;
@@ -10798,7 +10827,7 @@
     function closePeriod() {
       const overlay = document.getElementById("periodOverlay");
       if (overlay) overlay.remove();
-      document.body.classList.remove("period-open");
+      document.body.classList.remove("period-open");document.documentElement.classList.remove("period-open");
       document.removeEventListener("keydown",periodEscHandler);
       periodHistoryOpen=false;
       periodSelectedDay = "";
@@ -11187,13 +11216,13 @@
       if(!ov){ov=document.createElement("section");ov.id="bodyMeasuresOverlay";ov.className="period-overlay bm-overlay";
         ov.setAttribute("role","dialog");ov.setAttribute("aria-modal","true");ov.setAttribute("aria-label","Misure corporee");
         document.body.appendChild(ov);}
-      document.body.classList.add("period-open");
+      document.body.classList.add("period-open");document.documentElement.classList.add("period-open");
       document.addEventListener("keydown",bodyMeasuresEsc);
       renderBodyMeasures();ov.scrollTop=0;
     }
     function closeBodyMeasures(){
       const ov=document.getElementById("bodyMeasuresOverlay");if(ov)ov.remove();
-      document.body.classList.remove("period-open");
+      document.body.classList.remove("period-open");document.documentElement.classList.remove("period-open");
       document.removeEventListener("keydown",bodyMeasuresEsc);bodyMeasuresOpen=false;bodyHistoryOpen=false;bodyWindowOffset=0;bodyHeightEditOpen=false;
     }
     async function saveBodyMeasures(next,msg){
@@ -11224,25 +11253,35 @@
         const avgV=visible.length?Math.round(visible.reduce((a,w)=>a+w.kg,0)/visible.length*10)/10:null;
         const label=offsetFloat===0&&size===1?"Oggi":size===1?periodFormatDay(endIso,true)
           :`${periodFormatDay(fromIso)} – ${periodFormatDay(endIso,true)}`;
-        let svg="";
-        const near=m.weights.filter(w=>{const t=periodParseIso(w.date).getTime();
-          return t>=fromMs-size*86400000&&t<=endMs+size*86400000;});
-        if(near.length>1&&visible.length){
-          const allKs=m.weights.map(w=>w.kg),mn=Math.min(...allKs)-1,mx=Math.max(...allKs)+1;
-          const span=Math.max(86400000,endMs-fromMs);
-          const X=w=>((periodParseIso(w.date).getTime()-fromMs)/span*306+7).toFixed(1);
-          const Y=w=>(115-(w.kg-mn)/(mx-mn)*100).toFixed(1);
-          svg=`<svg class="bm-chart" viewBox="0 0 320 130" role="img" aria-label="Grafico andamento peso">
-          ${[0,1,2].map(i=>`<line x1="0" x2="320" y1="${15+i*50}" y2="${15+i*50}" stroke="rgba(140,140,130,.25)"/>`).join("")}
-          <polyline points="${near.map(w=>`${X(w)},${Y(w)}`).join(" ")}" fill="none" stroke="#c49a4a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-          ${near.map(w=>`<circle cx="${X(w)}" cy="${Y(w)}" r="3.5" fill="#173325" stroke="#c49a4a" stroke-width="2" data-bm-date="${w.date}" data-bm-kg="${w.kg}"/>`).join("")}</svg>`;
-        }
         const deltaV=visible.length>1?Math.round((visible[visible.length-1].kg-visible[0].kg)*10)/10:null;
-        return{svg,avg:avgV,label,from:fromIso,end:endIso,visible,delta:deltaV};
+        return{avg:avgV,label,from:fromIso,end:endIso,visible,delta:deltaV};
       };
+      /* Grafico unico: TUTTI i punti in un solo gruppo SVG traslato
+         con transform durante il pan (niente rebuild DOM a ogni frame).
+         La linea collega anche punti fuori finestra; clip sul plot. */
+      const bmPlot={w:320,h:150,left:4,right:292,top:14,bottom:128};
+      const bmYDomain=(()=>{
+        if(!m.weights.length)return[50,70];
+        const ks=m.weights.map(w=>w.kg);
+        const lo=Math.min(50,Math.floor(Math.min(...ks)/5)*5);
+        const hi=Math.max(65,Math.ceil(Math.max(...ks)/5)*5);
+        return[lo,hi];
+      })();
+      const bmTickStep=(bmYDomain[1]-bmYDomain[0])>30?10:5;const bmTicks=[];for(let v=bmYDomain[0];v<=bmYDomain[1];v+=bmTickStep)bmTicks.push(v);
+      const bmPxDay=(bmPlot.right-bmPlot.left)/Math.max(1,size-1);
+      const bmX0=w=>bmPlot.right-(periodParseIso(today).getTime()-periodParseIso(w.date).getTime())/86400000*bmPxDay;
+      const bmY=w=>bmPlot.bottom-(w.kg-bmYDomain[0])/(bmYDomain[1]-bmYDomain[0])*(bmPlot.bottom-bmPlot.top);
+      const bmTickY=v=>bmPlot.bottom-(v-bmYDomain[0])/(bmYDomain[1]-bmYDomain[0])*(bmPlot.bottom-bmPlot.top);
+      const bmChartSvg=m.weights.length?`<svg class="bm-chart" viewBox="0 0 ${bmPlot.w} ${bmPlot.h}" role="img" aria-label="Grafico andamento peso">
+        <defs><clipPath id="bmPlotClip"><rect x="${bmPlot.left}" y="0" width="${bmPlot.right-bmPlot.left}" height="${bmPlot.h}"/></clipPath></defs>
+        ${bmTicks.map(v=>`<line class="bm-grid-line" x1="${bmPlot.left}" x2="${bmPlot.right}" y1="${bmTickY(v).toFixed(1)}" y2="${bmTickY(v).toFixed(1)}"/><text class="bm-y-label" x="${bmPlot.right+6}" y="${(bmTickY(v)+3.5).toFixed(1)}">${v}</text>`).join("")}
+        <g clip-path="url(#bmPlotClip)"><g id="bmChartGroup">
+        ${m.weights.length>1?`<polyline points="${m.weights.map(w=>`${bmX0(w).toFixed(1)},${bmY(w).toFixed(1)}`).join(" ")}" fill="none" stroke="#c49a4a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`:""}
+        ${m.weights.map(w=>`<circle cx="${bmX0(w).toFixed(1)}" cy="${bmY(w).toFixed(1)}" r="10" fill="transparent" data-bm-hit="1" data-bm-date="${w.date}" data-bm-kg="${w.kg}"/><circle cx="${bmX0(w).toFixed(1)}" cy="${bmY(w).toFixed(1)}" r="3.5" fill="#173325" stroke="#c49a4a" stroke-width="2" pointer-events="none"/>`).join("")}
+        </g></g></svg>`:"";
       const bmView=bmChartAt(bodyWindowOffset);
       const end=bmView.end,from=bmView.from,inRange=bmView.visible;
-      const periodLabel=bmView.label,avg=bmView.avg,chart=bmView.svg;
+      const periodLabel=bmView.label,avg=bmView.avg,chart=bmChartSvg;
       const edit=m.weights.find(w=>w.id===bodyMeasureEditId);
       if(bodyHistoryOpen){
         ov.innerHTML=`<div class="period-shell">
@@ -11288,24 +11327,18 @@
           <button type="button" id="bmNextWindowBtn" aria-label="Periodo successivo" ${bodyWindowOffset>=0?"disabled":""}>›</button>
           <span class="bm-swipe-hint">scorri sul grafico</span>
         </div>
-        <div class="bm-chart-wrap" id="bmChartWrap">${chart||`<p class="period-small">${inRange.length?"Un solo peso in questo periodo.":"Nessun peso in questo periodo."}</p>`}
+        <div class="bm-chart-wrap" id="bmChartWrap">${chart||`<p class="period-small">Nessun peso ancora.</p>`}
           ${chart?`<div class="bm-chart-dates"><span id="bmDateFrom">${periodFormatDay(from)}</span><span id="bmDateEnd">${periodFormatDay(end)}</span></div>`:""}
         </div>
         <div class="bm-latest"><b>${latest?(latest.date===today?"Oggi ":"Ultimo peso ")+fmtKg(latest.kg)+" kg":"Nessun peso ancora"}</b>
           <span id="bmDeltaVal">${delta!==null?(delta>0?"+":"")+fmtKg(delta)+" kg nel periodo":(latest?periodFormatDay(latest.date,true):"")}</span></div>
         <form class="bm-add" id="bmWeightForm">
-          <div class="bm-add-row">
-            <div class="bm-stepper">
-              <button type="button" class="bm-step-btn" id="bmStepDown" aria-label="Togli 0,1 kg">−</button>
-              <label class="bm-kg-wrap"><input type="text" id="bmKg" inputmode="decimal" autocomplete="off" aria-label="${edit?"Modifica peso in kg":"Peso in kg"}" value="${draftKg?fmtKg(draftKg):""}" placeholder="0,0"><span>kg</span></label>
-              <button type="button" class="bm-step-btn plus" id="bmStepUp" aria-label="Aggiungi 0,1 kg">+</button>
-            </div>
-            <label class="bm-date-chip"><span id="bmDateLabel">${periodFormatDay(draftDate).replace(/ (gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre)$/,m=>" "+m.trim().slice(0,3))}</span>
-              <input type="date" id="bmDate" aria-label="Data della misura" required max="${today}" value="${draftDate}"></label>
+          <div class="bm-add-line">
+            <span class="bm-add-when">${edit?periodFormatDay(edit.date,true):"Oggi"}</span>
+            <label class="bm-kg-wrap"><input type="text" id="bmKg" inputmode="decimal" autocomplete="off" aria-label="${edit?"Modifica peso in kg":"Peso di oggi in kg"}" value="${draftKg?fmtKg(draftKg):""}" placeholder="0,0"><span>kg</span></label>
+            <button type="submit" class="bm-save">${edit?"Salva":"Salva"}</button>
           </div>
-          <button type="submit" class="period-register-btn bm-save">${edit?"Salva modifica":"Salva misura"}</button>
-          <div class="bm-add-hint">Stepper 0,1 kg · tocca il numero per scrivere</div>
-          ${edit?`<button type="button" class="period-cancel" id="bmEditCancel">Annulla modifica</button>`:""}
+          ${edit?`<button type="button" class="bm-edit-cancel" id="bmEditCancel">Annulla modifica</button>`:""}
         </form>
         <div class="period-discreet-actions"><button type="button" id="bmImportToggleBtn">Importa storico</button></div>
         ${bodyImportOpen?`<div class="period-card">
@@ -11334,34 +11367,36 @@
       /* Pan continuo: linea/punti/assi scorrono col dito, media e
          intervallo aggiornati durante lo scroll; snap morbido alla
          finestra intera al rilascio. Verticale = scroll pagina. */
-      let bmPan=null,bmRaf=0,bmScrubX=null;
-      const bmHideScrub=()=>{bmScrubX=null;
+      let bmPan=null,bmRaf=0,bmScrub=null;
+      const bmGroup=chartWrap.querySelector("#bmChartGroup");
+      const bmPlotW=bmPlot.right-bmPlot.left;
+      const bmSetTransform=(offsetFloat)=>{
+        if(bmGroup)bmGroup.setAttribute("transform",`translate(${(-offsetFloat*bmPlotW).toFixed(2)} 0)`);
+      };
+      bmSetTransform(bodyWindowOffset);
+      const bmHideScrub=()=>{bmScrub=null;
         chartWrap.querySelectorAll(".bm-scrub-line,.bm-scrub-tip").forEach(e=>e.remove());};
-      const bmUpdateScrub=()=>{
-        if(bmScrubX===null)return;
-        const svgEl=chartWrap.querySelector("svg.bm-chart");if(!svgEl)return;
-        const w=chartWrap.clientWidth||320;
-        let best=null,bestD=1e9;
-        svgEl.querySelectorAll("circle[data-bm-date]").forEach(c=>{
-          const cx=Number(c.getAttribute("cx"))/320*w;
-          const d=Math.abs(cx-bmScrubX);
-          if(d<bestD){bestD=d;best={cx,date:c.getAttribute("data-bm-date"),kg:c.getAttribute("data-bm-kg")};}
-        });
-        if(!best){bmHideScrub();return;}
+      const bmShowScrub=(clientX,offsetFloat)=>{
+        const rect=chartWrap.getBoundingClientRect();const w=rect.width||320;
+        const scale=w/bmPlot.w;let best=null,bestD=1e9;
+        m.weights.forEach(wt=>{
+          const cx=(bmX0(wt)-offsetFloat*bmPlotW)*scale;
+          const d=Math.abs(cx-(clientX-rect.left));
+          if(d<bestD){bestD=d;best={cx,date:wt.date,kg:wt.kg};}});
+        if(!best||bestD>48){bmHideScrub();return null;}
+        bmScrub=best;
         let line=chartWrap.querySelector(".bm-scrub-line");
         if(!line){line=document.createElement("div");line.className="bm-scrub-line";chartWrap.appendChild(line);}
         let tip=chartWrap.querySelector(".bm-scrub-tip");
         if(!tip){tip=document.createElement("div");tip.className="bm-scrub-tip";chartWrap.appendChild(tip);}
         line.style.left=best.cx+"px";
         tip.innerHTML=`<b>${String(best.kg).replace(".",",")} kg</b> · ${periodFormatDay(best.date,true)}`;
-        tip.style.left=Math.max(64,Math.min(w-64,best.cx))+"px";
+        tip.style.left=Math.max(70,Math.min(w-70,best.cx))+"px";
+        return best;
       };
       const bmApplyOffset=(offsetFloat)=>{
+        bmSetTransform(offsetFloat);
         const v=bmChartAt(offsetFloat);
-        const svgEl=chartWrap.querySelector("svg.bm-chart");
-        if(svgEl&&v.svg){const tmp=document.createElement("div");tmp.innerHTML=v.svg;
-          svgEl.replaceWith(tmp.firstElementChild);}
-        bmUpdateScrub();
         const avgEl=document.getElementById("bmAvgVal");
         if(avgEl)avgEl.textContent=v.avg?fmtKg(v.avg)+" kg":"—";
         const labEl=document.getElementById("bmPeriodLabel");
@@ -11370,43 +11405,39 @@
         if(df)df.textContent=periodFormatDay(v.from);
         if(de)de.textContent=periodFormatDay(v.end);
         const dEl=document.getElementById("bmDeltaVal");
-        if(dEl&&v.delta!==null)dEl.textContent=(v.delta>0?"+":"")+fmtKg(v.delta)+" kg nel periodo";
+        if(dEl)dEl.textContent=v.delta!==null?(v.delta>0?"+":"")+fmtKg(v.delta)+" kg nel periodo":"";
         const nextBtn=document.getElementById("bmNextWindowBtn");
         if(nextBtn)nextBtn.disabled=offsetFloat>=-0.001;
         const prevBtn=document.getElementById("bmPrevWindowBtn");
         if(prevBtn)prevBtn.disabled=offsetFloat<=minOffset+0.001;
         return v;
       };
-      const bmPanStart=(x,y)=>{
+      chartWrap.addEventListener("pointerdown",e=>{
         cancelAnimationFrame(bmRaf);
-        bmScrubX=x-chartWrap.getBoundingClientRect().left;bmUpdateScrub();
-        bmPan={x0:x,y0:y,offset0:bodyWindowOffset,offset:bodyWindowOffset,lock:null,width:chartWrap.clientWidth||320};
-      };
-      const bmPanMove=(x,y)=>{
-        if(!bmPan)return false;
-        const dx=x-bmPan.x0,dy=y-bmPan.y0;
-        if(!bmPan.lock){
-          bmScrubX=x-chartWrap.getBoundingClientRect().left;bmUpdateScrub();
-          if(Math.abs(dx)<8&&Math.abs(dy)<8)return false;
-          bmPan.lock=Math.abs(dx)>=Math.abs(dy)?"h":"v";
-          if(bmPan.lock==="h")chartWrap.classList.add("bm-panning");
-        }
-        if(bmPan.lock!=="h"){bmHideScrub();return false;}
-        bmScrubX=x-chartWrap.getBoundingClientRect().left;
+        bmPan={id:e.pointerId,x0:e.clientX,y0:e.clientY,offset0:bodyWindowOffset,offset:bodyWindowOffset,moved:false,width:chartWrap.clientWidth||320};
+        try{chartWrap.setPointerCapture(e.pointerId);}catch(_){}
+        bmShowScrub(e.clientX,bodyWindowOffset);
+      });
+      chartWrap.addEventListener("pointermove",e=>{
+        if(!bmPan||e.pointerId!==bmPan.id)return;
+        const dx=e.clientX-bmPan.x0;
+        if(Math.abs(dx)>6)bmPan.moved=true;
+        if(!bmPan.moved){bmShowScrub(e.clientX,bmPan.offset);return;}
+        chartWrap.classList.add("bm-panning");
         bmPan.offset=Math.max(minOffset,Math.min(0,bmPan.offset0-dx/bmPan.width));
+        const off=bmPan.offset,cx=e.clientX;
         cancelAnimationFrame(bmRaf);
-        const off=bmPan.offset;
-        bmRaf=requestAnimationFrame(()=>bmApplyOffset(off));
-        return true;
-      };
-      const bmPanEnd=()=>{
-        if(!bmPan)return;
-        const wasH=bmPan.lock==="h",fromOff=bmPan.offset;
-        bmPan=null;chartWrap.classList.remove("bm-panning");bmHideScrub();
-        if(!wasH)return;
+        bmRaf=requestAnimationFrame(()=>{bmApplyOffset(off);bmShowScrub(cx,off);});
+      });
+      const bmPanFinish=(e,cancelled)=>{
+        if(!bmPan||e.pointerId!==bmPan.id)return;
+        const wasMoved=bmPan.moved,fromOff=bmPan.offset;
+        bmPan=null;chartWrap.classList.remove("bm-panning");
+        if(cancelled){bmHideScrub();return;}
+        if(!wasMoved){bmShowScrub(e.clientX,bodyWindowOffset);return;}
         const target=Math.max(minOffset,Math.min(0,Math.round(fromOff)));
         bodyWindowOffset=target;
-        const t0=performance.now(),dur=240;
+        const t0=performance.now(),dur=320;
         const step=(t)=>{
           const k=Math.min(1,(t-t0)/dur),ease=1-Math.pow(1-k,3);
           bmApplyOffset(fromOff+(target-fromOff)*ease);
@@ -11414,46 +11445,13 @@
         };
         cancelAnimationFrame(bmRaf);bmRaf=requestAnimationFrame(step);
       };
-      chartWrap.addEventListener("touchstart",e=>{
-        bmPanStart(e.touches[0].clientX,e.touches[0].clientY);},{passive:true});
-      chartWrap.addEventListener("touchmove",e=>{
-        if(bmPanMove(e.touches[0].clientX,e.touches[0].clientY))e.preventDefault();
-      },{passive:false});
-      chartWrap.addEventListener("touchend",e=>{
-        const t=e.changedTouches&&e.changedTouches[0];
-        if(t&&bmPan&&!bmPan.lock)bmPanMove(t.clientX,t.clientY);
-        bmPanEnd();},{passive:true});
-      chartWrap.addEventListener("touchcancel",()=>bmPanEnd(),{passive:true});
-      chartWrap.addEventListener("pointerdown",e=>{
-        if(e.pointerType==="touch")return;
-        bmPanStart(e.clientX,e.clientY);
-        try{chartWrap.setPointerCapture(e.pointerId);}catch(_){}
-      });
-      chartWrap.addEventListener("pointermove",e=>{
-        if(e.pointerType==="touch")return;
-        bmPanMove(e.clientX,e.clientY);
-      });
-      chartWrap.addEventListener("pointerup",e=>{
-        if(e.pointerType==="touch")return;
-        if(bmPan&&!bmPan.lock)bmPanMove(e.clientX,e.clientY);
-        bmPanEnd();});
-      chartWrap.addEventListener("pointercancel",e=>{
-        if(e.pointerType==="touch")return;bmPanEnd();});
+      chartWrap.addEventListener("pointerup",e=>bmPanFinish(e,false));
+      chartWrap.addEventListener("pointercancel",e=>bmPanFinish(e,true));
       const bmKgInput=document.getElementById("bmKg");
       const bmParseKg=()=>Number(String(bmKgInput.value).trim().replace(",","."));
-      const bmStep=dir=>{const cur=bmParseKg();const base=cur>20&&cur<400?cur:(latest?latest.kg:60);
-        const next=Math.min(399.9,Math.max(20.1,Math.round((base+dir*0.1)*10)/10));
-        bmKgInput.value=String(next).replace(".",",");};
-      document.getElementById("bmStepDown").onclick=()=>bmStep(-1);
-      document.getElementById("bmStepUp").onclick=()=>bmStep(1);
-      bmKgInput.addEventListener("blur",()=>{const v=bmParseKg();
-        if(v>20&&v<400)bmKgInput.value=String(Math.round(v*10)/10).replace(".",",");});
-      const bmDateInput=document.getElementById("bmDate");
-      bmDateInput.addEventListener("change",()=>{
-        if(periodParseIso(bmDateInput.value))document.getElementById("bmDateLabel").textContent=periodFormatDay(bmDateInput.value).replace(/ (gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre)$/,m=>" "+m.trim().slice(0,3));});
       document.getElementById("bmWeightForm").onsubmit=async e=>{e.preventDefault();
-        const kg=Math.round(bmParseKg()*10)/10,date=bmDateInput.value;
-        if(!(kg>20&&kg<400)||!periodParseIso(date)||date>today){showToast("Controlla peso e data.");return;}
+        const kg=Math.round(bmParseKg()*10)/10,date=edit?edit.date:today;
+        if(!(kg>20&&kg<400)||!periodParseIso(date)||date>today){showToast("Controlla il peso.");return;}
         let weights=[...m.weights];
         if(edit)weights=weights.map(w=>w.id===edit.id?{...w,kg,date}:w);
         else weights.push({id:date+"-"+Date.now(),date,kg});
