@@ -10749,24 +10749,63 @@
         let z = mesh.pos[j + 2] + delta[j + 2] * w + mesh.dMuscle[j + 2] * mf;
         /* Scala regionale dolce dalle circonferenze (y in metri, figura 1.70). */
         const yn = y / 1.70;
-        let f = 1;
-        f *= 1 + (P.neckF - 1) * band(yn, 0.86, 0.045) * Math.max(0, 1 - Math.max(0, Math.abs(x) - 0.06) / 0.06);
-        f *= 1 + (P.shouldersF - 1) * band(yn, 0.79, 0.05) * (0.35 + 0.65 * Math.max(0, 1 - Math.max(0, Math.abs(x) - 0.17) / 0.10));
-        f *= 1 + (P.chestF - 1) * band(yn, 0.72, 0.07) * (0.25 + 0.75 * Math.max(0, 1 - Math.max(0, Math.abs(x) - 0.15) / 0.10));
-        f *= 1 + (P.underbustF - 1) * band(yn, 0.665, 0.045) * (0.2 + 0.8 * Math.max(0, 1 - Math.max(0, Math.abs(x) - 0.15) / 0.10));
-        f *= 1 + (P.waistF - 1) * band(yn, 0.60, 0.085) * (0.2 + 0.8 * Math.max(0, 1 - Math.max(0, Math.abs(x) - 0.14) / 0.10));
-        f *= 1 + (P.lowerBellyF - 1) * band(yn, 0.555, 0.07) * (0.2 + 0.8 * Math.max(0, 1 - Math.max(0, Math.abs(x) - 0.15) / 0.10));
-        f *= 1 + (P.hipDipsF - 1) * band(yn, 0.53, 0.06) * (0.3 + 0.7 * Math.max(0, 1 - Math.max(0, Math.abs(x) - 0.15) / 0.10));
-        f *= 1 + (P.hipsF - 1) * band(yn, 0.51, 0.105) * (0.3 + 0.7 * Math.max(0, 1 - Math.max(0, Math.abs(x) - 0.15) / 0.10));
         const legW = Math.min(1, Math.max(0, (Math.abs(x) - 0.02) / 0.05)) * Math.max(0, 1 - Math.max(0, Math.abs(x) - 0.14) / 0.07);
-        f *= 1 + (P.thighF - 1) * band(yn, 0.40, 0.15) * legW;
-        f *= 1 + (P.calfF - 1) * band(yn, 0.20, 0.12) * legW;
         const armW = Math.min(1, Math.max(0, (Math.abs(x) - 0.15) / 0.09));
-        f *= 1 + (P.armF - 1) * armW;
+        /* v71: contributi regionali NON moltiplicati. Vita, pancia
+           bassa, hip dips e fianchi si sovrappongono: moltiplicandoli
+           la scala locale arrivava a ~1,7 a IMC alto (glutei a
+           mensola, pancia a punta). Estremo morbido pesato: vale la
+           zona dominante, le vicine sfumano la transizione. */
+        const regionDeltas = [
+          (P.neckF - 1) * band(yn, 0.86, 0.045) * Math.max(0, 1 - Math.max(0, Math.abs(x) - 0.06) / 0.06),
+          (P.shouldersF - 1) * band(yn, 0.79, 0.05) * (0.35 + 0.65 * Math.max(0, 1 - Math.max(0, Math.abs(x) - 0.17) / 0.10)),
+          (P.chestF - 1) * band(yn, 0.72, 0.07) * (0.25 + 0.75 * Math.max(0, 1 - Math.max(0, Math.abs(x) - 0.15) / 0.10)),
+          (P.underbustF - 1) * band(yn, 0.665, 0.045) * (0.2 + 0.8 * Math.max(0, 1 - Math.max(0, Math.abs(x) - 0.15) / 0.10)),
+          (P.waistF - 1) * band(yn, 0.60, 0.085) * (0.2 + 0.8 * Math.max(0, 1 - Math.max(0, Math.abs(x) - 0.14) / 0.10)),
+          (P.lowerBellyF - 1) * band(yn, 0.555, 0.07) * (0.2 + 0.8 * Math.max(0, 1 - Math.max(0, Math.abs(x) - 0.15) / 0.10)),
+          (P.hipDipsF - 1) * band(yn, 0.53, 0.06) * (0.3 + 0.7 * Math.max(0, 1 - Math.max(0, Math.abs(x) - 0.15) / 0.10)),
+          (P.hipsF - 1) * band(yn, 0.51, 0.105) * (0.3 + 0.7 * Math.max(0, 1 - Math.max(0, Math.abs(x) - 0.15) / 0.10)),
+          (P.thighF - 1) * band(yn, 0.40, 0.15) * legW,
+          (P.calfF - 1) * band(yn, 0.20, 0.12) * legW,
+          (P.armF - 1) * armW
+        ];
+        let extremeDelta = 0;
+        for (const d of regionDeltas) if (Math.abs(d) > Math.abs(extremeDelta)) extremeDelta = d;
+        let deltaWeight = 0, weightedDelta = 0;
+        for (const d of regionDeltas) {
+          const q = (d - extremeDelta) / 0.045;
+          const weight = Math.exp(-q * q);
+          deltaWeight += weight; weightedDelta += d * weight;
+        }
+        const f = 1 + (deltaWeight ? weightedDelta / deltaWeight : 0);
         const legCx = Math.sign(x) * 0.09 * legW * Math.max(0, 1 - Math.max(0, yn - 0.44) / 0.12);
         const cx = Math.sign(x) * 0.27 * armW + legCx * (1 - armW);
         let ox = cx + (x - cx) * f;
-        let oz = z * f;
+        /* v71 profilo: la scala regionale resta piena in larghezza,
+           ma in profondita' le bande sovrapposte (vita/pancia bassa/
+           hip dips/fianchi) non devono moltiplicarsi: prima a IMC
+           alto nascevano glutei a mensola ("culo a papera") e pancia
+           a punta. Dietro, nella banda glutea, la profondita' cresce
+           molto meno della larghezza; davanti resta piu' presente ma
+           distribuita. Entrambi i sessi, tutta la gamma. */
+        const gluteBand = band(yn, 0.515, 0.14);
+        const backness = Math.min(1, Math.max(0, -z / 0.085));
+        const frontness = Math.min(1, Math.max(0, z / 0.085));
+        const abdomenBand = band(yn, 0.585, 0.20);
+        let depthRatio = 0.78;
+        depthRatio -= gluteBand * backness * (P.male ? 0.30 : 0.24);
+        depthRatio += abdomenBand * frontness * 0.18;
+        depthRatio = Math.min(0.96, Math.max(0.24, depthRatio));
+        let oz = z * (1 + (f - 1) * depthRatio);
+        /* Compressione dolce della sola sporgenza posteriore del
+           morph peso: il profilo resta tondo e continuo verso
+           schiena e coscia, senza scalino sotto i glutei. */
+        if (z < 0) {
+          const rear = Math.min(1, Math.max(0, (P.bmi - 23) / 11));
+          const hipRear = Math.max(rear, Math.min(1, Math.max(0, P.hipsF - 1) * 2.2));
+          oz *= 1 - hipRear * gluteBand * backness * (P.male ? 0.08 : 0.06);
+          oz += hipRear * gluteBand * backness * backness * 0.010;
+        }
         /* v59 distribuzione realistica: eccesso IMC/circonferenze non
            uniforme ma pancia in avanti, fianchi/cosce/braccia e
            viso/collo morbidi. Muscolo gia' azzerato se sovrappeso. */
@@ -10779,10 +10818,13 @@
              fianchi, sporgenza frontale ridotta e molto allargata. */
           const belly = Math.max(excess, Math.max(0, P.waistF - 1) * 1.1, Math.max(0, P.lowerBellyF - 1) * 1.1);
           const front = Math.min(1, Math.max(0, z / 0.10));
-          oz *= 1 + belly * 0.10 * band(yn, 0.615, 0.17) * torsoW;
-          oz += belly * (P.male ? 0.038 : 0.024) * band(yn, 0.615, 0.17) * front * front * torsoW;
-          oz += Math.max(0, P.chestF - 1) * 0.020 * band(yn, 0.72, 0.10) * front * torsoW;
-          oz -= Math.max(excess, Math.max(0, P.hipsF - 1)) * 0.004 * band(yn, 0.51, 0.13) * Math.min(1, Math.max(0, -z / 0.10)) * torsoW;
+          /* v71: addome alto IMC largo e rotondo, non a punta:
+             banda verticale piu' ampia, esponente frontale dolce,
+             sporgenza aggiunta ridotta (la profondita' base e' gia'
+             separata dalla larghezza sopra). */
+          oz *= 1 + belly * 0.065 * band(yn, 0.585, 0.20) * torsoW;
+          oz += belly * (P.male ? 0.027 : 0.018) * band(yn, 0.585, 0.20) * Math.pow(front, 1.35) * torsoW;
+          oz += Math.max(0, P.chestF - 1) * 0.016 * band(yn, 0.72, 0.10) * front * torsoW;
         }
         if (yn > 0.845 && Math.abs(x) < 0.13) {
           const soft = excess * 0.075 + Math.max(0, P.neckF - 1) * 0.35;
