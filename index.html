@@ -10650,16 +10650,20 @@
          da IMC + circonferenze; sovrappeso -> morph peso morbido,
          muscolo/defnizione azzerati. Entrambi i sessi. */
       const ss=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
-      let muscleF=ss(16.5,20.5,bmi)*(1-ss(25.5,29,bmi));
+      let muscleF=ss(15,21.5,bmi); /* v66 salita muscolo dolce, niente salti per kg */
       let muscleCap=male?0.55:0.30;
       const waistH=circ.waist?circ.waist/heightCm:null;
       if(waistH!==null){muscleF*=1-ss(0.50,0.58,waistH); if(waistH<=0.46)muscleCap=male?0.80:0.45;}
       if(circ.chest&&circ.waist){const diff=circ.chest-circ.waist;
         muscleF*=ss(-2,10,diff); if(diff>=12&&bmi<26)muscleCap=male?0.85:0.45;}
-      if(bmi>=27)muscleF*=Math.max(0,1-(bmi-27)/3);
-      /* v64: sovrappeso senza prove dalle circonferenze = niente
-         definizione muscolare (riferimenti 175x85 e 168x80). */
-      if(bmi>=27&&!(waistH!==null&&waistH<=0.50)&&!(circ.chest&&circ.waist&&circ.chest-circ.waist>=12))muscleF=0;
+      /* v64/v66: sovrappeso senza prove dalle circonferenze = niente
+         definizione muscolare (riferimenti 175x85 e 168x80), sfumata
+         in continuo IMC 20.3->27.8 (con prove 22.5->31): prima
+         azzeramento secco a IMC 27, salto 0,417 tra un kg e l'altro
+         nella verifica tutte altezze 150-200 x pesi 50-110. */
+      if((waistH!==null&&waistH<=0.50)||(circ.chest&&circ.waist&&circ.chest-circ.waist>=12))
+        muscleF*=1-ss(22.5,31,bmi);
+      else muscleF*=1-ss(20.3,27.8,bmi);
       muscleF=Math.round(clamp(muscleF,0,1)*muscleCap*1000)/1000;
       return { male, heightCm, bmi, muscleF,
         neckF: blend(zoneF(0.006,0.94,1.10), circ.neck, heightCm * 0.21),
