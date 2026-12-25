@@ -7683,7 +7683,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
     .bm-latest{margin-top:10px;justify-content:flex-end}
     .bm-latest[hidden]{display:none}
     .bm-body{margin-top:18px;padding-top:14px}
-    .bm-body-empty .bm-3d-stage{height:360px}
+    .bm-body-empty .bm-3d-stage{height:332px}
     .bm-overlay .period-shell{padding-bottom:24px}
 
 </style>
@@ -12822,6 +12822,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
             <button type="submit">Salva</button></form>`
           :`<button type="button" class="bm-height-value" id="bmHeightValueBtn" title="Tocca per modificare l'altezza" aria-label="Altezza ${m.heightCm?fmtKg(m.heightCm)+" centimetri":"da aggiungere"}. Tocca per modificare">${m.heightCm?"altezza "+fmtKg(m.heightCm)+" cm":"altezza da aggiungere"}</button>`}</div>
         </div>
+        <p class="period-small" style="font-style:italic;margin-top:6px">Queste misure sono un diario, non un controllo.</p>
         ${m.weights.length?`<div class="bm-fluid-period">
           <button type="button" id="bmPrevWindowBtn" aria-label="Periodo precedente">‹</button>
           <span class="bm-period-label" id="bmPeriodLabel">${escapeHtml(periodLabel)}</span>
