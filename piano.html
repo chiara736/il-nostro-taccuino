@@ -772,7 +772,7 @@ main{padding-bottom:12px!important}
         <div class="vault-modal">
           <div class="eyebrow">Il tuo archivio</div>
           <h3 id="vaultModalTitle">Accedi o registrati</h3>
-          <p style="font-size:12px;color:var(--muted);margin-bottom:14px">Prima volta: crea l'account con il codice invito.</p>
+          <p style="font-size:12px;color:var(--muted);margin-bottom:14px">Accedi con email e password del vecchio Piano: i tuoi spartiti vengono recuperati qui.</p>
           <div class="vault-field">
             <label for="vaultEmailInput">Email</label>
             <input id="vaultEmailInput" type="email" autocomplete="username" placeholder="La tua email">
@@ -809,6 +809,7 @@ main{padding-bottom:12px!important}
         <div>
           <div class="empty-title">Nessuno spartito</div>
           <div class="empty-copy">Carica un PDF, una foto o un MIDI.</div>
+          <button class="btn secondary small" id="recoverPianoBtn" type="button" style="margin-top:14px">Recupera dal vecchio Piano</button>
         </div>
       </div>
 
@@ -1309,12 +1310,32 @@ function noteFromMidi(midi) {
 let pianoInstrument = null;
 let fallbackCtx = null;
 let audioMode = 'loading';
+/* iOS: il contesto audio va creato/sbloccato DENTRO il tocco, in modo
+   sincrono. Crearlo in idle (fuori dal gesto) lo lascia 'suspended' e
+   resume() dopo un await non lo sblocca piu': note mute. */
+let sharedAudioCtx = null, audioUnlocked = false;
+function ensureAudioCtxSync() {
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (_) {}
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  if (!AudioCtx) return null;
+  if (!sharedAudioCtx) sharedAudioCtx = new AudioCtx();
+  if (sharedAudioCtx.state === 'suspended' || sharedAudioCtx.state === 'interrupted') {
+    try { sharedAudioCtx.resume(); } catch (_) {}
+  }
+  if (!audioUnlocked) {
+    audioUnlocked = true;
+    try {
+      const buf = sharedAudioCtx.createBuffer(1, 1, 22050);
+      const src = sharedAudioCtx.createBufferSource(); src.buffer = buf;
+      src.connect(sharedAudioCtx.destination); src.start(0);
+    } catch (_) {}
+  }
+  return sharedAudioCtx;
+}
 
 function playFallbackTone(midi, durationSec = 1.2) {
-  const AudioCtx = window.AudioContext || window.webkitAudioContext;
-  if (!AudioCtx) return;
-  if (!fallbackCtx) fallbackCtx = new AudioCtx();
-  if (fallbackCtx.state === 'suspended') fallbackCtx.resume();
+  fallbackCtx = ensureAudioCtxSync();
+  if (!fallbackCtx) return;
 
   const now = fallbackCtx.currentTime;
   const freq = 440 * Math.pow(2, (midi - 69) / 12);
@@ -1351,8 +1372,8 @@ function initPianoAudio() {
   if (pianoAudioPromise) return pianoAudioPromise;
   pianoAudioPromise = (async () => {
     try {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      const ctx = new AudioCtx();
+      const ctx = ensureAudioCtxSync();
+      if (!ctx) throw new Error('no audio');
       const smplrModule = await import('https://esm.sh/smplr@0.12.2');
       const piano = new smplrModule.SplendidGrandPiano(ctx);
       await piano.load;
@@ -1366,22 +1387,18 @@ function initPianoAudio() {
   return pianoAudioPromise;
 }
 
-async function triggerSound(midi, durationSec = 1.4) {
-  /* Tasti Impara: suono reale del pianoforte (campioni), non il tono
-     sintetico. Se i campioni non sono ancora pronti li aspettiamo
-     (max 5s), il sintetico resta solo ripiego senza rete. */
-  if (audioMode !== 'smplr') {
-    await Promise.race([initPianoAudio(), new Promise(r => setTimeout(r, 5000))]);
-  }
+function triggerSound(midi, durationSec = 1.4) {
+  /* Sblocco sincrono dentro il tocco (iOS), poi: campioni reali se
+     pronti; se stanno ancora caricando, suona subito il ripiego
+     invece di restare muto aspettando fuori dal gesto. */
+  ensureAudioCtxSync();
   if (audioMode === 'smplr' && pianoInstrument) {
     try {
-      if (pianoInstrument.ctx.state === 'suspended') {
-        await pianoInstrument.ctx.resume();
-      }
       pianoInstrument.piano.start({ note: midi, velocity: 88, duration: durationSec });
       return;
     } catch (_) {}
   }
+  initPianoAudio();
   playFallbackTone(midi, durationSec);
 }
 
@@ -4681,6 +4698,7 @@ async function pullCloud() {
     buildKeyboard();
   }
   const _p = persistLibrary; persistLibrary = _origPersistLibrary; persistLibrary(); persistLibrary = _p;
+  if (!currentScoreState.id && savedLibrary.length) loadSavedRecordIntoWorkspace(savedLibrary[0]);
   renderLibraryBar(); applyVaultUIState();
 }
 async function pushCloud() {
@@ -4714,6 +4732,7 @@ async function authAction(create) {
 }
 function openVault() { vaultErrorMsg.textContent = ''; vaultModal.classList.add('open'); setTimeout(() => vaultEmailInput.focus(), 50); }
 openVaultBtn.addEventListener('click', openVault);
+document.getElementById('recoverPianoBtn')?.addEventListener('click', openVault);
 headerAuthBtn?.addEventListener('click', () => { if (syncUser) switchView('scores'); else openVault(); });
 vaultModal.addEventListener('click', e => { if (e.target === vaultModal) vaultModal.classList.remove('open'); });
 document.getElementById('closeVaultBtn').addEventListener('click', () => vaultModal.classList.remove('open'));
@@ -4748,11 +4767,25 @@ window.addEventListener('offline', onlineStatus);
 // Inizializzazione completa
 buildKeyboard();
 restoreLibrary();
+/* Il Taccuino puo' inviare l'archivio (locale+vecchio sito+sincronizzato)
+   anche dopo l'apertura: il precaricamento puo' partire prima che i dati
+   personali siano arrivati, e senza questo passaggio restava vuoto. */
+window.addEventListener('message', (e) => {
+  if (e.origin !== location.origin) return;
+  const d = e.data || {};
+  if (d.type !== 'taccuino-piano-library' || d.user !== window.__pianoUser || !d.library) return;
+  const before = savedLibrary.length;
+  mergeLibrary(Array.isArray(d.library.library) ? d.library.library : []);
+  if (savedLibrary.length) {
+    if (!currentScoreState.id) loadSavedRecordIntoWorkspace(savedLibrary[0]);
+    if (savedLibrary.length !== before) persistLibrary(); else { renderLibraryBar(); }
+  }
+});
+try { if (window.parent !== window) window.parent.postMessage({ type: 'taccuino-piano-ready', user: window.__pianoUser }, location.origin); } catch (_) {}
 updateSelectionUI('iniziale');
 /* Audio pesante (campioni): parte al primo tocco, non blocca l'apertura */
-(function(){var started=false;function go(){if(started)return;started=true;initPianoAudio();}
-['pointerdown','keydown','touchstart'].forEach(function(ev){window.addEventListener(ev,go,{once:true,passive:true});});
-if('requestIdleCallback' in window) requestIdleCallback(go,{timeout:6000}); else setTimeout(go,6000);})();
+(function(){function go(){ensureAudioCtxSync();initPianoAudio();}
+['pointerdown','keydown','touchstart'].forEach(function(ev){window.addEventListener(ev,go,{passive:true});});})();
 </script>
 </body>
 </html>

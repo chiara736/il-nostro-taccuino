@@ -23771,7 +23771,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       const section = document.getElementById("pianoSection");
       if (!frame || !currentUser) return;
       if (!preloadOnly && section) section.hidden = false;
-      if (pianoFrameUser === currentUser && frame.src) return;
+      if (pianoFrameUser === currentUser && frame.src) { sendPianoLibraryToFrame(); return; }
       pianoFrameUser = currentUser;
       try {
         /* Trasferimento in blocco: unisci vecchio sito Piano Studio
@@ -23795,6 +23795,22 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       } catch (_) {}
       frame.src = "piano.html?u=" + encodeURIComponent(currentUser);
     }
+    function sendPianoLibraryToFrame() {
+      try {
+        const frame = document.getElementById("pianoFrame");
+        if (!frame || !frame.contentWindow || !currentUser) return;
+        const key = "piano_studio_library_v10__" + currentUser;
+        const parse = (v) => { try { return v ? JSON.parse(v) : null; } catch (_) { return null; } };
+        let merged = parse(localStorage.getItem(key));
+        if (currentUser === "chiara") merged = mergePianoLibrary(parse(localStorage.getItem("piano_studio_library_v10")), merged);
+        const saved = personalData && personalData.pianoStudio;
+        if (saved && saved.library) merged = mergePianoLibrary(saved.library, merged);
+        if (merged && merged.library && merged.library.length) {
+          localStorage.setItem(key, JSON.stringify(merged));
+          frame.contentWindow.postMessage({ type: "taccuino-piano-library", user: currentUser, library: merged }, location.origin);
+        }
+      } catch (_) {}
+    }
     /* Precarica Piano in idle dopo l'accesso: apertura senza lag */
     let pianoPreloadScheduled = false;
     function schedulePianoPreload() {
@@ -23807,6 +23823,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
     window.addEventListener("message", (e) => {
       if (e.origin !== location.origin) return;
       const d = e.data || {};
+      if (d.type === "taccuino-piano-ready" && currentUser && d.user === currentUser) { sendPianoLibraryToFrame(); return; }
       if (d.type !== "taccuino-piano-save" || !currentUser || d.user !== currentUser || !d.payload) return;
       clearTimeout(pianoSaveTimer);
       pianoSaveTimer = setTimeout(() => {
