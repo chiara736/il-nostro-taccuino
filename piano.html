@@ -674,7 +674,7 @@ html[data-theme="dark"] .home-staff svg text{fill:#a9c4a4}
    if(v==null && window.__pianoUser==='chiara' && typeof key==='string' && key.indexOf('piano_studio')===0){
      var legacy=origGet.call(this,key); if(legacy!=null){ origSet.call(this,k(key),legacy); return legacy; } }
    return v; };
- Storage.prototype.removeItem=function(key){ return origRemove.call(this,k(key)); };
+ Storage.prototype.removeItem=function(key){ var r=origRemove.call(this,k(key)); if(k(key)!==key) origRemove.call(this,key); return r; };
 })();
 </script>
 <style>
@@ -783,6 +783,7 @@ main{padding-bottom:12px!important}
       <div class="home-under-list">
         <button type="button" id="homeNewBlankBtn">Nuovo vuoto</button>
         <button type="button" data-home-go="atlas">Atlante musicale ›</button>
+        <button type="button" id="homeRecoverAccountBtn">Recupera dal vecchio Piano</button>
       </div>
       <div class="home-keys" aria-hidden="true"><i style="left:24px"></i><i style="left:58px"></i><i style="left:126px"></i><i style="left:160px"></i><i style="left:194px"></i><i style="left:262px"></i><i style="left:296px"></i><i style="left:364px"></i><i style="left:398px"></i><i style="left:432px"></i><i style="left:500px"></i><i style="left:534px"></i><i style="left:602px"></i><i style="left:636px"></i></div>
       <div class="home-foot"><span id="homeSyncMeta">Archivio locale</span><span>Offline pronto</span></div>
@@ -1131,6 +1132,10 @@ main{padding-bottom:12px!important}
         <option value="76">76 tasti</option>
         <option value="88">88 tasti</option>
       </select>
+    </div>
+    <div class="settings-row">
+      <label>Account recupero<small id="settingsAccountMeta">Vecchio Piano, per recuperare gli spartiti</small></label>
+      <button class="btn secondary small" id="settingsAccountBtn" type="button">Accedi</button>
     </div>
     <div class="settings-row">
       <label for="sheetEventsPerRow">Note per riga<small>Nello spartito e nel PDF</small></label>
@@ -4732,6 +4737,12 @@ function applyVaultUIState() {
   openVaultBtn.style.display = syncUser ? 'none' : 'inline-flex';
   if (headerAuthBtn) { headerAuthBtn.textContent = syncUser ? '✓ Account' : 'Accedi'; headerAuthBtn.setAttribute('aria-label', syncUser ? ('Account attivo: ' + syncUser.email) : 'Accedi o registrati per sincronizzare'); }
   lockVaultBtn.style.display = syncUser ? 'inline-flex' : 'none';
+  const homeAcc = document.getElementById('homeRecoverAccountBtn');
+  if (homeAcc) homeAcc.textContent = syncUser ? ('Esci dall\'account recupero (' + syncUser.email + ')') : 'Recupera dal vecchio Piano';
+  const setAcc = document.getElementById('settingsAccountBtn');
+  if (setAcc) setAcc.textContent = syncUser ? 'Esci' : 'Accedi';
+  const setMeta = document.getElementById('settingsAccountMeta');
+  if (setMeta) setMeta.textContent = syncUser ? syncUser.email : 'Vecchio Piano, per recuperare gli spartiti';
   syncNowBtn.disabled = !syncUser;
   onlineStatus();
 }
@@ -4815,6 +4826,15 @@ lockVaultBtn.addEventListener('click', async () => {
   try { await api('/logout', { method: 'POST', body: '{}' }); } catch (_) {}
   localStorage.removeItem(sessionKey); syncUser = null; applyVaultUIState();
 });
+async function recoverAccountAction() {
+  if (!syncUser) { openVault(); return; }
+  if (!confirm('Uscire dall\'account di recupero? Gli spartiti restano qui nel Taccuino.')) return;
+  try { await api('/logout', { method: 'POST', body: '{}' }); } catch (_) {}
+  localStorage.removeItem(sessionKey); syncUser = null; applyVaultUIState();
+  switchView('home');
+}
+document.getElementById('homeRecoverAccountBtn')?.addEventListener('click', recoverAccountAction);
+document.getElementById('settingsAccountBtn')?.addEventListener('click', () => { closeSettings(); recoverAccountAction(); });
 syncNowBtn.addEventListener('click', async () => { try { await pullCloud(); await pushCloud(); } catch (_) { onlineStatus(); } });
 const _origPersistLibrary = persistLibrary;
 persistLibrary = function () { _origPersistLibrary(); applyVaultUIState(); if (syncUser) queueSync(); else localStorage.setItem(pendingKey, '1'); };
