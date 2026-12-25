@@ -679,6 +679,38 @@ html[data-theme="dark"] .home-staff svg text{fill:#a9c4a4}
 </script>
 <style>
 #headerAuthBtn,#openVaultBtn,#lockVaultBtn,#syncNowBtn,#vaultStatusLabel,#syncStatusLabel,#homeSyncMeta{display:none!important}
+
+/* Panoramica unica: niente sezioni divise, canzone a tutta pagina con X */
+.sidebar{display:none!important}
+.layout{grid-template-columns:minmax(0,1fr)!important}
+#homeFitPanel{display:none!important}
+#scores .e1-hero{display:none!important}
+#scoreWorkspace{margin:0!important}
+.home-scores-head{font-family:Georgia,serif;font-size:clamp(24px,6vw,32px);font-weight:400;margin:34px 0 4px}
+#home .library-bar{background:transparent;border:0;box-shadow:none;padding:6px 2px;margin-bottom:6px}
+#home .library-top{margin-bottom:2px}
+#libraryHeading{font-size:12px;color:var(--muted);font-weight:600}
+.library-row{align-items:flex-start!important}
+.library-row-main{display:block!important;width:100%}
+.library-song-title{display:block;font-family:Georgia,serif;font-size:clamp(22px,6vw,28px);font-weight:400;line-height:1.15;color:var(--ink)}
+.library-song-fit{display:block;font-size:13.5px;font-weight:650;color:#5d7350;margin-top:7px}
+.library-song-fit.warn{color:var(--terra-dark)}
+.library-song-meta{display:block;font-size:12.5px;color:var(--muted);margin-top:3px;line-height:1.45}
+.library-row .mini-keys{display:block;margin-top:10px}
+.library-more-btn{flex:0 0 auto;margin-top:2px}
+.home-under-list{display:flex;gap:22px;flex-wrap:wrap;margin:14px 2px 4px}
+.home-under-list button{border:0;background:transparent;padding:6px 0;color:var(--terra-dark);font-size:13.5px;text-decoration:underline;text-underline-offset:4px}
+#scoresEmptyState{margin-top:14px}
+#scoreWorkspace .studio-toolbar>div:first-child{flex:1;min-width:0}.score-title-row{width:100%}
+.song-close-btn{margin-left:auto;width:42px;height:42px;border-radius:50%;border:1.5px solid var(--line);background:transparent;color:var(--ink);font-size:17px;display:grid;place-items:center;flex:0 0 auto}
+.song-close-btn:hover{border-color:var(--terra);color:var(--terra-dark)}
+.view-close-row{display:flex;justify-content:flex-end;margin-bottom:6px}
+#scoreWorkspace .studio-toolbar{align-items:flex-start}
+#loadedFileName{font-family:Georgia,serif;font-size:clamp(30px,8vw,42px);font-weight:400;line-height:1.05}
+html[data-theme="dark"] .library-song-title{color:var(--ink)}
+html[data-theme="dark"] .library-song-fit{color:#b7c79b}
+@media print{#home .library-bar{display:none!important}}
+
 /* Niente scorrimento a vuoto: niente rimbalzo oltre il contenuto */
 html,body{overscroll-behavior-y:none}
 .app{min-height:0}
@@ -730,12 +762,27 @@ main{padding-bottom:12px!important}
           <g stroke="#2e2620" stroke-width="2"><line x1="272" y1="104" x2="272" y2="46"/><line x1="422" y1="92" x2="422" y2="38"/><line x1="562" y1="80" x2="562" y2="30"/><line x1="672" y1="68" x2="672" y2="26"/></g>
         </svg>
       </div>
-      <div class="home-section-label">Archivio e studio</div>
-      <div class="home-rows">
-        <button class="home-row" type="button" data-home-go="scores"><span class="home-row-num">01</span><span class="home-row-title">I miei spartiti</span><span class="home-row-meta" id="homeLastScore">il tuo archivio</span><span class="home-row-arrow">›</span></button>
-        <button class="home-row" type="button" data-home-go="learn"><span class="home-row-num">02</span><span class="home-row-title">Impara a suonarlo</span><span class="home-row-meta">mano destra e sinistra</span><span class="home-row-arrow">›</span></button>
-        <button class="home-row" type="button" data-home-go="atlas"><span class="home-row-num">03</span><span class="home-row-title">Atlante musicale</span><span class="home-row-meta">chiavi, figure, pause</span><span class="home-row-arrow">›</span></button>
-        <button class="home-row" type="button" data-home-go="pianola"><span class="home-row-num">04</span><span class="home-row-title">La mia pianola</span><span class="home-row-meta" id="homeKeysMeta">61 tasti</span><span class="home-row-arrow">›</span></button>
+      <h2 class="home-scores-head">I miei spartiti</h2>
+      <div id="homeScoreList">
+      <div class="library-bar" id="libraryBar" style="display:none">
+        <div class="library-top">
+          <span class="selected-meta"><strong id="libraryHeading">Archivio locale</strong></span>
+          <input id="librarySearchInput" class="library-search" type="search" placeholder="Cerca..." aria-label="Cerca brano nell'archivio">
+        </div>
+        <div id="libraryList" class="library-list"></div><button class="library-load-more" id="libraryLoadMoreBtn" type="button">Carica un altro spartito…</button>
+      </div>
+
+      <div class="paper-preview" id="scoresEmptyState">
+        <div>
+          <div class="empty-title">Nessuno spartito</div>
+          <div class="empty-copy">Carica un PDF, una foto o un MIDI.</div>
+          <button class="btn secondary small" id="recoverPianoBtn" type="button" style="margin-top:14px">Recupera dal vecchio Piano</button>
+        </div>
+      </div>
+      </div>
+      <div class="home-under-list">
+        <button type="button" id="homeNewBlankBtn">Nuovo vuoto</button>
+        <button type="button" data-home-go="atlas">Atlante musicale ›</button>
       </div>
       <div class="home-keys" aria-hidden="true"><i style="left:24px"></i><i style="left:58px"></i><i style="left:126px"></i><i style="left:160px"></i><i style="left:194px"></i><i style="left:262px"></i><i style="left:296px"></i><i style="left:364px"></i><i style="left:398px"></i><i style="left:432px"></i><i style="left:500px"></i><i style="left:534px"></i><i style="left:602px"></i><i style="left:636px"></i></div>
       <div class="home-foot"><span id="homeSyncMeta">Archivio locale</span><span>Offline pronto</span></div>
@@ -797,21 +844,6 @@ main{padding-bottom:12px!important}
         </div>
       </div>
 
-      <div class="library-bar" id="libraryBar" style="display:none">
-        <div class="library-top">
-          <span class="selected-meta"><strong id="libraryHeading">Archivio locale</strong></span>
-          <input id="librarySearchInput" class="library-search" type="search" placeholder="Cerca..." aria-label="Cerca brano nell'archivio">
-        </div>
-        <div id="libraryList" class="library-list"></div><button class="library-load-more" id="libraryLoadMoreBtn" type="button">Carica un altro spartito…</button>
-      </div>
-
-      <div class="paper-preview" id="scoresEmptyState">
-        <div>
-          <div class="empty-title">Nessuno spartito</div>
-          <div class="empty-copy">Carica un PDF, una foto o un MIDI.</div>
-          <button class="btn secondary small" id="recoverPianoBtn" type="button" style="margin-top:14px">Recupera dal vecchio Piano</button>
-        </div>
-      </div>
 
       <div id="scoreWorkspace" style="display:none">
         <div class="card">
@@ -820,6 +852,7 @@ main{padding-bottom:12px!important}
               <div class="score-title-row">
                 <h2 id="loadedFileName" style="margin-bottom:4px">Spartito caricato</h2>
                 <button id="renameScoreBtn" type="button" title="Rinomina brano" aria-label="Rinomina brano">✎</button>
+                <button class="song-close-btn" id="closeSongBtn" type="button" title="Torna alla panoramica" aria-label="Chiudi brano e torna alla panoramica">✕</button>
               </div>
               <p id="loadedFileMeta" style="margin:0">Pronto per l'analisi</p>
               <div class="score-correct-row">
@@ -912,7 +945,7 @@ main{padding-bottom:12px!important}
                 <input type="checkbox" id="sheetGrandStaff" checked hidden>
                 
               </div>
-                <button class="btn small" id="pdfBoxDownloadBtn" type="button">PDF</button>
+                <span id="songLearnSlot"></span><button class="btn small" id="pdfBoxDownloadBtn" type="button">PDF</button>
               </div>
             </div>
             <div id="printableSheetRows" class="pdf-rows-container"></div>
@@ -929,6 +962,7 @@ main{padding-bottom:12px!important}
     </section>
 
     <section class="view" id="atlas">
+      <div class="view-close-row"><button class="song-close-btn" type="button" data-close-view="home" aria-label="Chiudi Atlante e torna alla panoramica">✕</button></div>
       <div class="eyebrow">Il nostro riferimento musicale</div>
       <h1>Atlante musicale</h1>
       <div class="grid">
@@ -974,6 +1008,7 @@ main{padding-bottom:12px!important}
     </section>
 
     <section class="view" id="learn">
+      <div class="view-close-row"><button class="song-close-btn" type="button" id="closeLearnBtn" aria-label="Chiudi Impara">✕</button></div>
       <div class="e1-hero">
         <div class="e1-kicker">Piano</div>
         <h1>Impara</h1>
@@ -1112,7 +1147,9 @@ const views = [...document.querySelectorAll('.view')];
 function switchView(viewId) {
   document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === viewId));
   views.forEach(v => v.classList.toggle('active', v.id === viewId));
+  window.scrollTo(0, 0);
 }
+function backToPanoramica() { switchView('home'); }
 document.querySelectorAll('[data-view]').forEach(button => {
   button.addEventListener('click', () => switchView(button.dataset.view));
 });
@@ -1232,6 +1269,20 @@ document.querySelectorAll('[data-home-go]').forEach(button => {
     if (go === 'pianola') { openSettings(); return; }
     switchView(go);
   });
+});
+document.getElementById('closeSongBtn')?.addEventListener('click', backToPanoramica);
+document.querySelectorAll('[data-close-view]').forEach(b => b.addEventListener('click', () => switchView(b.dataset.closeView)));
+document.getElementById('closeLearnBtn')?.addEventListener('click', () => {
+  let hasSong = false; try { hasSong = !!(currentScoreState && currentScoreState.id); } catch (_) {}
+  switchView(hasSong ? 'scores' : 'home');
+});
+document.getElementById('homeNewBlankBtn')?.addEventListener('click', () => document.getElementById('newBlankScoreBtn')?.click());
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (document.getElementById('settingsModal')?.classList.contains('open')) return;
+  const active = document.querySelector('.view.active')?.id;
+  if (active === 'scores' || active === 'atlas') backToPanoramica();
+  else if (active === 'learn') document.getElementById('closeLearnBtn')?.click();
 });
 function updateHomeMeta() {
   const keys = [49,61,76,88].includes(Number(localStorage.getItem('piano_studio_keyboard_keys'))) ? Number(localStorage.getItem('piano_studio_keyboard_keys')) : 61;
@@ -2096,6 +2147,7 @@ const loadedFileMetaEl = document.getElementById('loadedFileMeta');
 const omrStatusText = document.getElementById('omrStatusText');
 const musicXmlOutput = document.getElementById('musicXmlOutput');
 const sendToLearnBtn = document.getElementById('sendToLearnBtn');
+document.getElementById('songLearnSlot')?.appendChild(sendToLearnBtn);
 const exportNoteSheetPdfBtn = document.getElementById('exportNoteSheetPdfBtn');
 const highContrastToggle = document.getElementById('highContrastToggle');
 
@@ -2325,15 +2377,21 @@ function renderLibraryBar() {
   const heading = document.getElementById('libraryHeading');
   if (!savedLibrary.length) {
     bar.style.display = 'none';
+    const empty = document.getElementById('scoresEmptyState');
+    if (empty) empty.style.display = 'grid';
     closeAllLibraryMenus();
     return;
   }
+  const emptyStateEl = document.getElementById('scoresEmptyState');
+  if (emptyStateEl) emptyStateEl.style.display = 'none';
   bar.style.display = 'grid';
   if (typeof updateYamahaPanels === 'function') updateYamahaPanels();
   if (heading) {
-    heading.textContent = `Altri brani · ${savedLibrary.length}`;
+    heading.textContent = savedLibrary.length === 1 ? '1 brano' : `${savedLibrary.length} brani`;
   }
 
+  const topRow = bar.querySelector('.library-top');
+  if (topRow) topRow.style.display = savedLibrary.length > 6 ? '' : 'none';
   const q = (librarySearchInput?.value || '').trim().toLowerCase();
   const filtered = q
     ? savedLibrary.filter(item => (item.title || '').toLowerCase().includes(q))
@@ -2348,20 +2406,26 @@ function renderLibraryBar() {
     const active = item.id === currentScoreState.id;
     const isMenuOpen = openLibraryMenuId === item.id;
     const noteCount = Array.isArray(item.notes) ? item.notes.length : 0;
+    const fit = (typeof fitTextFor === 'function') ? fitTextFor(item.notes, '') : null;
     return `<div class="library-row ${active ? 'active' : ''} ${isMenuOpen ? 'menu-open' : ''}" data-row-id="${item.id}">
       <button type="button" class="library-row-main" data-load-score="${item.id}" title="Apri ${escapeXml(item.title)}">
-        <span class="library-row-title">${escapeXml(item.title)}</span>
-        <span class="library-row-count">${noteCount} note</span>
+        <span class="library-song-title">${escapeXml(item.title)}</span>
+        ${fit ? `<span class="library-song-fit${fit.fits ? '' : ' warn'}">${escapeXml(fit.status)}</span><span class="library-song-meta">${escapeXml(fit.meta)}</span><span class="mini-keys" data-mini-keys="${item.id}" aria-hidden="true"></span>` : `<span class="library-song-meta">${noteCount} note</span>`}
       </button>
       <button type="button" class="library-more-btn" data-menu-toggle="${item.id}" aria-label="Azioni per ${escapeXml(item.title)}" aria-expanded="${isMenuOpen ? 'true' : 'false'}" title="Opzioni brano">⋮</button>
     </div>`;
   }).join('');
+  list.querySelectorAll('[data-mini-keys]').forEach(el => {
+    const item = filtered.find(x => x.id === el.dataset.miniKeys);
+    const fit = item && fitTextFor(item.notes, '');
+    if (fit && typeof renderMiniKeys === 'function') renderMiniKeys(el, [fit.range.min, 60, fit.range.max]);
+  });
 
   list.querySelectorAll('[data-load-score]').forEach(el => {
     el.addEventListener('click', () => {
       closeAllLibraryMenus();
       const target = savedLibrary.find(x => x.id === el.dataset.loadScore);
-      if (target) loadSavedRecordIntoWorkspace(target);
+      if (target) { loadSavedRecordIntoWorkspace(target); switchView('scores'); }
     });
   });
 
@@ -2466,6 +2530,7 @@ document.getElementById('newBlankScoreBtn').addEventListener('click', () => {
   };
   loadSavedRecordIntoWorkspace(blankRecord);
   persistLibrary();
+  switchView('scores');
 });
 
 document.getElementById('renameScoreBtn').addEventListener('click', () => {
