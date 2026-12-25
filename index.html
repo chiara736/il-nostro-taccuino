@@ -7607,6 +7607,12 @@
     .period-stepper b{min-width:52px;text-align:center;font-family:'Playfair Display',Georgia,serif;font-size:17px}
     .period-settings-note{margin:10px 0 0;font-size:12px;line-height:1.4;opacity:.78}
   </style>
+<style>
+body[data-view="piano"] .hero-card,body[data-view="piano"] #todayCard,body[data-view="piano"] #preferencesSection,body[data-view="piano"] #widgetsContainer{display:none!important}
+body:not([data-view="piano"]) #pianoSection{display:none!important}
+#pianoSection{padding:4px 2px 90px}
+.bottom-nav button{flex:1}
+</style>
 </head>
 <body>
   <div id="bootCover" role="status" aria-label="Vent'anni, il nostro taccuino">
@@ -7739,9 +7745,13 @@
     </section>
 
     <div id="widgetsContainer" class="widgets-stack"></div>
+    <section id="pianoSection" aria-label="Piano" hidden>
+      <iframe id="pianoFrame" title="Piano" style="width:100%;height:calc(100dvh - 170px);border:0;border-radius:18px;background:var(--bg-paper,#fffaf0)"></iframe>
+    </section>
     <nav id="bottomNav" class="bottom-nav" aria-label="Sezioni">
       <button type="button" data-view="home" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-6.5 8 6.5M6 10v9h12v-9"/></svg><span>Home</span></button>
       <button type="button" data-view="study"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5c3-1.2 6-1.2 9 .5 3-1.700 6-1.700 9-.5V19c-3-1.200-6-1.200-9.000.5-3-1.700-6-1.700-9-.5z M12 7v12.500"/></svg><span>Studio</span></button>
+      <button type="button" data-view="piano"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM8 5v8M12 5v8M16 5v8M4 13h16"/></svg><span>Piano</span></button>
       <button type="button" data-view="workouts"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9.500v5M6 7.500v9M18 7.500v9M21 9.500v5M6 12h12"/></svg><span>Allenamenti</span></button>
     </nav>
   </main>
@@ -8786,7 +8796,8 @@
       muscleAssignments: {},
       bodyMeasures: normalizeBodyMeasures(null),
       examHistory: null,
-      flashcardDecks: []
+      flashcardDecks: [],
+      pianoStudio: null
     };
     let personalDataLoaded = false;
     let authorFilter = "all";
@@ -14467,7 +14478,8 @@
         muscleAssignments: normalizeMuscleAssignments(raw.muscleAssignments),
         bodyMeasures: normalizeBodyMeasures(raw.bodyMeasures),
         examHistory: normalizeExamHistory(raw.examHistory),
-        flashcardDecks: normalizeFlashcardDecks(raw.flashcardDecks)
+        flashcardDecks: normalizeFlashcardDecks(raw.flashcardDecks),
+        pianoStudio: (raw.pianoStudio && typeof raw.pianoStudio === "object") ? raw.pianoStudio : null
       };
       personalDataLoaded = true;
       writeLocalPersonalDataCache(personalData);
@@ -16123,7 +16135,7 @@
           periodData = { days: {}, settings: null, updatedAt: 0 };
           periodLoaded = false;
           closePeriod();
-          personalData = { universitySchedule: normalizeSinglePersonSchedule(null), workouts: {}, gymSheet: [], gymWeightHistory: {}, muscleAssignments: {}, bodyMeasures: normalizeBodyMeasures(null), examHistory: null, flashcardDecks: [] };
+          personalData = { universitySchedule: normalizeSinglePersonSchedule(null), workouts: {}, gymSheet: [], gymWeightHistory: {}, muscleAssignments: {}, bodyMeasures: normalizeBodyMeasures(null), examHistory: null, flashcardDecks: [], pianoStudio: null };
           personalDataLoaded = false;
           authorFilter = "all";
           entryDateFilter = "";
@@ -16158,7 +16170,7 @@
         periodData = { days: {}, settings: null, updatedAt: 0 };
         periodLoaded = false;
         closePeriod();
-        personalData = { universitySchedule: normalizeSinglePersonSchedule(null), workouts: {}, gymSheet: [], gymWeightHistory: {}, muscleAssignments: {}, bodyMeasures: normalizeBodyMeasures(null), examHistory: null, flashcardDecks: [] };
+        personalData = { universitySchedule: normalizeSinglePersonSchedule(null), workouts: {}, gymSheet: [], gymWeightHistory: {}, muscleAssignments: {}, bodyMeasures: normalizeBodyMeasures(null), examHistory: null, flashcardDecks: [], pianoStudio: null };
         personalDataLoaded = false;
         composerOpen = false;
         celebrationEvaluatedInSession = false;
@@ -23727,6 +23739,44 @@
       wideMarginResizeTimer = setTimeout(buildWideMarginDecor, 180);
     });
 
+
+    /* Piano nel Taccuino: stesse funzioni per Chia e Samu, dati separati
+       nel documento personale di chi guarda (personalData.pianoStudio). */
+    let pianoFrameUser = "";
+    let pianoSaveTimer = null;
+    function initPianoSection() {
+      const frame = document.getElementById("pianoFrame");
+      const section = document.getElementById("pianoSection");
+      if (!frame || !currentUser) return;
+      if (section) section.hidden = false;
+      if (pianoFrameUser === currentUser && frame.src) return;
+      pianoFrameUser = currentUser;
+      try {
+        const saved = personalData && personalData.pianoStudio;
+        if (saved && saved.library) {
+          const key = "piano_studio_library_v10__" + currentUser;
+          const local = localStorage.getItem(key);
+          let localAt = 0;
+          try { localAt = JSON.parse(local || "{}").updatedAt || 0; } catch (_) {}
+          if (!local || (saved.updatedAt || 0) > localAt) {
+            localStorage.setItem(key, JSON.stringify(saved.library));
+            const st = saved.settings || {};
+            if (st.keyboardKeys) localStorage.setItem("piano_studio_keyboard_keys__" + currentUser, String(st.keyboardKeys));
+            if (st.notesPerRow) localStorage.setItem("piano_studio_notes_per_row__" + currentUser, String(st.notesPerRow));
+          }
+        }
+      } catch (_) {}
+      frame.src = "piano.html?u=" + encodeURIComponent(currentUser);
+    }
+    window.addEventListener("message", (e) => {
+      if (e.origin !== location.origin) return;
+      const d = e.data || {};
+      if (d.type !== "taccuino-piano-save" || !currentUser || d.user !== currentUser || !d.payload) return;
+      clearTimeout(pianoSaveTimer);
+      pianoSaveTimer = setTimeout(() => {
+        try { saveOwnPersonalData({ pianoStudio: d.payload }, { silent: true }); } catch (_) {}
+      }, 800);
+    });
     const viewScroll = {};
     let currentView = "home";
     document.body.dataset.view = "home";
@@ -23739,6 +23789,7 @@
         if (b.dataset.view === view) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
       });
       window.scrollTo(0, viewScroll[view] || 0);
+      if (view === "piano") { try { initPianoSection(); } catch (_) {} }
       if (view === "home") {
         try { initOrRefreshVisitedMap(); } catch (_) {}
         try { if (typeof leafletMapInstance !== "undefined" && leafletMapInstance) leafletMapInstance.invalidateSize(); } catch (_) {}
