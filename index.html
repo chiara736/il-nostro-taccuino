@@ -7425,6 +7425,19 @@
     .bm-3d-label.left{left:0;text-align:left}
     .bm-3d-label.right{right:0;text-align:right}
 
+    /* v83 Data in alto sempre leggibile sul pannello chiaro/scuro
+       + data riga progressione pesi a contrasto pieno. */
+    .top-bar .today-stamp,.gym-detail-apphead .today-stamp{
+      background:#fffdf8!important;color:#2e2a20!important;
+      border:1px solid #d8cbb2;border-radius:12px;padding:5px 9px}
+    body[data-theme="dark"] .top-bar .today-stamp,
+    body[data-theme="dark"] .gym-detail-apphead .today-stamp{
+      background:#1e3a2b!important;color:#fff8e8!important;border-color:#5b7563}
+    .weight-row-date{color:#3f3a2e;font-weight:700}
+    body[data-theme="dark"] .weight-row-date{color:#f3ebd8}
+    .weight-row-delta.start{color:#6b5a35}
+    body[data-theme="dark"] .weight-row-delta.start{color:#e8c98a}
+
     /* v78 Mappa muscolare: figure esatte inviate da Chiara, fronte/retro, niente rotazione */
     .muscle-map-overlay{z-index:3600}
     .muscle-map-shell{width:min(100%,560px);margin:0 auto;padding:18px 16px 42px}
@@ -19837,7 +19850,6 @@
       } else if (entries.length === 1) {
         summaryHtml = `<div class="weight-summary">
             <span class="weight-chip">Punto di partenza</span>
-            <span>da oggi registriamo ogni cambio peso di questo esercizio</span>
           </div>`;
       }
 
