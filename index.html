@@ -18106,7 +18106,8 @@
        salvata per nome nel documento personale. */
     const MUSCLE_GROUPS = [
       ["chest","Pettorali","front"],["back","Dorsali","back"],["traps","Trapezio","back"],
-      ["shoulders","Spalle","front"],["biceps","Bicipiti","front"],["triceps","Tricipiti","back"],
+      ["rhomboids","Romboidi","back"],["shoulders","Spalle","front"],
+      ["reardelts","Deltoide posteriore","back"],["biceps","Bicipiti","front"],["triceps","Tricipiti","back"],
       ["forearms","Avambracci","front"],["abs","Addominali","front"],["obliques","Obliqui","front"],
       ["lowerback","Lombari","back"],["glutes","Glutei","back"],["quads","Quadricipiti","front"],
       ["adductors","Adduttori","front"],["hamstrings","Femorali","back"],["calves","Polpacci","back"]
@@ -18126,26 +18127,42 @@
       return String(name||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"")
         .replace(/[^a-z0-9]+/g," ").trim();
     }
-    /* Dizionario esercizi (nomi SmartWorkout + sinonimi comuni
-       italiano/inglese): [pattern, primario, secondari]. */
+    /* Dizionario esercizi verificato su SmartWorkout / RepCount /
+       Gymkee (primario + secondari): [pattern, primario, secondari].
+       Regole specifiche prima delle generiche (es. croci inverse
+       prima di croci, leg extension prima di squat). */
     const MUSCLE_EXERCISE_RULES = [
-      [/reverse fly|peck back inverso|pec deck inverso|aperture inverse/, "shoulders", ["traps","back"]],
+      /* Deltoide posteriore (retro) + alta schiena: reverse fly,
+         croci inverse, peck/pec deck inverso, face pull. */
+      [/reverse fly|peck back inverso|pec deck inverso|aperture inverse|croci inverse|rear delt|deltoide posteriore|alzate.*posterior/, "reardelts", ["traps","rhomboids"]],
+      [/face pull/, "reardelts", ["traps","rhomboids","biceps"]],
       [/lombari|estensione.*schiena|back extension|hyperextension|iperestension/, "lowerback", ["glutes","hamstrings"]],
-      [/adductor|adduttor|adduzion/, "adductors", ["quads","glutes"]],
+      [/adductor|adduttor|adduzion/, "adductors", ["glutes"]],
+      [/abductor|abduzion/, "glutes", ["quads"]],
       [/obliqu|russian twist|side plank|torsioni/, "obliques", ["abs"]],
-      [/hip thrust|ponte glute|glute bridge|kickback|abductor|abduzion|slanci.*glute|frog pump/, "glutes", ["hamstrings","quads"]],
-      [/stacc|deadlift|good morning|hyperextension|iperestension|back extension/, "hamstrings", ["glutes","back","forearms"]],
-      [/leg curl|femorali|nordic/, "hamstrings", ["calves","glutes"]],
-      [/squat|leg press|affond|lunge|leg extension|hack squat|step up|bulgaro|goblet|pressa/, "quads", ["glutes","hamstrings","calves"]],
+      [/hip thrust|ponte glute|glute bridge|kickback glute|slanci.*glute|frog pump/, "glutes", ["hamstrings"]],
+      [/stacco rumeno|romanian|rdl\b|good morning/, "hamstrings", ["glutes","lowerback","forearms"]],
+      [/stacc|deadlift/, "hamstrings", ["glutes","back","traps","forearms"]],
+      [/leg curl|femorali|nordic/, "hamstrings", ["calves"]],
+      [/leg extension|estension.*gambe/, "quads", []],
+      [/squat|leg press|affond|lunge|hack squat|step up|bulgaro|goblet|pressa/, "quads", ["glutes","hamstrings","calves"]],
       [/calf|polpacc|soleo|gastrocnemio/, "calves", []],
-      [/lat machine|trazion|pull ?up|chin ?up|pulldown|dorsali|remator|row\b|pulley|seal row|t bar|chest supported/, "back", ["biceps","shoulders","forearms","traps"]],
-      [/shrug|scrollat|trapezio|upright row|tirate al mento/, "traps", ["shoulders","forearms"]],
-      [/panca|bench|chest press|pectoral|pec deck|croci|fly|piegament|push ?up|dip\b|parallele|distension.*petto|cavi.*petto/, "chest", ["shoulders","triceps"]],
-      [/military|shoulder press|lento avanti|alzate lateral|lateral raise|alzate frontal|front raise|arnold|deltoid|spalle|shoulder|face pull|alzate.*90|reverse fly|croci inverse/, "shoulders", ["triceps","traps"]],
-      [/pushdown|push down|tricip|french press|skull|estension.*tricip|kick back tricip|overhead extension/, "triceps", ["shoulders","forearms"]],
-      [/curl|bicip|hammer|martello|preacher|panca scott|concentrat/, "biceps", ["forearms","shoulders"]],
-      [/avambracc|forearm|wrist curl|curl del polso|reverse curl|presa|grip/, "forearms", ["biceps"]],
+      [/lat machine|trazion|pull ?up|chin ?up|pulldown|dorsali/, "back", ["biceps","reardelts","forearms","traps"]],
+      [/remator|row\b|pulley|seal row|t bar|chest supported/, "back", ["biceps","traps","rhomboids","forearms"]],
+      [/shrug|scrollat|trapezio/, "traps", ["forearms"]],
+      [/upright row|tirate al mento/, "traps", ["shoulders","forearms"]],
+      [/panca stretta|close grip|presa stretta/, "triceps", ["chest","shoulders"]],
+      [/dip\b|parallele/, "chest", ["triceps","shoulders"]],
+      [/croci|fly|pectoral|pec deck|aperture/, "chest", ["shoulders"]],
+      [/panca|bench|chest press|piegament|push ?up|distension.*petto|cavi.*petto/, "chest", ["shoulders","triceps"]],
+      [/alzate lateral|lateral raise|alzate.*90/, "shoulders", ["traps"]],
+      [/alzate frontal|front raise/, "shoulders", ["chest","traps"]],
+      [/military|shoulder press|lento avanti|lento|arnold/, "shoulders", ["triceps","traps"]],
+      [/pushdown|push down|tricip|french press|skull|estension.*tricip|kick back tricip|overhead extension/, "triceps", []],
+      [/avambracc|forearm|wrist curl|curl del polso|reverse curl|presa|grip/, "forearms", []],
+      [/curl|bicip|hammer|martello|preacher|panca scott|concentrat/, "biceps", ["forearms"]],
       [/crunch|addomin|abs\b|plank|leg raise|sollevament.*gambe|sit ?up|mountain climber|dead bug|hollow/, "abs", ["obliques"]],
+      [/deltoid|spalle|shoulder/, "shoulders", ["traps"]],
       [/glute|glutei/, "glutes", ["hamstrings"]],
       [/petto|pettoral|chest/, "chest", ["shoulders","triceps"]],
       [/schiena|dorso|back\b/, "back", ["biceps","forearms"]],
@@ -18170,7 +18187,12 @@
     function muscleForExercise(name){
       const key=muscleExerciseKey(name);
       const manual=normalizeMuscleAssignments(personalData.muscleAssignments)[key];
-      if(manual)return {...manual,known:true,manual:true};
+      /* Correzione v81: una vecchia assegnazione manuale "spalle"
+         (fronte) per reverse fly / face pull non deve coprire il
+         deltoide posteriore corretto. */
+      const staleRearDelt=manual&&manual.primary==="shoulders"
+        &&/reverse fly|peck back inverso|pec deck inverso|aperture inverse|croci inverse|face pull/.test(key);
+      if(manual&&!staleRearDelt)return {...manual,known:true,manual:true};
       for(const [re,primary,secondary] of MUSCLE_EXERCISE_RULES)
         if(re.test(key))return {primary,secondary:[...secondary],known:true,manual:false};
       return {primary:null,secondary:[],known:false,manual:false};
