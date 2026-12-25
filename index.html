@@ -6315,11 +6315,14 @@
     #profileMenu,#stickyNoteBackdrop,#focusFullscreenOverlay,
     #calmFullscreen,#celebrationOverlay,#newYearOverlay,
     #gymSheetOverlay,#composerOverlay,#modalBackdrop,
-    #capsuleUnlockOverlay,#wrappedOverlay{
+    #capsuleUnlockOverlay,#wrappedOverlay,#periodOverlay,
+    #bodyMeasuresOverlay,#bodyCircOverlay,#bodyTimelineOverlay,
+    #muscleMapOverlay{
       isolation:isolate;overscroll-behavior:contain}
     .modal-backdrop,.composer-overlay{overflow:hidden!important}
     .modal-card,.composer-panel,.profile-menu-scroll,
-    .gym-sheet-overlay,.sticky-note-sheet,.wrapped-slide{
+    .gym-sheet-overlay,.sticky-note-sheet,.wrapped-slide,
+    .period-overlay,.muscle-map-overlay{
       overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
     .gym-sheet-overlay{height:100dvh}
 
@@ -23861,7 +23864,11 @@
         { id: "modalBackdrop", focus: "field" },
         { id: "capsuleUnlockOverlay", focus: "container" },
         { id: "wrappedOverlay", focus: "container" },
-        { id: "periodOverlay", focus: "container" }
+        { id: "periodOverlay", focus: "container" },
+        { id: "bodyMeasuresOverlay", focus: "container" },
+        { id: "bodyCircOverlay", focus: "container" },
+        { id: "bodyTimelineOverlay", focus: "container" },
+        { id: "muscleMapOverlay", focus: "container" }
       ];
       var stack = [];        /* [{id, el, opener}] in ordine di apertura */
       var inerted = [];      /* [{el, inert, aria}] da ripristinare */
