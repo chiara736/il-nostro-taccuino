@@ -12769,6 +12769,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         </div>
         <div class="bm-latest"><b>${latest?(latest.date===today?"Oggi ":"Ultimo peso ")+fmtKg(latest.kg)+" kg":"Nessun peso ancora"}</b>
           <span id="bmDeltaVal">${delta!==null?(delta>0?"+":"")+fmtKg(delta)+" kg nel periodo":(latest?periodFormatDay(latest.date,true):"")}</span></div>
+        ${latest?"":`<p class="period-small" style="font-style:italic;margin-top:6px">Se preferisci, non inserire alcun dato: va bene così.</p>`}
         <form class="bm-add" id="bmWeightForm">
           <div class="bm-add-line">
             <span class="bm-add-when">${edit?periodFormatDay(edit.date,true):"Oggi"}</span>
