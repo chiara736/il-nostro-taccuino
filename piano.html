@@ -759,6 +759,20 @@ html[data-theme="dark"] .learn-options-btn{color:var(--ink)}
 html,body{overscroll-behavior-y:none}
 .app{min-height:0}
 main{padding-bottom:12px!important}
+
+/* v100 audit proporzioni: chevron mai solo a capo, etichette mai tagliate, distanze uniformi */
+.keyboard-head{box-sizing:border-box;padding-left:3px;padding-right:3px}
+#learn .keyboard-head{letter-spacing:.04em}#learn .keyboard-head span:first-child{overflow:visible;letter-spacing:.04em;padding-left:4px}
+#learn .keyboard-head span:last-child{padding-right:4px}
+.library-song-title{position:relative;padding-right:26px}
+.library-song-chev{position:absolute;right:2px;top:2px}
+#learn .selected-readout{height:58px}
+#learn .e1-actions{flex-wrap:nowrap;align-items:center}
+#learn .e1-actions .e1-pill:first-child{max-width:68%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#learn .e1-actions .e1-pill{white-space:nowrap}
+main{padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))}
+@media(max-width:520px){#learn .selected-readout{height:58px}}
+
 </style>
 </head>
 <body>
@@ -4151,6 +4165,8 @@ function openStandalonePrintView() {
 .pdf-rows-container{overflow-x:auto;-webkit-overflow-scrolling:touch}
 .pdf-staff-row svg{width:100%;height:auto}
 .vault-modal{border-top:10px solid #1e4634;border-radius:18px}
+
+
 
 </style>
 </head>
