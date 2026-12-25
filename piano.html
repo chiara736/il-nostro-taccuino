@@ -3861,7 +3861,7 @@ function drawPrintableStaffLines(svg, x1, x2, centerY, lineSpacing, isBass) {
 
 function buildPrintableRowSvg(rowEvents, opts) {
   const { showOctave, showLyrics, grandStaff, rowIndex, startIdx } = opts;
-  const width = 980, leftMargin = 64, rightMargin = 28;
+  const width = 980, leftMargin = 64, rightMargin = 46;
   const notesStartX = leftMargin + 78, notesEndX = width - rightMargin;
   const count = Math.max(1, rowEvents.length);
   const colW = (notesEndX - notesStartX) / count;
@@ -3870,9 +3870,25 @@ function buildPrintableRowSvg(rowEvents, opts) {
   const trebleRefStep = 6, bassRefStep = -5;
   const trebleBaseAbs = diatonicIndex('Mi', 4), bassBaseAbs = diatonicIndex('Sol', 2);
   const hasLyric = Boolean(showLyrics && rowEvents.some(ev => ev.lyric));
-  const trebleCenterY = 122;
+  /* margini dinamici: note alte/basse ed etichette accordi mai tagliate */
+  let minNy = Infinity, maxNy = -Infinity, maxChord = 1;
+  rowEvents.forEach(ev => {
+    maxChord = Math.max(maxChord, ev.notes.length);
+    ev.notes.forEach(n => {
+      const useBass = grandStaff && n.hand === 'SX';
+      const ref = useBass ? bassRefStep : trebleRefStep;
+      const c0 = useBass ? 122 + 196 : 122;
+      const ny0 = c0 - ((diatonicIndex(n.noteName, n.octave) - diatonicIndex('Do', 4)) - ref) * stepPx;
+      minNy = Math.min(minNy, ny0); maxNy = Math.max(maxNy, ny0);
+    });
+  });
+  if (!isFinite(minNy)) { minNy = 122; maxNy = 122; }
+  const labelTop = minNy - 24 - (maxChord - 1) * (nameFont + 5) - nameFont;
+  const topShift = Math.max(0, 42 - labelTop);
+  const trebleCenterY = 122 + topShift;
   const bassCenterY = grandStaff ? trebleCenterY + 196 : null;
-  const totalHeight = (grandStaff ? bassCenterY + 74 : trebleCenterY + 84) + (hasLyric ? 34 : 0);
+  const bottomNeed = maxNy + topShift + 58;
+  const totalHeight = Math.max((grandStaff ? bassCenterY + 74 : trebleCenterY + 84), bottomNeed) + (hasLyric ? 34 : 0);
   const svg = createSvgElement('svg', { viewBox: `0 0 ${width} ${totalHeight}`, width, height: totalHeight, xmlns: 'http://www.w3.org/2000/svg' });
   svg.appendChild(createSvgElement('rect', { x: 0, y: 0, width, height: totalHeight, fill: '#ffffff' }));
   // battuta, discreta
@@ -3923,7 +3939,7 @@ function buildPrintableRowSvg(rowEvents, opts) {
       let ly = ny - 24;
       for (let g = 0; g < 5 && placed.some(q => Math.abs(q - ly) < nameFont + 4); g++) ly -= nameFont + 5;
       placed.push(ly);
-      const t = createSvgElement('text', { x: nx, y: Math.max(nameFont, ly), 'text-anchor': 'middle', 'font-size': nameFont, 'font-weight': '700', fill: '#1c1713', 'font-family': "Inter, system-ui, sans-serif", stroke: '#ffffff', 'stroke-width': 4, 'paint-order': 'stroke' });
+      const t = createSvgElement('text', { x: Math.max(42, Math.min(width - 42, nx)), y: Math.max(nameFont + 6, ly), 'text-anchor': 'middle', 'font-size': nameFont, 'font-weight': '700', fill: '#1c1713', 'font-family': "Inter, system-ui, sans-serif", stroke: '#ffffff', 'stroke-width': 4, 'paint-order': 'stroke' });
       t.textContent = (n.uncertain ? '?' : '') + formatItalianNote(n.noteName, n.alter, n.octave, showOctave);
       svg.appendChild(t);
     });
