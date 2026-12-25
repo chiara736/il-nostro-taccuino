@@ -13811,11 +13811,17 @@
           localStorage.setItem(getCapsuleSeenLocalKey(), JSON.stringify(seen.slice(-50)));
         }
       } catch (_) {}
+      scheduleOfflineSnapshotSave();
       if (!cap._localPending && !String(cap.id).startsWith("local_")) {
-        /* Locale gia' segnato: sync in background, mai bloccare offline. */
-        updateDoc(doc(db, "taccuino_time_capsules", cap.id),
-          { unlockSeenAt: cap.unlockSeenAt }).catch((err) =>
-            console.warn("Capsula vista da sincronizzare:", err));
+        /* v85: in coda offline come tutto il resto, mai bloccare. */
+        safeCloudSave({
+          saveFn: () => updateDoc(doc(db, "taccuino_time_capsules", cap.id),
+            { unlockSeenAt: cap.unlockSeenAt }),
+          backupTag: `capsuleSeen_${cap.id}`,
+          backupPayload: { id: cap.id, unlockSeenAt: cap.unlockSeenAt },
+          errorMessage: "Capsula vista da sincronizzare",
+          quiet: true
+        });
       }
     }
 
@@ -13890,9 +13896,15 @@
         hideCapsuleUnlockCelebration();
         await markCapsuleUnlockSeen(cap);
         cap.openedAt = Date.now();
-        updateDoc(doc(db, "taccuino_time_capsules", cap.id),
-          { openedAt: cap.openedAt }).catch((err) =>
-            console.warn("Apertura capsula da sincronizzare:", err));
+        scheduleOfflineSnapshotSave();
+        safeCloudSave({
+          saveFn: () => updateDoc(doc(db, "taccuino_time_capsules", cap.id),
+            { openedAt: cap.openedAt }),
+          backupTag: `capsuleOpened_${cap.id}`,
+          backupPayload: { id: cap.id, openedAt: cap.openedAt },
+          errorMessage: "Apertura capsula da sincronizzare",
+          quiet: true
+        });
         updateCapsuleReadyIndicator();
         showCapsuleLetter(cap, true);
       };
@@ -14076,9 +14088,15 @@
             if (!cap || !isCapsuleUnlocked(cap)) return;
             try {
               cap.openedAt = Date.now();
-              updateDoc(doc(db, "taccuino_time_capsules", cap.id),
-                { openedAt: cap.openedAt }).catch((err) =>
-                  console.warn("Apertura capsula da sincronizzare:", err));
+              scheduleOfflineSnapshotSave();
+              safeCloudSave({
+                saveFn: () => updateDoc(doc(db, "taccuino_time_capsules", cap.id),
+                  { openedAt: cap.openedAt }),
+                backupTag: `capsuleOpened_${cap.id}`,
+                backupPayload: { id: cap.id, openedAt: cap.openedAt },
+                errorMessage: "Apertura capsula da sincronizzare",
+                quiet: true
+              });
             } catch (err) {
               console.warn("Apertura capsula locale:", err);
             }
@@ -15412,36 +15430,30 @@
     }
 
     async function syncOwnWorkoutCalendar(workouts = personalData.workouts) {
-      if ((currentUser !== "chiara" && currentUser !== "samuele") || !personalDataLoaded || !workouts || typeof workouts !== "object" || !navigator.onLine) return false;
+      if ((currentUser !== "chiara" && currentUser !== "samuele") || !personalDataLoaded || !workouts || typeof workouts !== "object") return false;
       const owner = currentUser;
-      const ownerUid = currentAuthUid;
       const calendar = {};
       for (const [dateKey, raw] of Object.entries(workouts)) {
         const record = normalizeWorkoutRecord(raw);
         if (record.trained) calendar[dateKey] = true;
       }
-      pendingCloudSaves += 1;
-      updateSyncBadge();
-      try {
-        await updateDoc(metaDocRef, { ["workoutCalendar." + owner]: calendar });
-        await waitPendingWritesBounded();
-        if (currentUser === owner && currentAuthUid === ownerUid) {
-          state.workoutCalendar = {
-            chiara: getSharedWorkoutCalendar("chiara"),
-            samuele: getSharedWorkoutCalendar("samuele"),
-            [owner]: calendar
-          };
-          clearAllSyncErrorsForCurrentUser();
-        }
-        return true;
-      } catch (err) {
-        console.warn("Sincronizzazione calendario allenamenti condiviso non riuscita:", err);
-        if (currentUser === owner && currentAuthUid === ownerUid) markSyncError("Calendario allenamenti non sincronizzato");
-        return false;
-      } finally {
-        pendingCloudSaves = Math.max(0, pendingCloudSaves - 1);
-        updateSyncBadge();
-      }
+      /* v85: anche offline, ma solo se il calendario condiviso locale
+         differisce davvero (niente scritture a vuoto a ogni apertura).
+         La scrittura va in coda Firestore e parte al ritorno rete. */
+      if (JSON.stringify(getSharedWorkoutCalendar(owner)) === JSON.stringify(calendar)) return true;
+      state.workoutCalendar = {
+        chiara: getSharedWorkoutCalendar("chiara"),
+        samuele: getSharedWorkoutCalendar("samuele"),
+        [owner]: calendar
+      };
+      scheduleOfflineSnapshotSave();
+      return safeCloudSave({
+        saveFn: () => updateDoc(metaDocRef, { ["workoutCalendar." + owner]: calendar }),
+        backupTag: `workoutCalendar_${owner}`,
+        backupPayload: calendar,
+        errorMessage: "Calendario allenamenti non sincronizzato",
+        quiet: true
+      });
     }
 
     function formatDuration(totalMinutes) {
@@ -15703,9 +15715,14 @@
 
       if (updated) {
         state.trips = nextTrips;
-        if (navigator.onLine) {
-          setDoc(metaDocRef, { trips: nextTrips }, { merge: true }).catch(() => {});
-        }
+        scheduleOfflineSnapshotSave();
+        safeCloudSave({
+          saveFn: () => setDoc(metaDocRef, { trips: nextTrips }, { merge: true }),
+          backupTag: "trips",
+          backupPayload: nextTrips,
+          errorMessage: "Coordinate viaggi da sincronizzare",
+          quiet: true
+        });
         refreshWorldTourSectionOnly();
       }
     }
@@ -16527,6 +16544,10 @@
       queuedCloudWrites += 1;
       offlineDataReady = true;
       saveOfflineSnapshotNow();
+      /* v85: molti chiamanti aggiornano lo stato locale subito DOPO
+         il ritorno "accodato": un secondo snapshot programmato li
+         cattura, cosi' riaprendo offline si vede la modifica. */
+      scheduleOfflineSnapshotSave();
       if (!quiet && typeof showToast === "function") {
         showToast(!navigator.onLine
           ? (offlineMessage
@@ -17721,16 +17742,19 @@
           if (normalizeWorkoutRecord(raw).trained) nextCalendar[key] = true;
         }
         const saved = await safeCloudSave({
-          saveFn: async () => {
-            await updateDoc(ownRef, {
+          /* v85: entrambe accodate subito (Promise.all): offline la
+             seconda non deve aspettare la conferma della prima, o
+             chiudendo l'app non partirebbe mai. */
+          saveFn: () => Promise.all([
+            updateDoc(ownRef, {
               ownerUid: currentAuthUid || null,
               profile: currentUser,
               workouts: nextPersonWorkouts,
               personalDataVersion: 1,
               updatedAt: Date.now()
-            });
-            await updateDoc(metaDocRef, { ["workoutCalendar." + currentUser]: nextCalendar });
-          },
+            }),
+            updateDoc(metaDocRef, { ["workoutCalendar." + currentUser]: nextCalendar })
+          ]),
           backupTag: `workouts_${currentUser}_${dateKey}`,
           backupPayload: { workouts: nextPersonWorkouts, sharedDates: nextCalendar },
           successMessage: "Allenamento salvato ✓",
@@ -22772,21 +22796,22 @@
           const nextPrivateEntries = [privateEntry, ...privateEntries];
           const ownerRef = getOwnPrivateNoteDocRef();
           const ok = await safeCloudSave({
-            saveFn: async () => {
-              await setDoc(ownerRef, {
+            saveFn: () => {
+              const writes = [setDoc(ownerRef, {
                 ownerUid: currentAuthUid || null,
                 profile: currentUser,
                 privateEntries: nextPrivateEntries,
                 updatedAt: Date.now()
-              }, { merge: true });
+              }, { merge: true })];
               if (activeEditingDraftId) {
                 const remainingDrafts = getUserDrafts(currentUser).filter((d) => d.id !== activeEditingDraftId);
-                await setDoc(doc(db, "taccuino_drafts", currentUser), {
+                privateDrafts = remainingDrafts;
+                writes.push(setDoc(doc(db, "taccuino_drafts", currentUser), {
                   ownerUid: currentAuthUid, ownerProfile: currentUser,
                   drafts: remainingDrafts, updatedAt: Date.now()
-                }, { merge: true });
-                privateDrafts = remainingDrafts;
+                }, { merge: true }));
               }
+              return Promise.all(writes);
             },
             backupTag: `privateEntry_${currentUser}_${privateEntry.id}`,
             backupPayload: privateEntry,
@@ -22942,25 +22967,26 @@
             const newEntryRef = doc(entriesColRef);
             publishedEntryId = newEntryRef.id;
             const savedOk = await safeCloudSave({
-              saveFn: async () => {
-                await setDoc(newEntryRef, {
+              saveFn: () => {
+                const writes = [setDoc(newEntryRef, {
                   author: currentUser,
                   title: titleVal,
                   body: bodyVal,
                   goals: goalsSnapshot,
                   reactions: {},
                   createdAt: Date.now()
-                });
+                })];
                 if (publishedDraftId) {
                   const remainingDrafts = getUserDrafts(currentUser).filter((d) => d.id !== publishedDraftId);
-                  await setDoc(doc(db, "taccuino_drafts", currentUser), {
+                  privateDrafts = remainingDrafts;
+                  writes.push(setDoc(doc(db, "taccuino_drafts", currentUser), {
                     ownerUid: currentAuthUid,
                     ownerProfile: currentUser,
                     drafts: remainingDrafts,
                     updatedAt: Date.now()
-                  }, { merge: true });
-                  privateDrafts = remainingDrafts;
+                  }, { merge: true }));
                 }
+                return Promise.all(writes);
               },
               backupTag: `entry_${currentUser}_${Date.now()}`,
               backupPayload: { author: currentUser, title: titleVal, body: bodyVal, goals: goalsSnapshot },
@@ -23108,17 +23134,24 @@
       return getAllNotebookEntries().find((item) => item.id === entryId) || null;
     }
 
+    /* v85: stato locale aggiornato SUBITO (anche offline), poi la
+       scrittura Firestore in coda: riaprendo senza rete la modifica
+       si vede gia', e al ritorno internet si sincronizza da sola. */
     async function updateNotebookEntry(entry, patch) {
       if (entry?.private) {
         const next = privateEntries.map((item) => item.id === entry.id ? { ...item, ...patch } : item);
+        privateEntries = next;
+        renderEntriesSection();
+        scheduleOfflineSnapshotSave();
         await setDoc(getOwnPrivateNoteDocRef(), {
           ownerUid: currentAuthUid || null, profile: currentUser,
           privateEntries: next, updatedAt: Date.now()
         }, { merge: true });
-        privateEntries = next;
-        renderEntriesSection();
         return;
       }
+      entries = entries.map((item) => item.id === entry.id ? { ...item, ...patch } : item);
+      renderEntriesSection();
+      scheduleOfflineSnapshotSave();
       await updateDoc(doc(db, "taccuino_entries", entry.id), patch);
     }
 
@@ -23127,22 +23160,27 @@
         await updateNotebookEntry(entry, { reactions });
         return;
       }
-      await setDoc(metaDocRef, { entryReactions: { [entry.id]: reactions } }, { merge: true });
       state.entryReactions = { ...(state.entryReactions || {}), [entry.id]: reactions };
       try { renderEntriesSection(); } catch (err) { console.warn("Aggiornamento grafico reazioni non riuscito:", err); }
+      scheduleOfflineSnapshotSave();
+      await setDoc(metaDocRef, { entryReactions: { [entry.id]: reactions } }, { merge: true });
     }
 
     async function deleteNotebookEntry(entry) {
       if (entry?.private) {
         const next = privateEntries.filter((item) => item.id !== entry.id);
+        privateEntries = next;
+        renderEntriesSection();
+        scheduleOfflineSnapshotSave();
         await setDoc(getOwnPrivateNoteDocRef(), {
           ownerUid: currentAuthUid || null, profile: currentUser,
           privateEntries: next, updatedAt: Date.now()
         }, { merge: true });
-        privateEntries = next;
-        renderEntriesSection();
         return;
       }
+      entries = entries.filter((item) => item.id !== entry.id);
+      renderEntriesSection();
+      scheduleOfflineSnapshotSave();
       await deleteDoc(doc(db, "taccuino_entries", entry.id));
     }
 
@@ -23626,6 +23664,10 @@
       needsServerConfirmation = true;
       updateSyncBadge();
       flushPendingGymSheetSync();
+      /* v85: le scritture Firestore in coda partono da sole; qui si
+         ritentano solo le due sincronizzazioni derivate. */
+      if (currentUser && personalDataLoaded) syncOwnWorkoutCalendar();
+      resolveMissingTripCoordinatesInBackground();
     });
     window.addEventListener("offline", () => {
       needsServerConfirmation = true;
