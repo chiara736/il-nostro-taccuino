@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Taccuino" />
-  <link rel="manifest" href="manifest.json?v=4" />
+  <link rel="manifest" href="manifest.json?v=5" />
   <link rel="apple-touch-icon" sizes="192x192" href="icon-192.PNG?v=2" />
   <title>Il Nostro Taccuino</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -7964,6 +7964,16 @@
        l'app non resta sulla copertina: mostra il login e spiega che il
        primo accesso su questo dispositivo richiede Internet. */
     window.__taccuinoModuleReady = false;
+    /* v84 Una sola schermata di apertura: quando un nuovo service
+       worker prende il controllo DOPO che la cover e' sparita (Home
+       gia' visibile) NON si ricarica la pagina, altrimenti si vede
+       cover -> Home -> cover di nuovo -> Home. L'aggiornamento resta
+       pronto per la prossima apertura, dove la shell nuova arriva
+       comunque subito dalla rete (fetch navigation network-first).
+       Un reload e' ammesso solo mentre la cover e' ancora visibile:
+       resta la stessa schermata continua. */
+    window.__taccuinoBootDone = false;
+    window.__taccuinoSwUpdatePending = false;
     if ("serviceWorker" in navigator
         && (location.protocol === "https:"
           || location.hostname === "localhost"
@@ -7971,6 +7981,12 @@
       var hadController = !!navigator.serviceWorker.controller;
       navigator.serviceWorker.addEventListener("controllerchange", function () {
         if (!hadController) return;
+        var cover = document.getElementById("bootCover");
+        var coverVisible = !!cover && !cover.classList.contains("is-hidden");
+        if (window.__taccuinoBootDone || !coverVisible) {
+          window.__taccuinoSwUpdatePending = true;
+          return;
+        }
         try {
           if (sessionStorage.getItem("taccuino-sw-reloaded")) return;
           sessionStorage.setItem("taccuino-sw-reloaded", "1");
@@ -7979,7 +7995,23 @@
       });
       window.__taccuinoSwRegistration = navigator.serviceWorker
         .register("./sw.js", { scope: "./", updateViaCache: "none" })
-        .then(function (reg) { if (reg) reg.update().catch(function () {}); return reg; })
+        .then(function (reg) {
+          /* Controllo aggiornamenti rimandato a boot finito: installare
+             il nuovo SW mentre la cover carica allungava l'apertura e
+             faceva scattare il reload a Home gia' aperta. */
+          if (reg) {
+            var tries = 0;
+            var waitBoot = setInterval(function () {
+              if (window.__taccuinoBootDone || ++tries > 120) {
+                clearInterval(waitBoot);
+                setTimeout(function () {
+                  reg.update().catch(function () {});
+                }, 1500);
+              }
+            }, 500);
+          }
+          return reg;
+        })
         .catch((err) => {
           console.warn("Service worker offline non registrato:", err);
           return null;
@@ -7987,6 +8019,7 @@
     }
     window.__taccuinoBootFallbackTimer = setTimeout(() => {
       if (window.__taccuinoModuleReady) return;
+      window.__taccuinoBootDone = true;
       var cover = document.getElementById("bootCover");
       if (cover) cover.remove();
       var login = document.getElementById("loginScreen");
@@ -16040,6 +16073,9 @@
 
     /* v16c: via la copertina appena auth ha deciso (Home o login). */
     function hideBootCover() {
+      /* v84: da qui in poi nessun reload automatico da aggiornamento
+         SW: la cover si vede una volta sola, poi Home. */
+      window.__taccuinoBootDone = true;
       const cover = document.getElementById("bootCover");
       if (!cover || cover.classList.contains("is-hidden")) return;
       cover.classList.add("is-hidden");
