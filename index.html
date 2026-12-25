@@ -12822,7 +12822,6 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
             <button type="submit">Salva</button></form>`
           :`<button type="button" class="bm-height-value" id="bmHeightValueBtn" title="Tocca per modificare l'altezza" aria-label="Altezza ${m.heightCm?fmtKg(m.heightCm)+" centimetri":"da aggiungere"}. Tocca per modificare">${m.heightCm?"altezza "+fmtKg(m.heightCm)+" cm":"altezza da aggiungere"}</button>`}</div>
         </div>
-        <p class="period-small" style="font-style:italic;margin-top:6px">Queste misure sono un diario, non un controllo.</p>
         ${m.weights.length?`<div class="bm-fluid-period">
           <button type="button" id="bmPrevWindowBtn" aria-label="Periodo precedente">‹</button>
           <span class="bm-period-label" id="bmPeriodLabel">${escapeHtml(periodLabel)}</span>
@@ -12832,7 +12831,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
           ${chart?`<div class="bm-chart-dates"><span id="bmDateFrom">${periodFormatDay(from)}</span><span id="bmDateEnd">${periodFormatDay(end)}</span></div>`:""}
         </div>
         ${delta!==null?`<div class="bm-latest"><span id="bmDeltaVal">${(delta>0?"+":"")+fmtKg(delta)} kg nel periodo</span></div>`:`<div class="bm-latest" hidden><span id="bmDeltaVal"></span></div>`}
-        ${latest?"":`<p class="period-small" style="font-style:italic;margin-top:6px">Se preferisci, non inserire alcun dato: va bene così.</p>`}
+        ${latest?"":`<p class="period-small" style="font-style:italic;margin-top:6px">Non devi inserire nulla: se vuoi, è solo un diario per seguire i tuoi progressi nel tempo, senza fissarti sui numeri.</p>`}
         <form class="bm-add" id="bmWeightForm">
           <div class="bm-add-line">
             <span class="bm-add-when">${edit?periodFormatDay(edit.date,true):"Oggi"}</span>
