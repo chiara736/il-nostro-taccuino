@@ -776,9 +776,20 @@ main{padding-bottom:12px!important}
 main{padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))}
 @media(max-width:520px){#learn .selected-readout{height:58px}}
 
+/* v102 X direttamente nella sezione: via la parte superiore
+   (topbar Piano/ingranaggio) in canzone/Impara/Atlante e via la
+   riga vuota con la sola X sopra Impara/Atlante; la X sta dentro
+   la sezione (hero Impara, angolo Atlante, titolo canzone).
+   L'ingranaggio impostazioni resta in panoramica. */
+body:not([data-piano-view="home"]) .topbar{display:none!important}
+.view{position:relative}
+.section-close-btn{position:absolute;top:26px;right:26px;z-index:5;margin:0;background:rgba(255,253,248,.14);border-color:rgba(255,253,248,.5);color:#fffaf0}
+#atlas .section-close-btn{top:0;right:0;background:transparent;border-color:var(--line);color:var(--ink)}
+@media(max-width:520px){.section-close-btn{top:24px;right:24px}#atlas .section-close-btn{top:0;right:0}}
+
 </style>
 </head>
-<body>
+<body data-piano-view="home">
 <div class="app">
 <header class="topbar">
   <div class="brand"><span class="brand-mark" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="2.5" y="5.5" width="19" height="13" rx="2.2" fill="#fffdf8"/><line x1="6.3" y1="5.5" x2="6.3" y2="18.5" stroke="#2e3a30" stroke-width="1"/><line x1="10.1" y1="5.5" x2="10.1" y2="18.5" stroke="#2e3a30" stroke-width="1"/><line x1="13.9" y1="5.5" x2="13.9" y2="18.5" stroke="#2e3a30" stroke-width="1"/><line x1="17.7" y1="5.5" x2="17.7" y2="18.5" stroke="#2e3a30" stroke-width="1"/><rect x="5.1" y="5.5" width="2.4" height="7.5" rx="0.6" fill="#2e3a30"/><rect x="8.9" y="5.5" width="2.4" height="7.5" rx="0.6" fill="#2e3a30"/><rect x="16.5" y="5.5" width="2.4" height="7.5" rx="0.6" fill="#2e3a30"/></svg></span><span>Piano</span></div>
@@ -1016,7 +1027,7 @@ main{padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))}
     </section>
 
     <section class="view" id="atlas">
-      <div class="view-close-row"><button class="song-close-btn" type="button" data-close-view="home" aria-label="Chiudi Atlante e torna alla panoramica">✕</button></div>
+      <button class="song-close-btn section-close-btn" type="button" data-close-view="home" aria-label="Chiudi Atlante e torna alla panoramica">✕</button>
       <div class="eyebrow">Il nostro riferimento musicale</div>
       <h1>Atlante musicale</h1>
       <div class="grid">
@@ -1062,8 +1073,8 @@ main{padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))}
     </section>
 
     <section class="view" id="learn">
-      <div class="view-close-row"><button class="song-close-btn" type="button" id="closeLearnBtn" aria-label="Chiudi Impara">✕</button></div>
       <div class="e1-hero">
+        <button class="song-close-btn section-close-btn" type="button" id="closeLearnBtn" aria-label="Chiudi Impara">✕</button>
         <div class="e1-kicker">Piano</div>
         <h1>Impara</h1>
         <p class="e1-sub">una nota alla volta</p>
@@ -1213,6 +1224,7 @@ function updateScrollLock() {
   if (fits) app.scrollTop = 0;
 }
 function switchView(viewId) {
+  document.body.dataset.pianoView = viewId;
   document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === viewId));
   views.forEach(v => v.classList.toggle('active', v.id === viewId));
   const app = document.querySelector('.app');

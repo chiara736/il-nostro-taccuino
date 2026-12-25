@@ -7658,6 +7658,19 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       .period-date-pill{padding:6px 10px;font-size:12.5px}
     }
 
+    /* v102 Studio: distanze davvero omogenee anche a occhio.
+       La testata widget aveva padding sotto il titolo (14px) che si
+       sommava al margine: titolo->prima card era quasi il doppio
+       degli altri vuoti, e l'interlinea del titolo gonfiava il
+       vuoto sotto l'intestazione. Ora: intestazione->titolo 16,
+       titolo->prima card 16, blocchi 16, righe interne 16. */
+    body[data-view="study"] [data-widget="study"]>.widget-head,body[data-view="workouts"] [data-widget="workouts"]>.widget-head{padding:0;margin-bottom:16px}
+    body[data-view="study"] .widget-title,body[data-view="workouts"] .widget-title{line-height:1.05}
+    .study-section-kicker{line-height:1.15;margin:0 0 10px}
+    body.manual-open .study-manual-row{margin-top:16px}
+    .study-archive-toggle-row{margin-top:16px}
+    body[data-view="study"] .widgets-stack,body[data-view="workouts"] .widgets-stack{margin-top:16px}
+
 </style>
 </head>
 <body>
