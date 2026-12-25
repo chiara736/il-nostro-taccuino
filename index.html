@@ -7610,7 +7610,16 @@ body[data-view="piano"] .hero-card,body[data-view="piano"] #todayCard,body[data-
 <style>
     body[data-view="study"] .hero-card, body[data-view="workouts"] .hero-card { display: none; }
 body:not([data-view="piano"]) #pianoSection{display:none!important}
-#pianoSection{padding:4px 2px 90px}
+/* Piano: schermata a se', full screen sopra la tab bar.
+   Niente header Taccuino, +Nota, penna, Respiro; niente doppio
+   scorrimento: la pagina Taccuino e' bloccata, scorre solo Piano. */
+body[data-view="piano"]{overflow:hidden!important;overscroll-behavior:none}
+body[data-view="piano"] .top-bar,
+body[data-view="piano"] .page-title-row,
+body[data-view="piano"] .side-floating-dock,
+body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
+#pianoSection{position:fixed;inset:0 0 calc(56px + env(safe-area-inset-bottom,0px)) 0;z-index:140;padding:0;margin:0;background:var(--bg-paper,#fffaf0)}
+#pianoFrame{display:block;width:100%;height:100%;border:0}
 .bottom-nav button{flex:1}
 </style>
 </head>
@@ -7746,7 +7755,7 @@ body:not([data-view="piano"]) #pianoSection{display:none!important}
 
     <div id="widgetsContainer" class="widgets-stack"></div>
     <section id="pianoSection" aria-label="Piano" hidden>
-      <iframe id="pianoFrame" title="Piano" style="width:100%;height:calc(100dvh - 170px);border:0;border-radius:18px;background:var(--bg-paper,#fffaf0)"></iframe>
+      <iframe id="pianoFrame" title="Piano"></iframe>
     </section>
     <nav id="bottomNav" class="bottom-nav" aria-label="Sezioni">
       <button type="button" data-view="home" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-6.5 8 6.5M6 10v9h12v-9"/></svg><span>Home</span></button>

@@ -4702,7 +4702,6 @@ const _origPersistLibrary = persistLibrary;
 persistLibrary = function () { _origPersistLibrary(); applyVaultUIState(); if (syncUser) queueSync(); else localStorage.setItem(pendingKey, '1'); };
 window.addEventListener('online', async () => { onlineStatus(); if (syncUser) { try { await pullCloud(); } catch (_) {} await pushCloud(); } });
 window.addEventListener('offline', onlineStatus);
-if ('serviceWorker' in navigator) window.addEventListener('load', () => 
 (function restoreSession() {
   const s = session();
   if (s?.token && s?.email) {

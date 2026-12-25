@@ -1,7 +1,7 @@
 /* Taccuino - cache offline della pagina, dei moduli Firebase e delle
    risorse essenziali. v37 offline + v36 push: shell servita subito
    dalla cache e aggiornata in background. */
-const CACHE_NAME = "taccuino-offline-shell-v89";
+const CACHE_NAME = "taccuino-offline-shell-v90";
 const APP_SHELL = new URL("./index.html", self.registration.scope).href;
 const FIREBASE_MODULES = [
   "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js",
