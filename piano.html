@@ -12,7 +12,6 @@
 <meta name="apple-mobile-web-app-title" content="Piano">
 <title>Piano</title>
 <script defer src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
-<script defer src="https://cdn.jsdelivr.net/npm/svg2pdf.js@2.2.4/dist/svg2pdf.umd.min.js"></script>
 <style>
 :root{
   --paper:#f7f3eb;--surface:#fffdf8;--surface-2:#f0e9dc;--ink:#2e3a30;
@@ -734,6 +733,27 @@ html[data-theme="dark"] .library-song-fit{color:#b7c79b}
 .learn-options-panel .studio-toolbar{margin-bottom:12px}
 html[data-theme="dark"] .learn-options-panel{border-top-color:var(--line)}
 html[data-theme="dark"] .learn-options-btn{color:var(--ink)}
+
+/* v99 distanze proporzionali: titolo-sottotitolo e Apri spartito-Sopra ogni nota */
+#home .e1-kicker{margin-bottom:12px}
+#home .e1-hero h1{line-height:.95;margin-bottom:2px}
+#home .e1-sub{margin-top:0;line-height:1.12}
+#home .file-info:empty{display:none}
+#home .home-staff{margin:16px 0 2px}
+/* v99 distanze proporzionali in Impara (altezze fisse: niente salti) */
+#learn .e1-hero{padding:22px clamp(20px,5vw,44px) 52px}
+#learn .e1-kicker{margin-bottom:10px}
+#learn .e1-hero h1{line-height:.95;margin-bottom:2px}
+#learn .e1-sub{margin-top:0;line-height:1.12}
+#learn .e1-actions{margin-top:14px}
+#learn .selection-bar{padding:2px 0 10px;margin-bottom:10px}
+#learn .selected-readout{height:84px}
+#learn .learn-where{height:32px;margin-top:2px}
+#learn .learn-main-controls{margin:12px 0 2px}
+#learn .keyboard-wrap{margin-top:14px}
+#learn .around-label{margin:14px 0 7px}
+#learn .learn-options-btn{margin-top:12px}
+@media(max-width:520px){#learn .selected-readout{height:84px}#learn .card{padding:14px}}
 
 /* Niente scorrimento a vuoto: niente rimbalzo oltre il contenuto */
 html,body{overscroll-behavior-y:none}
@@ -1492,8 +1512,8 @@ function triggerSound(midi, durationSec = 1.4) {
   /* Sblocco sincrono dentro il tocco (iOS), poi: campioni reali se
      pronti; se stanno ancora caricando, suona subito il ripiego
      invece di restare muto aspettando fuori dal gesto. */
-  ensureAudioCtxSync();
-  if (audioMode === 'smplr' && pianoInstrument) {
+  const ctxNow = ensureAudioCtxSync();
+  if (audioMode === 'smplr' && pianoInstrument && ctxNow && ctxNow.state === 'running') {
     try {
       pianoInstrument.piano.start({ note: midi, velocity: 112, duration: durationSec });
       return;
@@ -1650,7 +1670,8 @@ function buildKeyboard() {
     btn.dataset.midi = String(midi);
     btn.setAttribute('aria-label', `${info.fullName} (MIDI ${midi})`);
     btn.title = `${info.fullName} · MIDI ${midi}`;
-    btn.addEventListener('click', () => selectAndPlay(midi, 'tastiera'));
+    btn.addEventListener('pointerdown', e => { e.preventDefault(); btn.dataset.touchedAt = String(Date.now()); selectAndPlay(midi, 'tastiera'); });
+    btn.addEventListener('click', () => { if (Date.now() - Number(btn.dataset.touchedAt || 0) > 600) selectAndPlay(midi, 'tastiera'); });
     keyboardEl.appendChild(btn);
     keyElementsByMidi.set(midi, btn);
   }
@@ -2146,7 +2167,10 @@ function renderAroundKeys() {
     const whiteBefore = whiteSteps.filter(w => w < step).length;
     return `<button type="button" class="around-black ${selectedMidis.includes(midi) ? 'selected' : ''}" data-around-midi="${midi}" aria-label="${noteFromMidi(midi).fullName}" style="left:${whiteBefore * 12.5}%;--octave-color:${octaveZone(midi).color}"></button>`;
   }).join('');
-  el.querySelectorAll('[data-around-midi]').forEach(b => b.addEventListener('click', () => selectAndPlay(Number(b.dataset.aroundMidi), 'tastiera')));
+  el.querySelectorAll('[data-around-midi]').forEach(b => {
+    b.addEventListener('pointerdown', e => { e.preventDefault(); b.dataset.touchedAt = String(Date.now()); selectAndPlay(Number(b.dataset.aroundMidi), 'tastiera'); });
+    b.addEventListener('click', () => { if (Date.now() - Number(b.dataset.touchedAt || 0) > 600) selectAndPlay(Number(b.dataset.aroundMidi), 'tastiera'); });
+  });
 }
 const CHORDS = [
   { name: 'Do maggiore', notes: [60, 64, 67], fingers: '1–3–5' },
@@ -4078,7 +4102,7 @@ async function renderSvgRowToCanvasImage(svgEl, scale = 1.6) {
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, width, height);
     ctx.drawImage(img, 0, 0, width, height);
-    return { dataUrl: canvas.toDataURL('image/jpeg', 0.9), width, height };
+    return { dataUrl: canvas.toDataURL('image/jpeg', 0.82), width, height };
   } finally {
     URL.revokeObjectURL(url);
   }
@@ -4144,11 +4168,106 @@ function openStandalonePrintView() {
   return false;
 }
 
+/* PDF vettoriale leggero: disegna la riga SVG con primitive jsPDF
+   (linee, ellissi, testo vero). Niente JPEG per riga: file piccolo,
+   apertura e scorrimento fluidi, nomi nitidi a ogni zoom. */
+function drawSvgRowVector(doc, svgEl, x0, y0, targetW) {
+  const vb = svgEl.viewBox.baseVal;
+  const k = targetW / (vb.width || 980); /* mm per unita SVG */
+  const X = v => x0 + Number(v) * k, Y = v => y0 + Number(v) * k;
+  const hex = c => { const m = /^#([0-9a-f]{6})$/i.exec(c || ''); return m ? [parseInt(m[1].slice(0,2),16), parseInt(m[1].slice(2,4),16), parseInt(m[1].slice(4,6),16)] : [28,23,19]; };
+  const setStroke = el => { const [r,g,b] = hex(el.getAttribute('stroke') || el.getAttribute('fill')); doc.setDrawColor(r,g,b); doc.setLineWidth(Math.max(0.12, Number(el.getAttribute('stroke-width') || 1) * k)); };
+  const setFill = el => { const [r,g,b] = hex(el.getAttribute('fill')); doc.setFillColor(r,g,b); };
+  const drawClef = (isBass, cx, baseY, fs) => {
+    const u = fs / 58; /* unita disegno */
+    const P = pts => pts.map(([px,py]) => [cx + px*u*k, baseY + py*u*k]);
+    doc.setDrawColor(28,23,19); doc.setFillColor(28,23,19);
+    if (!isBass) {
+      /* chiave di violino stilizzata: spirale + tratto verticale */
+      const pts = [];
+      for (let a = 0; a <= Math.PI*3.4; a += 0.35) {
+        const r = 13 - a*1.5;
+        pts.push([14 + Math.cos(a+2.4)*r, -14 + Math.sin(a+2.4)*r*0.82]);
+      }
+      doc.setLineWidth(0.42);
+      let prev = P(pts)[0];
+      P(pts).slice(1).forEach(p => { doc.line(prev[0],prev[1],p[0],p[1]); prev = p; });
+      const stem = P([[17,-52],[13,-30],[15,-8],[11,10],[16,16],[20,10]]);
+      prev = stem[0]; stem.slice(1).forEach(p => { doc.line(prev[0],prev[1],p[0],p[1]); prev = p; });
+      doc.circle(cx+14*u*k, baseY-14*u*k, 2.1*u*k, 'F');
+    } else {
+      /* chiave di basso: curva + due punti */
+      const pts = [];
+      for (let a = -1.25; a <= 1.35; a += 0.22) pts.push([8 + Math.sin(a)*17, -16 - Math.cos(a)*15 + (a+1.25)*7]);
+      doc.setLineWidth(0.5);
+      let prev = P(pts)[0];
+      P(pts).slice(1).forEach(p => { doc.line(prev[0],prev[1],p[0],p[1]); prev = p; });
+      doc.circle(cx+7*u*k, baseY-27*u*k, 3.4*u*k, 'F');
+      doc.circle(cx+31*u*k, baseY-33*u*k, 2*u*k, 'F');
+      doc.circle(cx+31*u*k, baseY-19*u*k, 2*u*k, 'F');
+    }
+  };
+  svgEl.querySelectorAll('line, ellipse, text').forEach(el => {
+    const tag = el.tagName.toLowerCase();
+    if (tag === 'line') {
+      setStroke(el);
+      doc.line(X(el.getAttribute('x1')), Y(el.getAttribute('y1')), X(el.getAttribute('x2')), Y(el.getAttribute('y2')));
+    } else if (tag === 'ellipse') {
+      const cx = Number(el.getAttribute('cx')), cy = Number(el.getAttribute('cy'));
+      const rx = Number(el.getAttribute('rx')), ry = Number(el.getAttribute('ry'));
+      const hollow = (el.getAttribute('fill') || '').toLowerCase() === '#ffffff';
+      const rot = -18 * Math.PI / 180, pts = [];
+      for (let a = 0; a <= Math.PI*2 + 0.01; a += Math.PI/7) {
+        const ex = Math.cos(a)*rx, ey = Math.sin(a)*ry;
+        pts.push([X(cx + ex*Math.cos(rot) - ey*Math.sin(rot)), Y(cy + ex*Math.sin(rot) + ey*Math.cos(rot))]);
+      }
+      setFill(el); setStroke(el);
+      doc.lines(pts.slice(1).map((p,i) => [p[0]-pts[i][0], p[1]-pts[i][1]]), pts[0][0], pts[0][1], [1,1], hollow ? 'FD' : 'F', true);
+    } else if (tag === 'text') {
+      const txt = (el.textContent || '').replace(/♯/g, '#').replace(/♭/g, 'b');
+      const tx = Number(el.getAttribute('x')), ty = Number(el.getAttribute('y'));
+      const fs = Number(el.getAttribute('font-size') || 16);
+      if (txt === '𝄞' || txt === '𝄢') { drawClef(txt === '𝄢', X(tx), Y(ty), fs); return; }
+      if (txt === '#' || txt === 'b') {
+        doc.setDrawColor(28,23,19); doc.setLineWidth(0.34);
+        const cx = X(tx), cy = Y(ty);
+        if (txt === '#') {
+          const w = 2.2*k*3, h = fs*k*0.62;
+          doc.line(cx-w*0.45, cy-h, cx-w*0.45, cy); doc.line(cx+w*0.45, cy-h, cx+w*0.45, cy);
+          doc.setLineWidth(0.55);
+          doc.line(cx-w*0.8, cy-h*0.62, cx+w*0.8, cy-h*0.72); doc.line(cx-w*0.8, cy-h*0.3, cx+w*0.8, cy-h*0.4);
+        } else {
+          doc.line(cx, cy-fs*k*0.95, cx, cy);
+          doc.setLineWidth(0.4);
+          let prev = [cx, cy-fs*k*0.42];
+          [[2.6,-0.34],[3.2,-0.2],[2.2,-0.05],[0,0]].forEach(([dx,dy]) => {
+            const p = [cx + dx*k*1.6, cy + dy*fs*k]; doc.line(prev[0],prev[1],p[0],p[1]); prev = p;
+          });
+        }
+        return;
+      }
+      const italic = el.getAttribute('font-style') === 'italic';
+      const bold = Number(el.getAttribute('font-weight') || 400) >= 600;
+      const serif = /Georgia|Times/.test(el.getAttribute('font-family') || '');
+      doc.setFont(serif ? 'times' : 'helvetica', bold ? 'bold' : (italic ? 'italic' : 'normal'));
+      doc.setFontSize(fs * k * 72 / 25.4);
+      const [r,g,b] = hex(el.getAttribute('fill')); doc.setTextColor(r,g,b);
+      const align = el.getAttribute('text-anchor') === 'middle' ? 'center' : 'left';
+      if (el.getAttribute('stroke')) { /* alone bianco: nome leggibile sopra le righe */
+        doc.setTextColor(255,255,255);
+        [[0.32,0],[-0.32,0],[0,0.32],[0,-0.32]].forEach(([dx,dy]) => doc.text(txt, X(tx)+dx, Y(ty)+dy, { align }));
+        doc.setTextColor(r,g,b);
+      }
+      doc.text(txt, X(tx), Y(ty), { align });
+    }
+  });
+}
+
 async function downloadNoteSheetPdf() {
   const originalImg = annotatedOriginalDataUrl();
   if (originalImg && window.jspdf?.jsPDF) {
     const { jsPDF } = window.jspdf;
-    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
     const pageW = doc.internal.pageSize.getWidth(), pageH = doc.internal.pageSize.getHeight();
     const margin = 12, usableW = pageW - margin * 2;
     const titleH = 16, usableH = pageH - margin - titleH - 8;
@@ -4168,7 +4287,7 @@ async function downloadNoteSheetPdf() {
         doc.setFontSize(10); doc.setTextColor(120, 90, 70);
         doc.text('nome sopra ogni nota', margin, margin + 8); doc.setTextColor(0, 0, 0);
       }
-      doc.addImage(c.toDataURL('image/jpeg', 0.94), 'JPEG', margin, titleH + 4, usableW, usableW * hSrc / scoreCanvas.width);
+      doc.addImage(c.toDataURL('image/jpeg', 0.85), 'JPEG', margin, titleH + 4, usableW, usableW * hSrc / scoreCanvas.width);
       doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(130, 110, 95);
       doc.text(String(page + 1), pageW / 2, pageH - 7, { align: 'center' }); doc.setTextColor(0, 0, 0);
       srcY += sliceSrcH - overlap; page++;
@@ -4197,7 +4316,7 @@ async function downloadNoteSheetPdf() {
   omrStatusText.textContent = `Generazione PDF in corso (0/${svgs.length} righe)...`;
   try {
     const { jsPDF } = window.jspdf;
-    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
     const pageW = doc.internal.pageSize.getWidth();
     const pageH = doc.internal.pageSize.getHeight();
     const marginX = 10;
@@ -4216,7 +4335,6 @@ async function downloadNoteSheetPdf() {
     doc.text(printableSheetMetaEl.textContent || '', marginX, yCursor);
     yCursor += 6;
 
-    const canUseSvg2Pdf = typeof window.svg2pdf === 'function';
 
     for (let i = 0; i < svgs.length; i++) {
       const svgEl = svgs[i];
@@ -4230,15 +4348,10 @@ async function downloadNoteSheetPdf() {
         yCursor = marginTop;
       }
 
-      if (canUseSvg2Pdf) {
-        await window.svg2pdf(svgEl, doc, {
-          x: marginX,
-          y: yCursor,
-          width: targetW,
-          height: targetH
-        });
-      } else {
-        const rendered = await renderSvgRowToCanvasImage(svgEl, 2.4);
+      try {
+        drawSvgRowVector(doc, svgEl, marginX, yCursor, targetW);
+      } catch (_) {
+        const rendered = await renderSvgRowToCanvasImage(svgEl, 1.5);
         doc.addImage(rendered.dataUrl, 'JPEG', marginX, yCursor, targetW, targetH);
       }
 
@@ -4246,6 +4359,7 @@ async function downloadNoteSheetPdf() {
       if (i % 5 === 0 || i === svgs.length - 1) {
         omrStatusText.textContent = `Generazione PDF in corso (${i + 1}/${svgs.length} righe)...`;
       }
+      if (i % 10 === 9) await new Promise(r => requestAnimationFrame(r));
     }
 
     const safeFileName = (currentScoreState.title || 'spartito-nomi-note')
