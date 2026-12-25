@@ -18107,13 +18107,19 @@
     const MUSCLE_GROUPS = [
       ["chest","Pettorali","front"],["back","Dorsali","back"],["traps","Trapezio","back"],
       ["rhomboids","Romboidi","back"],["shoulders","Spalle","front"],
-      ["reardelts","Deltoide posteriore","back"],["biceps","Bicipiti","front"],["triceps","Tricipiti","back"],
+      ["reardelts","Deltoide posteriore","back"],["biceps","Bicipite brachiale","front"],
+      ["brachialis","Brachiale e brachioradiale","front"],["triceps","Tricipiti","back"],
       ["forearms","Avambracci","front"],["abs","Addominali","front"],["obliques","Obliqui","front"],
-      ["lowerback","Lombari","back"],["glutes","Glutei","back"],["quads","Quadricipiti","front"],
+      ["quadratus","Quadrato dei lombi","back"],["lowerback","Lombari","back"],
+      ["abductors","Abduttori","back"],["glutes","Glutei","back"],
+      ["gluteusmax","Grande gluteo","back"],["quads","Quadricipiti","front"],
       ["adductors","Adduttori","front"],["hamstrings","Femorali","back"],["calves","Polpacci","back"]
     ];
     const MUSCLE_LABEL = Object.fromEntries(MUSCLE_GROUPS.map(g=>[g[0],g[1]]));
     const MUSCLE_VIEW = Object.fromEntries(MUSCLE_GROUPS.map(g=>[g[0],g[2]]));
+    const MUSCLE_DETAIL = {abductors:"medio e piccolo gluteo, tensore della fascia lata"};
+    const MUSCLE_FIGURE_ALIAS = {gluteusmax:"glutes"};
+    const muscleLabel = k => MUSCLE_LABEL[k] + (MUSCLE_DETAIL[k] ? ` (${MUSCLE_DETAIL[k]})` : "");
     function normalizeMuscleAssignments(raw){
       const out={};
       if(raw&&typeof raw==="object")for(const [k,v] of Object.entries(raw)){
@@ -18136,9 +18142,15 @@
          croci inverse, peck/pec deck inverso, face pull. */
       [/reverse fly|peck back inverso|pec deck inverso|aperture inverse|croci inverse|rear delt|deltoide posteriore|alzate.*posterior/, "reardelts", ["traps","rhomboids"]],
       [/face pull/, "reardelts", ["traps","rhomboids","biceps"]],
+      /* Hyperextension laterale / side bend ("fianchi" in scheda):
+         primari obliqui + quadrato dei lombi, vista retro dove
+         si vedono entrambi; fronte mostra gli obliqui. */
+      [/hyperextension laterale|iperestension.*lateral|side bend|crunch hyperextension|flession.*lateral|^fianchi$/, ["obliques","quadratus"], [], "back"],
       [/lombari|estensione.*schiena|back extension|hyperextension|iperestension/, "lowerback", ["glutes","hamstrings"]],
       [/adductor|adduttor|adduzion/, "adductors", ["glutes"]],
-      [/abductor|abduzion/, "glutes", ["quads"]],
+      /* Abduttori anca: primari medio/piccolo gluteo + tensore
+         della fascia lata; secondario grande gluteo. */
+      [/abductor|abduttor|abduzion|hip abduction|slanci laterali/, "abductors", ["gluteusmax"]],
       [/obliqu|russian twist|side plank|torsioni/, "obliques", ["abs"]],
       [/hip thrust|ponte glute|glute bridge|kickback glute|slanci.*glute|frog pump/, "glutes", ["hamstrings"]],
       [/stacco rumeno|romanian|rdl\b|good morning/, "hamstrings", ["glutes","lowerback","forearms"]],
@@ -18159,8 +18171,11 @@
       [/alzate frontal|front raise/, "shoulders", ["chest","traps"]],
       [/military|shoulder press|lento avanti|lento|arnold/, "shoulders", ["triceps","traps"]],
       [/pushdown|push down|tricip|french press|skull|estension.*tricip|kick back tricip|overhead extension/, "triceps", []],
-      [/avambracc|forearm|wrist curl|curl del polso|reverse curl|presa|grip/, "forearms", []],
-      [/curl|bicip|hammer|martello|preacher|panca scott|concentrat/, "biceps", ["forearms"]],
+      [/hammer|martello|reverse curl|curl inverso/, "brachialis", ["biceps","forearms"]],
+      [/avambracc|forearm|wrist curl|curl del polso|presa|grip/, "forearms", []],
+      /* Curl (manubri e varianti): primario bicipite brachiale;
+         secondari brachiale/brachioradiale + flessori avambraccio. */
+      [/curl|bicip|preacher|panca scott|concentrat/, "biceps", ["brachialis","forearms"]],
       [/crunch|addomin|abs\b|plank|leg raise|sollevament.*gambe|sit ?up|mountain climber|dead bug|hollow/, "abs", ["obliques"]],
       [/deltoid|spalle|shoulder/, "shoulders", ["traps"]],
       [/glute|glutei/, "glutes", ["hamstrings"]],
@@ -18187,15 +18202,26 @@
     function muscleForExercise(name){
       const key=muscleExerciseKey(name);
       const manual=normalizeMuscleAssignments(personalData.muscleAssignments)[key];
-      /* Correzione v81: una vecchia assegnazione manuale "spalle"
-         (fronte) per reverse fly / face pull non deve coprire il
-         deltoide posteriore corretto. */
-      const staleRearDelt=manual&&manual.primary==="shoulders"
-        &&/reverse fly|peck back inverso|pec deck inverso|aperture inverse|croci inverse|face pull/.test(key);
-      if(manual&&!staleRearDelt)return {...manual,known:true,manual:true};
-      for(const [re,primary,secondary] of MUSCLE_EXERCISE_RULES)
-        if(re.test(key))return {primary,secondary:[...secondary],known:true,manual:false};
-      return {primary:null,secondary:[],known:false,manual:false};
+      /* Correzioni v81/v82: vecchie assegnazioni manuali con la
+         vecchia mappatura non devono coprire quella corretta.
+         Scelte manuali diverse restano rispettate. */
+      const sec=manual?manual.secondary.join(","):"";
+      const stale=manual&&(
+        (manual.primary==="shoulders"
+          &&/reverse fly|peck back inverso|pec deck inverso|aperture inverse|croci inverse|face pull/.test(key))
+        ||(manual.primary==="biceps"&&(sec===""||sec==="forearms")
+          &&/curl|bicip/.test(key)&&!/hammer|martello|reverse curl|curl inverso/.test(key))
+        ||(manual.primary==="glutes"&&sec==="quads"
+          &&/abductor|abduttor|abduzion/.test(key))
+        ||(((manual.primary==="lowerback"&&sec==="glutes,hamstrings")
+            ||(manual.primary==="obliques"&&sec==="abs"))
+          &&/hyperextension laterale|iperestension.*lateral|side bend|crunch hyperextension|flession.*lateral|^fianchi$/.test(key)));
+      if(manual&&!stale)return {...manual,primaries:[manual.primary],view:MUSCLE_VIEW[manual.primary],known:true,manual:true};
+      for(const [re,primary,secondary,view] of MUSCLE_EXERCISE_RULES)
+        if(re.test(key)){const primaries=Array.isArray(primary)?[...primary]:[primary];
+          return {primary:primaries[0],primaries,secondary:[...secondary],
+            view:view||MUSCLE_VIEW[primaries[0]],known:true,manual:false};}
+      return {primary:null,primaries:[],secondary:[],view:"front",known:false,manual:false};
     }
     let muscleMapOpen=false,muscleMapDayId="",muscleMapExerciseId="",muscleMapView="front",muscleMapAssignOpen=false;
     let muscleMapAssignDraft=null;
@@ -18213,7 +18239,7 @@
       muscleMapOpen=true;muscleMapDayId=dayId;muscleMapAssignOpen=false;
       muscleMapExerciseId=exerciseId&&day.exercises.some(e=>e.id===exerciseId)?exerciseId:day.exercises[0].id;
       const first=muscleForExercise(day.exercises.find(e=>e.id===muscleMapExerciseId)?.name);
-      muscleMapView=first.primary?MUSCLE_VIEW[first.primary]:"front";
+      muscleMapView=first.primary?(first.view||MUSCLE_VIEW[first.primary]):"front";
       let ov=document.getElementById("muscleMapOverlay");
       if(!ov){ov=document.createElement("section");ov.id="muscleMapOverlay";
         ov.className="period-overlay muscle-map-overlay";ov.setAttribute("role","dialog");
@@ -18229,21 +18255,22 @@
       const ex=day.exercises.find(e=>e.id===muscleMapExerciseId)||day.exercises[0];
       const info=muscleForExercise(ex.name);
       const summary=info.known
-        ? `<b>${escapeHtml(MUSCLE_LABEL[info.primary])}</b>${info.secondary.length?` · secondari ${escapeHtml(info.secondary.map(k=>MUSCLE_LABEL[k].toLowerCase()).join(", "))}`:""}`
+        ? `<b>${escapeHtml(info.primaries.map(muscleLabel).join(" + "))}</b>${info.secondary.length?` · secondari ${escapeHtml(info.secondary.map(k=>muscleLabel(k).toLowerCase()).join(", "))}`:""}`
         : `Esercizio non riconosciuto: assegna tu i muscoli.`;
-      const draft=muscleMapAssignDraft||{primary:info.primary||"chest",secondary:[...info.secondary]};
+      const draft=muscleMapAssignDraft||{primary:info.primary||"chest",
+        secondary:[...info.primaries.slice(1),...info.secondary]};
       const wantSex=currentUser==="samuele"?"male":"female";
       ov.innerHTML=`<div class="muscle-map-shell">
         <div class="muscle-map-head"><div style="flex:1;min-width:0">
           <h3>Muscoli</h3><div class="muscle-map-sub">${escapeHtml(day.name)}</div></div>
           <button type="button" class="period-close" id="muscleMapCloseBtn" aria-label="Chiudi Muscoli">×</button></div>
         <div class="muscle-map-stage" id="muscleMapStage" data-sex="${wantSex}" data-view="${muscleMapView}"
-          data-primary="${info.primary||""}" data-secondary="${info.secondary.join(",")}">
+          data-primary="${info.primaries.join(",")}" data-secondary="${info.secondary.join(",")}">
           ${window.MUSCLE_FIGURES?`<div class="muscle-map-figure" role="img"
             aria-label="Figura muscolare ${muscleMapView==="back"?"retro":"fronte"}">
             ${muscleFigureImg(window.MUSCLE_FIGURES,`${wantSex}-${muscleMapView}`,"base")}
-            ${info.secondary.filter(k=>MUSCLE_VIEW[k]===muscleMapView).map(k=>muscleFigureImg(window.MUSCLE_FIGURES,`${wantSex}-${muscleMapView}-${k}`,"secondary")).join("")}
-            ${info.primary&&MUSCLE_VIEW[info.primary]===muscleMapView?muscleFigureImg(window.MUSCLE_FIGURES,`${wantSex}-${muscleMapView}-${info.primary}`,"primary"):""}
+            ${info.secondary.map(k=>muscleFigureImg(window.MUSCLE_FIGURES,`${wantSex}-${muscleMapView}-${MUSCLE_FIGURE_ALIAS[k]||k}`,"secondary")).join("")}
+            ${info.primaries.map(k=>muscleFigureImg(window.MUSCLE_FIGURES,`${wantSex}-${muscleMapView}-${MUSCLE_FIGURE_ALIAS[k]||k}`,"primary")).join("")}
           </div>`:`<div class="muscle-map-loading">Carico la figura…</div>`}
         </div>
         <div class="muscle-map-view" role="group" aria-label="Vista corpo">
@@ -18256,7 +18283,7 @@
           const setRep=e.sets&&e.reps?`${e.sets} × ${e.reps}`:(e.sets?`${e.sets} serie`:"");
           return `<button type="button" class="muscle-map-ex ${e.id===ex.id?"active":""} ${i2.known?"":"unknown"}"
             data-muscle-ex="${escapeAttr(e.id)}"><span style="color:inherit;font-size:15px;white-space:normal">${escapeHtml(e.name||"Esercizio")}</span>
-            <span>${i2.known?escapeHtml(MUSCLE_LABEL[i2.primary]):"da assegnare"}${setRep?" · "+escapeHtml(setRep):""}</span></button>`;
+            <span>${i2.known?escapeHtml(i2.primaries.map(k=>MUSCLE_LABEL[k]).join(" + ")):"da assegnare"}${setRep?" · "+escapeHtml(setRep):""}</span></button>`;
         }).join("")}</div>
         <button type="button" class="muscle-map-assign-btn" id="muscleMapAssignBtn" aria-expanded="${muscleMapAssignOpen}">
           ${info.known?"Cambia muscoli di questo esercizio":"Assegna muscoli"}</button>
@@ -18276,12 +18303,12 @@
         muscleMapExerciseId=b.dataset.muscleEx;muscleMapAssignOpen=false;muscleMapAssignDraft=null;
         const e2=day.exercises.find(e=>e.id===muscleMapExerciseId);
         const i2=muscleForExercise(e2?.name);
-        if(i2.primary)muscleMapView=MUSCLE_VIEW[i2.primary];
+        if(i2.primary)muscleMapView=i2.view||MUSCLE_VIEW[i2.primary];
         renderMuscleMap();
       });
       ov.querySelector("#muscleMapAssignBtn").onclick=()=>{
         muscleMapAssignOpen=!muscleMapAssignOpen;
-        muscleMapAssignDraft={primary:info.primary||"chest",secondary:[...info.secondary]};
+        muscleMapAssignDraft={primary:info.primary||"chest",secondary:[...info.primaries.slice(1),...info.secondary]};
         renderMuscleMap();
         const p=document.getElementById("muscleMapAssign");if(p)p.scrollIntoView({behavior:"smooth",block:"nearest"});
       };
