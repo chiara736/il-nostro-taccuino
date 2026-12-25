@@ -7422,7 +7422,7 @@
     .bm-3d-label.left{left:0;text-align:left}
     .bm-3d-label.right{right:0;text-align:right}
 
-    /* v76 Mappa muscolare B ruotabile, figura 3D definita */
+    /* v78 Mappa muscolare: figure esatte inviate da Chiara, fronte/retro, niente rotazione */
     .muscle-map-overlay{z-index:3600}
     .muscle-map-shell{width:min(100%,560px);margin:0 auto;padding:18px 16px 42px}
     .muscle-map-head{display:flex;align-items:flex-start;gap:12px}
@@ -7431,15 +7431,23 @@
     .muscle-map-stage{position:relative;height:min(56dvh,540px);min-height:430px;margin-top:8px;border-radius:28px;overflow:hidden;
       background:radial-gradient(ellipse 250px 330px at 50% 42%,rgba(143,174,139,.22),transparent 68%),
       repeating-radial-gradient(ellipse 390px 240px at 88% 0%,transparent 0 26px,rgba(154,106,53,.08) 26px 27px,transparent 27px 54px)}
-    .muscle-map-canvas{display:block;width:100%;height:100%;touch-action:pan-y;cursor:grab;
+    .muscle-map-figure{position:relative;height:100%;aspect-ratio:896/1200;margin:0 auto;
       -webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
-    .muscle-map-canvas:active{cursor:grabbing}
-    .muscle-map-rotate{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:11.5px;font-weight:800;color:var(--ink-muted);pointer-events:none}
+    .muscle-map-figure img{position:absolute;display:block;pointer-events:none}
+    .muscle-map-figure img.secondary{opacity:.45}
+    .muscle-map-loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--ink-muted);
+      font-size:13px;font-weight:800}
+    .muscle-map-view{display:flex;justify-content:center;gap:4px;margin:10px auto 0;padding:4px;width:max-content;max-width:100%;
+      border:1px solid var(--border);border-radius:999px;background:rgba(143,174,139,.10)}
+    body[data-theme="dark"] .muscle-map-view{border-color:rgba(220,210,185,.22)}
+    .muscle-map-view button{border:0;border-radius:999px;padding:7px 18px;background:transparent;color:var(--ink-muted);
+      font:inherit;font-size:13px;font-weight:850;cursor:pointer}
+    .muscle-map-view button.active{background:#355845;color:#f7f1e3}
     .muscle-map-legend{display:flex;justify-content:center;gap:22px;margin:10px 0 4px;font-size:12.5px;font-weight:800}
     .muscle-map-legend i{display:inline-block;width:13px;height:13px;border-radius:4px;margin-right:6px;vertical-align:-2px}
-    .muscle-map-legend .p{background:#e63b32}.muscle-map-legend .s{background:#ef8b7d}
+    .muscle-map-legend .p{background:#f97316}.muscle-map-legend .s{background:#fdba74}
     .muscle-map-summary{text-align:center;font-size:14.5px;line-height:1.45;margin:7px 8px 12px}
-    .muscle-map-summary b{color:#e05349}
+    .muscle-map-summary b{color:#ea6a0a}
     .muscle-map-exercises{display:grid;gap:8px}
     .muscle-map-ex{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left;
       border:1px solid var(--border);border-radius:16px;padding:13px 15px;background:rgba(143,174,139,.08);
@@ -7462,7 +7470,6 @@
       padding:7px 11px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer}
     body[data-theme="dark"] .muscle-map-secondary button{border-color:rgba(220,210,185,.28)}
     .muscle-map-secondary button.active{background:rgba(239,139,125,.30);border-color:#ef8b7d}
-    .muscle-map-video{display:flex;align-items:center;justify-content:center;gap:8px;margin:4px auto 2px;padding:11px 20px;border-radius:999px;border:1px solid rgba(196,154,74,.65);background:rgba(196,154,74,.16);color:inherit;font-weight:800;font-size:14px;text-decoration:none}
     .muscle-map-credit{margin-top:16px;text-align:center;font-size:11px;line-height:1.5;color:var(--ink-muted)}
     .muscle-map-credit a{color:inherit}
     .muscle-map-save{display:block;margin:14px 0 0 auto;padding:10px 18px;border:1px solid rgba(143,174,139,.65);
@@ -10656,6 +10663,7 @@
     }
 
     function closeTopmostForShortcut() {
+      if (document.getElementById("muscleMapOverlay")) { closeMuscleMap(); return true; }
       if (wrappedState) { closeWrapped(); return true; }
       if (modalBackdrop && !modalBackdrop.classList.contains("hidden")) {
         closeModal(); return true;
@@ -10688,7 +10696,7 @@
       return false;
     }
     function anyOverlayOpenForShortcut() {
-      return Boolean(wrappedState || composerOpen || gymSheetOpen
+      return Boolean(document.getElementById("muscleMapOverlay") || wrappedState || composerOpen || gymSheetOpen
         || (modalBackdrop && !modalBackdrop.classList.contains("hidden"))
         || (stickyNoteBackdrop && !stickyNoteBackdrop.classList.contains("hidden"))
         || (celebrationOverlay && !celebrationOverlay.classList.contains("hidden"))
@@ -16214,7 +16222,9 @@
 
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
-        if (!modalBackdrop.classList.contains("hidden")) {
+        if (document.getElementById("muscleMapOverlay")) {
+          closeMuscleMap();
+        } else if (!modalBackdrop.classList.contains("hidden")) {
           closeModal();
         } else if (gymSheetOpen && gymSheetOpenMenu) {
           gymSheetOpenMenu = "";
@@ -18085,23 +18095,21 @@
     }
 
 
-    /* v76 Mappa muscolare B: schermata dedicata dalla scheda,
-       figura muscolare 3D definita ruotabile 360 (donna Chia,
-       uomo Samu), esercizi cliccabili: primario rosso,
-       secondari rosso tenue. Gruppi e accuratezza esercizio ->
-       muscoli secondo la libreria SmartWorkout indicata da
-       Chiara (smartworkout.app/it/libreria-esercizi), nessun
-       asset copiato. Esercizi non riconosciuti: assegnazione
-       manuale salvata per nome nel documento personale. */
+    /* v78 Mappa muscolare: schermata dedicata dalla scheda,
+       figure esatte inviate da Chiara (donna Chia, uomo Samu),
+       fronte/retro senza rotazione, esercizi cliccabili:
+       primario arancione, secondari arancione chiaro. Niente
+       video. Esercizi non riconosciuti: assegnazione manuale
+       salvata per nome nel documento personale. */
     const MUSCLE_GROUPS = [
-      ["chest","Pettorali",1,0],["back","Schiena",7,Math.PI],["traps","Trapezio",8,Math.PI],
-      ["shoulders","Spalle",2,0],["biceps","Bicipiti",3,0],["triceps","Tricipiti",4,Math.PI],
-      ["forearms","Avambracci",5,0],["abs","Addominali",6,0],["glutes","Glutei",9,Math.PI*0.78],
-      ["quads","Quadricipiti",10,0],["hamstrings","Femorali",11,Math.PI],["calves","Polpacci",12,Math.PI]
+      ["chest","Pettorali","front"],["back","Dorsali","back"],["traps","Trapezio","back"],
+      ["shoulders","Spalle","front"],["biceps","Bicipiti","front"],["triceps","Tricipiti","back"],
+      ["forearms","Avambracci","front"],["abs","Addominali","front"],["obliques","Obliqui","front"],
+      ["lowerback","Lombari","back"],["glutes","Glutei","back"],["quads","Quadricipiti","front"],
+      ["adductors","Adduttori","front"],["hamstrings","Femorali","back"],["calves","Polpacci","back"]
     ];
     const MUSCLE_LABEL = Object.fromEntries(MUSCLE_GROUPS.map(g=>[g[0],g[1]]));
-    const MUSCLE_ID = Object.fromEntries(MUSCLE_GROUPS.map(g=>[g[0],g[2]]));
-    const MUSCLE_ANGLE = Object.fromEntries(MUSCLE_GROUPS.map(g=>[g[0],g[3]]));
+    const MUSCLE_VIEW = Object.fromEntries(MUSCLE_GROUPS.map(g=>[g[0],g[2]]));
     function normalizeMuscleAssignments(raw){
       const out={};
       if(raw&&typeof raw==="object")for(const [k,v] of Object.entries(raw)){
@@ -18119,7 +18127,9 @@
        italiano/inglese): [pattern, primario, secondari]. */
     const MUSCLE_EXERCISE_RULES = [
       [/reverse fly|peck back inverso|pec deck inverso|aperture inverse/, "shoulders", ["traps","back"]],
-      [/lombari|estensione.*schiena|back extension/, "back", ["glutes","hamstrings"]],
+      [/lombari|estensione.*schiena|back extension|hyperextension|iperestension/, "lowerback", ["glutes","hamstrings"]],
+      [/adductor|adduttor|adduzion/, "adductors", ["quads","glutes"]],
+      [/obliqu|russian twist|side plank|torsioni/, "obliques", ["abs"]],
       [/hip thrust|ponte glute|glute bridge|kickback|abductor|abduzion|slanci.*glute|frog pump/, "glutes", ["hamstrings","quads"]],
       [/stacc|deadlift|good morning|hyperextension|iperestension|back extension/, "hamstrings", ["glutes","back","forearms"]],
       [/leg curl|femorali|nordic/, "hamstrings", ["calves","glutes"]],
@@ -18132,51 +18142,27 @@
       [/pushdown|push down|tricip|french press|skull|estension.*tricip|kick back tricip|overhead extension/, "triceps", ["shoulders","forearms"]],
       [/curl|bicip|hammer|martello|preacher|panca scott|concentrat/, "biceps", ["forearms","shoulders"]],
       [/avambracc|forearm|wrist curl|curl del polso|reverse curl|presa|grip/, "forearms", ["biceps"]],
-      [/crunch|addomin|abs\b|plank|leg raise|sollevament.*gambe|russian twist|obliqu|sit ?up|mountain climber|dead bug|hollow/, "abs", []],
+      [/crunch|addomin|abs\b|plank|leg raise|sollevament.*gambe|sit ?up|mountain climber|dead bug|hollow/, "abs", ["obliques"]],
       [/glute|glutei/, "glutes", ["hamstrings"]],
       [/petto|pettoral|chest/, "chest", ["shoulders","triceps"]],
       [/schiena|dorso|back\b/, "back", ["biceps","forearms"]],
       [/gambe|legs\b|cosce/, "quads", ["glutes","hamstrings","calves"]]
     ];
-    const MUSCLE_VIDEO_RULES = [
-      [/lat machine|lat pulldown/, "https://smartworkout.app/it/libreria-esercizi/schiena/lat-pulldown-alla-corda"],
-      [/reverse fly|peck back inverso|pec deck inverso|aperture inverse/, "https://smartworkout.app/it/libreria-esercizi/spalle/aperture-inverse-alla-macchina"],
-      [/lombari|estensione.*schiena/, "https://smartworkout.app/it/libreria-esercizi/schiena/estensione-della-schiena-alla-macchina"],
-      [/cavo singolo bicipite|curl.*cavo.*singolo|curl.*un braccio/, "https://smartworkout.app/it/libreria-esercizi/bicipiti/curl-con-cavo-per-bicipiti-a-un-braccio"],
-      [/bicipiti manubri|curl con manubri|curl manubri/, "https://smartworkout.app/it/libreria-esercizi/bicipiti/curl-con-manubri-per-bicipiti"],
-      [/crunch/, "https://smartworkout.app/it/libreria-esercizi/addominali/crunch-addominali-alla-macchina"]
-    ];
-    function muscleVideoUrl(name){
-      const key=muscleExerciseKey(name);
-      for(const [re,url] of MUSCLE_VIDEO_RULES)if(re.test(key))return url;
-      return "https://smartworkout.app/it/libreria-esercizi";
+    let muscleFiguresPromise=null;
+    function loadMuscleFigures(){
+      if(window.MUSCLE_FIGURES)return Promise.resolve(window.MUSCLE_FIGURES);
+      if(!muscleFiguresPromise)muscleFiguresPromise=new Promise((resolve,reject)=>{
+        const sc=document.createElement("script");sc.src="./muscles-figures.js";
+        sc.onload=()=>window.MUSCLE_FIGURES?resolve(window.MUSCLE_FIGURES):reject(new Error("figures"));
+        sc.onerror=()=>reject(new Error("figures"));document.head.appendChild(sc);
+      });
+      return muscleFiguresPromise;
     }
-    const muscleMeshCache={};
-    function loadMuscleMesh(male){
-      const k=male?"male":"female";
-      if(!muscleMeshCache[k])muscleMeshCache[k]=(async()=>{
-        const res=await fetch(`./muscles-${k}.b64`);
-        if(!res.ok)throw new Error("muscle asset");
-        const b64=(await res.text()).trim();
-        const bin=atob(b64);const bytes=new Uint8Array(bin.length);
-        for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
-        let buf;
-        if(typeof DecompressionStream!=="undefined"){
-          buf=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
-        }else throw new Error("gzip unsupported");
-        const dv=new DataView(buf);
-        const nv=dv.getUint32(4,true),ni=dv.getUint32(8,true);
-        let o=12;
-        const q=new Int16Array(buf,o,nv*3);o+=nv*6;
-        const nq=new Int8Array(buf,o,nv*3);o+=nv*3;
-        const grp=new Uint8Array(buf,o,nv);o+=nv;
-        const idx=new Uint16Array(buf,o,ni);
-        const pos=new Float32Array(nv*3),nor=new Float32Array(nv*3),g=new Float32Array(nv);
-        for(let i=0;i<nv*3;i++){pos[i]=q[i]/10000;nor[i]=nq[i]/127;}
-        for(let i=0;i<nv;i++)g[i]=grp[i];
-        return {pos,nor,g,idx,nv};
-      })();
-      return muscleMeshCache[k];
+    function muscleFigureImg(figures,name,cls){
+      const a=figures&&figures[name];if(!a)return "";
+      const [x0,y0,x1,y1]=a.bbox;
+      return `<img class="${cls}" alt="" draggable="false" src="data:image/webp;base64,${a.b64}"
+        style="left:${(x0/896*100).toFixed(3)}%;top:${(y0/1200*100).toFixed(3)}%;width:${((x1-x0)/896*100).toFixed(3)}%">`;
     }
     function muscleForExercise(name){
       const key=muscleExerciseKey(name);
@@ -18186,12 +18172,13 @@
         if(re.test(key))return {primary,secondary:[...secondary],known:true,manual:false};
       return {primary:null,secondary:[],known:false,manual:false};
     }
-    let muscleMapOpen=false,muscleMapDayId="",muscleMapExerciseId="",muscleMapAngle=0,muscleMapAssignOpen=false;
+    let muscleMapOpen=false,muscleMapDayId="",muscleMapExerciseId="",muscleMapView="front",muscleMapAssignOpen=false;
     let muscleMapAssignDraft=null;
     function muscleMapEsc(e){if(e.key==="Escape")closeMuscleMap();}
     function closeMuscleMap(){
       muscleMapOpen=false;muscleMapAssignOpen=false;
-      const ov=document.getElementById("muscleMapOverlay");if(ov)ov.remove();
+      const ov=document.getElementById("muscleMapOverlay");
+      if(ov)ov.remove();
       document.removeEventListener("keydown",muscleMapEsc);
       document.documentElement.classList.remove("period-open");document.body.classList.remove("period-open");
     }
@@ -18201,7 +18188,7 @@
       muscleMapOpen=true;muscleMapDayId=dayId;muscleMapAssignOpen=false;
       muscleMapExerciseId=exerciseId&&day.exercises.some(e=>e.id===exerciseId)?exerciseId:day.exercises[0].id;
       const first=muscleForExercise(day.exercises.find(e=>e.id===muscleMapExerciseId)?.name);
-      muscleMapAngle=first.primary?MUSCLE_ANGLE[first.primary]:0;
+      muscleMapView=first.primary?MUSCLE_VIEW[first.primary]:"front";
       let ov=document.getElementById("muscleMapOverlay");
       if(!ov){ov=document.createElement("section");ov.id="muscleMapOverlay";
         ov.className="period-overlay muscle-map-overlay";ov.setAttribute("role","dialog");
@@ -18220,16 +18207,25 @@
         ? `<b>${escapeHtml(MUSCLE_LABEL[info.primary])}</b>${info.secondary.length?` · secondari ${escapeHtml(info.secondary.map(k=>MUSCLE_LABEL[k].toLowerCase()).join(", "))}`:""}`
         : `Esercizio non riconosciuto: assegna tu i muscoli.`;
       const draft=muscleMapAssignDraft||{primary:info.primary||"chest",secondary:[...info.secondary]};
+      const wantSex=currentUser==="samuele"?"male":"female";
       ov.innerHTML=`<div class="muscle-map-shell">
         <div class="muscle-map-head"><div style="flex:1;min-width:0">
           <h3>Muscoli</h3><div class="muscle-map-sub">${escapeHtml(day.name)}</div></div>
           <button type="button" class="period-close" id="muscleMapCloseBtn" aria-label="Chiudi Muscoli">×</button></div>
-        <div class="muscle-map-stage"><canvas class="muscle-map-canvas" id="muscleMapCanvas" role="img"
-          aria-label="Figura muscolare 3D: trascina per ruotare"></canvas>
-          <div class="muscle-map-rotate">Trascina per ruotare 360°</div></div>
+        <div class="muscle-map-stage" id="muscleMapStage" data-sex="${wantSex}" data-view="${muscleMapView}"
+          data-primary="${info.primary||""}" data-secondary="${info.secondary.join(",")}">
+          ${window.MUSCLE_FIGURES?`<div class="muscle-map-figure" role="img"
+            aria-label="Figura muscolare ${muscleMapView==="back"?"retro":"fronte"}">
+            ${muscleFigureImg(window.MUSCLE_FIGURES,`${wantSex}-${muscleMapView}`,"base")}
+            ${info.secondary.filter(k=>MUSCLE_VIEW[k]===muscleMapView).map(k=>muscleFigureImg(window.MUSCLE_FIGURES,`${wantSex}-${muscleMapView}-${k}`,"secondary")).join("")}
+            ${info.primary&&MUSCLE_VIEW[info.primary]===muscleMapView?muscleFigureImg(window.MUSCLE_FIGURES,`${wantSex}-${muscleMapView}-${info.primary}`,"primary"):""}
+          </div>`:`<div class="muscle-map-loading">Carico la figura…</div>`}
+        </div>
+        <div class="muscle-map-view" role="group" aria-label="Vista corpo">
+          <button type="button" data-muscle-view="front" class="${muscleMapView==="front"?"active":""}" aria-pressed="${muscleMapView==="front"}">Fronte</button>
+          <button type="button" data-muscle-view="back" class="${muscleMapView==="back"?"active":""}" aria-pressed="${muscleMapView==="back"}">Retro</button></div>
         <div class="muscle-map-legend"><span><i class="p"></i>Primario</span><span><i class="s"></i>Secondario</span></div>
         <div class="muscle-map-summary" id="muscleMapSummary">${summary}</div>
-        <a class="muscle-map-video" id="muscleMapVideo" href="${muscleVideoUrl(ex.name)}" target="_blank" rel="noopener">▶ Guarda il video SmartWorkout</a>
         <div class="muscle-map-exercises">${day.exercises.map(e=>{
           const i2=muscleForExercise(e.name);
           const setRep=e.sets&&e.reps?`${e.sets} × ${e.reps}`:(e.sets?`${e.sets} serie`:"");
@@ -18246,14 +18242,16 @@
           <div class="muscle-map-secondary">${MUSCLE_GROUPS.map(g=>`<button type="button" data-muscle-secondary="${g[0]}"
             class="${draft.secondary.includes(g[0])?"active":""}" aria-pressed="${draft.secondary.includes(g[0])}">${g[1]}</button>`).join("")}</div>
           <button type="button" class="muscle-map-save" id="muscleMapSaveBtn">Salva assegnazione</button></div>`:""}
-        <div class="muscle-map-credit">Modello muscolare: <a href="https://github.com/robin38n/human-muscle-rig" target="_blank" rel="noopener">human-muscle-rig</a> © 2026 Robin Neubauer, adattato da <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/" target="_blank" rel="noopener">BodyParts3D</a> © The Database Center for Life Science — licenza <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></div>
+        <div class="muscle-map-credit">Figure muscolari inviate da Chiara · primario arancione, secondario arancione chiaro</div>
       </div>`;
       ov.querySelector("#muscleMapCloseBtn").onclick=closeMuscleMap;
+      ov.querySelectorAll("[data-muscle-view]").forEach(b=>b.onclick=()=>{
+        muscleMapView=b.dataset.muscleView;renderMuscleMap();});
       ov.querySelectorAll("[data-muscle-ex]").forEach(b=>b.onclick=()=>{
         muscleMapExerciseId=b.dataset.muscleEx;muscleMapAssignOpen=false;muscleMapAssignDraft=null;
         const e2=day.exercises.find(e=>e.id===muscleMapExerciseId);
         const i2=muscleForExercise(e2?.name);
-        if(i2.primary)muscleMapAngle=MUSCLE_ANGLE[i2.primary];
+        if(i2.primary)muscleMapView=MUSCLE_VIEW[i2.primary];
         renderMuscleMap();
       });
       ov.querySelector("#muscleMapAssignBtn").onclick=()=>{
@@ -18278,114 +18276,15 @@
           [muscleExerciseKey(ex.name)]:{primary:muscleMapAssignDraft.primary,
             secondary:muscleMapAssignDraft.secondary.filter(k=>k!==muscleMapAssignDraft.primary)}};
         personalData.muscleAssignments=next;muscleMapAssignOpen=false;muscleMapAssignDraft=null;
-        muscleMapAngle=MUSCLE_ANGLE[next[muscleExerciseKey(ex.name)].primary];
+        muscleMapView=MUSCLE_VIEW[next[muscleExerciseKey(ex.name)].primary];
         renderMuscleMap();
         await saveOwnPersonalData({muscleAssignments:next},{successMessage:"Muscoli assegnati ✓"});
         if(muscleMapOpen)renderMuscleMap();
       };
-      bindMuscleMapCanvas(ov.querySelector("#muscleMapCanvas"),info);
+      if(!window.MUSCLE_FIGURES)loadMuscleFigures().then(()=>{if(muscleMapOpen)renderMuscleMap();})
+        .catch(()=>{const st=document.getElementById("muscleMapStage");
+          if(st)st.innerHTML=`<div class="muscle-map-loading">Figura non disponibile offline: riapri l’app online una volta.</div>`;});
     }
-    function muscleGroupAt(x,y,z){
-      const ax=Math.abs(x);
-      const ell=(cx,cy,rx,ry)=>{const dx=(ax-cx)/rx,dy=(y-cy)/ry;return dx*dx+dy*dy<1;};
-      if(y>1.50)return 0;
-      if(ell(.228,1.390,.080,.088))return 2;
-      if(ax>.205&&y>.76&&y<1.36){if(y>1.08)return z>0.01?3:4;return 5;}
-      if(z>0.004){
-        if(ell(.090,1.295,.096,.090))return 1;
-        if(ax<.132&&y>.985&&y<1.225)return 6;
-        if(y>=.50&&y<.94&&ax>.018&&ax<.205)return 10;
-        return 13;
-      }
-      if(y>1.30&&y<1.52&&ax<.17-(y-1.30)*.35)return 8;
-      if(y>=1.02&&y<1.34&&ax>.030&&ax<.040+(y-1.02)*.58)return 7;
-      if(ell(.096,.915,.098,.088))return 9;
-      if(y>=.50&&y<.90&&ax>.018&&ax<.205)return 11;
-      if(y>=.12&&y<.52&&ax>.018&&ax<.18)return 12;
-      if(y>=.80&&y<1.00&&ax<.22)return 9;
-      return 13;
-    }
-    function bindMuscleMapCanvas(canvas,info){
-      if(!canvas)return;
-      const male=currentUser==="samuele";
-      canvas.dataset.sex=male?"male":"female";
-      canvas.dataset.primary=info.primary||"";canvas.dataset.secondary=info.secondary.join(",");
-      let angle=muscleMapAngle,vel=0,raf=0,gl=null,prog=null,idxCount=0;
-      const draw=()=>{
-        if(!gl||!prog)return;
-        const W=canvas.clientWidth||340,H=canvas.clientHeight||500;
-        const dpr=Math.min(2,window.devicePixelRatio||1);
-        if(canvas.width!==Math.round(W*dpr)){canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);}
-        gl.viewport(0,0,canvas.width,canvas.height);
-        gl.useProgram(prog);gl.enable(gl.DEPTH_TEST);
-        gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-        gl.uniform1f(gl.getUniformLocation(prog,"a"),angle);
-        gl.uniform1f(gl.getUniformLocation(prog,"aspect"),W/H);
-        const P=new Float32Array(16),S=new Float32Array(16);
-        if(info.primary)P[MUSCLE_ID[info.primary]]=1;
-        info.secondary.forEach(k=>S[MUSCLE_ID[k]]=1);
-        gl.uniform1fv(gl.getUniformLocation(prog,"primary[0]"),P);
-        gl.uniform1fv(gl.getUniformLocation(prog,"secondary[0]"),S);
-        gl.drawElements(gl.TRIANGLES,idxCount,gl.UNSIGNED_SHORT,0);
-        canvas.dataset.angle=angle.toFixed(3);muscleMapAngle=angle;
-      };
-      loadMuscleMesh(male).then(mesh=>{
-        if(!canvas.isConnected)return;
-        gl=canvas.getContext("webgl",{alpha:true,antialias:true,preserveDrawingBuffer:true});
-        if(!gl)return;
-        /* C morbida Taccuino: distinzione solo colore, primario
-           rosso terracotta, secondario rosso chiaro, niente linee. */
-        const VS=`attribute vec3 p;attribute vec3 n;attribute float g;
-          varying vec3 vN;varying float vG;uniform float a;uniform float aspect;
-          void main(){float c=cos(a),s=sin(a);
-          vec3 r=vec3(p.x*c+p.z*s,p.y,-p.x*s+p.z*c);
-          vN=vec3(n.x*c+n.z*s,n.y,-n.x*s+n.z*c);vG=g;
-          gl_Position=vec4(r.x*1.55,(r.y-.86)*1.04,-r.z*.5,1.0);}`;
-        const FS=`precision highp float;varying vec3 vN;varying float vG;
-          uniform float primary[16];uniform float secondary[16];
-          void main(){int gi=int(vG+.5);float pr=0.,se=0.;
-          for(int i=0;i<16;i++){if(i==gi){pr=primary[i];se=secondary[i];}}
-          vec3 col=vec3(.52,.29,.26);
-          if(gi==0)col=vec3(.60,.58,.52);
-          if(gi==14)col=vec3(.84,.79,.70);
-          if(se>.5)col=vec3(.95,.58,.50);
-          if(pr>.5)col=vec3(.85,.13,.10);
-          vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;
-          vec3 L=normalize(vec3(-.45,.75,.85));
-          float dif=max(dot(N,L),0.);float rim=pow(1.-abs(N.z),2.5);
-          float spec=pow(max(dot(reflect(-L,N),vec3(0.,0.,1.)),0.),60.)*.18;
-          gl_FragColor=vec4(col*(.40+.70*dif)+vec3(.10,.08,.06)*rim+vec3(spec),1.);}`;
-        const sh=(t,src)=>{const o=gl.createShader(t);gl.shaderSource(o,src);gl.compileShader(o);return o;};
-        prog=gl.createProgram();
-        gl.attachShader(prog,sh(gl.VERTEX_SHADER,VS));
-        gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,FS));
-        gl.linkProgram(prog);gl.useProgram(prog);
-        const attr=(name,data,size)=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);
-          gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);
-          const l=gl.getAttribLocation(prog,name);gl.enableVertexAttribArray(l);
-          gl.vertexAttribPointer(l,size,gl.FLOAT,false,0,0);};
-        attr("p",mesh.pos,3);attr("n",mesh.nor,3);attr("g",mesh.g,1);
-        const ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);
-        gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,mesh.idx,gl.STATIC_DRAW);
-        idxCount=mesh.idx.length;canvas.dataset.meshReady="1";draw();
-      }).catch(()=>{canvas.dataset.meshReady="error";});
-      const spin=()=>{if(Math.abs(vel)<0.0004){raf=0;return;}
-        angle+=vel;vel*=0.94;draw();raf=requestAnimationFrame(spin);};
-      let drag=null;
-      canvas.addEventListener("pointerdown",e=>{drag={x:e.clientX,angle,t:performance.now()};
-        vel=0;if(raf)cancelAnimationFrame(raf);raf=0;
-        try{canvas.setPointerCapture(e.pointerId);}catch(_){}});
-      canvas.addEventListener("pointermove",e=>{if(!drag)return;
-        const dx=e.clientX-drag.x;angle=drag.angle+dx*0.011;
-        vel=dx*0.011/Math.max(1,(performance.now()-drag.t)/16.7)*0.35;draw();});
-      const end=()=>{if(!drag)return;drag=null;
-        if(Math.abs(vel)>0.004)raf=requestAnimationFrame(spin);};
-      canvas.addEventListener("pointerup",end);canvas.addEventListener("pointercancel",end);
-      ["touchstart","touchmove"].forEach(ev=>canvas.addEventListener(ev,e=>e.preventDefault(),{passive:false}));
-      canvas.addEventListener("contextmenu",e=>e.preventDefault());
-      canvas._muscleSetAngle=a=>{angle=a;vel=0;draw();};
-    }
-
     function renderWorkoutDetailPanelHtml(dateKey) {
       if (!dateKey) return "";
       const chiaraRec = getWorkoutDayRecord("chiara", dateKey);
