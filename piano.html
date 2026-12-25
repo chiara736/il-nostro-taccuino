@@ -2342,6 +2342,7 @@ function persistLibrary() {
         sourceType: currentScoreState.sourceType || 'musicxml',
         timeSignature: currentScoreState.timeSignature || null,
         measureCount: currentScoreState.measureCount || null,
+        tpqn: currentScoreState.tpqn || null,
         updatedAt: Date.now(),
         notes: currentScoreState.notes
       };
@@ -2590,6 +2591,7 @@ function loadSavedRecordIntoWorkspace(record) {
     sourceType: record.sourceType || 'musicxml',
     timeSignature: record.timeSignature || (record.notes && record.notes[0] && record.notes[0].timeSignature) || null,
     measureCount: record.measureCount || null,
+    tpqn: record.tpqn || null,
     pdfDoc: null,
     pageNum: 1,
     numPages: 1,
@@ -4646,6 +4648,7 @@ function stopStudyPlayback() {
     clearTimeout(studyPlaybackTimer);
     studyPlaybackTimer = null;
   }
+  clearMetronomeTimers();
   studyPlaybackState = 'stopped';
   studyPausedRemainingMs = null;
   studyPausedMoved = false;
@@ -4655,6 +4658,7 @@ function pauseStudyPlayback() {
   if (studyPlaybackState !== 'playing') return;
   if (studyPlaybackTimer) clearTimeout(studyPlaybackTimer);
   studyPlaybackTimer = null;
+  clearMetronomeTimers();
   studyPausedRemainingMs = Math.max(0, studyStepDeadline - Date.now());
   studyPausedMoved = false;
   studyPlaybackState = 'paused';
@@ -4668,6 +4672,7 @@ function resumeStudyPlayback() {
   studyPlaybackState = 'playing';
   studyStepDeadline = Date.now() + wait;
   updatePlayButtons();
+  resumeMetronomeForStep(wait);
   studyPlaybackTimer = setTimeout(studyScheduleStep, wait);
 }
 function navigateStudyNote(delta) {
@@ -4856,15 +4861,52 @@ function updateLoopRangeLabel() {
 }
 document.getElementById('loopSetABtn')?.addEventListener('click', () => { loopRange.a = currentStudyMeasure(); if (loopRange.b && loopRange.b < loopRange.a) loopRange.b = loopRange.a; loopStudyToggle.checked = true; updateLoopRangeLabel(); });
 document.getElementById('loopSetBBtn')?.addEventListener('click', () => { loopRange.b = currentStudyMeasure(); if (loopRange.a && loopRange.b < loopRange.a) loopRange.a = loopRange.b; loopStudyToggle.checked = true; updateLoopRangeLabel(); });
-function metronomeClick() {
+/* Metronomo: un click a ogni battito (semiminima = BPM dello slider),
+   non a ogni nota. Prima cliccava a ogni evento: con le crome andava al
+   doppio, con note lunghe saltava i battiti; in piu' gain .12 diretto in
+   uscita, quasi muto rispetto al pianoforte (master 1.7). Ora click
+   udibile attraverso il master, accento sul primo battito della battuta,
+   timer cancellati a pausa/stop e ripresi al Riprendi. */
+let metronomeTimers = [];
+let metronomeStep = null; // {pos, measurePos, beatsPerMeasure, durationBeats, bpm}
+function clearMetronomeTimers() {
+  metronomeTimers.forEach(t => clearTimeout(t));
+  metronomeTimers = [];
+}
+function metronomeClick(accent) {
   try {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!fallbackCtx) fallbackCtx = new AudioCtx();
-    const ctx = fallbackCtx, now = ctx.currentTime;
+    const ctx = ensureAudioCtxSync();
+    if (!ctx) return;
+    const now = ctx.currentTime;
     const osc = ctx.createOscillator(), gain = ctx.createGain();
-    osc.frequency.value = 1568; gain.gain.setValueAtTime(.12, now); gain.gain.exponentialRampToValueAtTime(.001, now + .06);
-    osc.connect(gain); gain.connect(ctx.destination); osc.start(now); osc.stop(now + .07);
+    osc.type = 'sine';
+    osc.frequency.value = accent ? 2093 : 1568;
+    gain.gain.setValueAtTime(accent ? .5 : .34, now);
+    gain.gain.exponentialRampToValueAtTime(.001, now + .07);
+    osc.connect(gain); gain.connect(ensureMaster(ctx));
+    osc.start(now); osc.stop(now + .08);
   } catch (_) {}
+}
+function scheduleMetronomeClicks(fromPos, endPos, measurePosAtFrom, beatsPerMeasure, bpm) {
+  if (!document.getElementById('metronomeToggle')?.checked) return;
+  const eps = 1e-6;
+  for (let clickPos = Math.ceil(fromPos - eps); clickPos < endPos - eps; clickPos++) {
+    const offsetBeats = clickPos - fromPos;
+    const inMeasure = measurePosAtFrom + offsetBeats;
+    const accent = beatsPerMeasure > 0 &&
+      Math.abs(inMeasure / beatsPerMeasure - Math.round(inMeasure / beatsPerMeasure)) < 1e-4;
+    const delayMs = Math.max(0, Math.round(offsetBeats * 60000 / bpm));
+    if (delayMs === 0) metronomeClick(accent);
+    else metronomeTimers.push(setTimeout(() => metronomeClick(accent), delayMs));
+  }
+}
+function resumeMetronomeForStep(remainingMs) {
+  if (!metronomeStep) return;
+  const { pos, measurePos, beatsPerMeasure, durationBeats, bpm } = metronomeStep;
+  const remainingBeats = Math.min(durationBeats, remainingMs / 1000 * bpm / 60);
+  const fromPos = pos + durationBeats - remainingBeats;
+  scheduleMetronomeClicks(fromPos, pos + durationBeats,
+    measurePos + (fromPos - pos), beatsPerMeasure, bpm);
 }
 
 async function startStudyPlayback() {
@@ -4886,6 +4928,7 @@ async function startStudyPlayback() {
   studyPlaybackState = 'playing';
   updatePlayButtons();
   if (studyIndex >= events.length) studyIndex = 0;
+  let fallbackBeatPos = null;
 
   const scheduleStep = () => {
     const currentEvents = getFilteredStudyEvents();
@@ -4914,7 +4957,24 @@ async function startStudyPlayback() {
     const bpm = Number(tempoSlider.value) || 80;
     const stepMs = Math.round((60000 / bpm) * beats);
 
-    if (document.getElementById('metronomeToggle')?.checked) metronomeClick();
+    /* Posizione in battiti: dal tick MIDI quando c'e', altrimenti
+       accumulata dall'inizio della riproduzione. */
+    const tsParts = String(ev.notes[0]?.timeSignature || currentScoreState.timeSignature || '4/4').split('/');
+    const beatsPerMeasure = (Number(tsParts[0]) || 4) * 4 / (Number(tsParts[1]) || 4);
+    let beatPos, measurePos;
+    if (ev.startTick != null) {
+      beatPos = ev.startTick / tpqn;
+      const mbt = ev.notes[0]?.measureBeatTick;
+      measurePos = mbt != null ? mbt / tpqn : ((beatPos % beatsPerMeasure) + beatsPerMeasure) % beatsPerMeasure;
+      fallbackBeatPos = beatPos + beats;
+    } else {
+      if (fallbackBeatPos == null) fallbackBeatPos = 0;
+      beatPos = fallbackBeatPos;
+      measurePos = ((beatPos % beatsPerMeasure) + beatsPerMeasure) % beatsPerMeasure;
+      fallbackBeatPos = beatPos + beats;
+    }
+    metronomeStep = { pos: beatPos, measurePos, beatsPerMeasure, durationBeats: beats, bpm };
+    scheduleMetronomeClicks(beatPos, beatPos + beats, measurePos, beatsPerMeasure, bpm);
     activateStudyNote(studyIndex);
     studyIndex += 1;
     studyStepDeadline = Date.now() + stepMs;
