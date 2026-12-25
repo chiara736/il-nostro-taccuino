@@ -418,9 +418,15 @@ html,body,button,a,input,select,textarea,label{touch-action:manipulation}
 #learn .e1-hero{margin-bottom:0}
 #learn .card{position:relative;z-index:2;margin:-46px clamp(6px,2vw,20px) 0;background:#fffaf1;border:1px solid #dde6d2;border-radius:16px;box-shadow:0 18px 38px rgba(74,36,23,.14)}
 .learn-hand{font-size:10.5px;letter-spacing:.24em;text-transform:uppercase;color:var(--terra-dark);font-weight:700}
-#learn .selection-bar{background:transparent;border:0;border-bottom:1px solid #dde6d2;border-radius:0;padding:4px 0 14px;margin-bottom:12px;align-items:flex-end}
+#learn .selection-bar{background:transparent;border:0;border-bottom:1px solid #dde6d2;border-radius:0;padding:4px 0 14px;margin-bottom:12px;align-items:flex-end;flex-wrap:nowrap}
+#selectedRangeHint{display:none}
 #learn .selected-note{font-size:clamp(48px,13vw,72px);line-height:.95;color:#1e4634;font-weight:700;letter-spacing:-2px}
-.learn-where{font-size:13px;color:#5d7350;font-weight:600;margin-top:6px}
+.learn-where{font-size:13px;color:#5d7350;font-weight:600;margin-top:6px;height:36px;line-height:1.35;overflow:hidden}
+.learn-hand{height:14px;overflow:hidden;white-space:nowrap}
+#learn .selected-readout{height:104px;display:flex;align-items:flex-start;overflow:hidden}
+#learn .selected-note{display:block}
+#learn #interactiveStaffSvg{aspect-ratio:760/320;height:auto}
+@media(max-width:520px){#learn .selected-readout{height:100px}}
 .learn-main-controls{display:flex;justify-content:center;gap:10px;margin:14px 0 4px}
 .learn-main-controls .btn{border-radius:999px;padding:9px 22px;font-size:13px}
 #learn .staff-stage{background:#fffefa;border:0;border-radius:12px;padding:6px 2px;overflow:hidden}
@@ -1369,7 +1375,15 @@ let audioMode = 'loading';
 /* iOS: il contesto audio va creato/sbloccato DENTRO il tocco, in modo
    sincrono. Crearlo in idle (fuori dal gesto) lo lascia 'suspended' e
    resume() dopo un await non lo sblocca piu': note mute. */
-let sharedAudioCtx = null, audioUnlocked = false;
+let sharedAudioCtx = null, audioUnlocked = false, masterGain = null, silentLoop = null;
+function ensureMaster(ctx) {
+  if (masterGain) return masterGain;
+  const comp = ctx.createDynamicsCompressor();
+  comp.threshold.value = -18; comp.ratio.value = 6;
+  masterGain = ctx.createGain(); masterGain.gain.value = 1.7;
+  masterGain.connect(comp); comp.connect(ctx.destination);
+  return masterGain;
+}
 function ensureAudioCtxSync() {
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (_) {}
   const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -1378,8 +1392,18 @@ function ensureAudioCtxSync() {
   if (sharedAudioCtx.state === 'suspended' || sharedAudioCtx.state === 'interrupted') {
     try { sharedAudioCtx.resume(); } catch (_) {}
   }
+  ensureMaster(sharedAudioCtx);
   if (!audioUnlocked) {
     audioUnlocked = true;
+    /* iOS: loop silenzioso = canale media, volume vero anche con
+       interruttore silenzioso (oltre ad audioSession playback) */
+    try {
+      if (!silentLoop) {
+        silentLoop = new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=');
+        silentLoop.loop = true; silentLoop.volume = 0.01;
+      }
+      silentLoop.play().catch(() => {});
+    } catch (_) {}
     try {
       const buf = sharedAudioCtx.createBuffer(1, 1, 22050);
       const src = sharedAudioCtx.createBufferSource(); src.buffer = buf;
@@ -1409,13 +1433,13 @@ function playFallbackTone(midi, durationSec = 1.2) {
   overtoneGain.gain.exponentialRampToValueAtTime(0.001, now + Math.min(0.65, durationSec));
 
   gain.gain.setValueAtTime(0.001, now);
-  gain.gain.linearRampToValueAtTime(0.24, now + 0.015);
+  gain.gain.linearRampToValueAtTime(0.55, now + 0.015);
   gain.gain.exponentialRampToValueAtTime(0.0008, now + durationSec);
 
   osc.connect(gain);
   overtone.connect(overtoneGain);
   overtoneGain.connect(gain);
-  gain.connect(fallbackCtx.destination);
+  gain.connect(ensureMaster(fallbackCtx));
 
   osc.start(now);
   overtone.start(now);
@@ -1431,7 +1455,7 @@ function initPianoAudio() {
       const ctx = ensureAudioCtxSync();
       if (!ctx) throw new Error('no audio');
       const smplrModule = await import('https://esm.sh/smplr@0.12.2');
-      const piano = new smplrModule.SplendidGrandPiano(ctx);
+      const piano = new smplrModule.SplendidGrandPiano(ctx, { destination: ensureMaster(ctx), volume: 112 });
       await piano.load;
       pianoInstrument = { ctx, piano };
       audioMode = 'smplr';
@@ -1443,6 +1467,7 @@ function initPianoAudio() {
   return pianoAudioPromise;
 }
 
+document.addEventListener('pointerdown', () => { try { ensureAudioCtxSync(); } catch (_) {} }, { capture: true });
 function triggerSound(midi, durationSec = 1.4) {
   /* Sblocco sincrono dentro il tocco (iOS), poi: campioni reali se
      pronti; se stanno ancora caricando, suona subito il ripiego
@@ -1450,7 +1475,7 @@ function triggerSound(midi, durationSec = 1.4) {
   ensureAudioCtxSync();
   if (audioMode === 'smplr' && pianoInstrument) {
     try {
-      pianoInstrument.piano.start({ note: midi, velocity: 88, duration: durationSec });
+      pianoInstrument.piano.start({ note: midi, velocity: 112, duration: durationSec });
       return;
     } catch (_) {}
   }
@@ -1666,7 +1691,7 @@ function renderInteractiveStaff() {
   if (hasBothHands) {
     interactiveStaffSvg.setAttribute('viewBox', '0 0 760 320');
     const windowSize = isFocusMode ? 7 : 11;
-    const start = Math.max(0, Math.min(Math.max(0, filteredEvents.length - windowSize), studyIndex - Math.floor(windowSize / 3)));
+    const start = Math.floor(Math.max(0, studyIndex) / windowSize) * windowSize; /* inquadratura fissa: pagina cambia solo al confine */
     const slice = filteredEvents.slice(start, start + windowSize);
 
     const stepSpacing = 7.2;
@@ -1783,7 +1808,7 @@ function renderInteractiveStaff() {
   let columns = [];
   if (useScoreMode) {
     const windowSize = isFocusMode ? 7 : 12;
-    const start = Math.max(0, Math.min(Math.max(0, filteredEvents.length - windowSize), studyIndex - Math.floor(windowSize / 3)));
+    const start = Math.floor(Math.max(0, studyIndex) / windowSize) * windowSize; /* inquadratura fissa: pagina cambia solo al confine */
     const slice = filteredEvents.slice(start, start + windowSize);
     columns = slice.map((ev, localIdx) => {
       const globalIdx = start + localIdx;
@@ -1913,6 +1938,8 @@ function updateSelectionUI(source, customLabel = null) {
     ? validMidis.map(m => noteFromMidi(m).fullName).join(' + ')
     : info.fullName;
   selectedNoteNameEl.textContent = customLabel || defaultLabel;
+  const _len = selectedNoteNameEl.textContent.length;
+  selectedNoteNameEl.style.fontSize = _len > 24 ? '30px' : (_len > 15 ? '38px' : '');
   selectedNoteMetaEl.textContent = '';
 
   const selectedSet = new Set(validMidis);
@@ -2080,9 +2107,15 @@ function renderAroundKeys() {
   const el = document.getElementById('aroundKeys');
   if (!el) return;
   const primary = (selectedMidis && selectedMidis[0]) || selectedMidi || 60;
-  let startC = primary - ((primary % 12 + 12) % 12);
+  /* finestra ottava stabile: si sposta solo se la nota esce, non a ogni tasto */
+  if (typeof window.__aroundStartC === 'number' && primary >= window.__aroundStartC && primary <= window.__aroundStartC + 12) {
+    var startC = window.__aroundStartC;
+  } else {
+    var startC = primary - ((primary % 12 + 12) % 12);
+  }
   startC = Math.max(MIN_MIDI - ((MIN_MIDI % 12 + 12) % 12), Math.min(startC, MAX_MIDI - 12));
   if (startC < MIN_MIDI) startC += 12;
+  window.__aroundStartC = startC;
   const whiteSteps = [0, 2, 4, 5, 7, 9, 11, 12];
   el.innerHTML = whiteSteps.map(step => {
     const midi = startC + step;
