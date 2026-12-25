@@ -11,8 +11,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Piano">
 <title>Piano</title>
-<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/svg2pdf.js@2.2.4/dist/svg2pdf.umd.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/svg2pdf.js@2.2.4/dist/svg2pdf.umd.min.js"></script>
 <style>
 :root{
   --paper:#f7f3eb;--surface:#fffdf8;--surface-2:#f0e9dc;--ink:#2e3a30;
@@ -652,6 +652,24 @@ html[data-theme="dark"] .home-staff svg text{fill:#a9c4a4}
      try{ var settings={keyboardKeys:origGet.call(this,k('piano_studio_keyboard_keys')),notesPerRow:origGet.call(this,k('piano_studio_notes_per_row')),octave:origGet.call(this,k('piano_studio_show_octave'))};
      window.parent.postMessage({type:'taccuino-piano-save',user:window.__pianoUser,payload:{library:JSON.parse(val),settings:settings,updatedAt:Date.now()}},location.origin);}catch(e){}
    }};
+ /* Trasferimento in blocco dal vecchio sito Piano Studio (stessa origine):
+    unisci SEMPRE archivio vecchio + archivio Taccuino, mai sovrascrivere
+    con vuoto. Vale anche se la copia Taccuino esiste gia' ma e' vuota. */
+ function mergeLib(a,b){ try{
+   var pa=a?JSON.parse(a):null, pb=b?JSON.parse(b):null;
+   if(!pa||!Array.isArray(pa.library)) return b;
+   if(!pb||!Array.isArray(pb.library)) return a;
+   var map={}; pa.library.concat(pb.library).forEach(function(r){ if(r&&r.id&&(!map[r.id]||(r.updatedAt||0)>=(map[r.id].updatedAt||0))) map[r.id]=r; });
+   var lib=Object.keys(map).map(function(id){return map[id]}).sort(function(x,y){return (y.updatedAt||0)-(x.updatedAt||0)}).slice(0,50);
+   var base=(pb.library.length>=pa.library.length)?pb:pa;
+   return JSON.stringify({activeId:base.activeId||(lib[0]&&lib[0].id)||null,clef:base.clef,bpm:base.bpm,library:lib});
+ }catch(e){ return b||a; } }
+ if(window.__pianoUser==='chiara'){ try{
+   var lk='piano_studio_library_v10', merged=mergeLib(origGet.call(localStorage,lk),origGet.call(localStorage,k(lk)));
+   if(merged) origSet.call(localStorage,k(lk),merged);
+   ['piano_studio_keyboard_keys','piano_studio_notes_per_row','piano_studio_show_octave','piano_studio_theme','piano_studio_keep_awake','piano_studio_session_v1'].forEach(function(key){
+     if(origGet.call(localStorage,k(key))==null){ var legacy=origGet.call(localStorage,key); if(legacy!=null) origSet.call(localStorage,k(key),legacy); }});
+ }catch(e){} }
  Storage.prototype.getItem=function(key){ var v=origGet.call(this,k(key));
    if(v==null && window.__pianoUser==='chiara' && typeof key==='string' && key.indexOf('piano_studio')===0){
      var legacy=origGet.call(this,key); if(legacy!=null){ origSet.call(this,k(key),legacy); return legacy; } }
@@ -661,6 +679,10 @@ html[data-theme="dark"] .home-staff svg text{fill:#a9c4a4}
 </script>
 <style>
 #headerAuthBtn,#openVaultBtn,#lockVaultBtn,#syncNowBtn,#vaultStatusLabel,#syncStatusLabel,#homeSyncMeta{display:none!important}
+/* Niente scorrimento a vuoto: niente rimbalzo oltre il contenuto */
+html,body{overscroll-behavior-y:none}
+.app{min-height:0}
+main{padding-bottom:12px!important}
 </style>
 </head>
 <body>
@@ -1324,21 +1346,33 @@ function playFallbackTone(midi, durationSec = 1.2) {
   overtone.stop(now + durationSec + 0.05);
 }
 
-async function initPianoAudio() {
-  try {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    const ctx = new AudioCtx();
-    const smplrModule = await import('https://esm.sh/smplr@0.12.2');
-    const piano = new smplrModule.SplendidGrandPiano(ctx);
-    await piano.load;
-    pianoInstrument = { ctx, piano };
-    audioMode = 'smplr';
-  } catch (_) {
-    audioMode = 'fallback';
-  }
+let pianoAudioPromise = null;
+function initPianoAudio() {
+  if (pianoAudioPromise) return pianoAudioPromise;
+  pianoAudioPromise = (async () => {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      const ctx = new AudioCtx();
+      const smplrModule = await import('https://esm.sh/smplr@0.12.2');
+      const piano = new smplrModule.SplendidGrandPiano(ctx);
+      await piano.load;
+      pianoInstrument = { ctx, piano };
+      audioMode = 'smplr';
+    } catch (_) {
+      audioMode = 'fallback'; pianoAudioPromise = null;
+    }
+    return audioMode;
+  })();
+  return pianoAudioPromise;
 }
 
 async function triggerSound(midi, durationSec = 1.4) {
+  /* Tasti Impara: suono reale del pianoforte (campioni), non il tono
+     sintetico. Se i campioni non sono ancora pronti li aspettiamo
+     (max 5s), il sintetico resta solo ripiego senza rete. */
+  if (audioMode !== 'smplr') {
+    await Promise.race([initPianoAudio(), new Promise(r => setTimeout(r, 5000))]);
+  }
   if (audioMode === 'smplr' && pianoInstrument) {
     try {
       if (pianoInstrument.ctx.state === 'suspended') {
@@ -4715,7 +4749,10 @@ window.addEventListener('offline', onlineStatus);
 buildKeyboard();
 restoreLibrary();
 updateSelectionUI('iniziale');
-initPianoAudio();
+/* Audio pesante (campioni): parte al primo tocco, non blocca l'apertura */
+(function(){var started=false;function go(){if(started)return;started=true;initPianoAudio();}
+['pointerdown','keydown','touchstart'].forEach(function(ev){window.addEventListener(ev,go,{once:true,passive:true});});
+if('requestIdleCallback' in window) requestIdleCallback(go,{timeout:6000}); else setTimeout(go,6000);})();
 </script>
 </body>
 </html>

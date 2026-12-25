@@ -16388,6 +16388,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       loginScreen.classList.add("hidden");
       appScreen.classList.remove("hidden");
       hideBootCover();
+      try { schedulePianoPreload(); } catch (_) {}
       /* Ultimi dati subito, badge veritiero da subito, poi listener. */
       loadOfflineSnapshotForCurrentUser();
       updateSyncBadge();
@@ -23753,29 +23754,55 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
        nel documento personale di chi guarda (personalData.pianoStudio). */
     let pianoFrameUser = "";
     let pianoSaveTimer = null;
-    function initPianoSection() {
+    function mergePianoLibrary(a, b) {
+      const pa = a && Array.isArray(a.library) ? a : null;
+      const pb = b && Array.isArray(b.library) ? b : null;
+      if (!pa) return pb; if (!pb) return pa;
+      const map = new Map();
+      [...pa.library, ...pb.library].forEach((r) => {
+        if (r && r.id && (!map.has(r.id) || (r.updatedAt || 0) >= (map.get(r.id).updatedAt || 0))) map.set(r.id, r);
+      });
+      const library = [...map.values()].sort((x, y) => (y.updatedAt || 0) - (x.updatedAt || 0)).slice(0, 50);
+      const base = pb.library.length >= pa.library.length ? pb : pa;
+      return { activeId: base.activeId || (library[0] && library[0].id) || null, clef: base.clef, bpm: base.bpm, library };
+    }
+    function initPianoSection(preloadOnly) {
       const frame = document.getElementById("pianoFrame");
       const section = document.getElementById("pianoSection");
       if (!frame || !currentUser) return;
-      if (section) section.hidden = false;
+      if (!preloadOnly && section) section.hidden = false;
       if (pianoFrameUser === currentUser && frame.src) return;
       pianoFrameUser = currentUser;
       try {
+        /* Trasferimento in blocco: unisci vecchio sito Piano Studio
+           (chiave senza suffisso, stessa origine) + copia locale +
+           copia sincronizzata. Mai vuoto sopra dati esistenti. */
+        const key = "piano_studio_library_v10__" + currentUser;
+        const parse = (v) => { try { return v ? JSON.parse(v) : null; } catch (_) { return null; } };
+        let merged = parse(localStorage.getItem(key));
+        if (currentUser === "chiara") merged = mergePianoLibrary(parse(localStorage.getItem("piano_studio_library_v10")), merged);
         const saved = personalData && personalData.pianoStudio;
-        if (saved && saved.library) {
-          const key = "piano_studio_library_v10__" + currentUser;
-          const local = localStorage.getItem(key);
-          let localAt = 0;
-          try { localAt = JSON.parse(local || "{}").updatedAt || 0; } catch (_) {}
-          if (!local || (saved.updatedAt || 0) > localAt) {
-            localStorage.setItem(key, JSON.stringify(saved.library));
-            const st = saved.settings || {};
-            if (st.keyboardKeys) localStorage.setItem("piano_studio_keyboard_keys__" + currentUser, String(st.keyboardKeys));
-            if (st.notesPerRow) localStorage.setItem("piano_studio_notes_per_row__" + currentUser, String(st.notesPerRow));
+        if (saved && saved.library) merged = mergePianoLibrary(saved.library, merged);
+        if (merged && merged.library && merged.library.length) {
+          localStorage.setItem(key, JSON.stringify(merged));
+          const st = (saved && saved.settings) || {};
+          if (st.keyboardKeys) localStorage.setItem("piano_studio_keyboard_keys__" + currentUser, String(st.keyboardKeys));
+          if (st.notesPerRow) localStorage.setItem("piano_studio_notes_per_row__" + currentUser, String(st.notesPerRow));
+          if (!saved || !saved.library || !saved.library.library || saved.library.library.length < merged.library.length) {
+            saveOwnPersonalData({ pianoStudio: { library: merged, settings: st, updatedAt: Date.now() } }, { silent: true });
           }
         }
       } catch (_) {}
       frame.src = "piano.html?u=" + encodeURIComponent(currentUser);
+    }
+    /* Precarica Piano in idle dopo l'accesso: apertura senza lag */
+    let pianoPreloadScheduled = false;
+    function schedulePianoPreload() {
+      if (pianoPreloadScheduled || !currentUser) return;
+      pianoPreloadScheduled = true;
+      const go = () => { try { initPianoSection(true); } catch (_) {} };
+      if ("requestIdleCallback" in window) requestIdleCallback(go, { timeout: 4000 });
+      else setTimeout(go, 2500);
     }
     window.addEventListener("message", (e) => {
       if (e.origin !== location.origin) return;
@@ -23783,7 +23810,11 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       if (d.type !== "taccuino-piano-save" || !currentUser || d.user !== currentUser || !d.payload) return;
       clearTimeout(pianoSaveTimer);
       pianoSaveTimer = setTimeout(() => {
-        try { saveOwnPersonalData({ pianoStudio: d.payload }, { silent: true }); } catch (_) {}
+        try {
+          const prev = personalData && personalData.pianoStudio;
+          const mergedLib = mergePianoLibrary(prev && prev.library, d.payload.library);
+          saveOwnPersonalData({ pianoStudio: { ...d.payload, library: mergedLib } }, { silent: true });
+        } catch (_) {}
       }, 800);
     });
     const viewScroll = {};
