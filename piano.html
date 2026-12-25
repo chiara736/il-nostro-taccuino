@@ -755,9 +755,12 @@ html[data-theme="dark"] .learn-options-btn{color:var(--ink)}
 #learn .learn-options-btn{margin-top:12px}
 @media(max-width:520px){#learn .selected-readout{height:84px}#learn .card{padding:14px}}
 
-/* Niente scorrimento a vuoto: niente rimbalzo oltre il contenuto */
-html,body{overscroll-behavior-y:none}
-.app{min-height:0}
+/* Niente scorrimento a vuoto: scorre solo .app e solo se il contenuto
+   supera davvero lo schermo (JS mette overflow hidden se entra tutto);
+   body fermo, niente rimbalzo iOS oltre il contenuto. */
+html,body{height:100%;overscroll-behavior:none}
+body{overflow:hidden}
+.app{height:100%;min-height:0;overflow-y:auto;overscroll-behavior:none;-webkit-overflow-scrolling:touch}
 main{padding-bottom:12px!important}
 
 /* v100 audit proporzioni: chevron mai solo a capo, etichette mai tagliate, distanze uniformi */
@@ -1202,11 +1205,27 @@ main{padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))}
 // Navigazione tra sezioni
 // =========================================================================
 const views = [...document.querySelectorAll('.view')];
+function updateScrollLock() {
+  const app = document.querySelector('.app');
+  if (!app) return;
+  const fits = app.scrollHeight <= app.clientHeight + 1;
+  app.style.overflowY = fits ? 'hidden' : 'auto';
+  if (fits) app.scrollTop = 0;
+}
 function switchView(viewId) {
   document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === viewId));
   views.forEach(v => v.classList.toggle('active', v.id === viewId));
-  window.scrollTo(0, 0);
+  const app = document.querySelector('.app');
+  if (app) app.scrollTop = 0;
+  requestAnimationFrame(updateScrollLock);
 }
+window.addEventListener('resize', updateScrollLock);
+if (window.ResizeObserver) {
+  const ro = new ResizeObserver(() => updateScrollLock());
+  const mainEl = document.querySelector('main');
+  if (mainEl) ro.observe(mainEl);
+}
+requestAnimationFrame(updateScrollLock);
 function backToPanoramica() { switchView('home'); }
 document.querySelectorAll('[data-view]').forEach(button => {
   button.addEventListener('click', () => switchView(button.dataset.view));
@@ -1447,17 +1466,12 @@ function ensureAudioCtxSync() {
     try { sharedAudioCtx.resume(); } catch (_) {}
   }
   ensureMaster(sharedAudioCtx);
+  if (sharedAudioCtx.state === 'running') audioUnlocked = true;
   if (!audioUnlocked) {
-    audioUnlocked = true;
-    /* iOS: loop silenzioso = canale media, volume vero anche con
-       interruttore silenzioso (oltre ad audioSession playback) */
-    try {
-      if (!silentLoop) {
-        silentLoop = new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=');
-        silentLoop.loop = true; silentLoop.volume = 0.01;
-      }
-      silentLoop.play().catch(() => {});
-    } catch (_) {}
+    /* Niente loop HTML silenzioso: su iOS puo' interrompere WebAudio
+       (contesto 'interrupted', note mute finche' non riparte da solo).
+       Canale media via audioSession playback + buffer silenzioso nel
+       gesto, ripetuto finche' il contesto non e' davvero running. */
     try {
       const buf = sharedAudioCtx.createBuffer(1, 1, 22050);
       const src = sharedAudioCtx.createBufferSource(); src.buffer = buf;
@@ -1523,18 +1537,26 @@ function initPianoAudio() {
 
 document.addEventListener('pointerdown', () => { try { ensureAudioCtxSync(); } catch (_) {} }, { capture: true });
 function triggerSound(midi, durationSec = 1.4) {
-  /* Sblocco sincrono dentro il tocco (iOS), poi: campioni reali se
-     pronti; se stanno ancora caricando, suona subito il ripiego
-     invece di restare muto aspettando fuori dal gesto. */
+  /* Suono immediato: campioni reali se pronti, altrimenti ripiego
+     subito (mai muto aspettando il caricamento). Se il contesto e'
+     sospeso/interrotto, le note NON vanno schedulate nel vuoto:
+     si attende resume() e si suona appena running. */
   const ctxNow = ensureAudioCtxSync();
-  if (audioMode === 'smplr' && pianoInstrument && ctxNow && ctxNow.state === 'running') {
-    try {
-      pianoInstrument.piano.start({ note: midi, velocity: 112, duration: durationSec });
-      return;
-    } catch (_) {}
-  }
   initPianoAudio();
-  playFallbackTone(midi, durationSec);
+  const playNow = () => {
+    if (audioMode === 'smplr' && pianoInstrument) {
+      try {
+        pianoInstrument.piano.start({ note: midi, velocity: 112, duration: durationSec });
+        return;
+      } catch (_) {}
+    }
+    playFallbackTone(midi, durationSec);
+  };
+  if (!ctxNow || ctxNow.state === 'running') { playNow(); return; }
+  let done = false;
+  const go = () => { if (!done) { done = true; playNow(); } };
+  try { ctxNow.resume().then(go, go); } catch (_) { go(); }
+  setTimeout(go, 400);
 }
 
 // =========================================================================
@@ -4833,10 +4855,22 @@ function metronomeClick() {
   } catch (_) {}
 }
 
-function startStudyPlayback() {
+async function startStudyPlayback() {
   stopStudyPlayback();
   const events = getFilteredStudyEvents();
   if (!events.length) return;
+  /* Appena tocchi Suona deve partire con il suono: sblocco nel gesto
+     e attesa breve del resume prima della prima nota, cosi' lo
+     spartito non scorre muto. Campioni non pronti = ripiego immediato. */
+  const ctx = ensureAudioCtxSync();
+  initPianoAudio();
+  if (ctx && ctx.state !== 'running') {
+    await Promise.race([
+      ctx.resume().catch(() => {}),
+      new Promise(r => setTimeout(r, 350))
+    ]);
+    if (studyPlaybackState === 'playing') return;
+  }
   studyPlaybackState = 'playing';
   updatePlayButtons();
   if (studyIndex >= events.length) studyIndex = 0;
@@ -5067,9 +5101,13 @@ window.addEventListener('message', (e) => {
 });
 try { if (window.parent !== window) window.parent.postMessage({ type: 'taccuino-piano-ready', user: window.__pianoUser }, location.origin); } catch (_) {}
 updateSelectionUI('iniziale');
-/* Audio pesante (campioni): parte al primo tocco, non blocca l'apertura */
+/* Campioni scaricati in anticipo in idle (su LTE ci mettono minuti:
+   non devono far aspettare Suona); il contesto si sblocca al gesto
+   e finche' non sono pronti suona il ripiego. */
 (function(){function go(){ensureAudioCtxSync();initPianoAudio();}
-['pointerdown','keydown','touchstart'].forEach(function(ev){window.addEventListener(ev,go,{passive:true});});})();
+['pointerdown','keydown','touchstart'].forEach(function(ev){window.addEventListener(ev,go,{passive:true});});
+const idle = window.requestIdleCallback || (cb => setTimeout(cb, 1200));
+idle(() => { try { initPianoAudio(); } catch (_) {} }, { timeout: 3000 });})();
 </script>
 </body>
 </html>

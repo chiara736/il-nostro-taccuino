@@ -7630,6 +7630,29 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
     .study-focus-card,.study-today-card{min-height:92px}
     .gym-detail-hero{padding:15px 16px 14px;margin-bottom:14px}
     .widgets-stack{gap:14px}
+
+    /* v101 distanze omogenee Studio/Allenamenti: un solo ritmo 16px
+       tra i blocchi, 10px titolo sezione -> contenuto, niente margini
+       doppi (blocco + sezione interna) e vuoti compatti. */
+    .widgets-stack{margin-top:12px}
+    body[data-view="study"] .widget-head,body[data-view="workouts"] .widget-head{margin-bottom:16px}
+    body[data-view="workouts"] [data-widget="workouts"]>.widget-head{margin-bottom:16px}
+    #studyWidgetBody{gap:16px}
+    #studyWidgetBody .exam-card{margin-bottom:0}
+    .study-day-section,.study-week-section,.study-calendar-section{margin-bottom:0}
+    .study-section-kicker{margin:0 0 10px}
+    body.manual-open .study-manual-row{margin-top:12px}
+    .study-archive-toggle-row{margin-top:12px}
+    #workoutsWidgetBody{display:flex;flex-direction:column;gap:16px}
+    #workoutsWidgetBody>[data-block]{margin-top:0!important;margin-bottom:0!important}
+    #workoutsWidgetBody>[data-block="sheets"]{padding-top:0}
+    .gym-today-card{margin-top:0}
+    .bm-zone{padding:2px}
+    .bm-zone-main{margin-top:6px}
+    .bm-zone-empty{margin-top:6px}
+    .gym-sheets-head{margin:0 0 10px}
+    .gym-sheets-section .empty-state{padding:8px 16px 2px}
+    .gym-archive-toggle-row{margin-top:0}
     @media(max-width:520px){
       .period-kicker-top{letter-spacing:.1em}
       .period-date-pill{padding:6px 10px;font-size:12.5px}
