@@ -7671,6 +7671,21 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
     .study-archive-toggle-row{margin-top:16px}
     body[data-view="study"] .widgets-stack,body[data-view="workouts"] .widgets-stack{margin-top:16px}
 
+    /* v103 Misure: via la media peso (in testata l'ultimo peso,
+       niente duplicato sotto il grafico); vuoto compatto senza
+       intervalli/periodo/grafico e senza "Nessun peso" ripetuto;
+       corpo sotto "Mostra tutti i dati", piu' basso da vuoto e
+       niente spazio morto in fondo. */
+    .bm-head-main span{font-size:10.5px;font-weight:900;letter-spacing:.16em;color:var(--ink-muted)}
+    .bm-head-main b{display:block;font-family:'Playfair Display',Georgia,serif;font-size:42px;line-height:1.05;font-weight:650;margin-top:2px}
+    .bm-head-main b.bm-head-empty{font-size:25px;line-height:1.15}
+    @media(max-width:380px){.bm-head-main b{font-size:36px}.bm-head-main b.bm-head-empty{font-size:23px}}
+    .bm-latest{margin-top:10px;justify-content:flex-end}
+    .bm-latest[hidden]{display:none}
+    .bm-body{margin-top:18px;padding-top:14px}
+    .bm-body-empty .bm-3d-stage{height:360px}
+    .bm-overlay .period-shell{padding-bottom:24px}
+
 </style>
 </head>
 <body>
@@ -12716,11 +12731,10 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         const endIso=new Date(endMs).toISOString().slice(0,10);
         const fromIso=new Date(fromMs).toISOString().slice(0,10);
         const visible=m.weights.filter(w=>{const t=periodParseIso(w.date).getTime();return t>=fromMs&&t<=endMs;});
-        const avgV=visible.length?Math.round(visible.reduce((a,w)=>a+w.kg,0)/visible.length*10)/10:null;
         const label=offsetFloat===0&&size===1?"Oggi":size===1?periodFormatDay(endIso,true)
           :`${periodFormatDay(fromIso)} – ${periodFormatDay(endIso,true)}`;
         const deltaV=visible.length>1?Math.round((visible[visible.length-1].kg-visible[0].kg)*10)/10:null;
-        return{avg:avgV,label,from:fromIso,end:endIso,visible,delta:deltaV};
+        return{label,from:fromIso,end:endIso,visible,delta:deltaV};
       };
       /* Grafico unico: TUTTI i punti in un solo gruppo SVG traslato
          con transform durante il pan (niente rebuild DOM a ogni frame).
@@ -12766,7 +12780,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         </g></g></svg>`:"";
       const bmView=bmChartAt(bodyWindowOffset);
       const end=bmView.end,from=bmView.from,inRange=bmView.visible;
-      const periodLabel=bmView.label,avg=bmView.avg,chart=bmChartSvg;
+      const periodLabel=bmView.label,chart=bmChartSvg;
       const edit=m.weights.find(w=>w.id===bodyMeasureEditId);
       if(bodyHistoryOpen){
         ov.innerHTML=`<div class="period-shell">
@@ -12791,34 +12805,32 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       }
       const latest=m.weights.length?m.weights[m.weights.length-1]:null;
       const delta=bmView.delta;
-      const rangeWord={G:"del giorno",S:"della settimana",M:"del mese","6M":"dei 6 mesi",A:"dell'anno"}[bodyMeasuresRange];
       const fmtKg=v=>String(v).replace(".",",");
       const draftKg=edit?edit.kg:(latest?latest.kg:"");
       const draftDate=edit?edit.date:today;
       ov.innerHTML=`<div class="period-shell">
         <div class="period-head"><div class="period-kicker-top">MISURE CORPOREE · SOLO TUE</div>
         <button type="button" class="period-close" id="bmCloseBtn" aria-label="Chiudi Misure corporee" style="margin-left:auto">×</button></div>
-        <div class="bm-ranges" role="group" aria-label="Intervallo grafico">
+        ${m.weights.length?`<div class="bm-ranges" role="group" aria-label="Intervallo grafico">
           ${Object.keys(ranges).map(r=>`<button type="button" data-bm-range="${r}" class="${bodyMeasuresRange===r?"active":""}">${r}</button>`).join("")}
-        </div>
+        </div>`:""}
         <div class="bm-fluid-head">
-          <div class="bm-avg"><span>MEDIA ${rangeWord.toUpperCase()}</span><b id="bmAvgVal">${avg?fmtKg(avg)+" kg":"—"}</b></div>
+          <div class="bm-head-main"><span>${latest?(latest.date===today?"PESO DI OGGI":"ULTIMO PESO · "+periodFormatDay(latest.date).toUpperCase()):"PESO"}</span><b class="${latest?"":"bm-head-empty"}">${latest?fmtKg(latest.kg)+" kg":"Nessun peso ancora"}</b></div>
           <div class="bm-fluid-meta">${bmi?`<button type="button" class="bm-imc-btn" id="bmImcBtn" aria-haspopup="dialog" aria-controls="bmImcSheet" aria-label="IMC ${bmi.toFixed(1).replace(".",",")}. Tocca per capire le fasce">IMC ${bmi.toFixed(1).replace(".",",")}<small>tocca per capire ›</small></button>`:`<b>IMC —</b>`}
           ${bodyHeightEditOpen?`<form class="bm-height-edit" id="bmHeightForm">
             <input type="text" id="bmHeight" inputmode="decimal" autocomplete="off" aria-label="Altezza in cm" value="${m.heightCm?fmtKg(m.heightCm):""}" placeholder="—"><span>cm</span>
             <button type="submit">Salva</button></form>`
           :`<button type="button" class="bm-height-value" id="bmHeightValueBtn" title="Tocca per modificare l'altezza" aria-label="Altezza ${m.heightCm?fmtKg(m.heightCm)+" centimetri":"da aggiungere"}. Tocca per modificare">${m.heightCm?"altezza "+fmtKg(m.heightCm)+" cm":"altezza da aggiungere"}</button>`}</div>
         </div>
-        <div class="bm-fluid-period">
+        ${m.weights.length?`<div class="bm-fluid-period">
           <button type="button" id="bmPrevWindowBtn" aria-label="Periodo precedente">‹</button>
           <span class="bm-period-label" id="bmPeriodLabel">${escapeHtml(periodLabel)}</span>
           <button type="button" id="bmNextWindowBtn" aria-label="Periodo successivo" ${bodyWindowOffset>=0?"disabled":""}>›</button>
-        </div>
-        <div class="bm-chart-wrap" id="bmChartWrap">${chart||`<p class="period-small">Nessun peso ancora.</p>`}
+        </div>`:""}
+        <div class="bm-chart-wrap" id="bmChartWrap">${chart}
           ${chart?`<div class="bm-chart-dates"><span id="bmDateFrom">${periodFormatDay(from)}</span><span id="bmDateEnd">${periodFormatDay(end)}</span></div>`:""}
         </div>
-        <div class="bm-latest"><b>${latest?(latest.date===today?"Oggi ":"Ultimo peso ")+fmtKg(latest.kg)+" kg":"Nessun peso ancora"}</b>
-          <span id="bmDeltaVal">${delta!==null?(delta>0?"+":"")+fmtKg(delta)+" kg nel periodo":(latest?periodFormatDay(latest.date,true):"")}</span></div>
+        ${delta!==null?`<div class="bm-latest"><span id="bmDeltaVal">${(delta>0?"+":"")+fmtKg(delta)} kg nel periodo</span></div>`:`<div class="bm-latest" hidden><span id="bmDeltaVal"></span></div>`}
         ${latest?"":`<p class="period-small" style="font-style:italic;margin-top:6px">Se preferisci, non inserire alcun dato: va bene così.</p>`}
         <form class="bm-add" id="bmWeightForm">
           <div class="bm-add-line">
@@ -12844,7 +12856,8 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
             </div>
           </form>
         </div>`:""}
-        <div class="bm-body">
+        <button type="button" class="bm-show-all" id="bmShowAllBtn"><span>Mostra tutti i dati</span><span aria-hidden="true">›</span></button>
+        <div class="bm-body${latest||m.heightCm?"":" bm-body-empty"}">
           <div class="bm-body-stage"><div class="bm-body-figure" id="bmBodyFigure">${bodyFigureHtml(m,null,{sex:currentUser==="samuele"?"male":"female"})}</div></div>
           <div class="bm-body-caption">${m.heightCm&&latest?`<b>${fmtKg(m.heightCm)} cm</b> · <b>${fmtKg(latest.kg)} kg</b>${bmi?` · IMC <b>${bmi.toFixed(1).replace(".",",")}</b>`:""}`:"Aggiungi altezza e peso per proporzionarla"}</div>
           <button type="button" class="bm-circ-toggle" id="bmCircToggleBtn" aria-haspopup="dialog" aria-controls="bodyCircOverlay">
@@ -12852,7 +12865,6 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
           ${(m.weights.length>1||(m.circumferenceHistory||[]).length>1)?`<button type="button" class="bm-circ-toggle" id="bmTimelineToggleBtn" aria-haspopup="dialog" aria-controls="bodyTimelineOverlay">
             <span>Cronologia corpo</span><span>Nel tempo ›</span></button>`:""}
         </div>
-        <button type="button" class="bm-show-all" id="bmShowAllBtn"><span>Mostra tutti i dati</span><span aria-hidden="true">›</span></button>
       </div>
       ${bodyBmiInfoOpen&&bmi?bodyBmiSheetHtml(bmi):""}`;
       document.getElementById("bmCloseBtn").onclick=closeBodyMeasures;
@@ -12861,8 +12873,8 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       ov.querySelectorAll("[data-bm-range]").forEach(b=>b.onclick=()=>{bodyMeasuresRange=b.dataset.bmRange;bodyWindowOffset=0;renderBodyMeasures();});
       const bmShift=(dir)=>{const next=Math.min(0,bodyWindowOffset+dir);
         if(next===bodyWindowOffset)return;bodyWindowOffset=next;renderBodyMeasures();};
-      document.getElementById("bmPrevWindowBtn").onclick=()=>bmShift(-1);
-      document.getElementById("bmNextWindowBtn").onclick=()=>bmShift(1);
+      const bmPrevBtn=document.getElementById("bmPrevWindowBtn");if(bmPrevBtn)bmPrevBtn.onclick=()=>bmShift(-1);
+      const bmNextBtn=document.getElementById("bmNextWindowBtn");if(bmNextBtn)bmNextBtn.onclick=()=>bmShift(1);
       document.getElementById("bmShowAllBtn").onclick=()=>{bodyHistoryOpen=true;renderBodyMeasures();ov.scrollTop=0;};
       const bmImcBtn=document.getElementById("bmImcBtn");
       if(bmImcBtn)bmImcBtn.onclick=()=>{bodyBmiInfoOpen=true;renderBodyMeasures();
@@ -12874,8 +12886,8 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         document.getElementById("bmImcCloseBtn").onclick=()=>{bodyBmiInfoOpen=false;renderBodyMeasures();};
       }
       const chartWrap=document.getElementById("bmChartWrap");
-      /* Pan continuo: linea/punti/assi scorrono col dito, media e
-         intervallo aggiornati durante lo scroll; snap morbido alla
+      /* Pan continuo: linea/punti/assi scorrono col dito, periodo
+         aggiornato durante lo scroll; snap morbido alla
          finestra intera al rilascio. Verticale = scroll pagina. */
       let bmPan=null,bmRaf=0,bmScrub=null;
       const bmGroup=chartWrap.querySelector("#bmChartGroup");
@@ -12938,7 +12950,6 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         bmSetTransform(offsetFloat);
         /* dominio Y e tacche fermi durante il pan: niente oscillazioni */
         const v=bmChartAt(offsetFloat);
-        bmSetText("bmAvgVal",v.avg?fmtKg(v.avg)+" kg":"—");
         bmSetText("bmPeriodLabel",v.label);
         bmSetText("bmDateFrom",periodFormatDay(v.from));
         bmSetText("bmDateEnd",periodFormatDay(v.end));
