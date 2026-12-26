@@ -850,6 +850,51 @@ body{position:fixed;inset:0;width:100%}
 html[data-theme="dark"] .pdf-staff-row{padding:2px 2px}
 @media print{.pdf-staff-row{margin-bottom:4px!important}body{position:static}.app{height:auto;max-height:none;overflow:visible!important}}
 </style>
+
+<style>
+/* v108 pagina canzone come la foto di Chiara (01:07): superficie verde
+   bosco arrotondata a tutta schermata in chiaro e scuro, titolo con
+   matita e X in cerchio in alto a destra, una sola linea divisoria,
+   riga Pagina con PDF e Impara a destra sulla stessa riga, foglio
+   spartito avorio unico sotto. */
+body[data-piano-view="scores"] main{padding:8px 8px calc(12px + env(safe-area-inset-bottom,0px))}
+#scoreWorkspace>.card{background:#173528;border:1px solid rgba(224,163,126,.28);border-radius:20px;box-shadow:none;padding:22px 18px 18px;color:#f3e7d7}
+#scoreWorkspace .studio-toolbar{margin-bottom:0}
+#scoreWorkspace .score-title-row{align-items:flex-start;gap:10px}
+#loadedFileName{flex:1 1 auto;min-width:0;font-size:clamp(31px,8.6vw,40px);line-height:1.08;color:#fdf6ea;margin:0}
+#renameScoreBtn{width:40px;height:40px;margin-top:5px;background:#122a1e;border:1px solid rgba(247,234,217,.35);color:#d9c9a8;font-size:14px}
+#closeSongBtn{width:44px;height:44px;margin:3px 0 0;background:transparent;border:1.5px solid rgba(198,120,84,.65);color:#fdf6ea;font-size:16px}
+#loadedFileMeta{margin-top:9px!important;font-size:14.5px;color:#cbb59c}
+#scoreWorkspace .score-correct-row{gap:26px;margin-top:15px;padding-bottom:16px;border-bottom:1px solid rgba(224,163,126,.3)}
+#scoreWorkspace .score-correct-row button{color:#e8dcc8;font-size:15px;padding:2px 0}
+#scoreWorkspace .yamaha-panel{border-top:0;margin-top:15px;padding-top:0}
+#scoreWorkspace .yamaha-fit{font-size:15.5px;color:#dde6d2}
+#scoreWorkspace .yamaha-fit strong{color:#b7c79b;font-weight:700}
+#scoreWorkspace .yamaha-fit.warn strong{color:#eec27f}
+#scoreWorkspace .pdf-sheet-box{margin-top:17px;background:transparent;border:0;border-radius:0;padding:0}
+#scoreWorkspace .pdf-sheet-head{display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:10px;margin:0 0 14px;padding:0;border-bottom:0}
+#scoreWorkspace .pdf-page-line{color:#e8dcc8;font-size:14px;white-space:nowrap;margin:0}
+#scoreWorkspace .pdf-controls-row{display:flex;flex-wrap:nowrap;align-items:center;gap:8px;flex:0 0 auto}
+#scoreWorkspace .pdf-controls-row .toolbar-group{display:none}
+#scoreWorkspace #pdfBoxDownloadBtn,#scoreWorkspace #sendToLearnBtn{border:0;border-radius:999px;background:#35684d;color:#fff8f1;font-size:14.5px;font-weight:650;line-height:1;padding:12px 16px;min-height:42px;min-width:0}
+#scoreWorkspace #pdfBoxDownloadBtn:hover,#scoreWorkspace #sendToLearnBtn:hover{background:#2f5d45}
+#scoreWorkspace #sendToLearnBtn:disabled,#scoreWorkspace #pdfBoxDownloadBtn:disabled{opacity:.45}
+#scoreWorkspace .pdf-rows-container{background:#fffefa;border-radius:16px;padding:8px 6px 4px;gap:2px!important}
+html[data-theme="dark"] #scoreWorkspace .pdf-staff-row{background:#fffefa;border-radius:0;padding:0}
+#scoreWorkspace .sheet-page-nav{margin-top:14px}
+#scoreWorkspace .sheet-page-btn{background:transparent;border:1px solid rgba(247,234,217,.4);color:#f3e7d7;padding:8px 18px}
+#scoreWorkspace .sheet-page-btn:disabled{opacity:.35}
+#scoreWorkspace .sheet-page-info{color:#f3e7d7;font-size:14.5px}
+#scoreWorkspace .sheet-page-dot{background:rgba(247,234,217,.35)}
+#scoreWorkspace .sheet-page-dot.active{background:#b7c79b}
+#scoreWorkspace .omr-grid{margin-top:14px}
+#scoreWorkspace .editor-drawer{background:#1e4634;border-color:rgba(224,163,126,.3);color:#f3e7d7}
+#scoreWorkspace .editor-drawer .selected-meta{color:#cbb59c}
+#scoreWorkspace .editor-row select,#scoreWorkspace .editor-row input{background:#122a1e;border-color:#2c4a38;color:#f3e7d7}
+#scoreWorkspace .file-info{color:#cbb59c}
+@media(max-width:380px){#scoreWorkspace .pdf-page-line{font-size:14px}#scoreWorkspace #pdfBoxDownloadBtn,#scoreWorkspace #sendToLearnBtn{padding:11px 16px;font-size:14.5px}}
+@media print{#scoreWorkspace>.card{background:#fff!important;border:0;padding:0;color:#111}#scoreWorkspace .pdf-sheet-box{margin-top:0}#scoreWorkspace .pdf-rows-container{background:#fff;padding:0}}
+</style>
 </head>
 <body data-piano-view="home">
 <div class="app">
@@ -1082,7 +1127,7 @@ html[data-theme="dark"] .pdf-staff-row{padding:2px 2px}
                 <input type="checkbox" id="sheetGrandStaff" checked hidden>
                 
               </div>
-                <span id="songLearnSlot"></span><button class="btn small" id="pdfBoxDownloadBtn" type="button">PDF</button>
+                <button class="btn small" id="pdfBoxDownloadBtn" type="button">PDF</button><span id="songLearnSlot"></span>
               </div>
             </div>
             <div id="printableSheetRows" class="pdf-rows-container"></div>
@@ -1995,7 +2040,7 @@ function renderInteractiveStaff() {
   const bassBaseAbs = diatonicIndex('Sol', 2);
 
   if (hasBothHands) {
-    interactiveStaffSvg.setAttribute('viewBox', '0 0 760 320');
+    interactiveStaffSvg.setAttribute('viewBox', '0 0 760 340');
     const windowSize = isFocusMode ? 7 : 11;
     const start = Math.floor(Math.max(0, studyIndex) / windowSize) * windowSize; /* inquadratura fissa: pagina cambia solo al confine */
     const slice = filteredEvents.slice(start, start + windowSize);
@@ -2038,7 +2083,7 @@ function renderInteractiveStaff() {
       })).sort((a, b) => a.step - b.step);
 
       svg += `<g class="staff-hit ${isActive ? 'active' : ''}" data-study-col="${globalIdx}" role="button" tabindex="0" aria-label="${ev.label}">`;
-      svg += `<rect x="${x - 24}" y="12" width="48" height="296" fill="transparent"/>`;
+      svg += `<rect x="${x - 24}" y="12" width="48" height="316" fill="transparent"/>`;
 
       if (isActive) {
         svg += `<rect x="${x - 19}" y="18" width="38" height="260" rx="10" fill="rgba(185, 111, 82, 0.10)" stroke="#4a7a5c" stroke-width="1.3"/>`;
@@ -2084,8 +2129,8 @@ function renderInteractiveStaff() {
 
       const topTxt = dxHeads.map(h => h.fullName).join('+');
       const botTxt = sxHeads.map(h => h.fullName).join('+');
-      svg += `<text class="staff-label" x="${x}" y="294" text-anchor="middle" font-size="9.5" fill="${isActive ? '#2f5d45' : '#2e3a30'}">${topTxt || '—'}</text>`;
-      svg += `<text class="staff-label" x="${x}" y="308" text-anchor="middle" font-size="9.5" fill="${isActive ? '#2f5d45' : '#2e3a30'}">${botTxt || '—'}</text>`;
+      svg += `<text class="staff-label" x="${x}" y="314" text-anchor="middle" font-size="9.5" fill="${isActive ? '#2f5d45' : '#2e3a30'}">${topTxt || '—'}</text>`;
+      svg += `<text class="staff-label" x="${x}" y="328" text-anchor="middle" font-size="9.5" fill="${isActive ? '#2f5d45' : '#2e3a30'}">${botTxt || '—'}</text>`;
       svg += `</g>`;
     });
 
@@ -2107,7 +2152,7 @@ function renderInteractiveStaff() {
     return;
   }
 
-  interactiveStaffSvg.setAttribute('viewBox', '0 0 760 215');
+  interactiveStaffSvg.setAttribute('viewBox', '0 0 760 234');
   const cfg = CLEF_CONFIGS[currentClef];
   const baseAbs = diatonicIndex(cfg.bottomLineNote.name, cfg.bottomLineNote.octave);
 
@@ -2164,7 +2209,7 @@ function renderInteractiveStaff() {
     const sortedHeads = col.heads.slice().sort((a, b) => a.step - b.step);
 
     svg += `<g class="staff-hit ${isActive ? 'active' : ''}" data-staff-idx="${idx}" role="button" tabindex="0" aria-label="${col.label} su pentagramma">`;
-    svg += `<rect x="${x - 24}" y="14" width="48" height="190" fill="transparent"/>`;
+    svg += `<rect x="${x - 24}" y="14" width="48" height="208" fill="transparent"/>`;
 
     if (sortedHeads.length > 1) {
       const yMin = yForStep(Math.max(-8, Math.min(16, sortedHeads[sortedHeads.length - 1].step)));
@@ -2203,7 +2248,7 @@ function renderInteractiveStaff() {
     const compactLabel = col.heads.length > 2
       ? `${col.heads[0].fullName}+${col.heads.length - 1}`
       : col.label;
-    svg += `<text class="staff-label" x="${x}" y="198" text-anchor="middle" font-size="10.5" fill="${isActive ? '#2f5d45' : '#2e3a30'}">${compactLabel}</text>`;
+    svg += `<text class="staff-label" x="${x}" y="217" text-anchor="middle" font-size="10.5" fill="${isActive ? '#2f5d45' : '#2e3a30'}">${compactLabel}</text>`;
     svg += `</g>`;
   });
 
@@ -2831,7 +2876,7 @@ function loadSavedRecordIntoWorkspace(record) {
   scoresEmptyState.style.display = 'none';
   scoreWorkspace.style.display = 'block';
   loadedFileNameEl.textContent = record.title;
-  loadedFileMetaEl.textContent = `Brano salvato · ${record.notes.length} note${currentScoreState.timeSignature ? ' · ' + currentScoreState.timeSignature : ''}`;
+  loadedFileMetaEl.textContent = `Brano salvato · ${record.notes.length} note`;
 
   scoreCanvas.width = 640;
   scoreCanvas.height = 120;
@@ -3861,7 +3906,7 @@ function drawOmrOverlayOnCanvas() {
       const label = (n.uncertain ? '?' : '') + formatItalianNote(n.noteName, n.alter, n.octave);
       const w = scoreCtx.measureText(label).width + 10;
       const h = fontPx + 7;
-      let ly = n.y - 16 - h / 2;
+      let ly = n.y - 20 - h / 2;
       // evita sovrapposizioni con etichette vicine salendo di livello
       for (let guard = 0; guard < 6; guard++) {
         const clash = placedLabels.some(q => Math.abs(q.x - n.x) < (q.w + w) / 2 && Math.abs(q.y - ly) < h + 2);
@@ -3869,7 +3914,11 @@ function drawOmrOverlayOnCanvas() {
         ly -= h + 3;
       }
       ly = Math.max(h / 2 + 2, ly);
-      const lx = Math.max(w / 2 + 2, Math.min(scoreCanvas.width - w / 2 - 2, n.x));
+      // Pillola di lato rispetto alla testa: la gambetta (su o giu')
+      // non passa mai sotto la trascrizione.
+      let lx = n.x + w / 2 + 13;
+      if (lx > scoreCanvas.width - w / 2 - 2) lx = n.x - w / 2 - 13;
+      lx = Math.max(w / 2 + 2, Math.min(scoreCanvas.width - w / 2 - 2, lx));
       placedLabels.push({ x: lx, y: ly, w });
       scoreCtx.beginPath();
       if (scoreCtx.roundRect) scoreCtx.roundRect(lx - w / 2, ly - h / 2, w, h, h / 2);
@@ -4323,8 +4372,8 @@ function buildPrintableRowSvg(rowEvents, opts) {
   const notesStartX = leftMargin + 78, notesEndX = width - rightMargin;
   const count = Math.max(1, rowEvents.length);
   const colW = (notesEndX - notesStartX) / count;
-  const lineSp = 17, stepPx = lineSp / 2;
-  const headRx = 10, headRy = 7, nameFont = count > 8 ? 19 : 25;
+  const lineSp = 16, stepPx = lineSp / 2;
+  const headRx = 9.5, headRy = 6.5, nameFont = count > 8 ? 17 : 22;
   const trebleRefStep = 6, bassRefStep = -5;
   const trebleBaseAbs = diatonicIndex('Mi', 4), bassBaseAbs = diatonicIndex('Sol', 2);
   const hasLyric = Boolean(showLyrics && rowEvents.some(ev => ev.lyric));
@@ -4333,8 +4382,8 @@ function buildPrintableRowSvg(rowEvents, opts) {
      quanto serve a note/etichette/gambi reali di questa riga:
      niente tagli, niente vuoti. */
   const ext = {
-    treble: { top: Math.min(-2 * lineSp, -44), bottom: Math.max(2 * lineSp, 52) },
-    bass: { top: Math.min(-2 * lineSp, -38), bottom: 2 * lineSp }
+    treble: { top: Math.min(-2 * lineSp, -40), bottom: Math.max(2 * lineSp, 44) },
+    bass: { top: Math.min(-2 * lineSp, -34), bottom: 2 * lineSp }
   };
   rowEvents.forEach(ev => {
     ['DX', 'SX'].forEach(hand => {
@@ -4346,27 +4395,27 @@ function buildPrintableRowSvg(rowEvents, opts) {
       group.forEach(n => {
         const ny = -((diatonicIndex(n.noteName, n.octave) - diatonicIndex('Do', 4)) - ref) * stepPx;
         const stepInStaff = diatonicIndex(n.noteName, n.octave) - baseAbs;
-        const labelTop = ny - 24 - Math.max(0, group.length - 1) * (nameFont + 5) - nameFont;
+        const labelTop = ny - 27 - Math.max(0, group.length - 1) * (nameFont + 4) - nameFont;
         e.top = Math.min(e.top, labelTop, ny - headRy);
         e.bottom = Math.max(e.bottom, ny + headRy);
         if (n.duration !== 'whole') {
-          if (stepInStaff < 4) e.top = Math.min(e.top, ny - 46);
-          else e.bottom = Math.max(e.bottom, ny + 46);
+          if (stepInStaff < 4) e.top = Math.min(e.top, ny - 40);
+          else e.bottom = Math.max(e.bottom, ny + 40);
         }
       });
     });
   });
-  const trebleCenterY = Math.max(74, 38 - ext.treble.top);
+  const trebleCenterY = Math.max(66, 30 - ext.treble.top);
   const bassCenterY = grandStaff
-    ? trebleCenterY + Math.max(104, ext.treble.bottom + 10 - ext.bass.top)
+    ? trebleCenterY + Math.max(94, ext.treble.bottom + 10 - ext.bass.top)
     : null;
   const totalHeight = Math.round(
     (grandStaff ? bassCenterY + ext.bass.bottom : trebleCenterY + ext.treble.bottom)
-    + 12 + (hasLyric ? 34 : 0));
+    + 7 + (hasLyric ? 30 : 0));
   const svg = createSvgElement('svg', { viewBox: `0 0 ${width} ${totalHeight}`, width, height: totalHeight, xmlns: 'http://www.w3.org/2000/svg' });
   svg.appendChild(createSvgElement('rect', { x: 0, y: 0, width, height: totalHeight, fill: '#ffffff' }));
   // battuta, discreta
-  const mh = createSvgElement('text', { x: leftMargin, y: 30, 'font-size': 15, 'font-style': 'italic', fill: '#8a6a55', 'font-family': "Georgia, 'Times New Roman', serif" });
+  const mh = createSvgElement('text', { x: leftMargin, y: 24, 'font-size': 14, 'font-style': 'italic', fill: '#8a6a55', 'font-family': "Georgia, 'Times New Roman', serif" });
   const m0 = rowEvents[0]?.measure || 1, m1 = rowEvents[rowEvents.length - 1]?.measure || 1;
   mh.textContent = m0 === m1 ? `Battuta ${m0}` : `Battute ${m0}–${m1}`;
   svg.appendChild(mh);
@@ -4407,13 +4456,17 @@ function buildPrintableRowSvg(rowEvents, opts) {
       svg.appendChild(createSvgElement('ellipse', { cx: nx, cy: ny, rx: headRx, ry: headRy, transform: `rotate(-18 ${nx} ${ny})`, fill: hollow ? '#ffffff' : '#1c1713', stroke: '#1c1713', 'stroke-width': hollow ? 2 : 0 }));
       if (n.duration !== 'whole') {
         const stemUp = stepInStaff < 4, stemX = stemUp ? nx + 8 : nx - 8;
-        svg.appendChild(createSvgElement('line', { x1: stemX, y1: ny, x2: stemX, y2: stemUp ? ny - 46 : ny + 46, stroke: '#1c1713', 'stroke-width': 1.7 }));
+        svg.appendChild(createSvgElement('line', { x1: stemX, y1: ny, x2: stemX, y2: stemUp ? ny - 40 : ny + 40, stroke: '#1c1713', 'stroke-width': 1.7 }));
       }
-      // nome grande SOPRA la nota, livelli anti-sovrapposizione negli accordi
-      let ly = ny - 24;
-      for (let g = 0; g < 5 && placed.some(q => Math.abs(q - ly) < nameFont + 4); g++) ly -= nameFont + 5;
+      // Nome nella fascia libera sopra la testa, spostato dal lato
+      // opposto alla gambetta: mai sopra testa ne' gambo. Negli
+      // accordi ogni nome ha il suo livello separato.
+      let ly = ny - 27;
+      for (let g = 0; g < 5 && placed.some(q => Math.abs(q - ly) < nameFont + 3); g++) ly -= nameFont + 4;
       placed.push(ly);
-      const t = createSvgElement('text', { x: Math.max(42, Math.min(width - 42, nx)), y: Math.max(nameFont + 6, ly), 'text-anchor': 'middle', 'font-size': nameFont, 'font-weight': '700', fill: '#1c1713', 'font-family': "Inter, system-ui, sans-serif", stroke: '#ffffff', 'stroke-width': 4, 'paint-order': 'stroke' });
+      const stemUpLabel = n.duration !== 'whole' && stepInStaff < 4;
+      const labelShift = 37 * (stemUpLabel ? -1 : 1); /* oltre testa, gambetta e linee addizionali */
+      const t = createSvgElement('text', { x: Math.max(42, Math.min(width - 42, nx + labelShift)), y: Math.max(nameFont + 6, ly), 'text-anchor': 'middle', 'font-size': nameFont, 'font-weight': '700', fill: '#1c1713', 'font-family': "Inter, system-ui, sans-serif", stroke: '#ffffff', 'stroke-width': 4, 'paint-order': 'stroke' });
       t.textContent = (n.uncertain ? '?' : '') + formatItalianNote(n.noteName, n.alter, n.octave, showOctave);
       svg.appendChild(t);
     });
@@ -4817,7 +4870,7 @@ async function downloadNoteSheetPdf() {
         doc.addImage(rendered.dataUrl, 'JPEG', marginX, yCursor, targetW, targetH);
       }
 
-      yCursor += targetH + 2.5;
+      yCursor += targetH + 1.2;
       if (i % 5 === 0 || i === svgs.length - 1) {
         omrStatusText.textContent = `Generazione PDF in corso (${i + 1}/${svgs.length} righe)...`;
       }
