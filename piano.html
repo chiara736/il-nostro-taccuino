@@ -436,12 +436,6 @@ html,body,button,a,input,select,textarea,label{touch-action:manipulation}
 #learn .key{min-width:0;max-width:none;font-size:0;padding:0 0 3px;border-radius:0 0 3px 3px}
 #learn .key.black{flex:0 0 7px;min-width:5px;max-width:9px;margin:0 -3.5px;height:58%}
 #learn .key-caption{display:none}
-.around-label{font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--terra-dark);font-weight:700;margin:18px 0 8px}
-.around-keys{position:relative;display:flex;height:92px}
-.around-key{position:relative;flex:1;border:1px solid #d6cec3;background:#fffdf8;border-radius:0 0 7px 7px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:8px;font-size:12px;color:#66736a;min-width:0}
-.around-key.selected{background:#cfe0cb;color:var(--terra-dark);font-weight:700}
-.around-black{position:absolute;top:0;width:7.5%;height:56%;transform:translateX(-50%);background:#2e2620;border:1px solid #211a16;border-radius:0 0 5px 5px;z-index:2;padding:0}
-.around-black.selected{background:var(--terra)}
 .learn-discreet{margin-top:16px;border-top:1px solid #dde6d2;padding-top:12px;color:#66736a;font-size:12.5px}
 .learn-discreet summary{cursor:pointer;padding:4px 0}
 #activeScoreStudyPanel{background:transparent!important;border:0!important;border-bottom:1px solid #dde6d2!important;border-radius:0!important;padding:10px 0!important}
@@ -454,7 +448,6 @@ html,body,button,a,input,select,textarea,label{touch-action:manipulation}
 .chord-detail{font-size:14px;color:#5f5044;line-height:1.6}
 @media(max-width:520px){
  #learn .card{margin:-38px 0 0;padding:16px 14px}
- #learn .keyboard{height:68px}.around-keys{height:82px}
  .e1-actions{gap:8px}.e1-pill{padding:9px 18px}
  .pdf-controls-row{gap:10px}#pdfBoxDownloadBtn{padding:9px 22px}
 }
@@ -597,9 +590,6 @@ html[data-theme="dark"] #learn .selection-bar{border-bottom-color:var(--line)}
 html[data-theme="dark"] #learn .selected-note{color:#f0c9ae}
 html[data-theme="dark"] .staff-stage,html[data-theme="dark"] #learn .staff-stage{background:#fffefa;color:#2e3a30}
 html[data-theme="dark"] .canvas-stage{background:#fffefa;border-color:var(--line)}
-html[data-theme="dark"] .around-key{background:#f7efe2;border-color:#8a7460;color:#6b5847}
-html[data-theme="dark"] .around-key.selected{background:#cfe0cb;color:#7a3d24}
-html[data-theme="dark"] .around-black{background:#17100c;border-color:#000}
 html[data-theme="dark"] .learn-discreet{border-top-color:var(--line);color:var(--muted)}
 html[data-theme="dark"] #activeScoreStudyPanel{border-bottom-color:var(--line)!important}
 html[data-theme="dark"] .chord-choices button{background:#1e4634;border-color:#2c4a38;color:var(--ink)}
@@ -623,6 +613,11 @@ html[data-theme="dark"] .home-staff svg text{fill:#a9c4a4}
 
 /* Zone ottava solo sulla tastiera: note trascritte pulite, senza colori per ottava */
 .octave-legend{display:flex;flex-wrap:wrap;gap:6px 12px;margin:8px 2px 0;font-size:11px;color:var(--muted)}
+.octave-shift-row{display:flex;align-items:center;gap:8px;margin:10px 2px 0;font-size:12.5px;color:var(--muted)}
+.octave-shift-btn{width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--ink);font-size:17px;line-height:1;cursor:pointer;display:grid;place-items:center}
+.octave-shift-btn:disabled{opacity:.35;cursor:default}
+.octave-shift-value{min-width:26px;text-align:center;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
+.settings-octave-shift{margin:0;flex:0 0 auto}
 .octave-legend span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
 .octave-legend i{width:9px;height:9px;border-radius:50%;background:var(--octave-color);box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
 #learn .key{background:var(--octave-bg,#fffdf8);box-shadow:inset 0 -5px 0 var(--octave-color,transparent)}
@@ -630,9 +625,6 @@ html[data-theme="dark"] .home-staff svg text{fill:#a9c4a4}
 #learn .key.black{background:#2e2620;box-shadow:inset 0 -4px 0 var(--octave-color,transparent)}
 #learn .key.selected{background:#cfe0cb;box-shadow:inset 0 -5px 0 var(--octave-color,var(--terra))}
 #learn .key.black.selected{background:var(--terra);box-shadow:inset 0 -4px 0 var(--octave-color,var(--terra-dark))}
-.around-key{background:var(--octave-bg,#fffdf8);box-shadow:inset 0 -5px 0 var(--octave-color,transparent)}
-.around-key.selected{background:#cfe0cb;box-shadow:inset 0 -5px 0 var(--octave-color,var(--terra))}
-.around-black{box-shadow:inset 0 -4px 0 var(--octave-color,transparent)}
 .mini-keys .mk-white{background:var(--octave-bg,#fffdf8);box-shadow:inset 0 -4px 0 var(--octave-color,transparent)}
 .mini-keys .mk-black{box-shadow:inset 0 -3px 0 var(--octave-color,transparent)}
 
@@ -652,34 +644,84 @@ html[data-theme="dark"] .home-staff svg text{fill:#a9c4a4}
  window.__pianoUser=(u==='samuele')?'samuele':'chiara';
  var origSet=Storage.prototype.setItem, origGet=Storage.prototype.getItem, origRemove=Storage.prototype.removeItem;
  function k(key){ return (typeof key==='string' && key.indexOf('piano_studio')===0) ? key+'__'+window.__pianoUser : key; }
+ /* Tetto unico archivio ovunque (locale/legacy/genitore/cloud): 50.
+    Cancellazioni: tombstone deletedIds {id: deletedAt}; un brano
+    cancellato non risorge dai merge se la cancellazione e' piu'
+    recente dell'ultimo aggiornamento del record. */
+ var LIB_CAP=50, TOMB_CAP=300;
+ function normDeleted(d){ var out={};
+   if(Array.isArray(d)) d.forEach(function(x){ if(typeof x==='string') out[x]=out[x]||1;
+     else if(x&&x.id) out[x.id]=Math.max(out[x.id]||0,Number(x.deletedAt||x.at||x.ts)||1); });
+   else if(d&&typeof d==='object') Object.keys(d).forEach(function(id){ out[id]=Math.max(out[id]||0,Number(d[id])||1); });
+   var ids=Object.keys(out).sort(function(x,y){return out[y]-out[x]}).slice(0,TOMB_CAP), pruned={};
+   ids.forEach(function(id){pruned[id]=out[id]}); return pruned; }
+ function mergeDeleted(a,b){ var out=normDeleted(a), nb=normDeleted(b);
+   Object.keys(nb).forEach(function(id){ out[id]=Math.max(out[id]||0,nb[id]); }); return normDeleted(out); }
+ window.__pianoNormDeleted=normDeleted; window.__pianoMergeDeleted=mergeDeleted; window.__pianoLibCap=LIB_CAP;
+ function currentSettings(storage){ return {keyboardKeys:origGet.call(storage,k('piano_studio_keyboard_keys')),
+   notesPerRow:origGet.call(storage,k('piano_studio_notes_per_row')),
+   octave:origGet.call(storage,k('piano_studio_show_octave')),
+   octaveShift:origGet.call(storage,k('piano_studio_keyboard_octave_shift'))}; }
+ function notifyParent(storage,libraryObj){ if(window.parent===window) return;
+   try{ var lib=libraryObj;
+     if(!lib){ var raw=origGet.call(storage,k('piano_studio_library_v10'));
+       lib=raw?JSON.parse(raw):{activeId:null,library:[],deletedIds:{}}; }
+     if(!Array.isArray(lib.library)) lib.library=[];
+     lib.deletedIds=normDeleted(lib.deletedIds);
+     window.parent.postMessage({type:'taccuino-piano-save',user:window.__pianoUser,
+       payload:{library:lib,deletedIds:lib.deletedIds,settings:currentSettings(storage),updatedAt:Date.now()}},location.origin);
+   }catch(e){} }
+ window.__pianoNotifyParent=function(){ notifyParent(localStorage,null); };
+ var settingsTimer=null;
  Storage.prototype.setItem=function(key,val){ origSet.call(this,k(key),val);
-   if(key==='piano_studio_library_v10' && window.parent!==window){
-     try{ var settings={keyboardKeys:origGet.call(this,k('piano_studio_keyboard_keys')),notesPerRow:origGet.call(this,k('piano_studio_notes_per_row')),octave:origGet.call(this,k('piano_studio_show_octave'))};
-     window.parent.postMessage({type:'taccuino-piano-save',user:window.__pianoUser,payload:{library:JSON.parse(val),settings:settings,updatedAt:Date.now()}},location.origin);}catch(e){}
+   /* Timestamp locale sincrono: il genitore lo confronta con
+      pianoStudio.updatedAt cloud per non schiacciare modifiche
+      offline non ancora inviate (chiusura prima del debounce). */
+   if(key==='piano_studio_library_v10'||key==='piano_studio_keyboard_keys'||key==='piano_studio_notes_per_row'||key==='piano_studio_show_octave'||key==='piano_studio_keyboard_octave_shift'){
+     try{ origSet.call(this,'piano_studio_local_updated_at__'+window.__pianoUser,String(Date.now())); }catch(e){} }
+   /* Per Chia la copia legacy resta allineata (tombstone inclusi):
+      il vecchio sito non deve far risorgere brani cancellati.
+      Samu non tocca mai la chiave legacy di Chia. */
+   if(key==='piano_studio_library_v10' && window.__pianoUser==='chiara'){
+     try{ origSet.call(this,key,val); }catch(e){} }
+   if(key==='piano_studio_library_v10'){ try{ notifyParent(this,JSON.parse(val)); }catch(e){} }
+   else if(key==='piano_studio_keyboard_keys'||key==='piano_studio_notes_per_row'||key==='piano_studio_show_octave'||key==='piano_studio_keyboard_octave_shift'){
+     /* Impostazioni sincronizzate al genitore anche a libreria vuota
+        (prima partivano solo salvando un brano). Debounce per il
+        campo note-per-riga, che scrive a ogni tasto. */
+     var storage=this; clearTimeout(settingsTimer);
+     settingsTimer=setTimeout(function(){ notifyParent(storage,null); },350);
    }};
  /* Trasferimento in blocco dal vecchio sito Piano Studio (stessa origine):
     unisci SEMPRE archivio vecchio + archivio Taccuino, mai sovrascrivere
-    con vuoto. Vale anche se la copia Taccuino esiste gia' ma e' vuota. */
+    con vuoto. Vale anche se la copia Taccuino esiste gia' ma e' vuota.
+    Le cancellazioni (deletedIds) vincono in entrambe le direzioni. */
  function mergeLib(a,b){ try{
    var pa=a?JSON.parse(a):null, pb=b?JSON.parse(b):null;
-   if(!pa||!Array.isArray(pa.library)) return b;
-   if(!pb||!Array.isArray(pb.library)) return a;
+   if((!pa||!Array.isArray(pa.library))&&(!pb||!Array.isArray(pb.library))) return b||a;
+   if(!pa||!Array.isArray(pa.library)) pa={library:[],deletedIds:pa&&pa.deletedIds};
+   if(!pb||!Array.isArray(pb.library)) pb={library:[],deletedIds:pb&&pb.deletedIds};
+   var deleted=mergeDeleted(pa.deletedIds,pb.deletedIds);
    var map={}; pa.library.concat(pb.library).forEach(function(r){ if(r&&r.id&&(!map[r.id]||(r.updatedAt||0)>=(map[r.id].updatedAt||0))) map[r.id]=r; });
-   var lib=Object.keys(map).map(function(id){return map[id]}).sort(function(x,y){return (y.updatedAt||0)-(x.updatedAt||0)}).slice(0,50);
+   var lib=Object.keys(map).map(function(id){return map[id]})
+     .filter(function(r){ return !(deleted[r.id] && deleted[r.id]>=(r.updatedAt||0)); })
+     .sort(function(x,y){return (y.updatedAt||0)-(x.updatedAt||0)}).slice(0,LIB_CAP);
    var base=(pb.library.length>=pa.library.length)?pb:pa;
-   return JSON.stringify({activeId:base.activeId||(lib[0]&&lib[0].id)||null,clef:base.clef,bpm:base.bpm,library:lib});
+   var activeId=lib.some(function(r){return r.id===base.activeId})?base.activeId:((lib[0]&&lib[0].id)||null);
+   return JSON.stringify({activeId:activeId,clef:base.clef,bpm:base.bpm,library:lib,deletedIds:deleted});
  }catch(e){ return b||a; } }
+ window.__pianoMergeLib=mergeLib;
  if(window.__pianoUser==='chiara'){ try{
    var lk='piano_studio_library_v10', merged=mergeLib(origGet.call(localStorage,lk),origGet.call(localStorage,k(lk)));
-   if(merged) origSet.call(localStorage,k(lk),merged);
-   ['piano_studio_keyboard_keys','piano_studio_notes_per_row','piano_studio_show_octave','piano_studio_theme','piano_studio_keep_awake','piano_studio_session_v1'].forEach(function(key){
+   if(merged){ origSet.call(localStorage,k(lk),merged); try{ origSet.call(localStorage,lk,merged); }catch(e){} }
+   ['piano_studio_keyboard_keys','piano_studio_notes_per_row','piano_studio_show_octave','piano_studio_keyboard_octave_shift','piano_studio_theme','piano_studio_keep_awake','piano_studio_session_v1'].forEach(function(key){
      if(origGet.call(localStorage,k(key))==null){ var legacy=origGet.call(localStorage,key); if(legacy!=null) origSet.call(localStorage,k(key),legacy); }});
  }catch(e){} }
  Storage.prototype.getItem=function(key){ var v=origGet.call(this,k(key));
    if(v==null && window.__pianoUser==='chiara' && typeof key==='string' && key.indexOf('piano_studio')===0){
      var legacy=origGet.call(this,key); if(legacy!=null){ origSet.call(this,k(key),legacy); return legacy; } }
    return v; };
- Storage.prototype.removeItem=function(key){ var r=origRemove.call(this,k(key)); if(k(key)!==key) origRemove.call(this,key); return r; };
+ Storage.prototype.removeItem=function(key){ var r=origRemove.call(this,k(key)); if(window.__pianoUser==='chiara'&&k(key)!==key) origRemove.call(this,key); return r; };
 })();
 </script>
 <style>
@@ -751,7 +793,6 @@ html[data-theme="dark"] .learn-options-btn{color:var(--ink)}
 #learn .learn-where{height:32px;margin-top:2px}
 #learn .learn-main-controls{margin:12px 0 2px}
 #learn .keyboard-wrap{margin-top:14px}
-#learn .around-label{margin:14px 0 7px}
 #learn .learn-options-btn{margin-top:12px}
 @media(max-width:520px){#learn .selected-readout{height:84px}#learn .card{padding:14px}}
 
@@ -787,6 +828,27 @@ body:not([data-piano-view="home"]) .topbar{display:none!important}
 #atlas .section-close-btn{top:0;right:0;background:transparent;border-color:var(--line);color:var(--ink)}
 @media(max-width:520px){.section-close-btn{top:24px;right:24px}#atlas .section-close-btn{top:0;right:0}}
 
+/* Panoramica con 1 brano su iPhone: se sfora di poco, compatta
+   finche' entra tutto invece di scorrere a vuoto sul vuoto sotto.
+   Classe messa da JS solo in Panoramica e solo se serve. */
+#home.compact-fit .e1-hero{padding-top:16px;padding-bottom:40px}
+#home.compact-fit .e1-kicker{margin-bottom:7px}
+#home.compact-fit .e1-hero h1{font-size:32px}
+#home.compact-fit .e1-sub{margin-top:1px;font-size:15px}
+#home.compact-fit .home-upload{margin-top:-26px;padding:13px 16px 11px}
+#home.compact-fit .home-staff{margin:9px 0 0}
+#home.compact-fit .home-staff svg{height:46px}
+#home.compact-fit .home-scores-row{margin:10px 0 2px}
+#home.compact-fit .library-row{padding:9px 1px}
+#home.compact-fit .library-row .mini-keys{height:24px;margin-top:7px}
+#home.compact-fit #scoresEmptyState{margin-top:8px;padding:16px}
+.app.scroll-locked{overflow-y:hidden!important;overscroll-behavior:none}
+html,body{overscroll-behavior:none}
+body{position:fixed;inset:0;width:100%}
+.app{height:100dvh;max-height:100dvh}
+.pdf-rows-container{gap:8px!important}
+html[data-theme="dark"] .pdf-staff-row{padding:2px 2px}
+@media print{.pdf-staff-row{margin-bottom:4px!important}body{position:static}.app{height:auto;max-height:none;overflow:visible!important}}
 </style>
 </head>
 <body data-piano-view="home">
@@ -960,15 +1022,21 @@ body:not([data-piano-view="home"]) .topbar{display:none!important}
                     <option value="Fa">Fa</option><option value="Sol">Sol</option><option value="La">La</option><option value="Si">Si</option>
                   </select>
                   <select id="editAlter" aria-label="Alterazione">
+                    <option value="-2">Doppio bemolle (♭♭)</option>
+                    <option value="-1">Bemolle (♭)</option>
                     <option value="0">Naturale (♮)</option>
                     <option value="1">Diesis (♯)</option>
-                    <option value="-1">Bemolle (♭)</option>
+                    <option value="2">Doppio diesis (♯♯)</option>
                   </select>
                   <select id="editOctave" aria-label="Ottava">
+                    <option value="0">Ottava 0</option><option value="1">Ottava 1</option>
                     <option value="2">Ottava 2</option><option value="3">Ottava 3</option>
-                    <option value="4" selected>Ottava 4</option><option value="5">Ottava 5</option><option value="6">Ottava 6</option>
+                    <option value="4" selected>Ottava 4</option><option value="5">Ottava 5</option>
+                    <option value="6">Ottava 6</option><option value="7">Ottava 7</option>
+                    <option value="8">Ottava 8</option>
                   </select>
                   <select id="editDuration" aria-label="Figura ritmica">
+                    <option value="breve">Breve</option>
                     <option value="whole">Semibreve (4/4)</option>
                     <option value="half-dotted">Minima puntata (3/4)</option>
                     <option value="half">Minima (2/4)</option>
@@ -976,8 +1044,12 @@ body:not([data-piano-view="home"]) .topbar{display:none!important}
                     <option value="quarter" selected>Semiminima (1/4)</option>
                     <option value="eighth-dotted">Croma puntata (3/16)</option>
                     <option value="eighth">Croma (1/8)</option>
+                    <option value="eighth-triplet">Croma in terzina</option>
+                    <option value="16th-dotted">Semicroma puntata</option>
                     <option value="16th">Semicroma (1/16)</option>
+                    <option value="32nd-dotted">Biscroma puntata</option>
                     <option value="32nd">Biscroma (1/32)</option>
+                    <option value="64th">Semibiscroma (1/64)</option>
                   </select>
                   <select id="editHand" aria-label="Mano">
                     <option value="DX">Mano destra (Violino)</option>
@@ -1162,9 +1234,13 @@ body:not([data-piano-view="home"]) .topbar{display:none!important}
           <div class="keyboard-head"><span id="keyboardHeadLabel">Tastiera · 61 tasti</span><span id="keyboardRangeLabel">Do2 — Do7</span></div>
           <div class="keyboard" id="keyboard" role="group" aria-label="Tastiera virtuale"></div>
           <div class="octave-legend" id="octaveLegend" aria-label="Zone ottava sulla tastiera"></div>
+          <div class="octave-shift-row">
+            <span>Ottave</span>
+            <button type="button" class="octave-shift-btn" id="octaveShiftDownBtn" aria-label="Sposta la tastiera un'ottava più in basso">−</button>
+            <span class="octave-shift-value" id="octaveShiftLabel" aria-live="polite">0</span>
+            <button type="button" class="octave-shift-btn" id="octaveShiftUpBtn" aria-label="Sposta la tastiera un'ottava più in alto">+</button>
+          </div>
           <div class="key-caption" id="keyCaption"></div>
-          <div class="around-label">Intorno alla nota</div>
-          <div class="around-keys" id="aroundKeys" role="group" aria-label="Ottava intorno alla nota"></div>
           <div class="learn-discreet" hidden><span id="learnPianolaMeta"></span></div>
         </div>
       </div>
@@ -1201,6 +1277,14 @@ body:not([data-piano-view="home"]) .topbar{display:none!important}
       </select>
     </div>
     <div class="settings-row">
+      <label>Ottave tastiera<small>Sposta l'intervallo, numero di tasti invariato</small></label>
+      <span class="octave-shift-row settings-octave-shift">
+        <button type="button" class="octave-shift-btn" id="settingsOctaveShiftDownBtn" aria-label="Sposta la tastiera un'ottava più in basso">−</button>
+        <span class="octave-shift-value" id="settingsOctaveShiftLabel" aria-live="polite">0</span>
+        <button type="button" class="octave-shift-btn" id="settingsOctaveShiftUpBtn" aria-label="Sposta la tastiera un'ottava più in alto">+</button>
+      </span>
+    </div>
+    <div class="settings-row">
       <label>Account recupero<small id="settingsAccountMeta">Vecchio Piano, per recuperare gli spartiti</small></label>
       <button class="btn secondary small" id="settingsAccountBtn" type="button">Accedi</button>
     </div>
@@ -1216,29 +1300,81 @@ body:not([data-piano-view="home"]) .topbar{display:none!important}
 // Navigazione tra sezioni
 // =========================================================================
 const views = [...document.querySelectorAll('.view')];
-function updateScrollLock() {
+let scrollLockRaf = 0;
+function measureScrollLock() {
   const app = document.querySelector('.app');
   if (!app) return;
-  const fits = app.scrollHeight <= app.clientHeight + 1;
+  const home = document.getElementById('home');
+  const inHome = document.body.dataset.pianoView === 'home' && home?.classList.contains('active');
+  /* Misura sul contenuto reale: se in Panoramica sfora di poco
+     (<~170px, es. 1 brano su iPhone) compatta e rimisura; se dopo
+     la compattazione resta solo padding/vuoto sotto (<~80px di
+     sforamento e fondo reale gia' in vista) blocca lo scroll:
+     niente scorrimento a vuoto ne' rimbalzo. */
+  if (inHome) {
+    home.classList.remove('compact-fit');
+    const excess0 = app.scrollHeight - app.clientHeight;
+    if (excess0 > 1 && excess0 <= 170) home.classList.add('compact-fit');
+  } else if (home) home.classList.remove('compact-fit');
+  const excess = app.scrollHeight - app.clientHeight;
+  let fits = excess <= 1;
+  if (!fits && inHome && excess <= 80) {
+    const active = home;
+    const appRect = app.getBoundingClientRect();
+    const realBottom = active.getBoundingClientRect().bottom - appRect.top + app.scrollTop;
+    if (realBottom <= app.clientHeight + 1) fits = true;
+  }
+  app.classList.toggle('scroll-locked', fits);
   app.style.overflowY = fits ? 'hidden' : 'auto';
-  if (fits) app.scrollTop = 0;
+  app.dataset.scrollLocked = fits ? '1' : '0';
+  if (fits && app.scrollTop !== 0) app.scrollTop = 0;
+}
+function updateScrollLock() {
+  /* Doppio frame: misura dopo layout/font, non sullo stato
+     transitorio (su iPhone la prima misura diceva "entra" e poi
+     il contenuto cresceva, o viceversa). */
+  cancelAnimationFrame(scrollLockRaf);
+  scrollLockRaf = requestAnimationFrame(() => requestAnimationFrame(measureScrollLock));
 }
 function switchView(viewId) {
+  /* Uscendo da Impara la riproduzione si ferma sempre. */
+  if (viewId !== 'learn') { try { stopStudyPlayback(); } catch (_) {} }
   document.body.dataset.pianoView = viewId;
   document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === viewId));
   views.forEach(v => v.classList.toggle('active', v.id === viewId));
   const app = document.querySelector('.app');
   if (app) app.scrollTop = 0;
-  requestAnimationFrame(updateScrollLock);
+  try { if (window.parent !== window) window.parent.postMessage({ type: 'taccuino-piano-view', user: window.__pianoUser, view: viewId }, location.origin); } catch (_) {}
+  updateScrollLock();
 }
 window.addEventListener('resize', updateScrollLock);
+window.addEventListener('orientationchange', () => setTimeout(updateScrollLock, 60));
+if (window.visualViewport) window.visualViewport.addEventListener('resize', updateScrollLock);
+window.addEventListener('load', updateScrollLock);
+if (document.fonts?.ready) document.fonts.ready.then(updateScrollLock).catch(() => {});
 if (window.ResizeObserver) {
   const ro = new ResizeObserver(() => updateScrollLock());
   const mainEl = document.querySelector('main');
   if (mainEl) ro.observe(mainEl);
+  const appEl = document.querySelector('.app');
+  if (appEl) ro.observe(appEl);
 }
-requestAnimationFrame(updateScrollLock);
-function backToPanoramica() { switchView('home'); }
+/* Bloccato = niente trascinamento a vuoto (anche catena verso il
+   genitore su iOS); campi e modali restano usabili. */
+document.querySelector('.app')?.addEventListener('touchmove', e => {
+  const app = e.currentTarget;
+  if (!app.classList.contains('scroll-locked')) return;
+  if (e.target.closest('input,textarea,select,.settings-backdrop,.vault-modal-backdrop,#floatingLibraryMenu')) return;
+  e.preventDefault();
+}, { passive: false });
+/* Cambio sezione nel Taccuino / app in secondo piano: ferma tutto. */
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') { try { stopStudyPlayback(); } catch (_) {} }
+  else updateScrollLock();
+});
+window.addEventListener('pagehide', () => { try { stopStudyPlayback(); } catch (_) {} });
+updateScrollLock();
+function backToPanoramica() { try { localStorage.removeItem('piano_studio_pdf_return'); } catch (_) {} switchView('home'); }
 document.querySelectorAll('[data-view]').forEach(button => {
   button.addEventListener('click', () => switchView(button.dataset.view));
 });
@@ -1396,8 +1532,8 @@ const ITALIAN_DIATONIC = ['Do', 'Re', 'Mi', 'Fa', 'Sol', 'La', 'Si'];
 const DIATONIC_SEMITONES = { Do: 0, Re: 2, Mi: 4, Fa: 5, Sol: 7, La: 9, Si: 11 };
 const ENGLISH_TO_ITALIAN = { C: 'Do', D: 'Re', E: 'Mi', F: 'Fa', G: 'Sol', A: 'La', B: 'Si' };
 const ITALIAN_TO_ENGLISH = { Do: 'C', Re: 'D', Mi: 'E', Fa: 'F', Sol: 'G', La: 'A', Si: 'B' };
-const DURATION_LABELS = { breve: 'Breve', whole: 'Semibreve', 'half-dotted': 'Minima puntata', half: 'Minima', 'quarter-dotted': 'Semiminima puntata', quarter: 'Semiminima', 'eighth-dotted': 'Croma puntata', eighth: 'Croma', 'eighth-triplet': 'Croma in terzina', '16th': 'Semicroma', '32nd': 'Biscroma' };
-const DURATION_BEATS = { breve: 8, whole: 4, 'half-dotted': 3, half: 2, 'quarter-dotted': 1.5, quarter: 1, 'eighth-dotted': 0.75, eighth: 0.5, 'eighth-triplet': 1/3, '16th': 0.25, '32nd': 0.125 };
+const DURATION_LABELS = { maxima: 'Massima', long: 'Lunga', breve: 'Breve', 'breve-dotted': 'Breve puntata', whole: 'Semibreve', 'whole-dotted': 'Semibreve puntata', 'half-dotted': 'Minima puntata', half: 'Minima', 'quarter-dotted': 'Semiminima puntata', quarter: 'Semiminima', 'eighth-dotted': 'Croma puntata', eighth: 'Croma', 'eighth-triplet': 'Croma in terzina', '16th-dotted': 'Semicroma puntata', '16th': 'Semicroma', '32nd-dotted': 'Biscroma puntata', '32nd': 'Biscroma', '64th': 'Semibiscroma', '128th': 'Fusa' };
+const DURATION_BEATS = { maxima: 32, long: 16, breve: 8, 'breve-dotted': 12, whole: 4, 'whole-dotted': 6, 'half-dotted': 3, half: 2, 'quarter-dotted': 1.5, quarter: 1, 'eighth-dotted': 0.75, eighth: 0.5, 'eighth-triplet': 1/3, '16th-dotted': 0.375, '16th': 0.25, '32nd-dotted': 0.1875, '32nd': 0.125, '64th': 0.0625, '128th': 0.03125 };
 
 const CHROMATIC_MAP = [
   { italian: 'Do', black: false },
@@ -1434,7 +1570,7 @@ function computeMidi(noteName, alter, octave) {
 }
 
 function formatItalianNote(noteName, alter, octave, includeOctave = true) {
-  const sym = Number(alter) === 1 ? '♯' : (Number(alter) === -1 ? '♭' : '');
+  const sym = { '-2': '♭♭', '-1': '♭', '1': '♯', '2': '♯♯' }[String(Number(alter) || 0)] || '';
   return includeOctave ? `${noteName}${sym}${octave}` : `${noteName}${sym}`;
 }
 
@@ -1470,10 +1606,25 @@ function ensureMaster(ctx) {
   return masterGain;
 }
 function ensureAudioCtxSync() {
+  /* audioSession playback PRIMA di creare il contesto: su iPhone
+     evita che il tasto silenzioso renda WebAudio muto. */
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (_) {}
   const AudioCtx = window.AudioContext || window.webkitAudioContext;
   if (!AudioCtx) return null;
-  if (!sharedAudioCtx) sharedAudioCtx = new AudioCtx();
+  if (sharedAudioCtx && sharedAudioCtx.state === 'closed') {
+    sharedAudioCtx = null; masterGain = null; audioUnlocked = false;
+    pianoInstrument = null; audioMode = 'loading'; pianoAudioPromise = null;
+  }
+  if (!sharedAudioCtx) {
+    sharedAudioCtx = new AudioCtx();
+    /* Se iOS interrompe (chiamata, background, cambio uscita) lo
+       sblocco va rifatto: mai dare per running un contesto fermo. */
+    try {
+      sharedAudioCtx.onstatechange = () => {
+        audioUnlocked = sharedAudioCtx.state === 'running';
+      };
+    } catch (_) {}
+  }
   if (sharedAudioCtx.state === 'suspended' || sharedAudioCtx.state === 'interrupted') {
     try { sharedAudioCtx.resume(); } catch (_) {}
   }
@@ -1528,13 +1679,24 @@ function playFallbackTone(midi, durationSec = 1.2) {
 }
 
 let pianoAudioPromise = null;
+let smplrModulePromise = null;
+/* In idle si precarica SOLO il modulo: creare il contesto fuori dal
+   gesto lo lascia sospeso su iOS. Contesto e campioni partono al
+   primo tocco; finche' i campioni non sono pronti suona il ripiego. */
+function preloadPianoModule() {
+  if (!smplrModulePromise) {
+    smplrModulePromise = import('https://esm.sh/smplr@0.12.2')
+      .catch(err => { smplrModulePromise = null; throw err; });
+  }
+  return smplrModulePromise;
+}
 function initPianoAudio() {
   if (pianoAudioPromise) return pianoAudioPromise;
   pianoAudioPromise = (async () => {
     try {
       const ctx = ensureAudioCtxSync();
       if (!ctx) throw new Error('no audio');
-      const smplrModule = await import('https://esm.sh/smplr@0.12.2');
+      const smplrModule = await preloadPianoModule();
       const piano = new smplrModule.SplendidGrandPiano(ctx, { destination: ensureMaster(ctx), volume: 112 });
       await piano.load;
       pianoInstrument = { ctx, piano };
@@ -1556,7 +1718,7 @@ function triggerSound(midi, durationSec = 1.4) {
   const ctxNow = ensureAudioCtxSync();
   initPianoAudio();
   const playNow = () => {
-    if (audioMode === 'smplr' && pianoInstrument) {
+    if (audioMode === 'smplr' && pianoInstrument && midi >= 21 && midi <= 108) {
       try {
         pianoInstrument.piano.start({ note: midi, velocity: 112, duration: durationSec });
         return;
@@ -1564,11 +1726,22 @@ function triggerSound(midi, durationSec = 1.4) {
     }
     playFallbackTone(midi, durationSec);
   };
-  if (!ctxNow || ctxNow.state === 'running') { playNow(); return; }
+  if (!ctxNow) return;
+  if (ctxNow.state === 'running') { playNow(); return; }
+  /* Mai schedulare su contesto sospeso/interrotto: la nota partirebbe
+     in ritardo a raffica allo sblocco. Si suona solo appena running;
+     se entro 3s non si sblocca, la nota si scarta (niente eco stale). */
+  const deadline = Date.now() + 3000;
   let done = false;
-  const go = () => { if (!done) { done = true; playNow(); } };
+  const go = () => {
+    if (done) return;
+    if (ctxNow.state === 'running') { done = true; playNow(); return; }
+    if (Date.now() >= deadline) { done = true; return; }
+    try { ctxNow.resume(); } catch (_) {}
+    setTimeout(go, 120);
+  };
   try { ctxNow.resume().then(go, go); } catch (_) { go(); }
-  setTimeout(go, 400);
+  setTimeout(go, 120);
 }
 
 // =========================================================================
@@ -1683,8 +1856,21 @@ const selectedNoteMetaEl = document.getElementById('selectedNoteMeta');
 const keyboardEl = document.getElementById('keyboard');
 const KEYBOARD_RANGES = { 49: [36, 84], 61: [36, 96], 76: [28, 103], 88: [21, 108] };
 let keyboardKeys = [49, 61, 76, 88].includes(Number(localStorage.getItem('piano_studio_keyboard_keys'))) ? Number(localStorage.getItem('piano_studio_keyboard_keys')) : 61;
-let MIN_MIDI = KEYBOARD_RANGES[keyboardKeys][0];
-let MAX_MIDI = KEYBOARD_RANGES[keyboardKeys][1];
+/* Spostamento ottave: il numero di tasti resta quello impostato,
+   si sposta solo l'intervallo (es. 61 tasti Do2-Do7 -> +1: Do3-Do8).
+   Salvato per utente e sincronizzato come le altre impostazioni. */
+function clampOctaveShift(v) {
+  const [lo, hi] = KEYBOARD_RANGES[keyboardKeys] || [36, 96];
+  const minShift = Math.max(-2, Math.ceil((0 - lo) / 12));
+  const maxShift = Math.min(2, Math.floor((127 - hi) / 12));
+  return Math.min(maxShift, Math.max(minShift, Math.round(Number(v) || 0)));
+}
+let keyboardOctaveShift = clampOctaveShift(localStorage.getItem('piano_studio_keyboard_octave_shift'));
+function keyboardRange() {
+  const [lo, hi] = KEYBOARD_RANGES[keyboardKeys] || [36, 96];
+  return [lo + keyboardOctaveShift * 12, hi + keyboardOctaveShift * 12];
+}
+let [MIN_MIDI, MAX_MIDI] = keyboardRange();
 const keyElementsByMidi = new Map();
 
 const OCTAVE_ZONES = {
@@ -1694,8 +1880,33 @@ const OCTAVE_ZONES = {
 };
 function octaveZone(midi){const octave=Math.floor(midi/12)-1;return {octave,...(OCTAVE_ZONES[octave]||OCTAVE_ZONES[4])};}
 function paintOctaveZone(el,midi){const z=octaveZone(midi);el.style.setProperty('--octave-color',z.color);el.style.setProperty('--octave-bg',z.bg);el.dataset.octave=String(z.octave);return z;}
+function updateOctaveShiftUi() {
+  const label = keyboardOctaveShift > 0 ? '+' + keyboardOctaveShift : String(keyboardOctaveShift);
+  ['octaveShiftLabel', 'settingsOctaveShiftLabel'].forEach(id => {
+    const el = document.getElementById(id); if (el) el.textContent = label;
+  });
+  const atMin = keyboardOctaveShift <= clampOctaveShift(-99);
+  const atMax = keyboardOctaveShift >= clampOctaveShift(99);
+  ['octaveShiftDownBtn', 'settingsOctaveShiftDownBtn'].forEach(id => {
+    const el = document.getElementById(id); if (el) el.disabled = atMin;
+  });
+  ['octaveShiftUpBtn', 'settingsOctaveShiftUpBtn'].forEach(id => {
+    const el = document.getElementById(id); if (el) el.disabled = atMax;
+  });
+}
+function setKeyboardOctaveShift(v) {
+  const next = clampOctaveShift(v);
+  if (next === keyboardOctaveShift) { updateOctaveShiftUi(); return; }
+  keyboardOctaveShift = next;
+  localStorage.setItem('piano_studio_keyboard_octave_shift', String(next));
+  buildKeyboard();
+  updateSelectionUI('ottave');
+  if (typeof renderLibraryBar === 'function') renderLibraryBar();
+  if (typeof queueSync === 'function') queueSync();
+}
 function buildKeyboard() {
-  [MIN_MIDI, MAX_MIDI] = KEYBOARD_RANGES[keyboardKeys];
+  keyboardOctaveShift = clampOctaveShift(keyboardOctaveShift);
+  [MIN_MIDI, MAX_MIDI] = keyboardRange();
   keyboardEl.innerHTML = '';
   keyElementsByMidi.clear();
   const sel = document.getElementById('keyboardKeysSelect');
@@ -1703,7 +1914,8 @@ function buildKeyboard() {
   const rangeTxt = `${noteFromMidi(MIN_MIDI).fullName} – ${noteFromMidi(MAX_MIDI).fullName}`;
   keyboardEl.setAttribute('aria-label', `Tastiera virtuale ${keyboardKeys} tasti da ${rangeTxt}`);
   const cap = document.getElementById('keyCaption');
-  if (cap) cap.textContent = `Tastiera virtuale ${keyboardKeys} tasti (${rangeTxt}) · impostazione salvata`;
+  if (cap) cap.textContent = `Tastiera virtuale ${keyboardKeys} tasti (${rangeTxt}${keyboardOctaveShift ? ' · ottave ' + (keyboardOctaveShift > 0 ? '+' : '') + keyboardOctaveShift : ''}) · impostazione salvata`;
+  updateOctaveShiftUi();
   const kh = document.getElementById('keyboardHeadLabel'); if (kh) kh.textContent = `Tastiera · ${keyboardKeys} tasti`;
   const kr = document.getElementById('keyboardRangeLabel'); if (kr) kr.textContent = rangeTxt.replace(' – ', ' — ');
   const lp = document.getElementById('learnPianolaMeta'); if (lp) lp.textContent = `Pianola ${keyboardKeys} tasti`;
@@ -1728,17 +1940,22 @@ function buildKeyboard() {
     const octaves = [...new Set(Array.from({length: MAX_MIDI - MIN_MIDI + 1}, (_, i) => octaveZone(MIN_MIDI + i).octave))];
     legend.innerHTML = octaves.map(o => `<span style="--octave-color:${OCTAVE_ZONES[o]?.color || '#35684d'}"><i></i>Do${o}</span>`).join('');
   }
-  if (typeof renderAroundKeys === 'function') renderAroundKeys();
   if (typeof updateYamahaPanels === 'function') updateYamahaPanels();
 }
 
 document.getElementById('keyboardKeysSelect')?.addEventListener('change', e => {
   keyboardKeys = Number(e.target.value);
   localStorage.setItem('piano_studio_keyboard_keys', String(keyboardKeys));
+  keyboardOctaveShift = clampOctaveShift(keyboardOctaveShift);
   buildKeyboard();
   updateSelectionUI('tastiera');
+  if (typeof renderLibraryBar === 'function') renderLibraryBar();
   if (typeof queueSync === 'function') queueSync();
 });
+['octaveShiftDownBtn', 'settingsOctaveShiftDownBtn'].forEach(id =>
+  document.getElementById(id)?.addEventListener('click', () => setKeyboardOctaveShift(keyboardOctaveShift - 1)));
+['octaveShiftUpBtn', 'settingsOctaveShiftUpBtn'].forEach(id =>
+  document.getElementById(id)?.addEventListener('click', () => setKeyboardOctaveShift(keyboardOctaveShift + 1)));
 const PC_KEY_TO_MIDI = {
   a: 60, w: 61, s: 62, e: 63, d: 64, f: 65, t: 66,
   g: 67, y: 68, h: 69, u: 70, j: 71, k: 72
@@ -1856,8 +2073,8 @@ function renderInteractiveStaff() {
               svg += `<line x1="${hx - 12}" y1="${ly}" x2="${hx + 12}" y2="${ly}" stroke="#7c6d5f" stroke-width="1.1"/>`;
             }
           }
-          if (head.alter === 1) svg += `<text x="${hx - 15}" y="${y + 4}" font-size="12" fill="#2e3a30">♯</text>`;
-          if (head.alter === -1) svg += `<text x="${hx - 15}" y="${y + 4}" font-size="12" fill="#2e3a30">♭</text>`;
+          const accSym = { '-2': '♭♭', '-1': '♭', '1': '♯', '2': '♯♯' }[String(Number(head.alter) || 0)];
+          if (accSym) svg += `<text x="${hx - 15}" y="${y + 4}" font-size="12" fill="#2e3a30">${accSym}</text>`;
           svg += `<ellipse class="staff-head" cx="${hx}" cy="${y}" rx="6.8" ry="4.9" transform="rotate(-18 ${hx} ${y})" fill="${isActive ? '#2f5d45' : '#2e3a30'}"/>`;
         });
       };
@@ -1977,11 +2194,8 @@ function renderInteractiveStaff() {
         }
       }
 
-      if (head.alter === 1) {
-        svg += `<text x="${hx - 16}" y="${y + 4}" font-size="13" fill="#2e3a30">♯</text>`;
-      } else if (head.alter === -1) {
-        svg += `<text x="${hx - 16}" y="${y + 4}" font-size="13" fill="#2e3a30">♭</text>`;
-      }
+      const accSym2 = { '-2': '♭♭', '-1': '♭', '1': '♯', '2': '♯♯' }[String(Number(head.alter) || 0)];
+      if (accSym2) svg += `<text x="${hx - 16}" y="${y + 4}" font-size="13" fill="#2e3a30">${accSym2}</text>`;
 
       svg += `<ellipse class="staff-head" cx="${hx}" cy="${y}" rx="7.5" ry="5.4" transform="rotate(-18 ${hx} ${y})" fill="${isActive ? '#2f5d45' : '#2e3a30'}"/>`;
     });
@@ -2018,13 +2232,17 @@ function renderInteractiveStaff() {
 }
 
 function updateSelectionUI(source, customLabel = null) {
-  const validMidis = selectedMidis.filter(m => m >= MIN_MIDI && m <= MAX_MIDI);
-  const primaryMidi = validMidis[0] || selectedMidi;
+  /* Nota fuori tastiera: resta selezionata e suona comunque;
+     solo l'evidenziazione sul tasto manca (il tasto non c'e'). */
+  const allMidis = selectedMidis.filter(m => Number.isFinite(m));
+  const validMidis = allMidis.filter(m => m >= MIN_MIDI && m <= MAX_MIDI);
+  const outMidis = allMidis.filter(m => m < MIN_MIDI || m > MAX_MIDI);
+  const primaryMidi = allMidis[0] ?? selectedMidi;
   const info = noteFromMidi(primaryMidi);
   const cfg = CLEF_CONFIGS[currentClef];
 
-  const defaultLabel = validMidis.length > 1
-    ? validMidis.map(m => noteFromMidi(m).fullName).join(' + ')
+  const defaultLabel = allMidis.length > 1
+    ? allMidis.map(m => noteFromMidi(m).fullName).join(' + ')
     : info.fullName;
   selectedNoteNameEl.textContent = customLabel || defaultLabel;
   const _len = selectedNoteNameEl.textContent.length;
@@ -2038,18 +2256,21 @@ function updateSelectionUI(source, customLabel = null) {
 
   const where = document.getElementById('learnWhere');
   if (where && typeof whereIsNote === 'function') where.textContent = whereIsNote(primaryMidi);
-  if (typeof renderAroundKeys === 'function') renderAroundKeys();
+  const rangeHint = document.getElementById('selectedRangeHint');
+  if (rangeHint) rangeHint.textContent = outMidis.length
+    ? `⚠ ${outMidis.map(m => noteFromMidi(m).fullName).join(', ')} fuori dai ${keyboardKeys} tasti: suona comunque, ma sulla pianola non c'è.`
+    : '';
 
   renderInteractiveStaff();
 }
 
 function selectAndPlayChord(midis, source = 'selezione', customLabel = null, durationSec = 1.4) {
-  const valid = (Array.isArray(midis) ? midis : [midis]).filter(m => m >= MIN_MIDI && m <= MAX_MIDI);
-  if (!valid.length) return;
-  selectedMidi = valid[0];
-  selectedMidis = valid;
+  const all = (Array.isArray(midis) ? midis : [midis]).filter(m => Number.isFinite(m));
+  if (!all.length) return;
+  selectedMidi = all[0];
+  selectedMidis = all;
   updateSelectionUI(source, customLabel);
-  valid.forEach(m => triggerSound(m, durationSec));
+  all.forEach(m => triggerSound(m, durationSec));
 }
 
 function selectAndPlay(midi, source = 'selezione', customLabel = null, durationSec = 1.4) {
@@ -2094,7 +2315,7 @@ function scoreMidiRange(notes) {
 }
 function renderMiniKeys(el, marks = []) {
   if (!el) return;
-  const [lo, hi] = KEYBOARD_RANGES[keyboardKeys] || [36, 96];
+  const [lo, hi] = keyboardRange();
   const whites = [];
   for (let m = lo; m <= hi; m++) if (!noteFromMidi(m).isBlack) whites.push(m);
   const whiteW = 100 / Math.max(1, whites.length);
@@ -2117,14 +2338,13 @@ function renderMiniKeys(el, marks = []) {
 }
 function fitTextFor(notes, title) {
   const range = scoreMidiRange(notes);
-  const [lo, hi] = KEYBOARD_RANGES[keyboardKeys] || [36, 96];
+  const [lo, hi] = keyboardRange();
   if (!range) return null;
   const below = (notes || []).filter(n => n.midi < lo).length;
   const above = (notes || []).filter(n => n.midi > hi).length;
   const fits = below === 0 && above === 0;
   return { range, lo, hi, below, above, fits,
-    status: fits ? `✓ Tutte le note entrano nei ${keyboardKeys} tasti` : `⚠ ${below + above} note fuori tastiera`,
-    meta: `${title ? title + ' · ' : ''}Estensione del brano: ${noteFromMidi(range.min).fullName} – ${noteFromMidi(range.max).fullName} · La tua pianola: ${noteFromMidi(lo).fullName} – ${noteFromMidi(hi).fullName}` };
+    status: fits ? `✓ Tutte le note entrano nei ${keyboardKeys} tasti` : `⚠ ${below + above} note fuori tastiera` };
 }
 function updateYamahaPanels() {
   try {
@@ -2137,9 +2357,9 @@ function updateYamahaPanels() {
       if (fit) {
         const suggest = fit.above && !fit.below ? -12 : (fit.below && !fit.above ? 12 : 0);
         fitEl.className = 'yamaha-fit' + (fit.fits ? '' : ' warn');
-        fitEl.innerHTML = `<strong>${fit.status}</strong><span>${fit.meta}</span>` +
-          (suggest ? `<button class="btn small" type="button" data-transpose-octave="${suggest}">Trasponi ${suggest > 0 ? '+12' : '−12'}</button>` : '') +
-          (!fit.fits && !suggest ? `<button class="btn small" type="button" data-transpose-octave="-12">Trasponi −12</button><button class="btn secondary small" type="button" data-transpose-octave="12">Trasponi +12</button>` : '');
+        fitEl.innerHTML = `<strong>${fit.status}</strong>` +
+          (suggest ? `<button class="btn small" type="button" data-transpose-octave="${suggest}" title="Sposta le note del brano fuori tastiera di un'ottava">Trasponi il brano ${suggest > 0 ? '+12' : '−12'}</button>` : '') +
+          (!fit.fits && !suggest ? `<button class="btn small" type="button" data-transpose-octave="-12" title="Sposta le note del brano fuori tastiera di un'ottava">Trasponi il brano −12</button><button class="btn secondary small" type="button" data-transpose-octave="12" title="Sposta le note del brano fuori tastiera di un'ottava">Trasponi il brano +12</button>` : '');
         fitEl.querySelectorAll('[data-transpose-octave]').forEach(b => b.addEventListener('click', () => transposeCurrentScore(Number(b.dataset.transposeOctave))));
         const grid = document.getElementById('yamahaSettingsGrid');
         if (grid) {
@@ -2158,7 +2378,6 @@ function updateYamahaPanels() {
         document.getElementById('homeFitTitle').textContent = latest.title || 'Suonabile sulla tua?';
         const st = document.getElementById('homeFitStatus');
         st.textContent = homeFit.status; st.className = 'home-fit-status' + (homeFit.fits ? '' : ' warn');
-        document.getElementById('homeFitMeta').textContent = homeFit.meta;
         renderMiniKeys(document.getElementById('homeFitKeys'), [homeFit.range.min, 60, homeFit.range.max]);
       }
     }
@@ -2169,7 +2388,7 @@ function updateYamahaPanels() {
 function transposeCurrentScore(semitones) {
   if (!currentScoreState.notes?.length || !semitones) return;
   const octaves = Math.round(semitones / 12);
-  const [lo, hi] = KEYBOARD_RANGES[keyboardKeys] || [36, 96];
+  const [lo, hi] = keyboardRange();
   currentScoreState.notes.forEach(n => {
     const out = semitones < 0 ? n.midi > hi : n.midi < lo;
     if (!out) return;
@@ -2184,41 +2403,14 @@ function transposeCurrentScore(semitones) {
 function ordinalIt(n) { return ['primo','secondo','terzo','quarto','quinto','sesto','settimo','ottavo'][n - 1] || `${n}°`; }
 function whereIsNote(midi) {
   const info = noteFromMidi(midi);
-  const [lo] = KEYBOARD_RANGES[keyboardKeys] || [36, 96];
+  const [lo, hi] = keyboardRange();
+  if (midi < lo || midi > hi) return `${info.fullName}: fuori dalla tastiera (${keyboardKeys} tasti, ${noteFromMidi(lo).fullName}–${noteFromMidi(hi).fullName}).`;
   let occurrence = 0;
   for (let m = lo; m <= midi; m++) if (m % 12 === midi % 12) occurrence++;
   const baseName = info.name.replace(/[♯♭]/g, '');
   const diff = midi - 60;
   const rel = diff === 0 ? 'è il Do centrale' : (Math.abs(diff) === 12 ? `un'ottava ${diff < 0 ? 'sotto' : 'sopra'} il Do centrale` : `${Math.abs(diff)} semitoni ${diff < 0 ? 'sotto' : 'sopra'} il Do centrale`);
   return `${info.fullName}: ${ordinalIt(occurrence)} ${baseName} da sinistra, ${rel}.`;
-}
-function renderAroundKeys() {
-  const el = document.getElementById('aroundKeys');
-  if (!el) return;
-  const primary = (selectedMidis && selectedMidis[0]) || selectedMidi || 60;
-  /* finestra ottava stabile: si sposta solo se la nota esce, non a ogni tasto */
-  if (typeof window.__aroundStartC === 'number' && primary >= window.__aroundStartC && primary <= window.__aroundStartC + 12) {
-    var startC = window.__aroundStartC;
-  } else {
-    var startC = primary - ((primary % 12 + 12) % 12);
-  }
-  startC = Math.max(MIN_MIDI - ((MIN_MIDI % 12 + 12) % 12), Math.min(startC, MAX_MIDI - 12));
-  if (startC < MIN_MIDI) startC += 12;
-  window.__aroundStartC = startC;
-  const whiteSteps = [0, 2, 4, 5, 7, 9, 11, 12];
-  el.innerHTML = whiteSteps.map(step => {
-    const midi = startC + step;
-    const info = noteFromMidi(midi);
-    const z=octaveZone(midi); return `<button type="button" class="around-key ${selectedMidis.includes(midi) ? 'selected' : ''}" data-around-midi="${midi}" aria-label="${info.fullName}" style="--octave-color:${z.color};--octave-bg:${z.bg}">${info.fullName}</button>`;
-  }).join('') + [1, 3, 6, 8, 10].map(step => {
-    const midi = startC + step;
-    const whiteBefore = whiteSteps.filter(w => w < step).length;
-    return `<button type="button" class="around-black ${selectedMidis.includes(midi) ? 'selected' : ''}" data-around-midi="${midi}" aria-label="${noteFromMidi(midi).fullName}" style="left:${whiteBefore * 12.5}%;--octave-color:${octaveZone(midi).color}"></button>`;
-  }).join('');
-  el.querySelectorAll('[data-around-midi]').forEach(b => {
-    b.addEventListener('pointerdown', e => { e.preventDefault(); b.dataset.touchedAt = String(Date.now()); selectAndPlay(Number(b.dataset.aroundMidi), 'tastiera'); });
-    b.addEventListener('click', () => { if (Date.now() - Number(b.dataset.touchedAt || 0) > 600) selectAndPlay(Number(b.dataset.aroundMidi), 'tastiera'); });
-  });
 }
 const CHORDS = [
   { name: 'Do maggiore', notes: [60, 64, 67], fingers: '1–3–5' },
@@ -2246,12 +2438,12 @@ renderChords(0);
 document.getElementById('correctNoteBtn')?.addEventListener('click', () => {
   const drawer = document.getElementById('noteEditorDrawer');
   if (drawer.style.display !== 'none' && drawer.style.display) { drawer.style.display = 'none'; if (typeof refreshTranscriptionUI === 'function') refreshTranscriptionUI(); return; }
-  const note = currentScoreState.notes.find(n => n.id === currentScoreState.editingId) ||
-    currentScoreState.notes.find(n => n.uncertain || n.handUncertain || n.durationUncertain) ||
-    currentScoreState.notes[0];
+  const editing = currentScoreState.notes.find(n => n.id === currentScoreState.editingId);
+  const note = (editing && (editing.uncertain || editing.handUncertain || editing.durationUncertain)) ? editing
+    : (currentScoreState.notes.find(n => n.uncertain || n.handUncertain || n.durationUncertain) || editing || currentScoreState.notes[0]);
   if (note) { currentScoreState.editingId = note.id; openNoteEditor(note); drawer.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
 });
-document.getElementById('libraryLoadMoreBtn')?.addEventListener('click', () => document.getElementById('fileInput')?.click());
+document.getElementById('libraryLoadMoreBtn')?.addEventListener('click', () => { const fi = document.getElementById('fileInput'); if (fi) { fi.value = ''; fi.click(); } });
 document.getElementById('learnScorePill')?.addEventListener('click', () => switchView('scores'));
 document.getElementById('learnPagePill')?.addEventListener('click', () => switchView('scores'));
 document.getElementById('learnPrevMainBtn')?.addEventListener('click', () => navigateStudyNote(-1));
@@ -2282,6 +2474,13 @@ const exportNoteSheetPdfBtn = document.getElementById('exportNoteSheetPdfBtn');
 const highContrastToggle = document.getElementById('highContrastToggle');
 
 let savedLibrary = [];
+let deletedIds = {};
+const LIBRARY_CAP = window.__pianoLibCap || 50;
+const normDeletedIds = d => (window.__pianoNormDeleted ? window.__pianoNormDeleted(d) : {});
+const mergeDeletedIds = (a, b) => (window.__pianoMergeDeleted ? window.__pianoMergeDeleted(a, b) : { ...(a || {}), ...(b || {}) });
+function applyTombstones(list) {
+  return (list || []).filter(r => r && r.id && !(deletedIds[r.id] && deletedIds[r.id] >= (r.updatedAt || 0)));
+}
 let currentScoreState = {
   id: null,
   title: '',
@@ -2297,12 +2496,16 @@ let currentScoreState = {
 };
 
 let pdfJsLibPromise = null;
+let pdfJsAttempts = 0;
 async function getPdfJs() {
   if (!pdfJsLibPromise) {
-    pdfJsLibPromise = import('https://esm.sh/pdfjs-dist@4.4.168/build/pdf.mjs').then(pdfjs => {
+    /* Retry con cache-bust: il browser cachea anche i moduli
+       falliti, senza query il secondo tentativo non riprova. */
+    const bust = pdfJsAttempts++ ? `?retry=${Date.now()}` : '';
+    pdfJsLibPromise = import('https://esm.sh/pdfjs-dist@4.4.168/build/pdf.mjs' + bust).then(pdfjs => {
       pdfjs.GlobalWorkerOptions.workerSrc = 'https://esm.sh/pdfjs-dist@4.4.168/build/pdf.worker.mjs';
       return pdfjs;
-    });
+    }).catch(err => { pdfJsLibPromise = null; throw err; }); /* rifiutata non memorizzata: retry possibile */
   }
   return pdfJsLibPromise;
 }
@@ -2335,6 +2538,9 @@ function normalizeNoteHands(notes) {
 function persistLibrary() {
   try {
     if (currentScoreState.id && currentScoreState.title) {
+      /* Ri-salvare un brano lo riabilita solo se e' stato riaperto
+         dopo la cancellazione: la tombstone resta finche' il
+         record non e' piu' recente di lei (merge LWW). */
       const idx = savedLibrary.findIndex(item => item.id === currentScoreState.id);
       const record = {
         id: currentScoreState.id,
@@ -2348,17 +2554,33 @@ function persistLibrary() {
       };
       if (idx >= 0) savedLibrary[idx] = record;
       else savedLibrary.unshift(record);
-      savedLibrary = savedLibrary.slice(0, 12);
     }
+    savedLibrary = applyTombstones(savedLibrary)
+      .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)).slice(0, LIBRARY_CAP);
     const payload = {
       activeId: currentScoreState.id,
       clef: currentClef,
       bpm: Number(tempoSlider.value) || 80,
-      library: savedLibrary
+      library: savedLibrary,
+      deletedIds
     };
-    localStorage.setItem(LIBRARY_STORAGE_KEY, JSON.stringify(payload));
-    renderLibraryBar();
+    try {
+      localStorage.setItem(LIBRARY_STORAGE_KEY, JSON.stringify(payload));
+    } catch (quotaErr) {
+      /* Quota locale piena: salva i piu' recenti che entrano.
+         In memoria/genitore/cloud resta l'archivio intero (i
+         tagliati non sono cancellati: nessuna tombstone). */
+      let trimmed = [...savedLibrary];
+      let saved = false;
+      while (trimmed.length > 1 && !saved) {
+        trimmed = trimmed.slice(0, Math.max(1, Math.floor(trimmed.length / 2)));
+        try { localStorage.setItem(LIBRARY_STORAGE_KEY, JSON.stringify({ ...payload, library: trimmed })); saved = true; } catch (_) {}
+      }
+      if (!saved) throw quotaErr;
+    }
   } catch (_) {}
+  renderLibraryBar();
+  if (typeof updateScrollLock === 'function') updateScrollLock();
 }
 
 let openLibraryMenuId = null;
@@ -2451,9 +2673,12 @@ function syncFloatingMenuContent(anchorBtn = null) {
       return;
     }
     closeAllLibraryMenus();
+    deletedIds = normDeletedIds({ ...deletedIds, [targetId]: Date.now() });
     savedLibrary = savedLibrary.filter(x => x.id !== targetId);
     if (currentScoreState.id === targetId) {
+      try { stopStudyPlayback(); } catch (_) {}
       currentScoreState.id = null;
+      currentScoreState.title = '';
       currentScoreState.notes = [];
       scoreWorkspace.style.display = 'none';
       scoresEmptyState.style.display = 'grid';
@@ -2541,7 +2766,7 @@ function renderLibraryBar() {
     return `<div class="library-row ${active ? 'active' : ''} ${isMenuOpen ? 'menu-open' : ''}" data-row-id="${item.id}">
       <button type="button" class="library-row-main" data-load-score="${item.id}" title="Apri ${escapeXml(item.title)}">
         <span class="library-song-title">${escapeXml(item.title)}<span class="library-song-chev" aria-hidden="true"> ›</span></span>
-        ${fit ? `<span class="library-song-fit${fit.fits ? '' : ' warn'}">${escapeXml(fit.status)}</span><span class="library-song-meta">${escapeXml(fit.meta)}</span><span class="mini-keys" data-mini-keys="${item.id}" aria-hidden="true"></span>` : `<span class="library-song-meta">${noteCount} note</span>`}
+        ${fit ? `<span class="library-song-fit${fit.fits ? '' : ' warn'}">${escapeXml(fit.status)}</span><span class="mini-keys" data-mini-keys="${item.id}" aria-hidden="true"></span>` : `<span class="library-song-meta">${noteCount} note</span>`}
       </button>
       <button type="button" class="library-more-btn" data-menu-toggle="${item.id}" aria-label="Azioni per ${escapeXml(item.title)}" aria-expanded="${isMenuOpen ? 'true' : 'false'}" title="Opzioni brano">⋮</button>
     </div>`;
@@ -2632,8 +2857,11 @@ function restoreLibrary() {
       tempoSlider.value = String(parsed.bpm);
       tempoValueEl.textContent = `${parsed.bpm} BPM`;
     }
+    deletedIds = mergeDeletedIds(deletedIds, parsed.deletedIds);
     if (Array.isArray(parsed.library)) {
-      savedLibrary = parsed.library; savedLibrary.forEach(r => normalizeNoteHands(r.notes));
+      savedLibrary = applyTombstones(parsed.library)
+        .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)).slice(0, LIBRARY_CAP);
+      savedLibrary.forEach(r => normalizeNoteHands(r.notes));
       renderLibraryBar();
       const active = savedLibrary.find(x => x.id === parsed.activeId) || savedLibrary[0];
       if (active) loadSavedRecordIntoWorkspace(active);
@@ -2641,7 +2869,7 @@ function restoreLibrary() {
   } catch (_) {}
 }
 
-function openPicker() { fileInput.click(); }
+function openPicker() { fileInput.value = ''; fileInput.click(); } /* reset: stesso file riselezionabile */
 document.getElementById('chooseFile').addEventListener('click', openPicker);
 document.getElementById('addScore').addEventListener('click', openPicker);
 
@@ -2684,7 +2912,9 @@ drop.addEventListener('drop', e => {
   if (file) handleUploadedFile(file);
 });
 fileInput.addEventListener('change', () => {
-  if (fileInput.files[0]) handleUploadedFile(fileInput.files[0]);
+  const file = fileInput.files[0];
+  fileInput.value = '';
+  if (file) handleUploadedFile(file);
 });
 
 // =========================================================================
@@ -3028,8 +3258,8 @@ function parseMidiArrayBuffer(arrayBuffer) {
   };
 }
 
-function loadFromMidiArrayBuffer(arrayBuffer, fileName) {
-  const { notes, lyrics, bpm, format, timeSignature, measureCount, tpqn, excludedPercussion } = parseMidiArrayBuffer(arrayBuffer);
+function loadFromMidiArrayBuffer(arrayBuffer, fileName, preParsed) {
+  const { notes, lyrics, bpm, format, timeSignature, measureCount, tpqn, excludedPercussion } = preParsed || parseMidiArrayBuffer(arrayBuffer);
 
   if (bpm) {
     tempoSlider.value = String(Math.max(Number(tempoSlider.min), Math.min(Number(tempoSlider.max), bpm)));
@@ -3060,6 +3290,8 @@ function loadFromMidiArrayBuffer(arrayBuffer, fileName) {
 }
 
 async function handleUploadedFile(file) {
+  /* Caricando un file la riproduzione si ferma subito. */
+  try { stopStudyPlayback(); } catch (_) {}
   const nameLower = file.name.toLowerCase();
   const isPdf = file.type === 'application/pdf' || nameLower.endsWith('.pdf');
   const isImage = file.type.startsWith('image/');
@@ -3071,56 +3303,90 @@ async function handleUploadedFile(file) {
     return;
   }
 
-  fileInfo.textContent = `Caricato: ${file.name} (${(file.size / 1024 / 1024).toFixed(2)} MB). Apertura area di analisi...`;
-  currentScoreState.id = `score-${Date.now()}`;
-  currentScoreState.title = file.name.replace(/\.[^.]+$/, '');
-  currentScoreState.editingId = null;
-  document.getElementById('noteEditorDrawer').style.display = 'none';
+  /* Snapshot: se il file e' illeggibile si torna al brano di prima,
+     mai un brano vuoto/nuovo titolo con le note vecchie. */
+  const prev = { ...currentScoreState };
+  const prevName = loadedFileNameEl.textContent;
+  const prevMeta = loadedFileMetaEl.textContent;
+  const restorePrev = (message) => {
+    currentScoreState = prev;
+    loadedFileNameEl.textContent = prevName;
+    loadedFileMetaEl.textContent = prevMeta;
+    scoreWorkspace.style.display = prev.id ? 'block' : 'none';
+    scoresEmptyState.style.display = prev.id ? 'none' : 'grid';
+    document.getElementById('pdfPageControls').style.display =
+      (prev.sourceType === 'pdf' && prev.numPages > 1) ? 'flex' : 'none';
+    fileInfo.textContent = message;
+    omrStatusText.textContent = message;
+    refreshTranscriptionUI();
+    renderLibraryBar();
+  };
+  const beginNewScore = (sourceType) => {
+    currentScoreState = {
+      id: `score-${Date.now()}`, title: file.name.replace(/\.[^.]+$/, ''),
+      sourceType, pdfDoc: null, pageNum: 1, numPages: 1, baseImage: null,
+      baseCanvasSnapshot: null, staves: [], notes: [], editingId: null,
+      timeSignature: null, measureCount: null, tpqn: null
+    };
+    document.getElementById('noteEditorDrawer').style.display = 'none';
+    scoresEmptyState.style.display = 'none';
+    scoreWorkspace.style.display = 'block';
+    loadedFileNameEl.textContent = currentScoreState.title;
+    switchView('scores');
+  };
 
-  scoresEmptyState.style.display = 'none';
-  scoreWorkspace.style.display = 'block';
-  loadedFileNameEl.textContent = currentScoreState.title;
-  switchView('scores');
+  fileInfo.textContent = `Caricato: ${file.name} (${(file.size / 1024 / 1024).toFixed(2)} MB). Apertura area di analisi...`;
 
   if (isXml) {
-    currentScoreState.sourceType = 'musicxml';
-    document.getElementById('pdfPageControls').style.display = 'none';
-    const text = await file.text();
-    loadFromMusicXmlString(text, file.name);
-    persistLibrary();
+    try {
+      const text = await file.text();
+      /* Valida/analizza prima di toccare lo stato corrente. */
+      const parsed = parseMusicXmlString(text);
+      beginNewScore('musicxml');
+      document.getElementById('pdfPageControls').style.display = 'none';
+      applyParsedMusicXml(parsed, file.name);
+      persistLibrary();
+    } catch (err) {
+      restorePrev('File MusicXML non valido: ' + (err?.message || 'XML illeggibile') + '. Nessun brano creato.');
+    }
     return;
   }
 
   if (isMidi) {
-    currentScoreState.sourceType = 'musicxml';
-    document.getElementById('pdfPageControls').style.display = 'none';
     try {
       const buf = await file.arrayBuffer();
-      loadFromMidiArrayBuffer(buf, file.name);
+      const check = parseMidiArrayBuffer(buf); /* valida prima */
+      beginNewScore('musicxml');
+      document.getElementById('pdfPageControls').style.display = 'none';
+      loadFromMidiArrayBuffer(buf, file.name, check);
       persistLibrary();
     } catch (err) {
-      omrStatusText.textContent = 'Errore nella lettura del file MIDI: ' + (err?.message || 'formato non valido');
+      restorePrev('Errore nella lettura del file MIDI: ' + (err?.message || 'formato non valido'));
     }
     return;
   }
 
   if (isImage) {
-    currentScoreState.sourceType = 'image';
-    currentScoreState.pdfDoc = null;
+    beginNewScore('image');
     document.getElementById('pdfPageControls').style.display = 'none';
     loadedFileMetaEl.textContent = `Immagine · ${(file.size / 1024).toFixed(0)} KB`;
     const img = new Image();
+    const objectUrl = URL.createObjectURL(file);
     img.onload = () => {
       currentScoreState.baseImage = img;
       renderImageToCanvasAndAnalyze(img);
       persistLibrary();
     };
-    img.src = URL.createObjectURL(file);
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      restorePrev(`Impossibile leggere l'immagine "${file.name}": file danneggiato o formato non supportato. Nessun brano creato.`);
+    };
+    img.src = objectUrl;
     return;
   }
 
   if (isPdf) {
-    currentScoreState.sourceType = 'pdf';
+    beginNewScore('pdf');
     omrStatusText.textContent = 'Caricamento motore PDF nel browser...';
     try {
       const pdfjs = await getPdfJs();
@@ -3133,7 +3399,7 @@ async function handleUploadedFile(file) {
       await renderPdfPageAndAnalyze(1);
       persistLibrary();
     } catch (err) {
-      omrStatusText.textContent = 'Impossibile leggere il PDF nel browser: ' + (err?.message || 'errore sconosciuto');
+      restorePrev('Impossibile leggere il PDF nel browser: ' + (err?.message || 'errore sconosciuto'));
     }
   }
 }
@@ -3268,7 +3534,7 @@ function runClientSideOmrOnCanvas() {
     ];
     const avgSpace = diffs.reduce((a, b) => a + b, 0) / 4;
     const isUniform = avgSpace >= 4 && avgSpace <= 46 &&
-      diffs.every(d => Math.abs(d - avgSpace) <= Math.max(3.0, avgSpace * 0.30));
+      diffs.every(d => Math.abs(d - avgSpace) <= Math.max(2.5, avgSpace * 0.18));
     if (isUniform) {
       const x0s = grp.map(g => g.x0).sort((a, b) => a - b);
       const x1s = grp.map(g => g.x1).sort((a, b) => a - b);
@@ -3445,8 +3711,17 @@ function runClientSideOmrOnCanvas() {
         const centerY = yTop + (sumY / area);
         const approxStep = (staff.bottomY - centerY) / (sp / 2);
         const onLedger = approxStep < -1 || approxStep > 9;
-        const minHeadArea = Math.max(8, Math.round(sp * sp * 0.14));
-        if (area < minHeadArea || bw < sp * 0.38 || bw > sp * (onLedger ? 2.7 : 1.45) || bh > sp * 1.25 || (!onLedger && bw > bh * 2.1)) continue;
+        /* Ricalibrazione: l'erosione (kernel ~0.45sp x 0.34sp) lascia
+           della testa piena un nucleo di ~0.03-0.05 sp^2, largo
+           ~0.28sp e alto ~0.14sp. La vecchia soglia (area >=0.14sp^2,
+           larghezza >=0.38sp) scartava ogni testa reale: 0 note.
+           Soglie sul nucleo eroso, con riempimento minimo per
+           scartare forme sparse (legature, glifi, beam residui). */
+        const minHeadArea = Math.max(3, Math.round(sp * sp * 0.008));
+        const fillRatio = area / Math.max(1, bw * bh);
+        if (area < minHeadArea || bw < sp * 0.14 || bh < Math.max(2, sp * 0.05) ||
+            bw > sp * (onLedger ? 2.7 : 1.45) || bh > sp * 1.25 ||
+            (!onLedger && bw > bh * 2.6) || fillRatio < 0.35) continue;
 
         const halfStepPx = sp / 2;
         const rawSteps = (staff.bottomY - centerY) / halfStepPx;
@@ -3782,96 +4057,181 @@ function assignChordGroupsFromCoordinates(notes, staves) {
   }
 }
 
-function loadFromMusicXmlString(xmlText, fileName) {
+/* MusicXML: divisions normalizzati a 480 tick/semiminima, grace
+   senza avanzamento, tie uniti, ordine per battuta/tick, XML
+   invalido = errore (mai brano da 0 note). */
+function parseMusicXmlString(xmlText) {
   const parser = new DOMParser();
   const doc = parser.parseFromString(xmlText, 'application/xml');
+  if (doc.querySelector('parsererror')) throw new Error('XML malformato');
+  const root = doc.documentElement;
+  if (!root || !/score-partwise/i.test(root.tagName)) {
+    throw new Error(/score-timewise/i.test(root?.tagName || '')
+      ? 'MusicXML score-timewise non supportato (serve score-partwise)'
+      : 'non è un file MusicXML (manca score-partwise)');
+  }
   const parts = [...doc.querySelectorAll('part')];
-  const loaded = [];
+  if (!parts.length || !doc.querySelector('measure')) throw new Error('nessuna parte/battuta MusicXML');
+
+  const TPQN = 480;
   let counter = 1;
-  let globalStep = 1;
-  const globalTickGroups = new Map();
-  (parts.length ? parts : [doc]).forEach(partEl => {
-  const clefByStaff = {};
-  const measures = [...partEl.querySelectorAll('measure')];
-  measures.forEach((mEl, mIdx) => {
-    const mNum = Number(mEl.getAttribute('number')) || (mIdx + 1);
-    let cursorTick = 0;
-    let lastNonChordStart = 0;
-    const measureNotes = [];
+  let firstTimeSignature = null;
+  const partMeasures = []; // per parte: [{mNum, notes, lengthTicks, timeSignature}]
 
-    [...mEl.children].forEach(child => {
-      const tag = child.tagName.toLowerCase();
-      if (tag === 'backup') {
-        const dur = Number(child.querySelector('duration')?.textContent || '0') || 0;
-        cursorTick = Math.max(0, cursorTick - dur);
-        return;
-      }
-      if (tag === 'forward') {
-        const dur = Number(child.querySelector('duration')?.textContent || '0') || 0;
-        cursorTick += dur;
-        return;
-      }
-      if (tag === 'attributes') {
-        [...child.querySelectorAll('clef')].forEach(cEl => {
-          const num = Number(cEl.getAttribute('number') || '1') || 1;
-          const sign = (cEl.querySelector('sign')?.textContent || '').trim();
-          if (sign) clefByStaff[num] = sign;
-        });
-        return;
-      }
-      if (tag !== 'note') return;
+  parts.forEach((partEl, partIdx) => {
+    const clefByStaff = {};
+    let divisions = 1;
+    let timeSignature = null;
+    const measuresOut = [];
+    const openTies = new Map(); // chiave -> nota in attesa di chiusura
+    [...partEl.querySelectorAll('measure')].forEach((mEl, mIdx) => {
+      const mNum = Number(mEl.getAttribute('number')) || (mIdx + 1);
+      let cursor = 0;           // tick normalizzati nella battuta
+      let lastNonChordStart = 0;
+      let maxCursor = 0;
+      const measureNotes = [];
+      const toTicks = raw => (Number(raw) || 0) * TPQN / Math.max(1, divisions);
 
-      const isChord = Boolean(child.querySelector('chord'));
-      const durVal = Number(child.querySelector('duration')?.textContent || '2') || 2;
-      const startTick = isChord ? lastNonChordStart : cursorTick;
-      if (!isChord) {
-        lastNonChordStart = cursorTick;
-        cursorTick += durVal;
-      }
+      [...mEl.children].forEach(child => {
+        const tag = child.tagName.toLowerCase();
+        if (tag === 'backup') { cursor = Math.max(0, cursor - toTicks(child.querySelector('duration')?.textContent)); return; }
+        if (tag === 'forward') { cursor += toTicks(child.querySelector('duration')?.textContent); maxCursor = Math.max(maxCursor, cursor); return; }
+        if (tag === 'attributes') {
+          const div = Number(child.querySelector('divisions')?.textContent);
+          if (div > 0) divisions = div;
+          const beats = child.querySelector('time > beats')?.textContent?.trim();
+          const beatType = child.querySelector('time > beat-type')?.textContent?.trim();
+          if (beats && beatType) {
+            timeSignature = `${beats}/${beatType}`;
+            if (!firstTimeSignature) firstTimeSignature = timeSignature;
+          }
+          [...child.querySelectorAll('clef')].forEach(cEl => {
+            const num = Number(cEl.getAttribute('number') || '1') || 1;
+            const sign = (cEl.querySelector('sign')?.textContent || '').trim();
+            if (sign) clefByStaff[num] = sign;
+          });
+          return;
+        }
+        if (tag !== 'note') return;
 
-      if (child.querySelector('rest')) return;
-      const pitch = child.querySelector('pitch');
-      if (!pitch) return;
-      const stepRaw = (pitch.querySelector('step')?.textContent || '').trim();
-      const octave = Number((pitch.querySelector('octave')?.textContent || '4').trim());
-      const alter = Number((pitch.querySelector('alter')?.textContent || '0').trim()) || 0;
-      const staffRaw = (child.querySelector('staff')?.textContent || '').trim();
-      const staffNum = Number(staffRaw || '1') || 1;
-      const clefSign = clefByStaff[staffNum] || clefByStaff[1] || '';
-      const handFromClef = clefSign === 'F' ? 'SX' : (clefSign === 'G' ? 'DX' : null);
-      const typeRaw = (child.querySelector('type')?.textContent || 'quarter').trim();
-      const itName = ENGLISH_TO_ITALIAN[stepRaw] || (ITALIAN_DIATONIC.includes(stepRaw) ? stepRaw : null);
-      if (!itName || Number.isNaN(octave)) return;
+        const isChord = Boolean(child.querySelector('chord'));
+        const isGrace = Boolean(child.querySelector('grace'));
+        const typeRaw = (child.querySelector('type')?.textContent || 'quarter').trim();
+        const dots = child.querySelectorAll('dot').length;
+        let duration = DURATION_LABELS[typeRaw] ? typeRaw : 'quarter';
+        if (dots && DURATION_LABELS[duration + '-dotted']) duration += '-dotted';
+        const rawDur = child.querySelector('duration')?.textContent;
+        const durTicks = isGrace ? 0
+          : (rawDur != null && rawDur !== '' ? toTicks(rawDur) : (DURATION_BEATS[duration] || 1) * TPQN);
+        const startTick = isChord ? lastNonChordStart : cursor;
+        if (!isChord && !isGrace) { lastNonChordStart = cursor; cursor += durTicks; }
+        else if (!isChord && isGrace) { lastNonChordStart = cursor; }
+        maxCursor = Math.max(maxCursor, cursor, startTick + durTicks);
 
-      measureNotes.push({
-        id: `xml-${counter++}`,
-        measure: mNum,
-        startTick,
-        hand: handFromClef || (staffNum === 2 ? 'SX' : 'DX'),
-        handUncertain: !handFromClef && !staffRaw,
-        staffNumber: staffNum,
-        clef: clefSign === 'F' ? 'bass' : (clefSign === 'G' ? 'treble' : undefined),
-        noteName: itName,
-        alter,
-        octave,
-        duration: (DURATION_LABELS[typeRaw] ? typeRaw : 'quarter') + (child.querySelector('dot') && DURATION_LABELS[typeRaw + '-dotted'] ? '-dotted' : ''),
-        midi: computeMidi(itName, alter, octave),
-        uncertain: false,
-        reason: 'Importata da MusicXML'
+        if (child.querySelector('rest')) return;
+        const pitch = child.querySelector('pitch');
+        if (!pitch) return;
+        const stepRaw = (pitch.querySelector('step')?.textContent || '').trim();
+        const octave = Number((pitch.querySelector('octave')?.textContent || '4').trim());
+        const alter = Number((pitch.querySelector('alter')?.textContent || '0').trim()) || 0;
+        const itName = ENGLISH_TO_ITALIAN[stepRaw] || (ITALIAN_DIATONIC.includes(stepRaw) ? stepRaw : null);
+        if (!itName || Number.isNaN(octave)) return;
+        const staffRaw = (child.querySelector('staff')?.textContent || '').trim();
+        const staffNum = Number(staffRaw || '1') || 1;
+        const voice = (child.querySelector('voice')?.textContent || '').trim();
+        const clefSign = clefByStaff[staffNum] || clefByStaff[1] || '';
+        const midi = computeMidi(itName, alter, octave);
+
+        /* Tie: la nota di continuazione allunga la precedente,
+           non e' una nota nuova da suonare. */
+        const tieTypes = [...child.querySelectorAll('tie')].map(t => t.getAttribute('type'));
+        const tieKey = `${partIdx}|${staffNum}|${voice}|${midi}|${itName}|${alter}|${octave}`;
+        if (tieTypes.includes('stop') && openTies.has(tieKey)) {
+          const open = openTies.get(tieKey);
+          open.durationTicks = (open.durationTicks || 0) + durTicks;
+          open.tiedDurationBeats = open.durationTicks / TPQN;
+          if (!tieTypes.includes('start')) openTies.delete(tieKey);
+          return;
+        }
+
+        const note = {
+          id: `xml-${counter++}`,
+          measure: mNum,
+          measureSeq: mIdx,
+          measureBeatTick: Math.round(startTick),
+          hand: (clefSign === 'F' ? 'SX' : (clefSign === 'G' ? 'DX' : null)) || (staffNum === 2 ? 'SX' : 'DX'),
+          handUncertain: !clefSign && !staffRaw,
+          staffNumber: staffNum,
+          clef: clefSign === 'F' ? 'bass' : (clefSign === 'G' ? 'treble' : undefined),
+          noteName: itName,
+          alter,
+          octave,
+          duration,
+          durationTicks: Math.round(durTicks),
+          grace: isGrace || undefined,
+          timeSignature: timeSignature || undefined,
+          midi,
+          uncertain: false,
+          reason: isGrace ? 'Importata da MusicXML (grace)' : 'Importata da MusicXML'
+        };
+        measureNotes.push(note);
+        if (tieTypes.includes('start')) openTies.set(tieKey, note);
       });
-    });
 
-    measureNotes.forEach(n => {
-      const key = mNum + ':' + n.startTick;
-      if (!globalTickGroups.has(key)) globalTickGroups.set(key, `grp-${globalStep++}`);
-      n.chordGroup = globalTickGroups.get(key);
+      const tsLen = timeSignature
+        ? (Number(timeSignature.split('/')[0]) || 4) * 4 / (Number(timeSignature.split('/')[1]) || 4) * TPQN
+        : 4 * TPQN;
+      measuresOut.push({ mNum, notes: measureNotes, lengthTicks: maxCursor > 0 ? maxCursor : tsLen, timeSignature });
+    });
+    partMeasures.push(measuresOut);
+  });
+
+  /* Offset globale per sequenza di battuta: lunghezza = massimo
+     tra le parti (voci/backup inclusi), cosi' parti simultanee
+     restano allineate e l'ordine battuta/tick e' totale. */
+  const seqCount = Math.max(0, ...partMeasures.map(m => m.length));
+  const seqOffset = [];
+  let acc = 0;
+  for (let i = 0; i < seqCount; i++) {
+    seqOffset[i] = acc;
+    acc += Math.max(0, ...partMeasures.map(m => m[i]?.lengthTicks || 0));
+  }
+  const loaded = [];
+  partMeasures.forEach(measures => measures.forEach((m, mIdx) => {
+    m.notes.forEach(n => {
+      n.startTick = Math.round(seqOffset[mIdx] + n.measureBeatTick);
       loaded.push(n);
     });
+  }));
+  loaded.sort((a, b) =>
+    (a.measureSeq - b.measureSeq) || (a.startTick - b.startTick) ||
+    ((a.staffNumber || 1) - (b.staffNumber || 1)) || (b.midi - a.midi));
+  let globalStep = 1;
+  const tickGroups = new Map();
+  loaded.forEach(n => {
+    const key = n.measureSeq + ':' + n.startTick;
+    if (!tickGroups.has(key)) tickGroups.set(key, `grp-${globalStep++}`);
+    n.chordGroup = tickGroups.get(key);
+    if (!n.timeSignature && firstTimeSignature) n.timeSignature = firstTimeSignature;
   });
-  });
+  return {
+    notes: loaded,
+    timeSignature: firstTimeSignature || '4/4',
+    measureCount: seqCount,
+    tpqn: TPQN
+  };
+}
 
+function applyParsedMusicXml(parsed, fileName) {
   currentScoreState.staves = [];
-  currentScoreState.notes = loaded;
+  currentScoreState.notes = parsed.notes;
+  currentScoreState.timeSignature = parsed.timeSignature;
+  currentScoreState.measureCount = parsed.measureCount;
+  currentScoreState.tpqn = parsed.tpqn;
+  currentScoreState.pdfDoc = null;
+  currentScoreState.baseImage = null;
+  currentScoreState.baseCanvasSnapshot = null;
+  currentScoreState.editingId = null;
   scoreCanvas.width = 640;
   scoreCanvas.height = 140;
   scoreCtx.fillStyle = '#fffefa';
@@ -3880,10 +4240,14 @@ function loadFromMusicXmlString(xmlText, fileName) {
   scoreCtx.font = '14px Georgia, serif';
   scoreCtx.fillText(`File MusicXML caricato: ${fileName}`, 24, 60);
   scoreCtx.font = '12px sans-serif';
-  scoreCtx.fillText(`Totale note importate: ${loaded.length} · Pronto per lo studio sulla tastiera`, 24, 86);
-
-  omrStatusText.textContent = `MusicXML caricato: ${loaded.length} note pronte per la verifica e lo studio.`;
+  scoreCtx.fillText(`Totale note importate: ${parsed.notes.length} · Pronto per lo studio sulla tastiera`, 24, 86);
+  loadedFileMetaEl.textContent = `${parsed.notes.length} note · ${parsed.timeSignature} · ${parsed.measureCount} battute`;
+  omrStatusText.textContent = `MusicXML caricato: ${parsed.notes.length} note pronte per la verifica e lo studio.`;
   refreshTranscriptionUI();
+}
+
+function loadFromMusicXmlString(xmlText, fileName) {
+  applyParsedMusicXml(parseMusicXmlString(xmlText), fileName);
 }
 
 // =========================================================================
@@ -3964,25 +4328,41 @@ function buildPrintableRowSvg(rowEvents, opts) {
   const trebleRefStep = 6, bassRefStep = -5;
   const trebleBaseAbs = diatonicIndex('Mi', 4), bassBaseAbs = diatonicIndex('Sol', 2);
   const hasLyric = Boolean(showLyrics && rowEvents.some(ev => ev.lyric));
-  /* margini dinamici: note alte/basse ed etichette accordi mai tagliate */
-  let minNy = Infinity, maxNy = -Infinity, maxChord = 1;
+  /* Distanze compatte ma dinamiche: il basso sta subito sotto il
+     violino (prima 196px fissi, ~128 di vuoto), allargando solo
+     quanto serve a note/etichette/gambi reali di questa riga:
+     niente tagli, niente vuoti. */
+  const ext = {
+    treble: { top: Math.min(-2 * lineSp, -44), bottom: Math.max(2 * lineSp, 52) },
+    bass: { top: Math.min(-2 * lineSp, -38), bottom: 2 * lineSp }
+  };
   rowEvents.forEach(ev => {
-    maxChord = Math.max(maxChord, ev.notes.length);
-    ev.notes.forEach(n => {
-      const useBass = grandStaff && n.hand === 'SX';
+    ['DX', 'SX'].forEach(hand => {
+      const group = ev.notes.filter(n => hand === 'SX' ? n.hand === 'SX' : n.hand !== 'SX');
+      const useBass = grandStaff && hand === 'SX';
+      const e = useBass ? ext.bass : ext.treble;
       const ref = useBass ? bassRefStep : trebleRefStep;
-      const c0 = useBass ? 122 + 196 : 122;
-      const ny0 = c0 - ((diatonicIndex(n.noteName, n.octave) - diatonicIndex('Do', 4)) - ref) * stepPx;
-      minNy = Math.min(minNy, ny0); maxNy = Math.max(maxNy, ny0);
+      const baseAbs = useBass ? bassBaseAbs : trebleBaseAbs;
+      group.forEach(n => {
+        const ny = -((diatonicIndex(n.noteName, n.octave) - diatonicIndex('Do', 4)) - ref) * stepPx;
+        const stepInStaff = diatonicIndex(n.noteName, n.octave) - baseAbs;
+        const labelTop = ny - 24 - Math.max(0, group.length - 1) * (nameFont + 5) - nameFont;
+        e.top = Math.min(e.top, labelTop, ny - headRy);
+        e.bottom = Math.max(e.bottom, ny + headRy);
+        if (n.duration !== 'whole') {
+          if (stepInStaff < 4) e.top = Math.min(e.top, ny - 46);
+          else e.bottom = Math.max(e.bottom, ny + 46);
+        }
+      });
     });
   });
-  if (!isFinite(minNy)) { minNy = 122; maxNy = 122; }
-  const labelTop = minNy - 24 - (maxChord - 1) * (nameFont + 5) - nameFont;
-  const topShift = Math.max(0, 42 - labelTop);
-  const trebleCenterY = 122 + topShift;
-  const bassCenterY = grandStaff ? trebleCenterY + 196 : null;
-  const bottomNeed = maxNy + topShift + 58;
-  const totalHeight = Math.max((grandStaff ? bassCenterY + 74 : trebleCenterY + 84), bottomNeed) + (hasLyric ? 34 : 0);
+  const trebleCenterY = Math.max(74, 38 - ext.treble.top);
+  const bassCenterY = grandStaff
+    ? trebleCenterY + Math.max(104, ext.treble.bottom + 10 - ext.bass.top)
+    : null;
+  const totalHeight = Math.round(
+    (grandStaff ? bassCenterY + ext.bass.bottom : trebleCenterY + ext.treble.bottom)
+    + 12 + (hasLyric ? 34 : 0));
   const svg = createSvgElement('svg', { viewBox: `0 0 ${width} ${totalHeight}`, width, height: totalHeight, xmlns: 'http://www.w3.org/2000/svg' });
   svg.appendChild(createSvgElement('rect', { x: 0, y: 0, width, height: totalHeight, fill: '#ffffff' }));
   // battuta, discreta
@@ -4021,7 +4401,7 @@ function buildPrintableRowSvg(rowEvents, opts) {
         svg.appendChild(createSvgElement('line', { x1: nx - 14, y1: centerY - st * stepPx, x2: nx + 14, y2: centerY - st * stepPx, stroke: '#1c1713', 'stroke-width': 1.4 }));
       if (stepInStaff >= 10) for (let st = 10; st <= stepInStaff; st += 2)
         svg.appendChild(createSvgElement('line', { x1: nx - 14, y1: centerY - st * stepPx, x2: nx + 14, y2: centerY - st * stepPx, stroke: '#1c1713', 'stroke-width': 1.4 }));
-      const acc = Number(n.alter) === 1 ? '♯' : (Number(n.alter) === -1 ? '♭' : '');
+      const acc = { '-2': '♭♭', '-1': '♭', '1': '♯', '2': '♯♯' }[String(Number(n.alter) || 0)] || '';
       if (acc) { const a = createSvgElement('text', { x: nx - 24, y: ny + 7, 'font-size': 20, 'font-weight': 'bold', fill: '#1c1713', 'font-family': 'sans-serif' }); a.textContent = acc; svg.appendChild(a); }
       const hollow = ['whole', 'half', 'half-dotted'].includes(n.duration);
       svg.appendChild(createSvgElement('ellipse', { cx: nx, cy: ny, rx: headRx, ry: headRy, transform: `rotate(-18 ${nx} ${ny})`, fill: hollow ? '#ffffff' : '#1c1713', stroke: '#1c1713', 'stroke-width': hollow ? 2 : 0 }));
@@ -4163,7 +4543,33 @@ function annotatedOriginalDataUrl() {
   drawOmrOverlayOnCanvas();
   return scoreCanvas.toDataURL('image/jpeg', 0.92);
 }
+const PDF_RETURN_KEY = 'piano_studio_pdf_return';
+function markPdfReturnToSong() {
+  try {
+    localStorage.setItem(PDF_RETURN_KEY, JSON.stringify(
+      { id: currentScoreState.id, at: Date.now() }));
+  } catch (_) {}
+}
+function consumePdfReturnToSong() {
+  try {
+    const raw = localStorage.getItem(PDF_RETURN_KEY);
+    if (!raw) return false;
+    localStorage.removeItem(PDF_RETURN_KEY);
+    const mark = JSON.parse(raw);
+    if (!mark || Date.now() - (mark.at || 0) > 30 * 60 * 1000) return false;
+    if (currentScoreState.id && (!mark.id || mark.id === currentScoreState.id)) {
+      switchView('scores');
+      return true;
+    }
+    const rec = mark.id && savedLibrary.find(r => r.id === mark.id);
+    if (rec) { loadSavedRecordIntoWorkspace(rec); switchView('scores'); return true; }
+  } catch (_) {}
+  return false;
+}
+window.addEventListener('pageshow', () => { consumePdfReturnToSong(); });
+
 function openStandalonePrintView() {
+  markPdfReturnToSong();
   renderPrintableNoteSheet(true);
   const originalImg = annotatedOriginalDataUrl();
   const rowsHtml = originalImg
@@ -4188,7 +4594,8 @@ function openStandalonePrintView() {
   .head h1 { font-size: 18px; margin: 0 0 4px; }
   .head p { font-size: 12px; color: #555; margin: 0; }
   .btn-print { padding: 8px 14px; border: 0; border-radius: 8px; background: #2f5d45; color: #fff; font-weight: 600; cursor: pointer; }
-  .pdf-staff-row { break-inside: avoid; page-break-inside: avoid; margin-bottom: 10px; }
+  .btn-close { width: 38px; height: 38px; border-radius: 50%; border: 1.5px solid #d8cbbd; background: transparent; color: #1c1713; font-size: 16px; cursor: pointer; flex: 0 0 auto; }
+  .pdf-staff-row { break-inside: avoid; page-break-inside: avoid; margin-bottom: 4px; }
   .pdf-staff-row svg { width: 100%; height: auto; display: block; }
   @media print { .no-print { display: none !important; } body { padding: 0; } }
 
@@ -4210,6 +4617,7 @@ function openStandalonePrintView() {
   <div class="head no-print">
     <div><h1>${titleText}</h1><p>${metaText}</p></div>
     <button class="btn-print" type="button" onclick="window.print()">Stampa manuale</button>
+    <button class="btn-close" type="button" aria-label="Chiudi anteprima e torna alla canzone" title="Torna alla canzone" onclick="if(window.opener){try{window.opener.focus()}catch(e){}}window.close();setTimeout(function(){history.back()},150)">✕</button>
   </div>
   <div>${rowsHtml}</div>
 </body>
@@ -4316,6 +4724,7 @@ function drawSvgRowVector(doc, svgEl, x0, y0, targetW) {
 }
 
 async function downloadNoteSheetPdf() {
+  markPdfReturnToSong();
   const originalImg = annotatedOriginalDataUrl();
   if (originalImg && window.jspdf?.jsPDF) {
     const { jsPDF } = window.jspdf;
@@ -4348,6 +4757,7 @@ async function downloadNoteSheetPdf() {
     const safe = (currentScoreState.title || 'spartito').toLowerCase().replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '') || 'spartito';
     doc.save(`${safe}-originale-nomi-sopra-note.pdf`);
     omrStatusText.textContent = '';
+    switchView('scores');
     return;
   }
   renderPrintableNoteSheet(true);
@@ -4407,7 +4817,7 @@ async function downloadNoteSheetPdf() {
         doc.addImage(rendered.dataUrl, 'JPEG', marginX, yCursor, targetW, targetH);
       }
 
-      yCursor += targetH + 7;
+      yCursor += targetH + 2.5;
       if (i % 5 === 0 || i === svgs.length - 1) {
         omrStatusText.textContent = `Generazione PDF in corso (${i + 1}/${svgs.length} righe)...`;
       }
@@ -4429,6 +4839,7 @@ async function downloadNoteSheetPdf() {
     }
     omrStatusText.textContent = '';
     renderPrintableNoteSheet();
+    switchView('scores');
   } catch (err) {
     console.error(err);
     omrStatusText.textContent = 'Errore nella generazione diretta del PDF: aperta scheda separata senza stampa automatica.';
@@ -4511,22 +4922,41 @@ function openNoteEditor(note) {
   const _grid = document.querySelector('#scoreWorkspace .omr-grid');
   if (_grid) { _grid.classList.remove('omr-empty'); _grid.classList.add('omr-compact'); }
   document.getElementById('editorTitle').textContent = `Modifica nota (Battuta ${note.measure || 1}) · ${(note.uncertain || note.handUncertain || note.durationUncertain) ? 'Segnalata come incerta' : 'Confermata'}${note.reason ? ' · ' + note.reason : ''}`;
-  document.getElementById('editNoteName').value = note.noteName;
-  document.getElementById('editAlter').value = String(note.alter || 0);
-  document.getElementById('editOctave').value = String(note.octave);
-  document.getElementById('editDuration').value = note.duration || 'quarter';
-  document.getElementById('editHand').value = note.hand || 'DX';
+  /* Valori fuori menu (ottava 0-8, alter ±2, durate rare o
+     sconosciute): aggiungi l'opzione invece di perderli —
+     un select senza opzione vale '' e corrompeva la nota. */
+  const setSelect = (id, value, label) => {
+    const el = document.getElementById(id);
+    const v = String(value);
+    if (![...el.options].some(o => o.value === v)) {
+      const opt = document.createElement('option');
+      opt.value = v; opt.textContent = label || v; opt.dataset.preserved = '1';
+      el.appendChild(opt);
+    }
+    el.value = v;
+  };
+  setSelect('editNoteName', note.noteName);
+  setSelect('editAlter', Number(note.alter) || 0, `Alterazione ${Number(note.alter) || 0}`);
+  setSelect('editOctave', note.octave, `Ottava ${note.octave}`);
+  setSelect('editDuration', note.duration || 'quarter', DURATION_LABELS[note.duration] || note.duration || 'Semiminima');
+  setSelect('editHand', note.hand || 'DX');
   document.getElementById('editMeasure').value = String(note.measure || 1);
 }
 
 document.getElementById('saveEditBtn').addEventListener('click', () => {
   const note = currentScoreState.notes.find(x => x.id === currentScoreState.editingId);
   if (!note) return;
-  note.noteName = document.getElementById('editNoteName').value;
-  note.alter = Number(document.getElementById('editAlter').value) || 0;
-  note.octave = Number(document.getElementById('editOctave').value) || 4;
-  note.duration = document.getElementById('editDuration').value || 'quarter';
-  note.hand = document.getElementById('editHand').value;
+  /* '' (opzione assente) = conserva il valore originale. */
+  const nameVal = document.getElementById('editNoteName').value;
+  if (nameVal) note.noteName = nameVal;
+  const alterVal = document.getElementById('editAlter').value;
+  if (alterVal !== '') note.alter = Number(alterVal) || 0;
+  const octaveVal = document.getElementById('editOctave').value;
+  if (octaveVal !== '' && Number.isFinite(Number(octaveVal))) note.octave = Number(octaveVal);
+  const durationVal = document.getElementById('editDuration').value;
+  if (durationVal) note.duration = durationVal;
+  const handVal = document.getElementById('editHand').value;
+  if (handVal) note.hand = handVal;
   note.measure = Math.max(1, Number(document.getElementById('editMeasure').value) || 1);
   note.midi = computeMidi(note.noteName, note.alter, note.octave);
   note.uncertain = false; note.handUncertain = false; note.durationUncertain = false;
@@ -4618,6 +5048,8 @@ document.getElementById('downloadXmlBtn')?.addEventListener('click', () => {
 // =========================================================================
 let studyPlaybackTimer = null;
 let studyPlaybackState = 'stopped'; // stopped | playing | paused
+let studyPlaybackGen = 0;   // invalida avvii in attesa di resume
+let studyStartPending = false;
 let studyScheduleStep = null;
 let studyStepDeadline = 0;
 let studyPausedRemainingMs = null;
@@ -4644,6 +5076,8 @@ function updatePlayButtons() {
   }
 }
 function stopStudyPlayback() {
+  studyPlaybackGen++;
+  studyStartPending = false;
   if (studyPlaybackTimer) {
     clearTimeout(studyPlaybackTimer);
     studyPlaybackTimer = null;
@@ -4656,6 +5090,18 @@ function stopStudyPlayback() {
 }
 function pauseStudyPlayback() {
   if (studyPlaybackState !== 'playing') return;
+  if (studyStartPending) {
+    /* Pausa durante l'attesa del resume audio: l'avvio in corso
+       viene annullato, Riprendi riparte dalla nota corrente. */
+    studyPlaybackGen++;
+    studyStartPending = false;
+    clearMetronomeTimers();
+    studyPausedRemainingMs = null;
+    studyPausedMoved = true;
+    studyPlaybackState = 'paused';
+    updatePlayButtons();
+    return;
+  }
   if (studyPlaybackTimer) clearTimeout(studyPlaybackTimer);
   studyPlaybackTimer = null;
   clearMetronomeTimers();
@@ -4665,6 +5111,8 @@ function pauseStudyPlayback() {
   updatePlayButtons();
 }
 function resumeStudyPlayback() {
+  ensureAudioCtxSync();
+  initPianoAudio();
   if (studyPlaybackState !== 'paused' || !studyScheduleStep) { startStudyPlayback(); return; }
   if (studyPausedMoved) { studyPausedMoved = false; startStudyPlayback(); return; }
   const wait = studyPausedRemainingMs == null ? 0 : studyPausedRemainingMs;
@@ -4876,7 +5324,7 @@ function clearMetronomeTimers() {
 function metronomeClick(accent) {
   try {
     const ctx = ensureAudioCtxSync();
-    if (!ctx) return;
+    if (!ctx || ctx.state !== 'running') return;
     const now = ctx.currentTime;
     const osc = ctx.createOscillator(), gain = ctx.createGain();
     osc.type = 'sine';
@@ -4913,24 +5361,47 @@ async function startStudyPlayback() {
   stopStudyPlayback();
   const events = getFilteredStudyEvents();
   if (!events.length) return;
+  const gen = studyPlaybackGen;
+  studyStartPending = true;
+  studyPlaybackState = 'playing';
+  updatePlayButtons();
   /* Appena tocchi Suona deve partire con il suono: sblocco nel gesto
      e attesa breve del resume prima della prima nota, cosi' lo
      spartito non scorre muto. Campioni non pronti = ripiego immediato. */
   const ctx = ensureAudioCtxSync();
   initPianoAudio();
-  if (ctx && ctx.state !== 'running') {
-    await Promise.race([
+  /* Prima nota solo a contesto running: niente attesa fissa dopo la
+     quale lo spartito scorre muto e le note si accumulano sospese.
+     Se iOS impiega di piu' (o e' interrotto) si aspetta qui, con
+     riprove di resume; Stop/Pausa durante l'attesa sono rispettati. */
+  while (ctx && ctx.state !== 'running') {
+    if (gen !== studyPlaybackGen || studyPlaybackState !== 'playing') return;
+    try { await Promise.race([
       ctx.resume().catch(() => {}),
-      new Promise(r => setTimeout(r, 350))
-    ]);
-    if (studyPlaybackState === 'playing') return;
+      new Promise(r => setTimeout(r, 300))
+    ]); } catch (_) {
+      await new Promise(r => setTimeout(r, 300));
+    }
   }
-  studyPlaybackState = 'playing';
+  if (gen !== studyPlaybackGen || studyPlaybackState !== 'playing') return;
+  studyStartPending = false;
   updatePlayButtons();
   if (studyIndex >= events.length) studyIndex = 0;
   let fallbackBeatPos = null;
 
   const scheduleStep = () => {
+    if (gen !== studyPlaybackGen || studyPlaybackState !== 'playing') return;
+    /* Interruzione a meta' brano (chiamata/background): il passo non
+       avanza muto e nessuna nota viene schedulata sul contesto
+       fermo; si riprova resume finche' non torna running. */
+    const stepCtx = ensureAudioCtxSync();
+    if (stepCtx && stepCtx.state !== 'running') {
+      studyStartPending = true;
+      try { stepCtx.resume(); } catch (_) {}
+      studyPlaybackTimer = setTimeout(scheduleStep, 300);
+      return;
+    }
+    studyStartPending = false;
     const currentEvents = getFilteredStudyEvents();
     if (!currentEvents.length) return;
     if (loopStudyToggle.checked && loopRange.a && loopRange.b && currentEvents[studyIndex] && currentEvents[studyIndex].measure > loopRange.b) {
@@ -5007,6 +5478,14 @@ document.getElementById('stopScoreSeqBtn').addEventListener('click', () => {
   stopStudyPlayback();
   renderStudyChips(studyIndex);
 });
+document.getElementById('metronomeToggle')?.addEventListener('change', e => {
+  /* Off: ferma subito i click gia' schedulati. On a meta' passo:
+     rischedula i battiti rimanenti del passo corrente. */
+  clearMetronomeTimers();
+  if (e.target.checked && studyPlaybackState === 'playing' && !studyStartPending) {
+    resumeMetronomeForStep(Math.max(0, studyStepDeadline - Date.now()));
+  }
+});
 
 document.getElementById('toggleFocusModeBtn').addEventListener('click', e => {
   isFocusMode = !isFocusMode;
@@ -5062,21 +5541,44 @@ async function api(path, opts = {}) {
   if (!r.ok) throw new Error(data.error || 'Sincronizzazione non riuscita');
   return data;
 }
-function mergeLibrary(remote) {
+function mergeLibrary(remote, remoteDeletedIds) {
+  deletedIds = mergeDeletedIds(deletedIds, remoteDeletedIds);
   const map = new Map();
   [...(remote || []), ...savedLibrary].forEach(r => {
     if (r?.id && (!map.has(r.id) || (r.updatedAt || 0) >= (map.get(r.id).updatedAt || 0))) map.set(r.id, r);
   });
-  savedLibrary = [...map.values()].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)).slice(0, 50); savedLibrary.forEach(r => normalizeNoteHands(r.notes));
+  savedLibrary = applyTombstones([...map.values()])
+    .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)).slice(0, LIBRARY_CAP);
+  savedLibrary.forEach(r => normalizeNoteHands(r.notes));
+  /* Brano aperto cancellato altrove: chiudilo, non risorge al salvataggio. */
+  if (currentScoreState.id && deletedIds[currentScoreState.id] &&
+      !savedLibrary.some(r => r.id === currentScoreState.id)) {
+    try { stopStudyPlayback(); } catch (_) {}
+    currentScoreState.id = null; currentScoreState.title = ''; currentScoreState.notes = [];
+    scoreWorkspace.style.display = 'none';
+    if (!savedLibrary.length) scoresEmptyState.style.display = 'grid';
+  }
 }
 async function pullCloud() {
   if (!syncUser || !navigator.onLine) return;
   const data = await api('/library');
-  mergeLibrary(data.scores);
+  mergeLibrary(data.scores, data.deletedIds);
   if (data.settings?.keyboardKeys && [49, 61, 76, 88].includes(data.settings.keyboardKeys) && data.settings.keyboardKeys !== keyboardKeys) {
     keyboardKeys = data.settings.keyboardKeys;
     localStorage.setItem('piano_studio_keyboard_keys', String(keyboardKeys));
     buildKeyboard();
+  }
+  if (data.settings?.octaveShift != null && data.settings.octaveShift !== ''
+      && clampOctaveShift(data.settings.octaveShift) !== keyboardOctaveShift) {
+    setKeyboardOctaveShift(data.settings.octaveShift);
+  }
+  if (data.settings?.notesPerRow != null && data.settings.notesPerRow !== ''
+      && localStorage.getItem('piano_studio_notes_per_row') !== String(Math.round(Number(data.settings.notesPerRow)))) {
+    localStorage.setItem('piano_studio_notes_per_row', String(Math.round(Number(data.settings.notesPerRow))));
+  }
+  if (data.settings?.octave != null && data.settings.octave !== ''
+      && localStorage.getItem('piano_studio_show_octave') !== String(data.settings.octave)) {
+    localStorage.setItem('piano_studio_show_octave', String(data.settings.octave));
   }
   const _p = persistLibrary; persistLibrary = _origPersistLibrary; persistLibrary(); persistLibrary = _p;
   if (!currentScoreState.id && savedLibrary.length) loadSavedRecordIntoWorkspace(savedLibrary[0]);
@@ -5087,7 +5589,10 @@ async function pushCloud() {
   localStorage.setItem(pendingKey, '1'); onlineStatus();
   if (!navigator.onLine) return;
   try {
-    await api('/library', { method: 'PUT', body: JSON.stringify({ scores: savedLibrary, settings: { keyboardKeys } }) });
+    await api('/library', { method: 'PUT', body: JSON.stringify({ scores: savedLibrary, deletedIds,
+      settings: { keyboardKeys, notesPerRow: localStorage.getItem('piano_studio_notes_per_row'),
+        octave: localStorage.getItem('piano_studio_show_octave'),
+        octaveShift: localStorage.getItem('piano_studio_keyboard_octave_shift') } }) });
     localStorage.removeItem(pendingKey);
   } catch (_) { /* resta in attesa, riprova al ritorno rete */ }
   onlineStatus();
@@ -5163,13 +5668,51 @@ restoreLibrary();
 window.addEventListener('message', (e) => {
   if (e.origin !== location.origin) return;
   const d = e.data || {};
-  if (d.type !== 'taccuino-piano-library' || d.user !== window.__pianoUser || !d.library) return;
-  const before = savedLibrary.length;
-  mergeLibrary(Array.isArray(d.library.library) ? d.library.library : []);
-  if (savedLibrary.length) {
-    if (!currentScoreState.id) loadSavedRecordIntoWorkspace(savedLibrary[0]);
-    if (savedLibrary.length !== before) persistLibrary(); else { renderLibraryBar(); }
+  if (d.type === 'taccuino-piano-hide' || d.type === 'taccuino-piano-section') {
+    try { stopStudyPlayback(); } catch (_) {} return;
   }
+  if (d.type !== 'taccuino-piano-library' || d.user !== window.__pianoUser || !d.library) return;
+  /* Impostazioni sincronizzate applicate dal vivo (tasti, note per
+     riga, ottava), anche con libreria vuota. Solo se diverse: niente
+     eco di salvataggio a vuoto. */
+  try {
+    const st = d.settings || {};
+    const keys = Number(st.keyboardKeys);
+    if ([49, 61, 76, 88].includes(keys) && keys !== keyboardKeys) {
+      keyboardKeys = keys;
+      localStorage.setItem('piano_studio_keyboard_keys', String(keys));
+      buildKeyboard();
+    }
+    const perRow = Math.round(Number(st.notesPerRow));
+    if (perRow >= 2 && perRow <= 20
+        && localStorage.getItem('piano_studio_notes_per_row') !== String(perRow)) {
+      localStorage.setItem('piano_studio_notes_per_row', String(perRow));
+      const input = document.getElementById('sheetEventsPerRow');
+      if (input && document.activeElement !== input) input.value = String(perRow);
+      try { renderPrintableNoteSheet(); } catch (_) {}
+    }
+    if (st.octaveShift != null && st.octaveShift !== ''
+        && clampOctaveShift(st.octaveShift) !== keyboardOctaveShift) {
+      setKeyboardOctaveShift(st.octaveShift);
+    }
+    if (st.octave != null && st.octave !== '') {
+      const octave = (String(st.octave) === '0' || st.octave === false) ? '0' : '1';
+      if (localStorage.getItem('piano_studio_show_octave') !== octave) {
+        localStorage.setItem('piano_studio_show_octave', octave);
+        const sheetOctave = document.getElementById('sheetShowOctave');
+        const settingsOctave = document.getElementById('settingsShowOctave');
+        if (sheetOctave) sheetOctave.checked = octave === '1';
+        if (settingsOctave) settingsOctave.checked = octave === '1';
+        try { renderPrintableNoteSheet(); } catch (_) {}
+      }
+    }
+  } catch (_) {}
+  const beforeSig = savedLibrary.map(r => r.id + ':' + (r.updatedAt || 0)).join('|') + '#' + JSON.stringify(deletedIds);
+  mergeLibrary(Array.isArray(d.library.library) ? d.library.library : [],
+    d.library.deletedIds || d.deletedIds);
+  const afterSig = savedLibrary.map(r => r.id + ':' + (r.updatedAt || 0)).join('|') + '#' + JSON.stringify(deletedIds);
+  if (savedLibrary.length && !currentScoreState.id) loadSavedRecordIntoWorkspace(savedLibrary[0]);
+  if (afterSig !== beforeSig) persistLibrary(); else renderLibraryBar();
 });
 try { if (window.parent !== window) window.parent.postMessage({ type: 'taccuino-piano-ready', user: window.__pianoUser }, location.origin); } catch (_) {}
 updateSelectionUI('iniziale');
@@ -5178,8 +5721,9 @@ updateSelectionUI('iniziale');
    e finche' non sono pronti suona il ripiego. */
 (function(){function go(){ensureAudioCtxSync();initPianoAudio();}
 ['pointerdown','keydown','touchstart'].forEach(function(ev){window.addEventListener(ev,go,{passive:true});});
+/* Idle: solo modulo in cache, MAI contesto audio fuori dal gesto. */
 const idle = window.requestIdleCallback || (cb => setTimeout(cb, 1200));
-idle(() => { try { initPianoAudio(); } catch (_) {} }, { timeout: 3000 });})();
+idle(() => { try { preloadPianoModule().catch(() => {}); } catch (_) {} }, { timeout: 3000 });})();
 </script>
 </body>
 </html>

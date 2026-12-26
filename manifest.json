@@ -16,6 +16,12 @@
       "sizes": "1254x1254",
       "type": "image/png",
       "purpose": "any"
+    },
+    {
+      "src": "icon-512.PNG?v=2",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
     }
   ],
   "shortcuts": [

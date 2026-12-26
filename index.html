@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Taccuino" />
   <link rel="manifest" href="manifest.json?v=5" />
-  <link rel="apple-touch-icon" sizes="192x192" href="icon-192.PNG?v=2" />
+  <link rel="apple-touch-icon" sizes="1254x1254" href="icon-192.PNG?v=2" />
   <title>Il Nostro Taccuino</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -6077,7 +6077,6 @@ body[data-view="piano"] .hero-card,body[data-view="piano"] #todayCard,body[data-
     /* Distacchi coerenti qualunque sia l'ordine dei blocchi. */
     #studyWidgetBody>[data-block]{margin-bottom:18px}
     #workoutsWidgetBody>[data-block]{margin-top:0;margin-bottom:14px}
-    #workoutsWidgetBody>[data-block="archive"] .gym-archive-toggle-row{margin-top:0}
 
 
     /* ===== Quarto giro (v12c): punti 30, 31, 32, 34, 40 ===== */
@@ -7683,8 +7682,23 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
     .bm-latest{margin-top:10px;justify-content:flex-end}
     .bm-latest[hidden]{display:none}
     .bm-body{margin-top:18px;padding-top:14px}
-    .bm-body-empty .bm-3d-stage{height:332px}
     .bm-overlay .period-shell{padding-bottom:24px}
+
+    /* Apri calendario sotto la settimana, allineato a destra sul
+       bordo della striscia: stesso ritmo interno 12px del dettaglio
+       giorno, niente filetto/padding extra sopra il pulsante e
+       niente padding sotto la card (trasparente): verso il blocco
+       successivo resta solo il gap 16px tra blocchi. */
+    .widget-card[data-widget="workouts"] .gym-week-card{padding-bottom:0}
+    .gym-week-card .gym-archive-toggle-row{margin-top:12px;padding-top:0;
+      border-top:0;justify-content:flex-end}
+
+    /* Misure senza peso: niente corpo 3D, restano frase diario,
+       inserimento e righe misure/dati senza vuoto al posto del
+       corpo (la riga Misure del corpo segue Mostra tutti i dati
+       con la stessa distanza delle altre righe). */
+    .bm-body-noweight{margin-top:10px;padding-top:6px}
+    .bm-body-noweight .bm-circ-toggle:first-child{margin-top:0}
 
 </style>
 </head>
@@ -9241,7 +9255,10 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
     const SECTION_BLOCK_IDS = {
       home: ["birthdays", "worldTour", "workouts", "study", "entries"],
       study: ["exam", "focus", "week", "ripasso", "calendar"],
-      workouts: ["week", "today", "measures", "sheets", "archive"]
+      /* "archive" (Apri calendario) non e' piu' un blocco a se':
+         vive dentro "week", sotto la striscia settimanale. Gli
+         ordini salvati che lo contengono lo perdono in normalize. */
+      workouts: ["week", "today", "measures", "sheets"]
     };
     function normalizeSectionOrder(raw, section) {
       const valid = SECTION_BLOCK_IDS[section] || [];
@@ -10572,12 +10589,18 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         const x = (e.clientX - rect.left) / rect.width;
         wrappedStep(x < 0.32 ? -1 : 1);
       });
+      /* Capture + stopPropagation: Esc chiude SOLO il Wrapped. Senza,
+         gli handler Esc registrati dopo (scorciatoie, modali) vedevano
+         wrappedState gia' nullo e chiudevano anche lo strato sotto. */
       document.addEventListener("keydown", (e) => {
         if (!wrappedState) return;
-        if (e.key === "Escape") closeWrapped();
-        else if (e.key === "ArrowRight") wrappedStep(1);
+        if (e.key === "Escape") {
+          e.preventDefault();
+          e.stopPropagation();
+          closeWrapped();
+        } else if (e.key === "ArrowRight") wrappedStep(1);
         else if (e.key === "ArrowLeft") wrappedStep(-1);
-      });
+      }, true);
     })();
 
 
@@ -11136,12 +11159,12 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         return [cx + xr * scale,
           guide ? focusY - (yt - centerY * Math.cos(tilt)) * scale : focusY - yt * scale]; };
       const anchors = {
-        neck:[0.05*P.neckF,1.45,0], shoulders:[0.16*P.shouldersF,1.34,0],
-        chest:[0.145*P.chestF,1.24,0.02], underbust:[0.132*P.underbustF,1.165,0.02],
-        waist:[0.118*P.waistF,1.045,0.02], lowerBelly:[0.132*P.lowerBellyF,0.96,0.02],
-        hipDips:[0.148*P.hipDipsF,0.90,0], hips:[0.152*P.hipsF,0.87,0],
-        thigh:[0.19*P.thighF,0.765,0.02], calf:[0.20*P.calfF,0.37,0],
-        arm:[0.30,1.22,0.01], forearm:[0.44,1.05,0.14]
+        shoulders:[0.16*P.shouldersF,1.34,0],
+        chest:[0.145*P.chestF,1.24,0.02],
+        waist:[0.118*P.waistF,1.045,0.02],
+        arm:[0.30,1.22,0.01],
+        hips:[0.152*P.hipsF,0.87,0],
+        thigh:[0.19*P.thighF,0.765,0.02]
       };
       const out = {};
       Object.keys(anchors).forEach(k => { const a = anchors[k];
@@ -11329,27 +11352,22 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       return out;
     }
     const BODY_CIRC_LABEL_POS = {
-      neck:[1,0.155], shoulders:[-1,0.225], chest:[1,0.270], underbust:[-1,0.355],
-      waist:[-1,0.430], lowerBelly:[1,0.475], hipDips:[-1,0.500], hips:[1,0.545], thigh:[1,0.600], calf:[-1,0.795],
-      arm:[1,0.335], forearm:[-1,0.445]
+      shoulders:[-1,0.225], chest:[1,0.270], waist:[-1,0.430],
+      arm:[1,0.335], hips:[1,0.545], thigh:[1,0.600]
     };
     /* v75: posizioni dal riferimento "Circonferenze corporee" di
        Chiara: seno/torace nella parte piu' sporgente, vita 2-3 cm
        sopra l'ombelico, fianchi nel punto largo fronte/retro,
-       braccio alto, avambraccio, coscia solo prossimale, polpaccio. y in metri sulla mesh 1.70. */
+       braccio alto, coscia solo prossimale. y in metri sulla mesh 1.70. */
+    /* Solo queste 6 misure hanno guida/anello metro in interfaccia;
+       le altre restano solo come dati salvati/importabili. */
     const BODY_TAPE_GUIDE = {
-      neck:{y:1.455,rx:.070,rz:.062,f:"neckF",desc:"Metro intorno alla base del collo, orizzontale e aderente senza stringere. Davanti passa appena sotto il pomo d'Adamo, dietro resta alla stessa altezza."},
       shoulders:{y:1.335,rx:.220,rz:.115,f:"shouldersF",desc:"Metro intorno a spalle e braccia nel punto più largo, orizzontale. Passa sulle punte delle spalle e dietro la schiena, senza stringere."},
       chest:{y:1.255,rx:.172,rz:.118,f:"chestF",desc:"Metro orizzontale sulla parte più sporgente del seno, sotto le ascelle. Passa dietro la schiena alla stessa altezza, senza stringere né allentare.",descMale:"Metro orizzontale sulla parte più sporgente del torace, sotto le ascelle. Passa dietro la schiena alla stessa altezza, senza stringere né allentare."},
-      underbust:{y:1.165,rx:.154,rz:.106,f:"underbustF",desc:"Metro orizzontale subito sotto il seno, aderente alla cassa toracica. Passa dietro la schiena alla stessa altezza, senza stringere.",descMale:"Metro orizzontale subito sotto i pettorali, aderente alla cassa toracica. Passa dietro la schiena alla stessa altezza, senza stringere."},
       waist:{y:1.045,rx:.140,rz:.098,f:"waistF",desc:"Metro orizzontale 2–3 cm sopra l'ombelico, tutto intorno alla vita. Passa dietro alla stessa altezza, pancia rilassata e senza stringere."},
-      lowerBelly:{y:.96,rx:.158,rz:.108,f:"lowerBellyF",desc:"Metro orizzontale sotto l'ombelico, nel punto più sporgente della pancia bassa. Passa dietro alla stessa altezza, pancia rilassata."},
-      hipDips:{y:.90,rx:.172,rz:.112,f:"hipDipsF",desc:"Metro orizzontale nella rientranza sotto le creste iliache, sopra il punto più largo dei fianchi. Resta alla stessa altezza davanti e dietro."},
-      hips:{y:.85,rx:.180,rz:.118,f:"hipsF",desc:"Nel punto più largo dei fianchi, davanti e dietro sui glutei. Metro orizzontale tutto intorno, senza stringere e senza farlo scivolare."},
-      thigh:{y:.765,rx:.096,rz:.090,f:"thighF",cx:.105,desc:"Metro intorno alla coscia prossimale, nella parte alta appena sotto la piega del gluteo. Orizzontale, gamba rilassata e senza stringere."},
-      calf:{y:.37,rx:.070,rz:.066,f:"calfF",cx:.16,desc:"Metro intorno al polpaccio nel punto più largo, orizzontale. Gamba rilassata, peso distribuito su entrambi i piedi."},
       arm:{y:1.22,rx:.055,rz:.055,f:"armF",cx:.29,cz:.02,limb:true,desc:"Metro intorno alla parte alta del braccio, nel punto più largo tra spalla e gomito. Braccio rilassato, metro perpendicolare al braccio."},
-      forearm:{y:1.03,rx:.045,rz:.045,f:"forearmF",cx:.37,cz:.14,limb:true,desc:"Metro intorno all'avambraccio nel punto più largo, appena sotto il gomito. Braccio rilassato, metro perpendicolare all'avambraccio."}
+      hips:{y:.85,rx:.180,rz:.118,f:"hipsF",desc:"Nel punto più largo dei fianchi, davanti e dietro sui glutei. Metro orizzontale tutto intorno, senza stringere e senza farlo scivolare."},
+      thigh:{y:.765,rx:.096,rz:.090,f:"thighF",cx:.105,desc:"Metro intorno alla coscia prossimale, nella parte alta appena sotto la piega del gluteo. Orizzontale, gamba rilassata e senza stringere."}
     };
 
     /* v75: anello metro = contorno reale della sezione morphata,
@@ -11358,13 +11376,10 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
        niente overlay SVG che puo' sfalsarsi (segnalato da Chiara). */
     function bodyTapeRing(pos, key, g, P) {
       /* centri misurati sulla mesh morphata live: il braccio
-         maschile ruota in avanti, mano a x~0.54 z~0.30; il centro
-         avambraccio uomo va sulla sezione reale appena sotto il
-         gomito (x~0.43 z~0.14), altrimenti la slice e' vuota e
-         l'anello cade nel fallback ellisse (v75). */
+         maschile ruota in avanti, mano a x~0.54 z~0.30, altrimenti
+         la slice e' vuota e l'anello cade nel fallback ellisse (v75). */
       const limbDef = {
-        arm:    { c:P.male?[0.26,1.23,0.025]:[0.29,1.22,0.02], a:[0.52,-0.78,0.18], half:0.016, maxR:0.10, cap:0.068 },
-        forearm:{ c:P.male?[0.40,1.11,0.11]:[0.37,1.10,0.07], a:P.male?[0.47,-0.51,0.72]:[0.35,-0.45,0.75], half:0.014, maxR:0.065, cap:0.052 }
+        arm:    { c:P.male?[0.26,1.23,0.025]:[0.29,1.22,0.02], a:[0.52,-0.78,0.18], half:0.016, maxR:0.10, cap:0.068 }
       }[key];
       let C = null, U = [1,0,0], V = [0,0,1], normal = [0,1,0], slice = [];
       if (pos && limbDef) {
@@ -11391,9 +11406,8 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         }
         if (slice.length >= 8) { C = center; U = u; V = v; normal = A; }
       } else if (pos) {
-        const leg = key === "thigh" || key === "calf";
-        const xMax = key === "neck" ? 0.10 : key === "shoulders" ? 0.32
-          : (key === "chest" || key === "underbust") ? 0.165 : 0.21;
+        const leg = key === "thigh";
+        const xMax = key === "shoulders" ? 0.32 : key === "chest" ? 0.165 : 0.21;
         let xmin=1e9,xmax=-1e9,zmin=1e9,zmax=-1e9;
         for (let i = 0; i < pos.length; i += 3) {
           const x = pos[i], y = pos[i+1], z = pos[i+2];
@@ -11453,7 +11467,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       const P = bodyFigureParams(m, circOverride, opts);
       const labels = !!(opts && opts.labels);
       const labelBtns = labels ? BODY_CIRC_FIELDS.map(([k,labelRaw])=>{
-        const label = (k==="underbust" && P.male) ? "Sottopettorale" : labelRaw;
+        const label = labelRaw;
         const pos = BODY_CIRC_LABEL_POS[k];
         return `<button type="button" class="bm-3d-label ${pos[0]>0?"right":"left"}${opts&&opts.guideKey===k?" active":""}"
           data-bm-circ-label="${k}" style="top:${(pos[1]*100).toFixed(1)}%">${label}</button>`;
@@ -11508,7 +11522,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
           } else right = anchors._proj([anchors._guide.cx || 0, anchors._guide.y, 0.04]);
           const key = stage.dataset.guideKey;
           const field = BODY_CIRC_FIELDS.find(([k])=>k===key);
-          pill.textContent = field ? ((key==="underbust"&&anchors._P.male)?"Sottopettorale":field[1]) : "";
+          pill.textContent = field ? field[1] : "";
           pill.style.left = Math.max(2, Math.min(W-92, right[0])) + "px";
           pill.style.top = right[1] + "px";
         }
@@ -12463,7 +12477,10 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       personalData.bodyMeasures=clean;renderBodyMeasures();refreshWorkoutsWidgetOnly();
       await saveOwnPersonalData({bodyMeasures:clean},{successMessage:msg||"Misure salvate ✓"});
     }
-    const BODY_CIRC_FIELDS=[["neck","Collo"],["shoulders","Spalle"],["chest","Torace"],["underbust","Sottoseno"],["waist","Vita"],["lowerBelly","Pancia bassa"],["hipDips","Hip dips"],["hips","Fianchi"],["thigh","Coscia prossimale"],["calf","Polpaccio"],["arm","Braccio"],["forearm","Avambraccio"]];
+    /* Interfaccia Misure: SOLO queste 6. Le altre circonferenze
+       (dati salvati e alias di import storico) restano nei dati,
+       non vengono mostrate ne' cancellate. */
+    const BODY_CIRC_FIELDS=[["shoulders","Spalle"],["chest","Petto/Torace"],["waist","Vita"],["arm","Braccio"],["hips","Fianchi"],["thigh","Coscia prossimale"]];
     function closeBodyCirc(){
       bodyCircOpen=false;bodyCircEditDate=null;
       const cov=document.getElementById("bodyCircOverlay");if(cov)cov.remove();
@@ -12485,16 +12502,17 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       const m=normalizeBodyMeasures(personalData.bodyMeasures);
       const editEntry=bodyCircEditDate?(m.circumferenceHistory||[]).find(e=>e.date===bodyCircEditDate):null;
       const circ=draftOverride||(editEntry?editEntry.values:m.circumferences)||{};
+      if(!BODY_CIRC_FIELDS.some(([k])=>k===bodyCircGuideKey))bodyCircGuideKey="chest";
       const fmtV=v=>String(Math.round(v*10)/10).replace(".",",");
       cov.innerHTML=`<div class="period-shell">
         <div class="period-head"><div class="period-kicker-top">${bodyCircEditDate?"MISURE DEL "+periodFormatDay(bodyCircEditDate,true).toUpperCase():"MISURE DEL CORPO · SOLO TUE"}</div>
         <button type="button" class="period-close" id="bmCircCloseBtn" aria-label="Chiudi Misure del corpo" style="margin-left:auto">×</button></div>
         <div class="bm-body-stage"><div class="bm-circ-figure" id="bmCircFigure">${bodyFigureHtml(m,circ,{labels:true,guideKey:bodyCircGuideKey,sex:currentUser==="samuele"?"male":"female"})}</div></div>
         <div class="bm-tape-card" id="bmTapeCard" aria-live="polite"></div>
-        <div class="bm-tape-chips" id="bmTapeChips">${BODY_CIRC_FIELDS.map(([k,labelRaw])=>`<button type="button" data-bm-tape-chip="${k}" class="${k===bodyCircGuideKey?"active":""}" aria-pressed="${k===bodyCircGuideKey}">${(k==="underbust"&&currentUser==="samuele")?"Sottopettorale":labelRaw}</button>`).join("")}</div>
+        <div class="bm-tape-chips" id="bmTapeChips">${BODY_CIRC_FIELDS.map(([k,labelRaw])=>`<button type="button" data-bm-tape-chip="${k}" class="${k===bodyCircGuideKey?"active":""}" aria-pressed="${k===bodyCircGuideKey}">${labelRaw}</button>`).join("")}</div>
         <div class="bm-body-caption">Tocca una misura per vedere dove far passare il metro. Tutte facoltative.</div>
         <div class="bm-circ-fields">
-          ${BODY_CIRC_FIELDS.map(([k,labelRaw])=>{const label=(k==="underbust"&&currentUser==="samuele")?"Sottopettorale":labelRaw;return `
+          ${BODY_CIRC_FIELDS.map(([k,label])=>{return `
           <div class="bm-circ-row ${k===bodyCircGuideKey?"active":""}" data-bm-circ-row="${k}"><label for="bmCirc-${k}">${label}</label>
             <div class="bm-circ-step">
               <button type="button" data-bm-circ-step="${k}:-1" aria-label="Diminuisci ${label.toLowerCase()}">−</button>
@@ -12508,7 +12526,11 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       </div>`;
       document.getElementById("bmCircCloseBtn").onclick=closeBodyCirc;
       bindBodyFigure(cov,m,circ,{labels:true,guideKey:bodyCircGuideKey,sex:currentUser==="samuele"?"male":"female"});
-      const draft=()=>{const out={};
+      /* Valori salvati non piu' in interfaccia: conservati nel
+         draft (morph e salvataggio), mai mostrati ne' cancellati. */
+      const hiddenCirc={};Object.keys(circ||{}).forEach(k=>{
+        if(!BODY_CIRC_FIELDS.some(([fk])=>fk===k)&&circ[k]>0)hiddenCirc[k]=circ[k];});
+      const draft=()=>{const out={...hiddenCirc};
         cov.querySelectorAll("[data-bm-circ]").forEach(inp=>{
           const v=Number(String(inp.value).trim().replace(",","."));
           if(v>0)out[inp.dataset.bmCirc]=v;});
@@ -12529,7 +12551,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         const fig=document.querySelector("#bmCircFigure [data-bm-body-figure]");
         if(fig&&fig._bmSetGuide)fig._bmSetGuide(key);
         const field=BODY_CIRC_FIELDS.find(([k])=>k===key);
-        const label=field?((key==="underbust"&&currentUser==="samuele")?"Sottopettorale":field[1]):key;
+        const label=field?field[1]:key;
         const g=BODY_TAPE_GUIDE[key];
         const card=document.getElementById("bmTapeCard");
         if(card&&g)card.innerHTML=`<div class="bm-tape-kicker">COME MISURARE</div><div class="bm-tape-title">${label}</div><div class="bm-tape-desc">${(currentUser==="samuele"&&g.descMale)?g.descMale:g.desc}</div>`;
@@ -12542,7 +12564,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       cov.querySelectorAll("[data-bm-circ-label]").forEach(g=>g.addEventListener("click",()=>setGuide(g.dataset.bmCircLabel,true)));
       setGuide(bodyCircGuideKey,false);
       const estimate=k=>{const h=m.heightCm||168;
-        return Math.round({neck:h*.21,shoulders:h*.62,chest:h*.52,underbust:h*.45,waist:h*.42,lowerBelly:h*.50,hipDips:h*.52,hips:h*.54,thigh:h*.32,calf:h*.21,arm:h*.16,forearm:h*.145}[k]);};
+        return Math.round({shoulders:h*.62,chest:h*.52,waist:h*.42,arm:h*.16,hips:h*.54,thigh:h*.32}[k]);};
       cov.querySelectorAll("[data-bm-circ]").forEach(inp=>{
         inp.addEventListener("input",morph);
         inp.addEventListener("focus",()=>setGuide(inp.dataset.bmCirc,true));});
@@ -12554,10 +12576,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         inp.value=String(Math.round(next*10)/10).replace(".",",");
         morph();});
       document.getElementById("bmCircSaveBtn").onclick=async()=>{
-        const d=draft();
-        /* Polso rimosso dall'interfaccia: eventuale dato esistente
-           resta salvato e non viene cancellato dal salvataggio. */
-        if(circ&&circ.wrist)d.wrist=circ.wrist;
+        const d=draft(); /* include i valori nascosti conservati */
         const ranges={neck:[20,70],shoulders:[60,180],chest:[50,180],underbust:[45,170],waist:[40,180],lowerBelly:[40,200],hipDips:[50,200],hips:[50,200],thigh:[25,110],calf:[18,80],arm:[15,70],forearm:[12,60],wrist:[8,35]};
         for(const k of Object.keys(d)){
           if(d[k]<ranges[k][0]||d[k]>ranges[k][1]){showToast("Controlla le misure del corpo.");return;}}
@@ -12565,8 +12584,10 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
           const hist=(m.circumferenceHistory||[]).map(e=>e.date===bodyCircEditDate?{date:e.date,values:d}:e)
             .filter(e=>Object.keys(e.values).length);
           const latestHist=hist.length?hist[hist.length-1]:null;
+          const hiddenNow={};Object.keys(m.circumferences||{}).forEach(k=>{
+            if(!BODY_CIRC_FIELDS.some(([fk])=>fk===k))hiddenNow[k]=m.circumferences[k];});
           await saveBodyMeasures({heightCm:m.heightCm,weights:m.weights,
-            circumferences:latestHist?latestHist.values:{},circumferenceHistory:hist,
+            circumferences:{...hiddenNow,...(latestHist?latestHist.values:{})},circumferenceHistory:hist,
             skipCircSnapshot:true},"Misure del "+periodFormatDay(bodyCircEditDate,true)+" salvate ✓");
           renderBodyCirc(d);return;
         }
@@ -12579,11 +12600,12 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
     function bodyCircSummary(values){
       const fmtV=v=>String(Math.round(v*10)/10).replace(".",",");
       return BODY_CIRC_FIELDS.filter(([k])=>values&&values[k]>0)
-        .map(([k,label])=>`${(k==="underbust"&&currentUser==="samuele")?"Sottopettorale":label} ${fmtV(values[k])}`)
+        .map(([k,label])=>`${label} ${fmtV(values[k])}`)
         .join(" · ");
     }
     function bodyCircHistoryHtml(m){
-      const hist=[...(m.circumferenceHistory||[])].reverse();
+      const hist=[...(m.circumferenceHistory||[])].reverse()
+        .filter(e=>BODY_CIRC_FIELDS.some(([k])=>e.values&&e.values[k]>0));
       if(!hist.length)return `<p class="period-small">Nessuna misura del corpo datata ancora.</p>`;
       return hist.map(e=>`
         <div class="bm-history-row bm-circ-history-row" data-bm-circ-date="${e.date}">
@@ -12845,7 +12867,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
           <div class="bm-import-head"><h3>Importa storico</h3>
           <button type="button" class="bm-import-info-btn" id="bmImportInfoBtn" aria-label="Come incollare le misure" aria-expanded="${bodyImportInfoOpen}" aria-controls="bmImportInfo">i</button>
           <button type="button" class="bm-import-close-btn" id="bmImportCloseBtn" aria-label="Chiudi Importa storico">×</button></div>
-          ${bodyImportInfoOpen?`<div class="bm-import-info" id="bmImportInfo" role="note">Incolla altezza, pesi e circonferenze, per esempio<br><b>Altezza: 170 cm</b><br><b>08/12/2026 - 60,5 kg</b><br><b>08/12/2026 - seno 86, vita 68, pancia bassa 93, hip dips 93, fianchi 98, coscia 59, braccio 30</b><br>Accetta anche il formato grezzo, per esempio <b>19 sett - seno 86, vita 68, pancia b. 93, coscia 61, braccio 30.5, fianchi 98</b> e abbreviazioni come <b>s. 83, v. 66.5, p. bassa 90, c. 59, b. 30</b>.<br>I duplicati vengono saltati.</div>`:""}
+          ${bodyImportInfoOpen?`<div class="bm-import-info" id="bmImportInfo" role="note">Incolla altezza, pesi e circonferenze, per esempio<br><b>Altezza: 170 cm</b><br><b>08/12/2026 - 60,5 kg</b><br><b>08/12/2026 - spalle 105, seno 86, vita 68, braccio 30, fianchi 98, coscia 59</b><br>Accetta anche il formato grezzo, per esempio <b>19 sett - seno 86, vita 68, coscia 61, braccio 30.5, fianchi 98</b> e abbreviazioni come <b>s. 83, v. 66.5, c. 59, b. 30</b>.<br>I duplicati vengono saltati.</div>`:""}
           <form class="period-form" id="bmImportForm">
             <label class="period-field">Misure da importare
               <textarea id="bmImportText" rows="6"></textarea></label>
@@ -12857,9 +12879,9 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
           </form>
         </div>`:""}
         <button type="button" class="bm-show-all" id="bmShowAllBtn"><span>Mostra tutti i dati</span><span aria-hidden="true">›</span></button>
-        <div class="bm-body${latest||m.heightCm?"":" bm-body-empty"}">
-          <div class="bm-body-stage"><div class="bm-body-figure" id="bmBodyFigure">${bodyFigureHtml(m,null,{sex:currentUser==="samuele"?"male":"female"})}</div></div>
-          <div class="bm-body-caption">${m.heightCm&&latest?`<b>${fmtKg(m.heightCm)} cm</b> · <b>${fmtKg(latest.kg)} kg</b>${bmi?` · IMC <b>${bmi.toFixed(1).replace(".",",")}</b>`:""}`:"Aggiungi altezza e peso per proporzionarla"}</div>
+        <div class="bm-body${latest?"":" bm-body-noweight"}">
+          ${latest?`<div class="bm-body-stage"><div class="bm-body-figure" id="bmBodyFigure">${bodyFigureHtml(m,null,{sex:currentUser==="samuele"?"male":"female"})}</div></div>
+          <div class="bm-body-caption">${m.heightCm?`<b>${fmtKg(m.heightCm)} cm</b> · <b>${fmtKg(latest.kg)} kg</b>${bmi?` · IMC <b>${bmi.toFixed(1).replace(".",",")}</b>`:""}`:"Aggiungi altezza per proporzionarla"}</div>`:""}
           <button type="button" class="bm-circ-toggle" id="bmCircToggleBtn" aria-haspopup="dialog" aria-controls="bodyCircOverlay">
             <span>Misure del corpo</span><span>Facoltative ›</span></button>
           ${(m.weights.length>1||(m.circumferenceHistory||[]).length>1)?`<button type="button" class="bm-circ-toggle" id="bmTimelineToggleBtn" aria-haspopup="dialog" aria-controls="bodyTimelineOverlay">
@@ -15990,6 +16012,8 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       fsClockDisplay.classList.toggle("paused", isPaused);
 
       fsPauseResumeBtn.textContent = isPaused ? "Riprendi" : "Metti in pausa";
+      fsPauseResumeBtn.disabled = studyActionBusy;
+      fsStopBtn.disabled = studyActionBusy;
 
       if (isLong) {
         fsLongSessionWarning.textContent = "Attenzione: questa sessione ha superato le 8 ore. Verifica se avevi dimenticato il cronometro aperto prima di terminarla.";
@@ -16342,7 +16366,10 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         }
       } finally {
         loginSubmitBtn.disabled = false;
-        loginSubmitBtn.textContent = "Apri il taccuino";
+        /* innerHTML, non textContent: la freccia dello span originale
+           deve tornare dopo ogni tentativo, riuscito o no. */
+        loginSubmitBtn.innerHTML =
+          'Apri il taccuino <span aria-hidden="true">→</span>';
       }
     });
 
@@ -17910,8 +17937,10 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       state.gymSheets = { chiara: [], samuele: [], [currentUser]: normalized };
       const queued = writePendingGymSheetSync(normalized);
       writeLocalPersonalDataCache(personalData);
+      scheduleOfflineSnapshotSave();
       renderGymSheet();
       updateGymSheetSyncStatus();
+      updateSyncBadge();
       if (nextWeightHistory) {
         // Campo separato nello stesso documento personale, merge mirato:
         // la coda offline della scheda non lo sovrascrive mai.
@@ -18797,6 +18826,12 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
           <div class="gym-week-strip">
             ${weekPillsHtml}
           </div>
+          <div class="gym-archive-toggle-row">
+            <button type="button" id="toggleGymMonthBtn" class="btn btn-secondary btn-sm" aria-expanded="${gymMonthOpen ? "true" : "false"}">
+              ${gymMonthOpen ? "Chiudi calendario" : "Apri calendario"}
+            </button>
+          </div>
+          ${renderGymMonthDrawerHtml()}
           ${renderWorkoutDetailPanelHtml(gymSelectedDateKey)}
         </div>
         </section>`,
@@ -18836,16 +18871,6 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
               <span class="gym-sheet-chevron" aria-hidden="true">›</span>
             </button>`).join("")}</div>`
           : `<div class="empty-state">Nessuna scheda ancora. Tocca “Vedi tutte” per crearla.</div>`}
-        </section>`,
-        archive: `
-        <section data-block="archive" aria-label="Calendario allenamenti">
-        <div class="gym-archive-toggle-row">
-          <button type="button" id="toggleGymMonthBtn" class="btn btn-secondary btn-sm">
-            ${gymMonthOpen ? "Chiudi calendario" : "Apri calendario"}
-          </button>
-        </div>
-
-        ${renderGymMonthDrawerHtml()}
         </section>`
       };
       return getSectionOrder("workouts")
@@ -18998,16 +19023,36 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       });
     }
 
+    /* Stato Focus locale immediato: start/pausa/ripresa/stop aggiornano
+       subito studyData, widget Studio, ticker e schermo intero, senza
+       aspettare che lo snapshot Firestore rifletta la scrittura (che
+       resta identica, merge sul proprio documento). Lo snapshot poi
+       conferma lo stesso stato. */
+    function applyLocalFocusState(patch) {
+      studyData[currentUser] = {
+        ...(studyData[currentUser] || createEmptyStudyPerson()),
+        ...patch
+      };
+      syncFocusTicker();
+      refreshStudyWidgetOnly();
+      updateFocusFullscreenUi();
+    }
+
     async function startFocusSession() {
       if (!currentUser || studyActionBusy) return;
       const ownData = studyData[currentUser] || createEmptyStudyPerson();
       if (hasActiveFocusSession(ownData)) return;
 
+      const now = Date.now();
       studyActionBusy = true;
-      refreshStudyWidgetOnly();
+      focusFullscreenOpen = true;
+      applyLocalFocusState({
+        focusStartedAt: now,
+        focusPausedElapsedMs: 0,
+        focusIsPaused: false
+      });
 
       try {
-        const now = Date.now();
         const ownRef = currentUser === "chiara" ? studyChiaraDocRef : studySamuDocRef;
         await safeCloudSave({
           saveFn: () => setDoc(ownRef, {
@@ -19019,11 +19064,10 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
           backupPayload: { focusStartedAt: now },
           errorMessage: "Avvio sessione Focus non riuscito"
         });
-        focusFullscreenOpen = true;
-        updateFocusFullscreenUi();
       } finally {
         studyActionBusy = false;
         refreshStudyWidgetOnly();
+        updateFocusFullscreenUi();
       }
     }
 
@@ -19032,11 +19076,15 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       const ownData = studyData[currentUser] || createEmptyStudyPerson();
       if (!ownData.focusStartedAt || ownData.focusIsPaused) return;
 
+      const accumulatedMs = getFocusSessionElapsedMs(ownData, Date.now());
       studyActionBusy = true;
-      refreshStudyWidgetOnly();
+      applyLocalFocusState({
+        focusStartedAt: null,
+        focusPausedElapsedMs: accumulatedMs,
+        focusIsPaused: true
+      });
 
       try {
-        const accumulatedMs = getFocusSessionElapsedMs(ownData, Date.now());
         const ownRef = currentUser === "chiara" ? studyChiaraDocRef : studySamuDocRef;
         await safeCloudSave({
           saveFn: () => setDoc(ownRef, {
@@ -19051,6 +19099,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       } finally {
         studyActionBusy = false;
         refreshStudyWidgetOnly();
+        updateFocusFullscreenUi();
       }
     }
 
@@ -19059,11 +19108,14 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       const ownData = studyData[currentUser] || createEmptyStudyPerson();
       if (!ownData.focusIsPaused) return;
 
+      const now = Date.now();
       studyActionBusy = true;
-      refreshStudyWidgetOnly();
+      applyLocalFocusState({
+        focusStartedAt: now,
+        focusIsPaused: false
+      });
 
       try {
-        const now = Date.now();
         const ownRef = currentUser === "chiara" ? studyChiaraDocRef : studySamuDocRef;
         await safeCloudSave({
           saveFn: () => setDoc(ownRef, {
@@ -19077,6 +19129,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       } finally {
         studyActionBusy = false;
         refreshStudyWidgetOnly();
+        updateFocusFullscreenUi();
       }
     }
 
@@ -19095,12 +19148,29 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       const ownData = studyData[currentUser] || createEmptyStudyPerson();
       if (!hasActiveFocusSession(ownData)) return;
 
+      const elapsedMs = getFocusSessionElapsedMs(ownData, Date.now());
+      const earnedMinutes = elapsedMs < MIN_SESSION_SAVE_MS
+        ? 0 : Math.max(1, Math.round(elapsedMs / 60000));
+      const todayIso = getTodayIsoKey();
+      const nextDailyLogs = { ...(ownData.dailyLogs || {}) };
+      if (earnedMinutes > 0) {
+        const existingToday = nextDailyLogs[todayIso] || { minutes: 0, note: "" };
+        nextDailyLogs[todayIso] = {
+          minutes: Math.max(0, Number(existingToday.minutes || 0)) + earnedMinutes,
+          note: String(existingToday.note || "").trim()
+        };
+      }
+
       studyActionBusy = true;
       closeFocusFullscreen();
-      refreshStudyWidgetOnly();
+      applyLocalFocusState({
+        dailyLogs: nextDailyLogs,
+        focusStartedAt: null,
+        focusPausedElapsedMs: 0,
+        focusIsPaused: false
+      });
 
       try {
-        const elapsedMs = getFocusSessionElapsedMs(ownData, Date.now());
         const ownRef = currentUser === "chiara" ? studyChiaraDocRef : studySamuDocRef;
 
         if (elapsedMs < MIN_SESSION_SAVE_MS) {
@@ -19118,16 +19188,6 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
           return;
         }
 
-        const earnedMinutes = Math.max(1, Math.round(elapsedMs / 60000));
-        const todayIso = getTodayIsoKey();
-        const nextDailyLogs = { ...(ownData.dailyLogs || {}) };
-        const existingToday = nextDailyLogs[todayIso] || { minutes: 0, note: "" };
-
-        nextDailyLogs[todayIso] = {
-          minutes: Math.max(0, Number(existingToday.minutes || 0)) + earnedMinutes,
-          note: String(existingToday.note || "").trim()
-        };
-
         const sessionSaved = await safeCloudSave({
           saveFn: () => setDoc(ownRef, {
             dailyLogs: nextDailyLogs,
@@ -19144,6 +19204,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       } finally {
         studyActionBusy = false;
         refreshStudyWidgetOnly();
+        updateFocusFullscreenUi();
       }
     }
 
@@ -23816,17 +23877,145 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
        nel documento personale di chi guarda (personalData.pianoStudio). */
     let pianoFrameUser = "";
     let pianoSaveTimer = null;
-    function mergePianoLibrary(a, b) {
-      const pa = a && Array.isArray(a.library) ? a : null;
-      const pb = b && Array.isArray(b.library) ? b : null;
-      if (!pa) return pb; if (!pb) return pa;
+    /* Tombstone cancellazioni Piano: {id: deletedAt}, tetto 300 come
+       in piano.html. Un brano cancellato non risorge da copia locale,
+       legacy o cloud se la cancellazione e' piu' recente del record. */
+    function normPianoDeleted(d) {
+      const out = {};
+      if (Array.isArray(d)) d.forEach((x) => {
+        if (typeof x === "string") out[x] = out[x] || 1;
+        else if (x && x.id) out[x.id] = Math.max(out[x.id] || 0, Number(x.deletedAt || x.at || x.ts) || 1);
+      });
+      else if (d && typeof d === "object") Object.keys(d).forEach((id) => {
+        out[id] = Math.max(out[id] || 0, Number(d[id]) || 1);
+      });
+      const pruned = {};
+      Object.keys(out).sort((x, y) => out[y] - out[x]).slice(0, 300)
+        .forEach((id) => { pruned[id] = out[id]; });
+      return pruned;
+    }
+    function mergePianoDeleted(a, b) {
+      const out = normPianoDeleted(a), nb = normPianoDeleted(b);
+      Object.keys(nb).forEach((id) => { out[id] = Math.max(out[id] || 0, nb[id]); });
+      return normPianoDeleted(out);
+    }
+    function mergePianoLibrary(a, b, extraDeleted) {
+      const pa = a && Array.isArray(a.library) ? a : { library: [], deletedIds: a && a.deletedIds };
+      const pb = b && Array.isArray(b.library) ? b : { library: [], deletedIds: b && b.deletedIds };
+      const deletedIds = mergePianoDeleted(
+        mergePianoDeleted(pa.deletedIds, pb.deletedIds), extraDeleted);
       const map = new Map();
       [...pa.library, ...pb.library].forEach((r) => {
         if (r && r.id && (!map.has(r.id) || (r.updatedAt || 0) >= (map.get(r.id).updatedAt || 0))) map.set(r.id, r);
       });
-      const library = [...map.values()].sort((x, y) => (y.updatedAt || 0) - (x.updatedAt || 0)).slice(0, 50);
+      const library = [...map.values()]
+        .filter((r) => !(deletedIds[r.id] && deletedIds[r.id] >= (r.updatedAt || 0)))
+        .sort((x, y) => (y.updatedAt || 0) - (x.updatedAt || 0)).slice(0, 50);
       const base = pb.library.length >= pa.library.length ? pb : pa;
-      return { activeId: base.activeId || (library[0] && library[0].id) || null, clef: base.clef, bpm: base.bpm, library };
+      const activeId = library.some((r) => r.id === base.activeId)
+        ? base.activeId : ((library[0] && library[0].id) || null);
+      return { activeId, clef: base.clef, bpm: base.bpm, library, deletedIds };
+    }
+    function pianoLocalUpdatedAt() {
+      try {
+        return Number(localStorage.getItem(
+          "piano_studio_local_updated_at__" + currentUser) || 0) || 0;
+      } catch (_) { return 0; }
+    }
+    function readPianoSettingsLocal() {
+      const get = (k) => {
+        try { return localStorage.getItem(k + "__" + currentUser); }
+        catch (_) { return null; }
+      };
+      return {
+        keyboardKeys: get("piano_studio_keyboard_keys"),
+        notesPerRow: get("piano_studio_notes_per_row"),
+        octave: get("piano_studio_show_octave"),
+        octaveShift: get("piano_studio_keyboard_octave_shift")
+      };
+    }
+    /* Impostazioni sincronizzate applicate anche a libreria vuota:
+       tasti, note per riga e ottava nei nomi. Valori validati. */
+    function applyPianoSettings(settings) {
+      if (!settings || typeof settings !== "object") return;
+      try {
+        const keys = Number(settings.keyboardKeys);
+        if ([49, 61, 76, 88].includes(keys)) {
+          localStorage.setItem("piano_studio_keyboard_keys__" + currentUser, String(keys));
+        }
+        const perRow = Math.round(Number(settings.notesPerRow));
+        if (perRow >= 2 && perRow <= 20) {
+          localStorage.setItem("piano_studio_notes_per_row__" + currentUser, String(perRow));
+        }
+        if (settings.octave != null && settings.octave !== "") {
+          const octave = (String(settings.octave) === "0" || settings.octave === false) ? "0" : "1";
+          localStorage.setItem("piano_studio_show_octave__" + currentUser, octave);
+        }
+        const shift = Math.round(Number(settings.octaveShift));
+        if (settings.octaveShift != null && settings.octaveShift !== ""
+            && shift >= -2 && shift <= 2) {
+          localStorage.setItem("piano_studio_keyboard_octave_shift__" + currentUser, String(shift));
+        }
+      } catch (_) {}
+    }
+    /* Unisci locale + legacy (solo Chia) + cloud rispettando i
+       tombstone, decidi le impostazioni per timestamp (una modifica
+       locale offline non ancora inviata non viene schiacciata dalla
+       copia cloud piu' vecchia, e viceversa) e riallinea il cloud
+       se il merge differisce: cosi' anche una modifica chiusa prima
+       del debounce di salvataggio arriva all'altro dispositivo. */
+    function collectPianoMerged() {
+      const key = "piano_studio_library_v10__" + currentUser;
+      const parse = (v) => { try { return v ? JSON.parse(v) : null; } catch (_) { return null; } };
+      let merged = parse(localStorage.getItem(key));
+      if (currentUser === "chiara") {
+        merged = mergePianoLibrary(parse(localStorage.getItem("piano_studio_library_v10")), merged);
+      }
+      const saved = (personalData && personalData.pianoStudio) || null;
+      merged = mergePianoLibrary(saved && saved.library, merged, saved && saved.deletedIds);
+      try {
+        localStorage.setItem(key, JSON.stringify(merged));
+        if (currentUser === "chiara") {
+          localStorage.setItem("piano_studio_library_v10", JSON.stringify(merged));
+        }
+      } catch (_) {}
+      const savedUpdatedAt = Number(saved && saved.updatedAt || 0) || 0;
+      const localUpdatedAt = pianoLocalUpdatedAt();
+      let settings;
+      if (saved && saved.settings && savedUpdatedAt > localUpdatedAt) {
+        applyPianoSettings(saved.settings);
+        settings = saved.settings;
+        try {
+          localStorage.setItem("piano_studio_local_updated_at__" + currentUser,
+            String(savedUpdatedAt));
+        } catch (_) {}
+      } else {
+        const local = readPianoSettingsLocal();
+        settings = (local.keyboardKeys != null || local.notesPerRow != null
+          || local.octave != null || local.octaveShift != null)
+          ? local : ((saved && saved.settings) || {});
+      }
+      const hasSettings = settings && (settings.keyboardKeys != null
+        || settings.notesPerRow != null || settings.octave != null
+        || settings.octaveShift != null);
+      const differsFromSaved = !saved
+        ? Boolean(merged.library.length
+          || Object.keys(merged.deletedIds).length || hasSettings)
+        : JSON.stringify(saved.library || null) !== JSON.stringify(merged)
+          || JSON.stringify(normPianoDeleted(saved.deletedIds))
+            !== JSON.stringify(merged.deletedIds)
+          || JSON.stringify(saved.settings || {}) !== JSON.stringify(settings || {});
+      if (differsFromSaved) {
+        const updatedAt = Math.max(Date.now(), localUpdatedAt, savedUpdatedAt);
+        try {
+          localStorage.setItem("piano_studio_local_updated_at__" + currentUser,
+            String(updatedAt));
+        } catch (_) {}
+        saveOwnPersonalData({ pianoStudio: {
+          library: merged, deletedIds: merged.deletedIds, settings, updatedAt
+        } }, { silent: true });
+      }
+      return { merged, settings };
     }
     function initPianoSection(preloadOnly) {
       const frame = document.getElementById("pianoFrame");
@@ -23835,41 +24024,34 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       if (!preloadOnly && section) section.hidden = false;
       if (pianoFrameUser === currentUser && frame.src) { sendPianoLibraryToFrame(); return; }
       pianoFrameUser = currentUser;
-      try {
-        /* Trasferimento in blocco: unisci vecchio sito Piano Studio
-           (chiave senza suffisso, stessa origine) + copia locale +
-           copia sincronizzata. Mai vuoto sopra dati esistenti. */
-        const key = "piano_studio_library_v10__" + currentUser;
-        const parse = (v) => { try { return v ? JSON.parse(v) : null; } catch (_) { return null; } };
-        let merged = parse(localStorage.getItem(key));
-        if (currentUser === "chiara") merged = mergePianoLibrary(parse(localStorage.getItem("piano_studio_library_v10")), merged);
-        const saved = personalData && personalData.pianoStudio;
-        if (saved && saved.library) merged = mergePianoLibrary(saved.library, merged);
-        if (merged && merged.library && merged.library.length) {
-          localStorage.setItem(key, JSON.stringify(merged));
-          const st = (saved && saved.settings) || {};
-          if (st.keyboardKeys) localStorage.setItem("piano_studio_keyboard_keys__" + currentUser, String(st.keyboardKeys));
-          if (st.notesPerRow) localStorage.setItem("piano_studio_notes_per_row__" + currentUser, String(st.notesPerRow));
-          if (!saved || !saved.library || !saved.library.library || saved.library.library.length < merged.library.length) {
-            saveOwnPersonalData({ pianoStudio: { library: merged, settings: st, updatedAt: Date.now() } }, { silent: true });
-          }
-        }
-      } catch (_) {}
+      /* Trasferimento in blocco prima del caricamento: impostazioni
+         gia' in localStorage quando piano.html parte. */
+      try { collectPianoMerged(); } catch (_) {}
       frame.src = "piano.html?u=" + encodeURIComponent(currentUser);
     }
     function sendPianoLibraryToFrame() {
       try {
         const frame = document.getElementById("pianoFrame");
         if (!frame || !frame.contentWindow || !currentUser) return;
-        const key = "piano_studio_library_v10__" + currentUser;
-        const parse = (v) => { try { return v ? JSON.parse(v) : null; } catch (_) { return null; } };
-        let merged = parse(localStorage.getItem(key));
-        if (currentUser === "chiara") merged = mergePianoLibrary(parse(localStorage.getItem("piano_studio_library_v10")), merged);
-        const saved = personalData && personalData.pianoStudio;
-        if (saved && saved.library) merged = mergePianoLibrary(saved.library, merged);
-        if (merged && merged.library && merged.library.length) {
-          localStorage.setItem(key, JSON.stringify(merged));
-          frame.contentWindow.postMessage({ type: "taccuino-piano-library", user: currentUser, library: merged }, location.origin);
+        /* Invia sempre, anche libreria vuota: tombstone e
+           impostazioni devono raggiungere Piano, altrimenti un
+           brano cancellato altrove resta (e risorge) qui. */
+        const { merged, settings } = collectPianoMerged();
+        frame.contentWindow.postMessage({
+          type: "taccuino-piano-library", user: currentUser,
+          library: merged, deletedIds: merged.deletedIds, settings
+        }, location.origin);
+      } catch (_) {}
+    }
+    /* Uscendo dalla tab Piano l'audio si ferma subito: piano.html
+       ascolta taccuino-piano-hide (stop riproduzione + metronomo). */
+    function notifyPianoHidden(nextView) {
+      try {
+        const frame = document.getElementById("pianoFrame");
+        if (frame && frame.contentWindow) {
+          frame.contentWindow.postMessage({
+            type: "taccuino-piano-hide", user: currentUser, view: nextView || ""
+          }, location.origin);
         }
       } catch (_) {}
     }
@@ -23887,12 +24069,31 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       const d = e.data || {};
       if (d.type === "taccuino-piano-ready" && currentUser && d.user === currentUser) { sendPianoLibraryToFrame(); return; }
       if (d.type !== "taccuino-piano-save" || !currentUser || d.user !== currentUser || !d.payload) return;
+      const payload = d.payload;
       clearTimeout(pianoSaveTimer);
       pianoSaveTimer = setTimeout(() => {
         try {
-          const prev = personalData && personalData.pianoStudio;
-          const mergedLib = mergePianoLibrary(prev && prev.library, d.payload.library);
-          saveOwnPersonalData({ pianoStudio: { ...d.payload, library: mergedLib } }, { silent: true });
+          const prev = (personalData && personalData.pianoStudio) || null;
+          /* Tombstone da entrambe le parti: prev cloud e payload
+             (sia library.deletedIds sia deletedIds di primo livello). */
+          const mergedLib = mergePianoLibrary(prev && prev.library, payload.library,
+            mergePianoDeleted(prev && prev.deletedIds, payload.deletedIds));
+          const prevUpdatedAt = Number(prev && prev.updatedAt || 0) || 0;
+          const payloadUpdatedAt = Number(payload.updatedAt || 0) || 0;
+          /* Impostazioni dell'ultimo scrittore: un payload vecchio
+             non schiaccia impostazioni cloud piu' recenti. */
+          const settings = (prev && prev.settings && prevUpdatedAt > payloadUpdatedAt)
+            ? prev.settings : (payload.settings || {});
+          const libraryChanged = JSON.stringify(mergedLib)
+            !== JSON.stringify(payload.library || null);
+          saveOwnPersonalData({ pianoStudio: {
+            library: mergedLib,
+            deletedIds: mergedLib.deletedIds,
+            settings,
+            updatedAt: libraryChanged
+              ? Math.max(Date.now(), payloadUpdatedAt, prevUpdatedAt)
+              : (Math.max(payloadUpdatedAt, prevUpdatedAt) || Date.now())
+          } }, { silent: true });
         } catch (_) {}
       }, 800);
     });
@@ -23901,6 +24102,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
     document.body.dataset.view = "home";
     function setView(view) {
       if (view === currentView) return;
+      if (currentView === "piano" && view !== "piano") notifyPianoHidden(view);
       viewScroll[currentView] = window.scrollY;
       currentView = view;
       document.body.dataset.view = view;
