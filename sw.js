@@ -1,7 +1,7 @@
 /* Taccuino - cache offline della pagina, dei moduli Firebase e delle
    risorse essenziali. v37 offline + v36 push: shell servita subito
    dalla cache e aggiornata in background. */
-const CACHE_NAME = "taccuino-offline-shell-v113";
+const CACHE_NAME = "taccuino-offline-shell-v114";
 const APP_SHELL = new URL("./index.html", self.registration.scope).href;
 const PIANO_PAGE = new URL("./piano.html", self.registration.scope).href;
 const SCOPE_PATH = new URL(self.registration.scope).pathname;
@@ -19,6 +19,7 @@ const ESSENTIAL_ASSETS = [
   new URL("./muscles-figures.js", self.registration.scope).href,
   new URL("./piano.html", self.registration.scope).href,
   new URL("./jspdf.umd.min.js", self.registration.scope).href,
+  new URL("./smplr.mjs", self.registration.scope).href,
   "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css",
   "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js",
   "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400;1,600&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
@@ -205,6 +206,13 @@ function isCacheableAsset(url) {
       && url.pathname.includes("/firebasejs/")) return true;
   if (url.origin === "https://cdn.jsdelivr.net"
       && url.pathname.startsWith("/npm/jspdf@2.5.1/")) return true;
+  /* Modulo campioni pianoforte: runtime cache (i file campione
+     stanno nella CacheStorage dedicata di piano.html, che
+     sopravvive ai cambi versione shell). */
+  if (url.origin === "https://esm.sh"
+      && url.pathname.startsWith("/smplr@")) return true;
+  if (url.origin === "https://unpkg.com"
+      && url.pathname.startsWith("/smplr@")) return true;
   if (url.origin === "https://unpkg.com"
       && url.pathname.startsWith("/leaflet@1.9.4/")) return true;
   if (url.origin === "https://fonts.googleapis.com"

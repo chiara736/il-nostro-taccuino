@@ -1555,6 +1555,10 @@ function openSettings() {
   setTimeout(() => document.getElementById('settingsCloseBtn')?.focus(), 40);
 }
 function closeSettings() {
+  try {
+    if (typeof studyPlaybackState !== 'undefined' && studyPlaybackState === 'playing') pauseStudyPlayback();
+    else stopAllSounds(0.14);
+  } catch (_) {}
   const modal = document.getElementById('settingsModal');
   modal.classList.remove('open'); modal.hidden = true;
   document.getElementById('settingsGearBtn')?.focus();
@@ -1666,9 +1670,15 @@ document.querySelectorAll('[data-home-go]').forEach(button => {
     switchView(go);
   });
 });
-document.getElementById('closeSongBtn')?.addEventListener('click', backToPanoramica);
-document.querySelectorAll('[data-close-view]').forEach(b => b.addEventListener('click', () => switchView(b.dataset.closeView)));
+let pianoUiSilentUntil = 0;
+function silentUiClose() {
+  pianoUiSilentUntil = Date.now() + 450;
+  try { stopAllSounds(0.14); } catch (_) {}
+}
+document.getElementById('closeSongBtn')?.addEventListener('click', () => { silentUiClose(); backToPanoramica(); });
+document.querySelectorAll('[data-close-view]').forEach(b => b.addEventListener('click', () => { silentUiClose(); switchView(b.dataset.closeView); }));
 document.getElementById('closeLearnBtn')?.addEventListener('click', () => {
+  silentUiClose();
   let hasSong = false; try { hasSong = !!(currentScoreState && currentScoreState.id); } catch (_) {}
   switchView(hasSong ? 'scores' : 'home');
 });
@@ -1769,6 +1779,7 @@ let audioMode = 'loading';
    sincrono. Crearlo in idle (fuori dal gesto) lo lascia 'suspended' e
    resume() dopo un await non lo sblocca piu': note mute. */
 let sharedAudioCtx = null, audioUnlocked = false, masterGain = null, silentLoop = null;
+let audioReleaseSessionTimer = null;
 function ensureMaster(ctx) {
   if (masterGain) return masterGain;
   /* Gain staging anti-clipping: prima master 1.7 + campioni a
@@ -1788,10 +1799,13 @@ function ensureMaster(ctx) {
   limiter.connect(ceiling); ceiling.connect(ctx.destination);
   return masterGain;
 }
-function ensureAudioCtxSync() {
-  /* audioSession playback PRIMA di creare il contesto: su iPhone
-     evita che il tasto silenzioso renda WebAudio muto. */
-  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (_) {}
+function ensureAudioCtxSync(opts = {}) {
+  cancelAudioRelease();
+  /* audioSession playback solo quando un suono sta per partire:
+     impostarla a ogni tocco UI teneva vivo il lettore in blocco. */
+  if (opts.activateSession !== false) {
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (_) {}
+  }
   const AudioCtx = window.AudioContext || window.webkitAudioContext;
   if (!AudioCtx) return null;
   if (sharedAudioCtx && sharedAudioCtx.state === 'closed') {
@@ -1843,13 +1857,27 @@ function clearMediaSession() {
       .forEach(action => { try { navigator.mediaSession.setActionHandler(action, null); } catch (_) {} });
   } catch (_) {}
 }
+function cancelAudioRelease() {
+  if (audioReleaseSessionTimer) { clearTimeout(audioReleaseSessionTimer); audioReleaseSessionTimer = null; }
+}
 function releaseAudioSession() {
+  /* Chiusura morbida: prima fade delle voci (80-180ms), poi
+     sessione auto + suspend. Sospendere subito troncava la
+     waveform (taglio/pop) e teneva il lettore in blocco se
+     non si chiudeva affatto: qui si chiude, ma dopo il fade. */
   clearMediaSession();
-  try { if (navigator.audioSession) navigator.audioSession.type = 'auto'; } catch (_) {}
-  audioUnlocked = false;
-  if (sharedAudioCtx && sharedAudioCtx.state === 'running') {
-    try { sharedAudioCtx.suspend().catch(() => {}); } catch (_) {}
-  }
+  cancelAudioRelease();
+  audioReleaseSessionTimer = setTimeout(() => {
+    audioReleaseSessionTimer = null;
+    let playing = false;
+    try { playing = studyPlaybackState === 'playing'; } catch (_) {}
+    if (playing || activeVoices.size) return;
+    try { if (navigator.audioSession) navigator.audioSession.type = 'auto'; } catch (_) {}
+    audioUnlocked = false;
+    if (sharedAudioCtx && sharedAudioCtx.state === 'running') {
+      try { sharedAudioCtx.suspend().catch(() => {}); } catch (_) {}
+    }
+  }, 220);
 }
 /* Nota singola/tasto: a fine suono, se non sta suonando Impara,
    la sessione si chiude da sola (niente lettore in blocco). */
@@ -1866,15 +1894,16 @@ function scheduleAudioRelease(delayMs) {
 
 const activeVoices = new Set();
 const activeVoiceByMidi = new Map();
-function stopAllSounds() {
-  activeVoices.forEach(stop => { try { stop(); } catch (_) {} });
+function stopAllSounds(fadeSec = 0.14) {
+  /* Fade morbido 80-180ms: mai taglio netto della waveform. */
+  activeVoices.forEach(stop => { try { stop(fadeSec); } catch (_) {} });
   activeVoices.clear(); activeVoiceByMidi.clear();
 }
 function registerVoice(midi, stopVoice) {
   /* Stessa nota ritoccata in fretta: la voce vecchia si spegne,
      niente doppioni impilati che saturano e gracchiano. */
   const prev = activeVoiceByMidi.get(midi);
-  if (prev && prev !== stopVoice) { try { prev(); } catch (_) {} }
+  if (prev && prev !== stopVoice) { try { prev(0.12); } catch (_) {} }
   activeVoices.add(stopVoice);
   activeVoiceByMidi.set(midi, stopVoice);
 }
@@ -1883,83 +1912,189 @@ function unregisterVoice(midi, stopVoice) {
   if (activeVoiceByMidi.get(midi) === stopVoice) activeVoiceByMidi.delete(midi);
 }
 function playFallbackTone(midi, durationSec = 1.2, gainScale = 1) {
+  /* Ripiego di emergenza (campioni non pronti): sintesi additiva
+     morbida tipo pianoforte, non beep triangle+sine. Parziali con
+     decadimenti diversi, attacco 12ms, coda lunga senza taglio. */
   fallbackCtx = ensureAudioCtxSync();
   if (!fallbackCtx) return;
-
-  const now = fallbackCtx.currentTime;
+  const ctx = fallbackCtx;
+  const now = ctx.currentTime;
   const freq = 440 * Math.pow(2, (midi - 69) / 12);
-  const osc = fallbackCtx.createOscillator();
-  const overtone = fallbackCtx.createOscillator();
-  const gain = fallbackCtx.createGain();
-
-  osc.type = 'triangle';
-  osc.frequency.setValueAtTime(freq, now);
-  overtone.type = 'sine';
-  overtone.frequency.setValueAtTime(freq * 2, now);
-
-  const overtoneGain = fallbackCtx.createGain();
-  overtoneGain.gain.setValueAtTime(0.05 * gainScale, now);
-  overtoneGain.gain.exponentialRampToValueAtTime(0.001, now + Math.min(0.65, durationSec));
-
-  gain.gain.setValueAtTime(0.001, now);
-  gain.gain.linearRampToValueAtTime(0.18 * gainScale, now + 0.008);
-  gain.gain.exponentialRampToValueAtTime(0.0008, now + durationSec);
-
-  const soften = fallbackCtx.createBiquadFilter();
-  soften.type = 'lowpass'; soften.frequency.value = 1800; soften.Q.value = 0.4;
-  osc.connect(gain);
-  overtone.connect(overtoneGain);
-  overtoneGain.connect(gain);
-  gain.connect(soften); soften.connect(ensureMaster(fallbackCtx));
-
-  osc.start(now);
-  overtone.start(now);
-  osc.stop(now + durationSec + 0.05);
-  overtone.stop(now + durationSec + 0.05);
-  const stopVoice = () => {
+  const dur = Math.max(1.15, durationSec);
+  const register = midi < 48 ? 0.72 : (midi > 84 ? 0.78 : 1);
+  const master = ctx.createGain();
+  master.gain.setValueAtTime(0.0001, now);
+  master.gain.exponentialRampToValueAtTime(0.16 * gainScale * register, now + 0.012);
+  master.gain.setTargetAtTime(0.045 * gainScale * register, now + 0.012, 0.28);
+  master.gain.setTargetAtTime(0.0001, now + Math.max(0.35, dur - 0.25), 0.16);
+  const soften = ctx.createBiquadFilter();
+  soften.type = 'lowpass'; soften.Q.value = 0.3;
+  soften.frequency.value = Math.max(850, Math.min(4200, freq * 7));
+  master.connect(soften); soften.connect(ensureMaster(ctx));
+  const partials = [[1,1,1.5],[2,0.42,0.85],[3,0.20,0.5],[4,0.10,0.32],[5,0.05,0.2],[6,0.025,0.13]];
+  const oscs = partials.map(([mult, amp, decay]) => {
+    const osc = ctx.createOscillator(); osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq * mult * (1 + 0.00035 * mult * mult), now);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(amp, now);
+    g.gain.setTargetAtTime(0.0001, now + 0.01, Math.max(0.05, decay * dur / 1.6));
+    osc.connect(g); g.connect(master);
+    osc.start(now); osc.stop(now + dur + 0.45);
+    return osc;
+  });
+  /* Martelletto: soffio brevissimo filtrato, niente click secco. */
+  try {
+    const len = Math.floor(ctx.sampleRate * 0.035);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    const noise = ctx.createBufferSource(); noise.buffer = buf;
+    const nf = ctx.createBiquadFilter(); nf.type = 'bandpass';
+    nf.frequency.value = Math.max(900, Math.min(3200, freq * 4)); nf.Q.value = 0.7;
+    const ng = ctx.createGain(); ng.gain.value = 0.035 * gainScale;
+    noise.connect(nf); nf.connect(ng); ng.connect(ensureMaster(ctx));
+    noise.start(now);
+  } catch (_) {}
+  let stopped = false;
+  const stopVoice = (fadeSec = 0.14) => {
+    if (stopped) return; stopped = true;
     try {
-      const t = fallbackCtx.currentTime;
-      gain.gain.cancelScheduledValues(t);
-      gain.gain.setTargetAtTime(0.0008, t, 0.03);
-      osc.stop(t + 0.15); overtone.stop(t + 0.15);
+      const t = ctx.currentTime;
+      const fade = Math.max(0.08, Math.min(0.18, fadeSec || 0.14));
+      master.gain.cancelScheduledValues(t);
+      master.gain.setTargetAtTime(0.0001, t, fade / 3.5);
+      oscs.forEach(o => { try { o.stop(t + fade + 0.05); } catch (_) {} });
     } catch (_) {}
     unregisterVoice(midi, stopVoice);
   };
   registerVoice(midi, stopVoice);
-  setTimeout(() => unregisterVoice(midi, stopVoice), (durationSec + 0.2) * 1000);
+  setTimeout(() => unregisterVoice(midi, stopVoice), (dur + 0.5) * 1000);
   return stopVoice;
 }
 
 let pianoAudioPromise = null;
 let smplrModulePromise = null;
-/* In idle si precarica SOLO il modulo: creare il contesto fuori dal
-   gesto lo lascia sospeso su iOS. Contesto e campioni partono al
-   primo tocco; finche' i campioni non sono pronti suona il ripiego. */
+let pianoSampleStorage = null;
+let pianoSampleBuffers = 0;
+let pianoSampleExpected = 0;
+let pianoWarmState = 'idle';
+let pianoWarmPromise = null;
+let pianoSoundTriggers = 0;
+let pianoLastSoundSource = null;
+/* Solo i layer che usiamo davvero (velocity 45-84 -> PP/MP):
+   prima caricava 4 layer, ~208 file da GitHub Pages senza cache,
+   e i campioni non erano quasi mai pronti -> suonava il ripiego
+   elettronico. Ora 2 layer, CacheStorage persistente tra
+   riaperture, verifica buffer e retry con CDN alternativo. */
+const PIANO_SAMPLE_BASE = 'https://danigb.github.io/samples/splendid-grand-piano';
+function pianoSampleExt() {
+  try {
+    const a = document.createElement('audio');
+    if (a.canPlayType('audio/ogg') === 'probably' || a.canPlayType('audio/ogg') === 'maybe') return 'ogg';
+    if (a.canPlayType('audio/m4a') || a.canPlayType('audio/aac')) return 'm4a';
+  } catch (_) {}
+  return 'm4a';
+}
 function preloadPianoModule() {
   if (!smplrModulePromise) {
-    smplrModulePromise = import('https://esm.sh/smplr@0.12.2')
+    smplrModulePromise = import('./smplr.mjs')
+      .catch(() => import('https://esm.sh/smplr@0.12.2'))
+      .catch(() => import('https://unpkg.com/smplr@0.12.2/dist/index.mjs'))
       .catch(err => { smplrModulePromise = null; throw err; });
   }
   return smplrModulePromise;
 }
+function pianoStorageFrom(mod) {
+  if (!pianoSampleStorage && mod && mod.CacheStorage && 'caches' in window) {
+    try { pianoSampleStorage = new mod.CacheStorage('taccuino-piano-samples-v1'); } catch (_) {}
+  }
+  return pianoSampleStorage || (mod && mod.HttpStorage) || undefined;
+}
+function pianoExpectedSamples(mod) {
+  const layers = (mod && mod.LAYERS) || [];
+  return layers.filter(l => l.name === 'PP' || l.name === 'MP')
+    .reduce((n, l) => n + (l.samples ? l.samples.length : 0), 0);
+}
+function warmPianoSamples() {
+  if (pianoWarmPromise) return pianoWarmPromise;
+  pianoWarmPromise = warmPianoSamplesInner();
+  return pianoWarmPromise;
+}
+async function warmPianoSamplesInner() {
+  /* Riscalda la CacheStorage dei campioni senza creare contesto
+     audio fuori dal gesto: al primo suono la decodifica parte
+     da cache locale, anche offline dopo la prima volta. */
+  if (pianoWarmState === 'warming' || pianoWarmState === 'done') return;
+  pianoWarmState = 'warming';
+  try {
+    const mod = await preloadPianoModule();
+    const storage = pianoStorageFrom(mod);
+    if (!storage || !storage.fetch || !mod.LAYERS) { pianoWarmState = 'unavailable'; return; }
+    const ext = pianoSampleExt();
+    const names = [...new Set([].concat(...mod.LAYERS
+      .filter(l => l.name === 'PP' || l.name === 'MP')
+      .map(l => (l.samples || []).map(sm => sm[1]))))];
+    pianoSampleExpected = names.length;
+    let idx = 0;
+    const worker = async () => {
+      while (idx < names.length) {
+        const name = names[idx++];
+        try {
+          const res = await storage.fetch(`${PIANO_SAMPLE_BASE}/${name.replace(/#/g, '%23')}.${ext}`);
+          try { if (res && res.body) await res.body.cancel(); } catch (_) {}
+        } catch (_) {}
+      }
+    };
+    await Promise.all([worker(), worker(), worker(), worker(), worker(), worker()]);
+    pianoWarmState = 'done';
+  } catch (_) { pianoWarmState = 'error'; }
+}
+function sampleBufferFor(midi, velocity) {
+  if (!pianoInstrument || !pianoInstrument.piano || !pianoInstrument.piano.buffers) return false;
+  const buffers = pianoInstrument.piano.buffers;
+  const layer = velocity <= 67 ? 'PP' : 'MP';
+  for (let step = 0; step < 128; step++) {
+    const s = step === 0 ? 0 : (step % 2 ? Math.ceil(step / 2) : -step / 2);
+    if (buffers[layer + (midi + s)] !== undefined) return true;
+  }
+  return false;
+}
 function initPianoAudio() {
   if (pianoAudioPromise) return pianoAudioPromise;
+  if (audioMode === 'smplr' && pianoInstrument) return Promise.resolve(audioMode);
   pianoAudioPromise = (async () => {
-    try {
-      const ctx = ensureAudioCtxSync();
-      if (!ctx) throw new Error('no audio');
-      const smplrModule = await preloadPianoModule();
-      const piano = new smplrModule.SplendidGrandPiano(ctx, { destination: ensureMaster(ctx), volume: 76 });
-      await piano.load;
-      pianoInstrument = { ctx, piano };
-      audioMode = 'smplr';
-    } catch (_) {
-      audioMode = 'fallback'; pianoAudioPromise = null;
+    let lastErr = null;
+    try { await warmPianoSamples(); } catch (_) {}
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        const ctx = ensureAudioCtxSync({ activateSession: false });
+        if (!ctx) throw new Error('no audio');
+        const mod = await preloadPianoModule();
+        pianoSampleExpected = pianoExpectedSamples(mod) || pianoSampleExpected;
+        const piano = new mod.SplendidGrandPiano(ctx, {
+          destination: ensureMaster(ctx), volume: 76, decayTime: 0.16,
+          storage: pianoStorageFrom(mod),
+          notesToLoad: { notes: Array.from({ length: 88 }, (_, i) => i + 21), velocityRange: [41, 84] }
+        });
+        await piano.load;
+        pianoInstrument = { ctx, piano };
+        pianoSampleBuffers = piano.buffers ? Object.keys(piano.buffers).length : 0;
+        const coverage = pianoSampleExpected ? pianoSampleBuffers / pianoSampleExpected : 0;
+        if (coverage >= 0.9) { audioMode = 'smplr'; pianoAudioPromise = null; return audioMode; }
+        /* Caricamento parziale: smplr risolve anche con buffer
+           mancanti. Usabile per le note presenti, ripiego per le
+           altre, e si riprova (la cache rende il retry rapido). */
+        audioMode = pianoSampleBuffers ? 'partial' : 'fallback';
+        lastErr = new Error('campioni incompleti ' + pianoSampleBuffers + '/' + pianoSampleExpected);
+      } catch (err) { lastErr = err; audioMode = pianoInstrument ? 'partial' : 'fallback'; }
+      if (attempt < 2) await new Promise(r => setTimeout(r, attempt === 0 ? 1500 : 4000));
     }
+    pianoAudioPromise = null; /* prossimo suono/online riprova */
     return audioMode;
   })();
   return pianoAudioPromise;
 }
+window.addEventListener('online', () => { warmPianoSamples(); if (audioMode !== 'smplr') initPianoAudio(); });
 
 /* Primo tocco dopo ritorno in primo piano: riattiva il contesto
    solo se una riproduzione e' in corso/in attesa. NON a ogni tocco:
@@ -1973,34 +2108,38 @@ document.addEventListener('pointerdown', () => {
   } catch (_) {}
 }, { capture: true });
 function triggerSound(midi, durationSec = 1.4, opts = {}) {
-  /* Suono immediato: campioni reali se pronti, altrimenti ripiego
-     subito (mai muto aspettando il caricamento). Se il contesto e'
-     sospeso/interrotto, le note NON vanno schedulate nel vuoto:
-     si attende resume() e si suona appena running. */
+  /* Solo azioni sonore esplicite chiamano qui: Play/Riprendi,
+     tasti pianola, ascolto esplicito. Navigazione/UI mai. */
   const ctxNow = ensureAudioCtxSync();
   initPianoAudio();
   const gainScale = Math.max(0.2, Math.min(1, Number(opts.gainScale) || 1));
   const playNow = () => {
-    if (audioMode === 'smplr' && pianoInstrument && midi >= 21 && midi <= 108) {
+    pianoSoundTriggers++;
+    const velocity = Math.max(45, Math.min(84, Math.round(84 * gainScale)));
+    if ((audioMode === 'smplr' || audioMode === 'partial') && pianoInstrument &&
+        midi >= 21 && midi <= 108 && sampleBufferFor(midi, velocity)) {
       try {
-        const velocity = Math.max(40, Math.round(86 * gainScale));
-        const stopFn = pianoInstrument.piano.start({ note: midi, velocity, duration: durationSec });
+        const stopFn = pianoInstrument.piano.start({ note: midi, velocity, duration: durationSec, decayTime: 0.16 });
+        pianoLastSoundSource = 'sample';
         if (typeof stopFn === 'function') {
-          const stopVoice = () => { try { stopFn(); } catch (_) {} unregisterVoice(midi, stopVoice); };
+          let stopped = false;
+          const stopVoice = (fadeSec = 0.14) => {
+            if (stopped) return; stopped = true;
+            try { stopFn(); } catch (_) {}
+            unregisterVoice(midi, stopVoice);
+          };
           registerVoice(midi, stopVoice);
-          setTimeout(() => unregisterVoice(midi, stopVoice), (durationSec + 0.2) * 1000);
+          setTimeout(() => unregisterVoice(midi, stopVoice), (durationSec + 0.45) * 1000);
         }
         return;
       } catch (_) {}
     }
+    pianoLastSoundSource = 'fallback';
     playFallbackTone(midi, durationSec, gainScale);
   };
   if (!ctxNow) return;
-  scheduleAudioRelease((durationSec + 0.35) * 1000);
+  scheduleAudioRelease((durationSec + 0.6) * 1000);
   if (ctxNow.state === 'running') { playNow(); return; }
-  /* Mai schedulare su contesto sospeso/interrotto: la nota partirebbe
-     in ritardo a raffica allo sblocco. Si suona solo appena running;
-     se entro 3s non si sblocca, la nota si scarta (niente eco stale). */
   const deadline = Date.now() + 3000;
   let done = false;
   const go = () => {
@@ -2071,7 +2210,7 @@ function renderAtlas(which) {
   </button>`).join('');
 
   document.querySelectorAll('[data-atlas-midi]').forEach(el => {
-    el.addEventListener('click', () => triggerSound(Number(el.dataset.atlasMidi), 1.0));
+    el.addEventListener('click', () => selectChordVisual([Number(el.dataset.atlasMidi)], 'atlante'));
   });
 }
 document.getElementById('trebleBtn').addEventListener('click', () => { renderAtlas('treble'); document.getElementById('trebleBtn').className = 'btn'; document.getElementById('bassBtn').className = 'btn secondary'; });
@@ -2200,8 +2339,8 @@ function buildKeyboard() {
     btn.dataset.midi = String(midi);
     btn.setAttribute('aria-label', `${info.fullName} (MIDI ${midi})`);
     btn.title = `${info.fullName} · MIDI ${midi}`;
-    btn.addEventListener('pointerdown', e => { e.preventDefault(); btn.dataset.touchedAt = String(Date.now()); selectAndPlay(midi, 'tastiera'); });
-    btn.addEventListener('click', () => { if (Date.now() - Number(btn.dataset.touchedAt || 0) > 600) selectAndPlay(midi, 'tastiera'); });
+    btn.addEventListener('pointerdown', e => { e.preventDefault(); if (Date.now() < pianoUiSilentUntil) return; btn.dataset.touchedAt = String(Date.now()); selectAndPlay(midi, 'tastiera'); });
+    btn.addEventListener('click', () => { if (Date.now() >= pianoUiSilentUntil && Date.now() - Number(btn.dataset.touchedAt || 0) > 600) selectAndPlay(midi, 'tastiera'); });
     keyboardEl.appendChild(btn);
     keyElementsByMidi.set(midi, btn);
   }
@@ -2488,7 +2627,7 @@ function renderInteractiveStaff() {
         stopStudyPlayback();
         activateStudyNote(col.studyIdx);
       } else {
-        selectAndPlayChord(col.midis, 'pentagramma', col.label);
+        selectChordVisual(col.midis, 'pentagramma', col.label);
       }
     };
     group.addEventListener('click', activate);
@@ -2534,12 +2673,17 @@ function updateSelectionUI(source, customLabel = null) {
   renderInteractiveStaff();
 }
 
-function selectAndPlayChord(midis, source = 'selezione', customLabel = null, durationSec = 1.4) {
+function selectChordVisual(midis, source = 'selezione', customLabel = null) {
   const all = (Array.isArray(midis) ? midis : [midis]).filter(m => Number.isFinite(m));
-  if (!all.length) return;
+  if (!all.length) return all;
   selectedMidi = all[0];
   selectedMidis = all;
   updateSelectionUI(source, customLabel);
+  return all;
+}
+function selectAndPlayChord(midis, source = 'selezione', customLabel = null, durationSec = 1.4) {
+  const all = selectChordVisual(midis, source, customLabel);
+  if (!all.length) return;
   /* Accordo e sovrapposizioni: guadagno per voce scalato, cosi'
      2/4/6 note non sono piu' forti (e distorte) di una sola. */
   const overlap = Math.max(0, activeVoices.size - all.length);
@@ -2700,7 +2844,7 @@ function renderChords(active = 0) {
   if (!choices || !detail) return;
   choices.innerHTML = CHORDS.map((c, i) => `<button type="button" data-chord="${i}" class="${i === active ? 'active' : ''}">${c.name}</button>`).join('');
   const chord = CHORDS[active];
-  detail.innerHTML = `<strong>${chord.notes.map(m => noteFromMidi(m).fullName).join(' · ')}</strong><br>Diteggiatura destra ${chord.fingers}, intorno al Do centrale. Tocca per ascoltarlo.`;
+  detail.innerHTML = `<strong>${chord.notes.map(m => noteFromMidi(m).fullName).join(' · ')}</strong><br>Diteggiatura destra ${chord.fingers}, intorno al Do centrale. Tocca un accordo per ascoltarlo.`;
   renderMiniKeys(document.getElementById('chordKeys'), chord.notes);
   choices.querySelectorAll('[data-chord]').forEach(b => b.addEventListener('click', () => {
     const c = CHORDS[Number(b.dataset.chord)];
@@ -2724,7 +2868,7 @@ document.getElementById('learnPrevMainBtn')?.addEventListener('click', () => nav
 document.getElementById('learnNextMainBtn')?.addEventListener('click', () => navigateStudyNote(1));
 document.getElementById('learnPlayMainBtn')?.addEventListener('click', () => {
   if (typeof getFilteredStudyEvents === 'function' && getFilteredStudyEvents().length) toggleStudyPlayback();
-  else selectAndPlayChord(selectedMidis.length ? selectedMidis : [selectedMidi], 'riproduci');
+  else selectChordVisual(selectedMidis.length ? selectedMidis : [selectedMidi], 'selezione');
 });
 
 // =========================================================================
@@ -4448,7 +4592,6 @@ scoreCanvas.addEventListener('click', e => {
   if (nearest) {
     currentScoreState.editingId = nearest.id;
     openNoteEditor(nearest);
-    triggerSound(nearest.midi, 0.95);
     drawOmrOverlayOnCanvas();
     refreshTranscriptionUI();
   }
@@ -5471,6 +5614,7 @@ async function generateNoteSheetPdf() {
   }
 }
 function closePdfPreview() {
+  try { stopAllSounds(0.14); } catch (_) {}
   if (pdfPreviewEl.hidden) return;
   pdfPreviewEl.hidden = true;
   pdfPreviewPagesEl.innerHTML = '';
@@ -5669,7 +5813,6 @@ document.getElementById('saveEditBtn').addEventListener('click', () => {
   note.midi = computeMidi(note.noteName, note.alter, note.octave);
   note.uncertain = false; note.handUncertain = false; note.durationUncertain = false;
   note.reason = 'Verificata manualmente';
-  triggerSound(note.midi, 1.0);
   drawOmrOverlayOnCanvas();
   refreshTranscriptionUI();
   persistLibrary();
@@ -5684,8 +5827,6 @@ document.getElementById('groupWithPrevBtn').addEventListener('click', () => {
   prev.chordGroup = sharedGroup;
   curr.chordGroup = sharedGroup;
   curr.measure = prev.measure;
-  triggerSound(prev.midi, 1.0, { gainScale: 0.71 });
-  triggerSound(curr.midi, 1.0, { gainScale: 0.71 });
   drawOmrOverlayOnCanvas();
   refreshTranscriptionUI();
   persistLibrary();
@@ -5738,7 +5879,6 @@ document.getElementById('addManualNoteBtn').addEventListener('click', () => {
   currentScoreState.notes.push(newNote);
   currentScoreState.editingId = newNote.id;
   openNoteEditor(newNote);
-  triggerSound(60, 0.9);
   refreshTranscriptionUI();
   persistLibrary();
 });
@@ -5990,7 +6130,7 @@ function studyNoteDurationsSec(ev, nextEv) {
     return Math.max(0.35, Math.min(6, sec));
   });
 }
-function activateStudyNote(idx) {
+function activateStudyNote(idx, opts = {}) {
   const events = getFilteredStudyEvents();
   if (!events.length) return;
   const safeIdx = Math.max(0, Math.min(events.length - 1, idx));
@@ -6018,7 +6158,13 @@ function activateStudyNote(idx) {
   renderStudyChips(safeIdx);
 
   const midis = ev.notes.map(n => n.midi);
-  selectAndPlayChord(midis, `spartito (${handDesc})`, ev.label, studyNoteDurationsSec(ev, events[safeIdx + 1]));
+  /* Navigazione/selezione silenziosa di default: suona solo il
+     passo di riproduzione Play/Riprendi (audition esplicita). */
+  if (opts.audition === true) {
+    selectAndPlayChord(midis, `spartito (${handDesc})`, ev.label, studyNoteDurationsSec(ev, events[safeIdx + 1]));
+  } else {
+    selectChordVisual(midis, `spartito (${handDesc})`, ev.label);
+  }
 }
 
 sendToLearnBtn.addEventListener('click', () => {
@@ -6202,7 +6348,7 @@ async function startStudyPlayback() {
     }
     metronomeStep = { pos: beatPos, measurePos, beatsPerMeasure, durationBeats: beats, bpm };
     scheduleMetronomeClicks(beatPos, beatPos + beats, measurePos, beatsPerMeasure, bpm);
-    activateStudyNote(studyIndex);
+    activateStudyNote(studyIndex, { audition: true });
     studyIndex += 1;
     studyStepDeadline = Date.now() + stepMs;
     studyPlaybackTimer = setTimeout(scheduleStep, stepMs);
@@ -6215,7 +6361,7 @@ async function startStudyPlayback() {
 document.getElementById('playScoreSeqBtn').addEventListener('click', toggleStudyPlayback);
 /* Solo lettura, per verifiche automatiche. */
 window.__pianoDebug={scoreTpqn,studyNoteDurationsSec,getFilteredStudyEvents,effectiveBpmAt,getState:()=>currentScoreState,getLibrary:()=>savedLibrary,
-  audioLevels:()=>({master:0.78,ceiling:0.89,limiterThreshold:-3,sampleVolume:76,baseVelocity:86,fallbackGain:0.18,metronomeAccent:0.22,metronome:0.15,chordScale:n=>1/Math.sqrt(n)}),saveState:()=>({dirty:pianoSaveDirty,localSaved:pianoLocalSaved,status:document.getElementById('pianoSaveStatus')?.textContent||'',library:savedLibrary.map(r=>r.id)}),audioState:()=>({ctx:sharedAudioCtx?sharedAudioCtx.state:null,voicesList:[...activeVoiceByMidi.keys()],session:navigator.audioSession?navigator.audioSession.type:null,
+  audioLevels:()=>({master:0.78,ceiling:0.89,limiterThreshold:-3,sampleVolume:76,baseVelocity:86,fallbackGain:0.18,metronomeAccent:0.22,metronome:0.15,chordScale:n=>1/Math.sqrt(n)}),saveState:()=>({dirty:pianoSaveDirty,localSaved:pianoLocalSaved,status:document.getElementById('pianoSaveStatus')?.textContent||'',library:savedLibrary.map(r=>r.id)}),audioState:()=>({ctx:sharedAudioCtx?sharedAudioCtx.state:null,mode:audioMode,buffers:pianoSampleBuffers,expected:pianoSampleExpected,warm:pianoWarmState,triggers:pianoSoundTriggers,lastSource:pianoLastSoundSource,voicesList:[...activeVoiceByMidi.keys()],session:navigator.audioSession?navigator.audioSession.type:null,
     media:navigator.mediaSession?navigator.mediaSession.playbackState:null,state:studyPlaybackState,index:studyIndex,voices:activeVoices.size})};
 (function staffSwipe() {
   const stage = document.querySelector('#learn .staff-stage');
@@ -6554,14 +6700,30 @@ window.addEventListener('message', (e) => {
 });
 try { if (window.parent !== window) window.parent.postMessage({ type: 'taccuino-piano-ready', user: window.__pianoUser }, location.origin); } catch (_) {}
 updateSelectionUI('iniziale');
-/* Campioni scaricati in anticipo in idle (su LTE ci mettono minuti:
-   non devono far aspettare Suona); il contesto si sblocca al gesto
-   e finche' non sono pronti suona il ripiego. */
-(function(){function go(){ensureAudioCtxSync();initPianoAudio();}
-['pointerdown','keydown','touchstart'].forEach(function(ev){window.addEventListener(ev,go,{passive:true});});
-/* Idle: solo modulo in cache, MAI contesto audio fuori dal gesto. */
-const idle = window.requestIdleCallback || (cb => setTimeout(cb, 1200));
-idle(() => { try { preloadPianoModule().catch(() => {}); } catch (_) {} }, { timeout: 3000 });})();
+/* Campioni reali pronti senza suoni UI: all'ingresso in Piano
+   si riscalda la cache dei campioni (niente contesto fuori dal
+   gesto, niente sessione media); al primo tocco in Piano si
+   decodificano in anticipo, cosi' Play/tasti usano i campioni
+   veri e non il ripiego. Nessun pulsante UI fa partire note. */
+(function(){
+  const idle = window.requestIdleCallback || (cb => setTimeout(cb, 1200));
+  idle(() => { try { preloadPianoModule().catch(() => {}); } catch (_) {} }, { timeout: 3000 });
+  try {
+    const app = document.querySelector('.app');
+    if (app && window.IntersectionObserver) {
+      const io = new IntersectionObserver(entries => {
+        if (entries.some(e => e.isIntersecting)) { warmPianoSamples(); try { initPianoAudio(); } catch (_) {} }
+      }, { threshold: 0.05 });
+      io.observe(app);
+    }
+  } catch (_) {}
+  let gestured = false;
+  const go = () => {
+    warmPianoSamples();
+    if (!gestured) { gestured = true; try { initPianoAudio(); } catch (_) {} }
+  };
+  ['pointerdown','keydown','touchstart'].forEach(ev => window.addEventListener(ev, go, { passive: true }));
+})();
 </script>
 </body>
 </html>
