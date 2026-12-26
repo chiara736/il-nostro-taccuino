@@ -1779,7 +1779,37 @@ let audioMode = 'loading';
    sincrono. Crearlo in idle (fuori dal gesto) lo lascia 'suspended' e
    resume() dopo un await non lo sblocca piu': note mute. */
 let sharedAudioCtx = null, audioUnlocked = false, masterGain = null, silentLoop = null;
+let masterGateGain = null, audioGateTarget = 0, audioGateReadyAt = 0;
+let audioSessionSwitches = 0, audioContextSuspends = 0, audioUnlockBuffers = 0;
 let audioReleaseSessionTimer = null;
+function setAudioSessionType(type) {
+  try {
+    if (!navigator.audioSession || navigator.audioSession.type === type) return;
+    navigator.audioSession.type = type;
+    audioSessionSwitches++;
+  } catch (_) {}
+}
+function rampAudioGate(target, seconds) {
+  audioGateTarget = target;
+  if (!sharedAudioCtx || !masterGateGain) return;
+  const now = sharedAudioCtx.currentTime;
+  const dur = Math.max(0.03, seconds || 0.08);
+  try {
+    const g = masterGateGain.gain;
+    if (typeof g.cancelAndHoldAtTime === 'function') {
+      g.cancelAndHoldAtTime(now);
+      g.linearRampToValueAtTime(target, now + dur);
+    } else {
+      g.cancelScheduledValues(now);
+      g.setTargetAtTime(target, now, dur / 3);
+    }
+  } catch (_) {}
+  audioGateReadyAt = target > 0 ? Date.now() + Math.round(dur * 1000) : 0;
+}
+async function waitAudioGateOpen() {
+  const wait = audioGateReadyAt - Date.now();
+  if (wait > 0) await new Promise(r => setTimeout(r, wait));
+}
 function ensureMaster(ctx) {
   if (masterGain) return masterGain;
   /* Gain staging anti-clipping: prima master 1.7 + campioni a
@@ -1795,21 +1825,27 @@ function ensureMaster(ctx) {
   limiter.attack.value = 0.001; limiter.release.value = 0.12;
   const ceiling = ctx.createGain(); ceiling.gain.value = 0.89;
   masterGain = ctx.createGain(); masterGain.gain.value = 0.78;
+  /* Cancello finale anti-pop: chiuso a riposo, aperto/chiuso con
+     rampa quando la sessione iOS cambia stato. Il cambio
+     playback<->auto e suspend/resume a cancello aperto faceva il
+     piccolo click metallico al clic Play/Pausa, distinto dalle
+     note dello spartito. */
+  masterGateGain = ctx.createGain(); masterGateGain.gain.value = audioGateTarget;
   masterGain.connect(comp); comp.connect(limiter);
-  limiter.connect(ceiling); ceiling.connect(ctx.destination);
+  limiter.connect(ceiling); ceiling.connect(masterGateGain);
+  masterGateGain.connect(ctx.destination);
   return masterGain;
 }
 function ensureAudioCtxSync(opts = {}) {
-  cancelAudioRelease();
+  if (opts.activateSession !== false) cancelAudioRelease();
   /* audioSession playback solo quando un suono sta per partire:
      impostarla a ogni tocco UI teneva vivo il lettore in blocco. */
-  if (opts.activateSession !== false) {
-    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (_) {}
-  }
+  if (opts.activateSession !== false) setAudioSessionType('playback');
   const AudioCtx = window.AudioContext || window.webkitAudioContext;
   if (!AudioCtx) return null;
   if (sharedAudioCtx && sharedAudioCtx.state === 'closed') {
-    sharedAudioCtx = null; masterGain = null; audioUnlocked = false;
+    sharedAudioCtx = null; masterGain = null; masterGateGain = null;
+    audioGateTarget = 0; audioGateReadyAt = 0; audioUnlocked = false;
     pianoInstrument = null; audioMode = 'loading'; pianoAudioPromise = null;
   }
   if (!sharedAudioCtx) {
@@ -1826,16 +1862,19 @@ function ensureAudioCtxSync(opts = {}) {
     try { sharedAudioCtx.resume(); } catch (_) {}
   }
   ensureMaster(sharedAudioCtx);
+  if (opts.activateSession !== false && audioGateTarget !== 1) rampAudioGate(1, 0.09);
   if (sharedAudioCtx.state === 'running') audioUnlocked = true;
-  if (!audioUnlocked) {
-    /* Niente loop HTML silenzioso: su iOS puo' interrompere WebAudio
-       (contesto 'interrupted', note mute finche' non riparte da solo).
-       Canale media via audioSession playback + buffer silenzioso nel
-       gesto, ripetuto finche' il contesto non e' davvero running. */
+  if (!audioUnlocked && opts.activateSession !== false) {
+    /* Sblocco iOS nel gesto, ma mai un buffer collegato diretto
+       all'uscita: passa da guadagno zero e dal cancello in rampa,
+       cosi' il risveglio della sessione non aggiunge un pop alla
+       prima nota. */
     try {
-      const buf = sharedAudioCtx.createBuffer(1, 1, 22050);
+      const buf = sharedAudioCtx.createBuffer(1, 128, sharedAudioCtx.sampleRate);
       const src = sharedAudioCtx.createBufferSource(); src.buffer = buf;
-      src.connect(sharedAudioCtx.destination); src.start(0);
+      const zero = sharedAudioCtx.createGain(); zero.gain.value = 0;
+      src.connect(zero); zero.connect(masterGateGain); src.start(0);
+      audioUnlockBuffers++;
     } catch (_) {}
   }
   return sharedAudioCtx;
@@ -1861,23 +1900,26 @@ function cancelAudioRelease() {
   if (audioReleaseSessionTimer) { clearTimeout(audioReleaseSessionTimer); audioReleaseSessionTimer = null; }
 }
 function releaseAudioSession() {
-  /* Chiusura morbida: prima fade delle voci (80-180ms), poi
-     sessione auto + suspend. Sospendere subito troncava la
-     waveform (taglio/pop) e teneva il lettore in blocco se
-     non si chiudeva affatto: qui si chiude, ma dopo il fade. */
+  /* Chiusura morbida e in due tempi: le voci sfumano e il cancello
+     finale si chiude in 180ms; solo a cancello chiuso la sessione
+     torna auto e il contesto si sospende. Prima sessione/suspend
+     cambiavano a uscita aperta al clic Pausa/Stop/X: era il
+     piccolo suono metallico del pulsante, non una nota. */
   clearMediaSession();
   cancelAudioRelease();
+  rampAudioGate(0, 0.18);
   audioReleaseSessionTimer = setTimeout(() => {
     audioReleaseSessionTimer = null;
     let playing = false;
     try { playing = studyPlaybackState === 'playing'; } catch (_) {}
     if (playing || activeVoices.size) return;
-    try { if (navigator.audioSession) navigator.audioSession.type = 'auto'; } catch (_) {}
+    setAudioSessionType('auto');
     audioUnlocked = false;
     if (sharedAudioCtx && sharedAudioCtx.state === 'running') {
+      audioContextSuspends++;
       try { sharedAudioCtx.suspend().catch(() => {}); } catch (_) {}
     }
-  }, 220);
+  }, 340);
 }
 /* Nota singola/tasto: a fine suono, se non sta suonando Impara,
    la sessione si chiude da sola (niente lettore in blocco). */
@@ -2125,7 +2167,11 @@ function triggerSound(midi, durationSec = 1.4, opts = {}) {
           let stopped = false;
           const stopVoice = (fadeSec = 0.14) => {
             if (stopped) return; stopped = true;
-            try { stopFn(); } catch (_) {}
+            /* Tempo esplicito appena dopo l'attacco: smplr con
+               stop() senza tempo puo' troncare subito se il clic
+               Pausa cade nello stesso istante audio della nota;
+               con un tempo futuro applica sempre il decay/fade. */
+            try { stopFn(ctxNow.currentTime + 0.002); } catch (_) {}
             unregisterVoice(midi, stopVoice);
           };
           registerVoice(midi, stopVoice);
@@ -2674,7 +2720,7 @@ function updateSelectionUI(source, customLabel = null) {
 }
 
 function selectChordVisual(midis, source = 'selezione', customLabel = null) {
-  const all = (Array.isArray(midis) ? midis : [midis]).filter(m => Number.isFinite(m));
+  const all = [...new Set((Array.isArray(midis) ? midis : [midis]).filter(m => Number.isFinite(m)))];
   if (!all.length) return all;
   selectedMidi = all[0];
   selectedMidis = all;
@@ -2682,13 +2728,23 @@ function selectChordVisual(midis, source = 'selezione', customLabel = null) {
   return all;
 }
 function selectAndPlayChord(midis, source = 'selezione', customLabel = null, durationSec = 1.4) {
-  const all = selectChordVisual(midis, source, customLabel);
+  /* Stessa altezza presente in entrambe le mani = una sola voce:
+     due campioni identici in fase facevano un attacco metallico
+     doppio, soprattutto sulla prima nota dopo Play. Durata: la
+     piu' lunga tra le occorrenze, legato invariato. */
+  const byMidi = new Map();
+  (Array.isArray(midis) ? midis : [midis]).forEach((m, i) => {
+    if (!Number.isFinite(m)) return;
+    const dur = Array.isArray(durationSec) ? (durationSec[i] || 1.15) : durationSec;
+    byMidi.set(m, Math.max(byMidi.get(m) || 0, dur));
+  });
+  const all = selectChordVisual([...byMidi.keys()], source, customLabel);
   if (!all.length) return;
   /* Accordo e sovrapposizioni: guadagno per voce scalato, cosi'
      2/4/6 note non sono piu' forti (e distorte) di una sola. */
   const overlap = Math.max(0, activeVoices.size - all.length);
   const gainScale = 1 / Math.sqrt(all.length + overlap * 0.35);
-  all.forEach((m, i) => triggerSound(m, Array.isArray(durationSec) ? (durationSec[i] || 1.15) : durationSec, { gainScale }));
+  all.forEach(m => triggerSound(m, byMidi.get(m), { gainScale }));
 }
 
 function selectAndPlay(midi, source = 'selezione', customLabel = null, durationSec = 1.4) {
@@ -5989,6 +6045,8 @@ async function resumeStudyPlayback() {
     }
   }
   if (gen !== studyPlaybackGen || studyPlaybackState !== 'playing') return;
+  await waitAudioGateOpen();
+  if (gen !== studyPlaybackGen || studyPlaybackState !== 'playing') return;
   studyStartPending = false;
   studyStepDeadline = Date.now() + wait;
   updatePlayButtons();
@@ -6218,23 +6276,48 @@ document.getElementById('loopSetBBtn')?.addEventListener('click', () => { loopRa
    udibile attraverso il master, accento sul primo battito della battuta,
    timer cancellati a pausa/stop e ripresi al Riprendi. */
 let metronomeTimers = [];
+let metronomeVoices = new Set();
+let metronomeTriggers = 0;
 let metronomeStep = null; // {pos, measurePos, beatsPerMeasure, durationBeats, bpm}
 function clearMetronomeTimers() {
   metronomeTimers.forEach(t => clearTimeout(t));
   metronomeTimers = [];
+  /* Anche il click gia' partito si spegne in dissolvenza:
+     Pausa/Stop non devono lasciare un click metallico isolato. */
+  metronomeVoices.forEach(stop => { try { stop(); } catch (_) {} });
+  metronomeVoices.clear();
 }
 function metronomeClick(accent) {
   try {
+    if (studyPlaybackState !== 'playing' ||
+        !document.getElementById('metronomeToggle')?.checked) return;
     const ctx = ensureAudioCtxSync();
     if (!ctx || ctx.state !== 'running') return;
+    metronomeTriggers++;
     const now = ctx.currentTime;
     const osc = ctx.createOscillator(), gain = ctx.createGain();
     osc.type = 'sine';
     osc.frequency.value = accent ? 2093 : 1568;
-    gain.gain.setValueAtTime(accent ? .22 : .15, now);
+    /* Attacco in rampa, mai gradino da zero a pieno volume:
+       il gradino era un click metallico anche col metronomo. */
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(accent ? .22 : .15, now + .006);
     gain.gain.exponentialRampToValueAtTime(.001, now + .07);
     osc.connect(gain); gain.connect(ensureMaster(ctx));
-    osc.start(now); osc.stop(now + .08);
+    let stopped = false;
+    const stop = () => {
+      if (stopped) return; stopped = true;
+      try {
+        const t = ctx.currentTime;
+        gain.gain.cancelScheduledValues(t);
+        gain.gain.setTargetAtTime(0.0001, t, 0.012);
+        osc.stop(t + 0.045);
+      } catch (_) {}
+      metronomeVoices.delete(stop);
+    };
+    metronomeVoices.add(stop);
+    osc.onended = () => metronomeVoices.delete(stop);
+    osc.start(now); osc.stop(now + .09);
   } catch (_) {}
 }
 function scheduleMetronomeClicks(fromPos, endPos, measurePosAtFrom, beatsPerMeasure, bpm) {
@@ -6285,6 +6368,11 @@ async function startStudyPlayback() {
       await new Promise(r => setTimeout(r, 300));
     }
   }
+  if (gen !== studyPlaybackGen || studyPlaybackState !== 'playing') return;
+  /* Cancello anti-pop completamente aperto prima della prima
+     nota: nessun click di sessione sopra/prima dello spartito,
+     e la prima nota parte una sola volta a volume pieno. */
+  await waitAudioGateOpen();
   if (gen !== studyPlaybackGen || studyPlaybackState !== 'playing') return;
   studyStartPending = false;
   updatePlayButtons();
@@ -6362,7 +6450,9 @@ document.getElementById('playScoreSeqBtn').addEventListener('click', toggleStudy
 /* Solo lettura, per verifiche automatiche. */
 window.__pianoDebug={scoreTpqn,studyNoteDurationsSec,getFilteredStudyEvents,effectiveBpmAt,getState:()=>currentScoreState,getLibrary:()=>savedLibrary,
   audioLevels:()=>({master:0.78,ceiling:0.89,limiterThreshold:-3,sampleVolume:76,baseVelocity:86,fallbackGain:0.18,metronomeAccent:0.22,metronome:0.15,chordScale:n=>1/Math.sqrt(n)}),saveState:()=>({dirty:pianoSaveDirty,localSaved:pianoLocalSaved,status:document.getElementById('pianoSaveStatus')?.textContent||'',library:savedLibrary.map(r=>r.id)}),audioState:()=>({ctx:sharedAudioCtx?sharedAudioCtx.state:null,mode:audioMode,buffers:pianoSampleBuffers,expected:pianoSampleExpected,warm:pianoWarmState,triggers:pianoSoundTriggers,lastSource:pianoLastSoundSource,voicesList:[...activeVoiceByMidi.keys()],session:navigator.audioSession?navigator.audioSession.type:null,
-    media:navigator.mediaSession?navigator.mediaSession.playbackState:null,state:studyPlaybackState,index:studyIndex,voices:activeVoices.size})};
+    media:navigator.mediaSession?navigator.mediaSession.playbackState:null,state:studyPlaybackState,index:studyIndex,voices:activeVoices.size,
+    gate:masterGateGain?masterGateGain.gain.value:null,gateTarget:audioGateTarget,sessionSwitches:audioSessionSwitches,
+    contextSuspends:audioContextSuspends,unlockBuffers:audioUnlockBuffers,metronomeTriggers,metronomeVoices:metronomeVoices.size})};
 (function staffSwipe() {
   const stage = document.querySelector('#learn .staff-stage');
   if (!stage) return;
