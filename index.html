@@ -5383,6 +5383,14 @@ body[data-view="piano"] .hero-card,body[data-view="piano"] #todayCard,body[data-
     .gym-today-done-tag{display:inline-block;background:rgba(247,243,234,.18);
       color:#f7f3ea;border:1px solid rgba(247,243,234,.35);border-radius:999px;
       padding:2px 9px;font-size:11.5px;font-weight:700}
+    /* Riposo domenica/fuori orario: solo la parola, orari mai in vista */
+    .gym-week-pill.is-sunday{opacity:.55}
+    .gym-today-card.is-rest .gym-today-name{margin-bottom:4px}
+    .gym-rest-next{position:relative;z-index:1;color:#cfe0c8;font-size:14px}
+    .gym-next-badge{background:transparent;color:var(--ink-muted);
+      border:1px solid var(--border);font-weight:600}
+    .gym-next-badge .gym-today-dot{display:none}
+    body[data-theme="dark"] .gym-next-badge{background:transparent;color:#b9cdb2;border-color:#496653}
 
     /* 16 Peso toccabile senza nessun segno visivo sulla scheda */
     .gym-weight-tap{background:none;border:0;padding:2px 0;margin:0;font:inherit;
@@ -15766,7 +15774,18 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
     }
 
     setInterval(updateBirthdayCountdowns, 60 * 1000);
-    setInterval(() => { if (currentUser) renderTodayCard(); }, 60 * 1000);
+    let lastGymRestKey = "";
+    setInterval(() => {
+      if (!currentUser) return;
+      renderTodayCard();
+      const summary = getOwnWeekWorkoutSummary();
+      const rest = getGymScheduleState(summary);
+      const key = `${getTodayIsoKey()}|${rest.isRest}|${summary.trainedToday}|${summary.trainedCount}`;
+      if (lastGymRestKey && key !== lastGymRestKey && currentView === "workouts") {
+        refreshWorkoutsWidgetOnly();
+      }
+      lastGymRestKey = key;
+    }, 30 * 1000);
     setInterval(() => {
       if (!currentUser) {
         lastAutomaticDateKey = "";
@@ -18722,13 +18741,42 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       };
     }
 
-    function getRomeNowMinutes() {
+    function getRomeNowMinutes(date = new Date()) {
       const parts = new Intl.DateTimeFormat("it-IT", {
         timeZone: APP_TIMEZONE, hour: "2-digit", minute: "2-digit", hour12: false
-      }).formatToParts(new Date());
+      }).formatToParts(date);
       const hh = Number(parts.find((x) => x.type === "hour")?.value || 0) % 24;
       const mm = Number(parts.find((x) => x.type === "minute")?.value || 0);
       return hh * 60 + mm;
+    }
+
+    /* Orari palestra: solo logica interna, mai mostrati in interfaccia.
+       Domenica riposo tutto il giorno; negli altri giorni la scheda resta
+       proponibile prima e durante l'apertura, poi diventa Riposo.
+       Confine di chiusura escluso. La rotazione settimanale non cambia:
+       sabato sera/domenica la prossima scheda è la prima di lunedì. */
+    function getGymScheduleState(summary, date = new Date()) {
+      const jsDay = getRomeMidnightDate(date).getDay();
+      const closingByJsDay = { 1: 22 * 60 + 30, 2: 22 * 60 + 30,
+        3: 22 * 60 + 30, 4: 22 * 60 + 30, 5: 22 * 60 + 30, 6: 18 * 60 };
+      const afterClose = jsDay === 0 || getRomeNowMinutes(date) >= closingByJsDay[jsDay];
+      const sheetCount = summary?.sheetDays?.length || 0;
+      const weekComplete = sheetCount > 0 && summary.trainedCount >= summary.total;
+      const isRest = Boolean(sheetCount && !summary.trainedToday && (afterClose || weekComplete));
+      let nextDayIndex = -1;
+      let nextSheetIdx = -1;
+      if (isRest) {
+        if (weekComplete || jsDay === 0 || jsDay === 6) {
+          nextDayIndex = 0;
+          nextSheetIdx = 0;
+        } else {
+          nextDayIndex = jsDay;
+          nextSheetIdx = summary.trainedCount % sheetCount;
+        }
+      }
+      const nextDay = nextDayIndex >= 0 ? WEEK_DAYS[nextDayIndex] : null;
+      return { isRest, afterClose, weekComplete, nextDay, nextSheetIdx,
+        nextDayLabel: nextDay ? nextDay.full.toLowerCase() : "" };
     }
 
     /* Riquadro Oggi (modifica 7): sotto la dedica, solo dati di chi guarda,
@@ -18775,6 +18823,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       }
 
       const summary = getOwnWeekWorkoutSummary();
+      const gymState = getGymScheduleState(summary);
       let workoutMain = "";
       let workoutSub = "";
       if (!summary.sheetDays.length) {
@@ -18788,9 +18837,10 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
           ? doneName.split(":").slice(1).join(":").trim() : doneName;
         workoutMain = "Allenamento fatto";
         workoutSub = shortName;
-      } else if (summary.trainedCount >= summary.total) {
+      } else if (gymState.isRest) {
         workoutMain = "Riposo";
-        workoutSub = "settimana completa";
+        workoutSub = gymState.nextDayLabel
+          ? `prossima scheda ${gymState.nextDayLabel}` : "";
       } else {
         const todayIdx = summary.trainedCount % summary.sheetDays.length;
         workoutMain = cleanSheetDayName(summary.sheetDays[todayIdx].name);
@@ -18837,11 +18887,12 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         const hasFocusText = Boolean(currentUser === "chiara" ? chiaraRec.focus : samuRec.focus);
         const isToday = wd.isoKey === todayIso;
         const isSelected = wd.isoKey === gymSelectedDateKey;
+        const isSunday = wd.key === "dom";
 
         return `
           <button
             type="button"
-            class="gym-week-pill ${isToday ? "is-today" : ""} ${isSelected ? "active" : ""}"
+            class="gym-week-pill ${isToday ? "is-today" : ""} ${isSelected ? "active" : ""} ${isSunday ? "is-sunday" : ""}"
             data-gym-date="${wd.isoKey}"
             title="${escapeAttr(wd.full)} ${wd.dayNum}"
           >
@@ -18850,7 +18901,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
               ${hasFocusText ? `<span class="gym-detail-dot"></span>` : ""}
             </div>
             <div class="gym-week-day-num">${wd.dayNum}</div>
-            ${isToday ? `<div class="gym-week-oggi">Oggi</div>` : ""}
+            ${isToday && !isSunday ? `<div class="gym-week-oggi">Oggi</div>` : ""}
             <div class="gym-dots-row">
               ${chiaraRec.trained ? `<span class="gym-dot chiara" title="Chia"></span>` : ""}
               ${samuRec.trained ? `<span class="gym-dot samuele" title="Samu"></span>` : ""}
@@ -18875,6 +18926,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         : -1;
       const todaySheet = todaySheetIdx >= 0 ? sheetDays[todaySheetIdx] : null;
       const todaySheetLetter = todaySheet ? String.fromCharCode(65 + (todaySheetIdx % 26)) : "";
+      const gymState = getGymScheduleState(weekSummary);
 
       const workoutBlocks = {
         week: `
@@ -18905,7 +18957,12 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
           ${renderWorkoutDetailPanelHtml(gymSelectedDateKey)}
         </div>
         </section>`,
-        today: todaySheet ? `
+        today: gymState.isRest ? `
+        <section class="gym-today-card is-rest" data-block="today" aria-label="Riposo">
+          <div class="gym-today-top"><div class="gym-today-kicker">Oggi</div></div>
+          <div class="gym-today-name">Riposo</div>
+          ${gymState.nextDayLabel ? `<div class="gym-rest-next">Prossima scheda ${escapeHtml(gymState.nextDayLabel)}</div>` : ""}
+        </section>` : todaySheet ? `
         <section class="gym-today-card ${trainedToday ? "is-done" : ""}" data-block="today" aria-label="${trainedToday ? "Scheda fatta oggi" : "Scheda di oggi"}">
           <div class="gym-today-top"><div class="gym-today-kicker">${trainedToday ? "Scheda fatta oggi ✓" : "Scheda di oggi"}</div><span class="gym-today-count">☰ ${todaySheet.exercises.length} esercizi</span></div>
           <div class="gym-today-name">${escapeHtml(todaySheet.name.replace(/^Scheda [A-Z] · /, ""))}</div>
@@ -18937,7 +18994,10 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
                 <span class="gym-sheet-row-name">${escapeHtml(day.name.replace(/^Scheda [A-Z] · /, ""))}</span>
                 <span class="gym-sheet-row-meta">${day.exercises.length} ${day.exercises.length === 1 ? "esercizio" : "esercizi"}</span>
               </span>
-              ${idx === todaySheetIdx ? `<span class="gym-today-badge"><span class="gym-today-dot"></span>${trainedToday ? "Fatta oggi" : "Oggi"}</span>` : ""}
+              ${gymState.isRest
+                ? (idx === gymState.nextSheetIdx && gymState.nextDay
+                  ? `<span class="gym-today-badge gym-next-badge">${escapeHtml(gymState.nextDay.full)}</span>` : "")
+                : (idx === todaySheetIdx ? `<span class="gym-today-badge"><span class="gym-today-dot"></span>${trainedToday ? "Fatta oggi" : "Oggi"}</span>` : "")}
               <span class="gym-sheet-chevron" aria-hidden="true">›</span>
             </button>`).join("")}</div>`
           : `<div class="empty-state">Nessuna scheda ancora. Tocca “Vedi tutte” per crearla.</div>`}
