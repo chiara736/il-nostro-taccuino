@@ -952,6 +952,49 @@ html[data-theme="dark"] #scoreWorkspace .pdf-staff-row{background:#fffefa;border
 @media(max-width:380px){#scoreWorkspace .pdf-page-line{font-size:14px}#scoreWorkspace #pdfBoxDownloadBtn,#scoreWorkspace #sendToLearnBtn{padding:11px 16px;font-size:14.5px}}
 @media print{#scoreWorkspace>.card{background:#fff!important;border:0;padding:0;color:#111}#scoreWorkspace .pdf-sheet-box{margin-top:0}#scoreWorkspace .pdf-rows-container{background:#fff;padding:0}}
 
+
+/* v116 pentagramma Impara a schermo intero: overlay in-app
+   (fallback iPhone PWA), ruotabile portrait/landscape, controlli
+   sempre visibili. Il riquadro bianco vero viene spostato
+   nell'overlay e poi rimesso al suo posto: stessa nota/stato. */
+#learn .staff-stage{position:relative}
+.staff-expand-btn{position:absolute;top:8px;right:8px;z-index:3;display:inline-flex;align-items:center;gap:6px;border:1px solid #c9d6bd;background:rgba(255,250,241,.94);color:#1e4634;border-radius:999px;padding:7px 11px;min-height:36px;font-size:12px;font-weight:700;cursor:pointer;box-shadow:0 4px 14px rgba(30,70,52,.14);touch-action:manipulation}
+.staff-expand-btn svg{width:15px;height:15px;flex:0 0 auto}
+.staff-expand-btn:active{background:#eef3e4}
+.staff-fullscreen{position:fixed;inset:0;z-index:130;display:flex;flex-direction:column;box-sizing:border-box;background:#173528;color:#fdf6ea;padding:calc(8px + env(safe-area-inset-top,0px)) calc(10px + env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) calc(10px + env(safe-area-inset-left,0px));overflow:hidden;overscroll-behavior:none;touch-action:manipulation}
+.staff-fullscreen[hidden]{display:none!important}
+html[data-theme="light"] .staff-fullscreen{background:#1e4634}
+.staff-fs-head{flex:0 0 auto;display:flex;align-items:center;gap:12px;min-height:48px;padding:0 2px 8px}
+.staff-fs-title{flex:1 1 auto;min-width:0}
+.staff-fs-title strong{display:block;font-family:Georgia,'Times New Roman',serif;font-size:20px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.staff-fs-title span{display:block;font-size:12.5px;color:#cfe0cb;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.staff-fs-close{flex:0 0 auto;width:44px;height:44px;border-radius:50%;border:1.5px solid rgba(224,163,126,.9);background:transparent;color:#fdf6ea;font-size:17px;cursor:pointer;touch-action:manipulation}
+.staff-fs-slot{flex:1 1 auto;min-height:0;display:flex;position:relative;container-type:size;align-items:center;justify-content:center}
+.staff-fullscreen .staff-stage{flex:0 1 auto;min-width:0;min-height:0;width:min(100cqw,calc(100cqh*var(--staff-ratio,1.65)));height:auto;aspect-ratio:var(--staff-ratio,1.65);margin:auto;background:#fffefa;border-radius:18px;padding:8px;overflow:hidden;display:flex;touch-action:none}
+.staff-fs-rotate{flex:0 0 auto;width:44px;height:44px;border-radius:50%;border:1.5px solid rgba(207,224,203,.75);background:transparent;color:#fdf6ea;font-size:20px;cursor:pointer;touch-action:manipulation}
+.staff-fullscreen.staff-fs-rotated .staff-stage{position:absolute;left:50%;top:50%;width:min(100cqh,calc(100cqw*var(--staff-ratio,1.65)));transform:translate(-50%,-50%) rotate(90deg)}
+.staff-fullscreen #interactiveStaffSvg{width:100%;height:100%;max-width:100%;max-height:100%;display:block;aspect-ratio:auto}
+.staff-fullscreen .staff-expand-btn{display:none!important}
+.staff-fs-controls{flex:0 0 auto;display:flex;justify-content:center;align-items:center;gap:10px;padding-top:10px}
+.staff-fs-controls button{border:0;border-radius:999px;background:#2c5a41;color:#fdf6ea;padding:12px 22px;min-height:48px;font-size:15px;font-weight:700;cursor:pointer;touch-action:manipulation}
+.staff-fs-controls button:active{background:#35684d}
+.staff-fs-controls #staffFsPlayBtn{background:#c97b5a;color:#fffaf1;min-width:138px}
+.staff-fs-controls #staffFsPlayBtn:active{background:#b96f4e}
+body.staff-fullscreen-open{overflow:hidden!important;overscroll-behavior:none}
+body.staff-fullscreen-open .app{overflow:hidden!important}
+@media (orientation:landscape) and (max-height:520px){
+  .staff-fullscreen{padding-top:calc(4px + env(safe-area-inset-top,0px));padding-bottom:calc(6px + env(safe-area-inset-bottom,0px))}
+  .staff-fs-head{min-height:40px;padding-bottom:5px}
+  .staff-fs-title strong{font-size:17px}
+  .staff-fs-title span{display:inline;margin-left:10px}
+  .staff-fs-close{width:40px;height:40px}
+  .staff-fs-rotate{display:none}
+  .staff-fullscreen .staff-stage{border-radius:14px;padding:4px 8px}
+  .staff-fs-controls{padding-top:7px;gap:12px}
+  .staff-fs-controls button{min-height:44px;padding:10px 24px}
+}
+@media print{.staff-fullscreen,.staff-expand-btn{display:none!important}}
+
 /* v110 anteprima PDF interna: niente visualizzatore esterno iOS
    (doc.save sostituiva la pagina e la X ricaricava Piano in
    Panoramica). Pagine bianche scorrevoli dentro l'app, unica X
@@ -1352,7 +1395,8 @@ html[data-theme="light"] .pdf-preview-status{color:#e8dcc8}
           <div class="selected-meta" id="selectedRangeHint"></div>
         </div>
 
-        <div class="staff-stage">
+        <div class="staff-stage" id="learnStaffStage">
+          <button class="staff-expand-btn" id="staffFullscreenBtn" type="button" aria-label="Pentagramma a schermo intero" title="Schermo intero"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg><span>Schermo intero</span></button>
           <svg id="interactiveStaffSvg" viewBox="0 0 760 215" role="img" aria-label="Pentagramma interattivo" style="width:100%;max-width:100%;height:auto;display:block"></svg>
         </div>
         <div class="learn-main-controls">
@@ -1437,6 +1481,20 @@ html[data-theme="light"] .pdf-preview-status{color:#e8dcc8}
   <div class="pdf-preview-status" id="pdfPreviewStatus" aria-live="polite"></div>
 </div>
 
+<div class="staff-fullscreen" id="staffFullscreen" role="dialog" aria-modal="true" aria-labelledby="staffFsTitle" hidden>
+  <div class="staff-fs-head">
+    <div class="staff-fs-title"><strong id="staffFsTitle">Pentagramma</strong><span id="staffFsMeta"></span></div>
+    <button class="staff-fs-rotate" id="staffFsRotateBtn" type="button" aria-label="Ruota il pentagramma" title="Ruota">↻</button>
+    <button class="staff-fs-close" id="staffFsCloseBtn" type="button" aria-label="Chiudi schermo intero e torna a Impara" title="Torna a Impara">✕</button>
+  </div>
+  <div class="staff-fs-slot" id="staffFsSlot"></div>
+  <div class="staff-fs-controls">
+    <button id="staffFsPrevBtn" type="button">‹ Prec.</button>
+    <button id="staffFsPlayBtn" type="button" aria-pressed="false">▶ Suona</button>
+    <button id="staffFsNextBtn" type="button">Succ. ›</button>
+  </div>
+</div>
+
 <script type="module">
 // =========================================================================
 // Navigazione tra sezioni
@@ -1480,7 +1538,7 @@ function updateScrollLock() {
 }
 function switchView(viewId) {
   /* Uscendo da Impara la riproduzione si ferma sempre. */
-  if (viewId !== 'learn') { try { stopStudyPlayback(); } catch (_) {} }
+  if (viewId !== 'learn') { try { if (typeof closeStaffFullscreen === 'function') closeStaffFullscreen(); } catch (_) {} try { stopStudyPlayback(); } catch (_) {} }
   document.body.dataset.pianoView = viewId;
   document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === viewId));
   views.forEach(v => v.classList.toggle('active', v.id === viewId));
@@ -1692,6 +1750,7 @@ document.getElementById('learnOptionsBtn')?.addEventListener('click', () => {
 });
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
+  if (document.body.classList.contains('staff-fullscreen-open')) return; /* Esc chiude solo il pentagramma intero */
   if (!document.getElementById('pdfPreview')?.hidden) return; /* Esc chiude solo l'anteprima PDF */
   if (document.getElementById('settingsModal')?.classList.contains('open')) return;
   const active = document.querySelector('.view.active')?.id;
@@ -2437,6 +2496,11 @@ function getReferenceStaffNotes(clefKey) {
 
 let selectedMidis = [60];
 
+function staffFullscreenLayout() {
+  const open = document.body.classList.contains('staff-fullscreen-open');
+  const landscape = window.innerWidth > window.innerHeight;
+  return { open, landscape, portrait: open && !landscape };
+}
 function renderInteractiveStaff() {
   const filteredEvents = getFilteredStudyEvents();
   const useScoreMode = showScoreNotesOnStaff && filteredEvents.length > 0;
@@ -2450,8 +2514,11 @@ function renderInteractiveStaff() {
   const bassBaseAbs = diatonicIndex('Sol', 2);
 
   if (hasBothHands) {
-    interactiveStaffSvg.setAttribute('viewBox', '0 0 760 340');
-    const windowSize = isFocusMode ? 7 : 11;
+    const fs = staffFullscreenLayout();
+    const W = fs.portrait ? 560 : 760;
+    interactiveStaffSvg.setAttribute('viewBox', `0 0 ${W} 340`);
+    document.getElementById('learnStaffStage')?.style.setProperty('--staff-ratio', String(W / 340));
+    const windowSize = isFocusMode ? 7 : (fs.open ? (fs.landscape ? 16 : 10) : 11);
     const start = Math.floor(Math.max(0, studyIndex) / windowSize) * windowSize; /* inquadratura fissa: pagina cambia solo al confine */
     const slice = filteredEvents.slice(start, start + windowSize);
 
@@ -2466,14 +2533,18 @@ function renderInteractiveStaff() {
     for (let lineIdx = 0; lineIdx < 5; lineIdx++) {
       const yt = yTreble(lineIdx * 2);
       const yb = yBass(lineIdx * 2);
-      svg += `<line x1="26" y1="${yt}" x2="734" y2="${yt}" stroke="#8f8174" stroke-width="1.2"/>`;
-      svg += `<line x1="26" y1="${yb}" x2="734" y2="${yb}" stroke="#8f8174" stroke-width="1.2"/>`;
+      svg += `<line x1="26" y1="${yt}" x2="${W - 26}" y2="${yt}" stroke="#8f8174" stroke-width="1.2"/>`;
+      svg += `<line x1="26" y1="${yb}" x2="${W - 26}" y2="${yb}" stroke="#8f8174" stroke-width="1.2"/>`;
     }
     svg += `<text x="38" y="99" font-size="68" fill="#6e5a49" font-family="serif" pointer-events="none">𝄞</text>`;
     svg += `<text x="41" y="234" font-size="54" fill="#6e5a49" font-family="serif" pointer-events="none">𝄢</text>`;
 
-    const startX = 128;
-    const stepX = slice.length > 1 ? (708 - startX) / (slice.length - 1) : 0;
+    const startX = fs.portrait ? 100 : 128;
+    const endX = W - 52;
+    const stepX = slice.length > 1 ? (endX - startX) / (slice.length - 1) : 0;
+    const hitW = Math.max(26, Math.min(48, stepX ? stepX * 0.94 : 48));
+    const activeW = Math.max(24, Math.min(38, stepX ? stepX - 5 : 38));
+    const labelFont = fs.open && fs.landscape ? 8.5 : 9.5;
 
     slice.forEach((ev, localIdx) => {
       const globalIdx = start + localIdx;
@@ -2493,10 +2564,10 @@ function renderInteractiveStaff() {
       })).sort((a, b) => a.step - b.step);
 
       svg += `<g class="staff-hit ${isActive ? 'active' : ''}" data-study-col="${globalIdx}" role="button" tabindex="0" aria-label="${ev.label}">`;
-      svg += `<rect x="${x - 24}" y="12" width="48" height="316" fill="transparent"/>`;
+      svg += `<rect x="${x - hitW / 2}" y="12" width="${hitW}" height="316" fill="transparent"/>`;
 
       if (isActive) {
-        svg += `<rect x="${x - 19}" y="18" width="38" height="260" rx="10" fill="rgba(185, 111, 82, 0.10)" stroke="#4a7a5c" stroke-width="1.3"/>`;
+        svg += `<rect x="${x - activeW / 2}" y="18" width="${activeW}" height="260" rx="10" fill="rgba(185, 111, 82, 0.10)" stroke="#4a7a5c" stroke-width="1.3"/>`;
       }
       if (dxHeads.length && sxHeads.length) {
         svg += `<line x1="${x}" y1="${yTreble(0)}" x2="${x}" y2="${yBass(8)}" stroke="${isActive ? '#4a7a5c' : '#d8cbb8'}" stroke-width="${isActive ? '1.8' : '1'}" stroke-dasharray="3 3"/>`;
@@ -2539,8 +2610,8 @@ function renderInteractiveStaff() {
 
       const topTxt = dxHeads.map(h => h.fullName).join('+');
       const botTxt = sxHeads.map(h => h.fullName).join('+');
-      svg += `<text class="staff-label" x="${x}" y="314" text-anchor="middle" font-size="9.5" fill="${isActive ? '#2f5d45' : '#2e3a30'}">${topTxt || '—'}</text>`;
-      svg += `<text class="staff-label" x="${x}" y="328" text-anchor="middle" font-size="9.5" fill="${isActive ? '#2f5d45' : '#2e3a30'}">${botTxt || '—'}</text>`;
+      svg += `<text class="staff-label" x="${x}" y="314" text-anchor="middle" font-size="${labelFont}" fill="${isActive ? '#2f5d45' : '#2e3a30'}">${topTxt || '—'}</text>`;
+      svg += `<text class="staff-label" x="${x}" y="328" text-anchor="middle" font-size="${labelFont}" fill="${isActive ? '#2f5d45' : '#2e3a30'}">${botTxt || '—'}</text>`;
       svg += `</g>`;
     });
 
@@ -2562,13 +2633,16 @@ function renderInteractiveStaff() {
     return;
   }
 
-  interactiveStaffSvg.setAttribute('viewBox', '0 0 760 234');
+  const fs = staffFullscreenLayout();
+  const W = fs.portrait ? 560 : 760;
+  interactiveStaffSvg.setAttribute('viewBox', `0 0 ${W} 234`);
+  document.getElementById('learnStaffStage')?.style.setProperty('--staff-ratio', String(W / 234));
   const cfg = CLEF_CONFIGS[currentClef];
   const baseAbs = diatonicIndex(cfg.bottomLineNote.name, cfg.bottomLineNote.octave);
 
   let columns = [];
   if (useScoreMode) {
-    const windowSize = isFocusMode ? 7 : 12;
+    const windowSize = isFocusMode ? 7 : (fs.open ? (fs.landscape ? 16 : 9) : 12);
     const start = Math.floor(Math.max(0, studyIndex) / windowSize) * windowSize; /* inquadratura fissa: pagina cambia solo al confine */
     const slice = filteredEvents.slice(start, start + windowSize);
     columns = slice.map((ev, localIdx) => {
@@ -2606,12 +2680,15 @@ function renderInteractiveStaff() {
   let svg = '';
   for (let lineIdx = 0; lineIdx < 5; lineIdx++) {
     const y = yForStep(lineIdx * 2);
-    svg += `<line x1="26" y1="${y}" x2="734" y2="${y}" stroke="#8f8174" stroke-width="1.3"/>`;
+    svg += `<line x1="26" y1="${y}" x2="${W - 26}" y2="${y}" stroke="#8f8174" stroke-width="1.3"/>`;
   }
   svg += `<text x="42" y="${cfg.symbolY}" font-size="${cfg.symbolSize}" fill="#6e5a49" font-family="serif" pointer-events="none">${cfg.symbol}</text>`;
 
-  const startX = 132;
-  const stepX = columns.length > 1 ? (712 - startX) / (columns.length - 1) : 0;
+  const startX = fs.portrait ? 104 : 132;
+  const endX = W - 48;
+  const stepX = columns.length > 1 ? (endX - startX) / (columns.length - 1) : 0;
+  const hitW = Math.max(26, Math.min(48, stepX ? stepX * 0.94 : 48));
+  const labelFont = fs.open && fs.landscape ? 8.5 : 10.5;
 
   columns.forEach((col, idx) => {
     const x = columns.length === 1 ? 260 : Math.round(startX + idx * stepX);
@@ -2619,7 +2696,7 @@ function renderInteractiveStaff() {
     const sortedHeads = col.heads.slice().sort((a, b) => a.step - b.step);
 
     svg += `<g class="staff-hit ${isActive ? 'active' : ''}" data-staff-idx="${idx}" role="button" tabindex="0" aria-label="${col.label} su pentagramma">`;
-    svg += `<rect x="${x - 24}" y="14" width="48" height="208" fill="transparent"/>`;
+    svg += `<rect x="${x - hitW / 2}" y="14" width="${hitW}" height="208" fill="transparent"/>`;
 
     if (sortedHeads.length > 1) {
       const yMin = yForStep(Math.max(-8, Math.min(16, sortedHeads[sortedHeads.length - 1].step)));
@@ -2658,7 +2735,7 @@ function renderInteractiveStaff() {
     const compactLabel = col.heads.length > 2
       ? `${col.heads[0].fullName}+${col.heads.length - 1}`
       : col.label;
-    svg += `<text class="staff-label" x="${x}" y="217" text-anchor="middle" font-size="10.5" fill="${isActive ? '#2f5d45' : '#2e3a30'}">${compactLabel}</text>`;
+    svg += `<text class="staff-label" x="${x}" y="217" text-anchor="middle" font-size="${labelFont}" fill="${isActive ? '#2f5d45' : '#2e3a30'}">${compactLabel}</text>`;
     svg += `</g>`;
   });
 
@@ -5974,6 +6051,11 @@ function updatePlayButtons() {
     main.textContent = studyPlaybackState === 'playing' ? '❚❚ Pausa' : (studyPlaybackState === 'paused' ? '▶ Riprendi' : '▶ Suona');
     main.setAttribute('aria-pressed', studyPlaybackState === 'playing' ? 'true' : 'false');
   }
+  const fsPlay = document.getElementById('staffFsPlayBtn');
+  if (fsPlay) {
+    fsPlay.textContent = studyPlaybackState === 'playing' ? '❚❚ Pausa' : (studyPlaybackState === 'paused' ? '▶ Riprendi' : '▶ Suona');
+    fsPlay.setAttribute('aria-pressed', studyPlaybackState === 'playing' ? 'true' : 'false');
+  }
   const seq = document.getElementById('playScoreSeqBtn');
   if (seq) {
     seq.textContent = studyPlaybackState === 'playing' ? '❚❚ Pausa' : (studyPlaybackState === 'paused' ? '▶ Riprendi' : '▶ Riproduci');
@@ -6223,6 +6305,7 @@ function activateStudyNote(idx, opts = {}) {
   } else {
     selectChordVisual(midis, `spartito (${handDesc})`, ev.label);
   }
+  try { if (typeof syncStaffFullscreenChrome === 'function') syncStaffFullscreenChrome(); } catch (_) {}
 }
 
 sendToLearnBtn.addEventListener('click', () => {
@@ -6470,6 +6553,118 @@ window.__pianoDebug={scoreTpqn,studyNoteDurationsSec,getFilteredStudyEvents,effe
     navigateStudyNote(dx < 0 ? 1 : -1);
   }, { passive: true });
 })();
+
+/* Pentagramma a schermo intero (v116): overlay in-app come base
+   (iPhone PWA/iframe non garantisce Fullscreen API), Fullscreen
+   API solo come miglioramento. Il riquadro bianco vero si sposta
+   nell'overlay: stessa nota, stessa riproduzione, swipe invariato.
+   Rotazione: layout portrait/landscape ricalcolato a resize;
+   con blocco rotazione iOS resta portrait leggibile, senza errori.
+   Pulsanti non-pianola silenziosi: Prec/Succ/X non suonano,
+   Play/Pausa usa toggleStudyPlayback (anti-click v115). */
+const staffFsEl = document.getElementById('staffFullscreen');
+const staffFsSlot = document.getElementById('staffFsSlot');
+const learnStaffStageEl = document.getElementById('learnStaffStage');
+let staffFsOpen = false;
+let staffFsNative = false;
+let staffFsPlaceholder = null;
+function syncStaffFullscreenChrome() {
+  const title = document.getElementById('staffFsTitle');
+  const meta = document.getElementById('staffFsMeta');
+  if (title) title.textContent = (typeof currentScoreState !== 'undefined' && currentScoreState.title) || 'Pentagramma';
+  if (meta) {
+    const page = document.getElementById('learnPagePill')?.textContent || '';
+    const note = document.getElementById('selectedNoteName')?.textContent || '';
+    meta.textContent = [page, note].filter(Boolean).join(' · ');
+  }
+}
+function notifyParentStaffFullscreen(open) {
+  try {
+    if (window.parent !== window) window.parent.postMessage(
+      { type: 'taccuino-piano-staff-fullscreen', user: window.__pianoUser, open: !!open },
+      location.origin);
+  } catch (_) {}
+}
+function openStaffFullscreen() {
+  if (staffFsOpen || !staffFsEl || !learnStaffStageEl) return;
+  staffFsOpen = true;
+  staffFsEl.classList.remove('staff-fs-rotated');
+  document.body.classList.add('staff-fullscreen-open');
+  staffFsPlaceholder = document.createElement('div');
+  staffFsPlaceholder.style.display = 'none';
+  staffFsPlaceholder.setAttribute('aria-hidden', 'true');
+  learnStaffStageEl.before(staffFsPlaceholder);
+  staffFsSlot.appendChild(learnStaffStageEl);
+  staffFsEl.hidden = false;
+  renderInteractiveStaff();
+  syncStaffFullscreenChrome();
+  updatePlayButtons();
+  notifyParentStaffFullscreen(true);
+  /* Miglioramento opzionale: vero fullscreen se il browser lo
+     concede (iframe con allowfullscreen). Se iOS lo rifiuta,
+     l'overlay in-app copre comunque tutto Piano + tab bar
+     tramite il genitore. Niente orientation lock: Chiara ruota
+     il telefono quando vuole lei. */
+  try {
+    const req = staffFsEl.requestFullscreen && staffFsEl.requestFullscreen({ navigationUI: 'hide' });
+    if (req && typeof req.catch === 'function') req.catch(() => {});
+  } catch (_) {}
+  document.getElementById('staffFsCloseBtn')?.focus({ preventScroll: true });
+}
+function closeStaffFullscreen() {
+  if (!staffFsOpen) return;
+  staffFsOpen = false;
+  staffFsEl?.classList.remove('staff-fs-rotated');
+  document.body.classList.remove('staff-fullscreen-open');
+  if (staffFsPlaceholder && learnStaffStageEl) staffFsPlaceholder.replaceWith(learnStaffStageEl);
+  staffFsPlaceholder = null;
+  if (staffFsEl) staffFsEl.hidden = true;
+  renderInteractiveStaff();
+  updatePlayButtons();
+  notifyParentStaffFullscreen(false);
+  try {
+    if (document.fullscreenElement === staffFsEl && document.exitFullscreen) {
+      const ex = document.exitFullscreen();
+      if (ex && typeof ex.catch === 'function') ex.catch(() => {});
+    }
+  } catch (_) {}
+  document.getElementById('staffFullscreenBtn')?.focus({ preventScroll: true });
+}
+document.getElementById('staffFullscreenBtn')?.addEventListener('click', openStaffFullscreen);
+document.getElementById('staffFsCloseBtn')?.addEventListener('click', closeStaffFullscreen);
+document.getElementById('staffFsRotateBtn')?.addEventListener('click', () => staffFsEl?.classList.toggle('staff-fs-rotated'));
+document.getElementById('staffFsPrevBtn')?.addEventListener('click', () => navigateStudyNote(-1));
+document.getElementById('staffFsNextBtn')?.addEventListener('click', () => navigateStudyNote(1));
+document.getElementById('staffFsPlayBtn')?.addEventListener('click', () => {
+  if (typeof getFilteredStudyEvents === 'function' && getFilteredStudyEvents().length) toggleStudyPlayback();
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && staffFsOpen) { e.preventDefault(); closeStaffFullscreen(); }
+});
+document.addEventListener('fullscreenchange', () => {
+  if (document.fullscreenElement === staffFsEl) { staffFsNative = true; return; }
+  if (staffFsNative) {
+    staffFsNative = false;
+    if (staffFsOpen) closeStaffFullscreen(); /* uscita di sistema/Esc */
+  }
+});
+let staffFsResizeTimer = null;
+function staffFsRelayout() {
+  if (!staffFsOpen) return;
+  clearTimeout(staffFsResizeTimer);
+  staffFsResizeTimer = setTimeout(() => {
+    if (!staffFsOpen) return;
+    if (window.innerWidth > window.innerHeight) staffFsEl?.classList.remove('staff-fs-rotated');
+    renderInteractiveStaff();
+    syncStaffFullscreenChrome();
+  }, 60);
+}
+window.addEventListener('resize', staffFsRelayout);
+window.addEventListener('orientationchange', staffFsRelayout);
+if (window.visualViewport) window.visualViewport.addEventListener('resize', staffFsRelayout);
+staffFsEl?.addEventListener('gesturestart', e => e.preventDefault(), { passive: false });
+staffFsEl?.addEventListener('dblclick', e => e.preventDefault());
+
 document.getElementById('stopScoreSeqBtn').addEventListener('click', () => {
   stopStudyPlayback();
   renderStudyChips(studyIndex);
@@ -6730,6 +6925,7 @@ window.addEventListener('message', (e) => {
   if (e.origin !== location.origin) return;
   const d = e.data || {};
   if (d.type === 'taccuino-piano-hide' || d.type === 'taccuino-piano-section') {
+    try { closeStaffFullscreen(); } catch (_) {}
     try { stopStudyPlayback(); } catch (_) {} return;
   }
   if (d.type === 'taccuino-piano-save-state' && d.user === window.__pianoUser) {

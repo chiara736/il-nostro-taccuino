@@ -7619,6 +7619,8 @@ body[data-view="piano"] .side-floating-dock,
 body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
 #pianoSection{position:fixed;inset:0 0 calc(56px + env(safe-area-inset-bottom,0px)) 0;z-index:140;padding:0;margin:0;background:var(--bg-paper,#fffaf0)}
 #pianoFrame{display:block;width:100%;height:100%;border:0}
+/* Pentagramma intero: Piano copre anche la tab bar (fallback iOS senza Fullscreen API) */
+#pianoSection.piano-staff-fullscreen{inset:0;z-index:1600}
 .bottom-nav button{flex:1}
 
     /* v100 audit proporzioni tutta l'app: distanze uniformi, niente parole sole a capo, niente vuoti */
@@ -7834,7 +7836,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
 
     <div id="widgetsContainer" class="widgets-stack"></div>
     <section id="pianoSection" aria-label="Piano" hidden>
-      <iframe id="pianoFrame" title="Piano"></iframe>
+      <iframe id="pianoFrame" title="Piano" allowfullscreen></iframe>
     </section>
     <nav id="bottomNav" class="bottom-nav" aria-label="Sezioni">
       <button type="button" data-view="home" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-6.5 8 6.5M6 10v9h12v-9"/></svg><span>Home</span></button>
@@ -24420,6 +24422,10 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
     window.addEventListener("message", (e) => {
       if (e.origin !== location.origin) return;
       const d = e.data || {};
+      if (d.type === "taccuino-piano-staff-fullscreen" && currentUser && d.user === currentUser) {
+        document.getElementById("pianoSection")?.classList.toggle("piano-staff-fullscreen", !!d.open);
+        return;
+      }
       if (d.type === "taccuino-piano-ready" && currentUser && d.user === currentUser) { sendPianoLibraryToFrame(); return; }
       if (d.type !== "taccuino-piano-save" || !currentUser || d.user !== currentUser || !d.payload) return;
       const payload = d.payload;
@@ -24449,7 +24455,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
     document.body.dataset.view = "home";
     function setView(view) {
       if (view === currentView) return;
-      if (currentView === "piano" && view !== "piano") notifyPianoHidden(view);
+      if (currentView === "piano" && view !== "piano") { document.getElementById("pianoSection")?.classList.remove("piano-staff-fullscreen"); notifyPianoHidden(view); }
       viewScroll[currentView] = window.scrollY;
       currentView = view;
       document.body.dataset.view = view;
