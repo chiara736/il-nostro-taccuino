@@ -14698,20 +14698,43 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       if (!currentUser) return false;
       const ownRef = getOwnPrivateNoteDocRef();
       if (!ownRef) return false;
-      const next = { ...personalData, ...patch };
+      /* Ogni patch personale viene sanificata prima di setDoc:
+         niente undefined/NaN/Infinity/array annidati (Firestore li
+         rifiuta con invalid-argument). Se la patch NON contiene
+         pianoStudio, il payload Piano non viene ritrasmesso: misure,
+         scheda, esami ecc. si salvano indipendentemente da un
+         eventuale pending Piano. Se lo contiene, viene ri-encodato
+         nel formato compatto valido. */
+      const cleanPatch = sanitizePianoFirestoreValue({ ...patch }) || {};
+      const isPianoPatch = Object.prototype.hasOwnProperty.call(cleanPatch, "pianoStudio");
+      if (isPianoPatch && cleanPatch.pianoStudio && typeof cleanPatch.pianoStudio === "object") {
+        cleanPatch.pianoStudio = sanitizePianoFirestoreValue({
+          ...cleanPatch.pianoStudio,
+          library: compactPianoLibrary(cleanPatch.pianoStudio.library),
+          deletedIds: cleanPatch.pianoStudio.deletedIds || {},
+          settings: cleanPatch.pianoStudio.settings || {}
+        });
+      }
+      const next = { ...personalData, ...cleanPatch };
       applyOwnPersonalData(next);
       const ok = await safeCloudSave({
         saveFn: () => setDoc(ownRef, {
           ownerUid: currentAuthUid || null,
           profile: currentUser,
-          ...patch,
+          ...cleanPatch,
           personalDataVersion: 1,
           updatedAt: Date.now()
         }, { merge: true }),
         backupTag: `personalData_${currentUser}_${Date.now()}`,
-        backupPayload: patch,
+        backupPayload: cleanPatch,
         successMessage: options.silent ? "" : (options.successMessage || "Modifiche salvate ✓"),
-        errorMessage: "Salvataggio dati personali non riuscito"
+        errorMessage: "Salvataggio dati personali non riuscito",
+        /* Errore Piano: solo stato dentro Piano, mai toast globale
+           sopra Home/Studio/Allenamenti. */
+        suppressErrorToast: !!options.suppressErrorToast || isPianoPatch,
+        background: isPianoPatch,
+        onConfirmed: options.onConfirmed,
+        onQueued: options.onQueued
       });
       return ok;
     }
@@ -16615,9 +16638,13 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
        true se confermato O accodato, false solo per errore vero. */
     async function safeCloudSave({ saveFn, backupTag, backupPayload,
         successMessage, errorMessage = "Errore durante il salvataggio",
-        offlineMessage, queuedMessage, onConfirmed, onQueued, quiet }) {
+        offlineMessage, queuedMessage, onConfirmed, onQueued, quiet,
+        suppressErrorToast, background }) {
       if (backupTag) writeLocalBackup(backupTag, backupPayload);
-      pendingCloudSaves += 1;
+      /* background (Piano): non conta nel badge globale e un suo
+         errore non marca Errore di sincronizzazione nelle altre
+         sezioni; lo stato vive solo dentro Piano. */
+      if (!background) pendingCloudSaves += 1;
       updateSyncBadge();
       let savePromise;
       try {
@@ -16638,16 +16665,16 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         return { ok: true, result };
       }, (err) => {
         if (outcome === "queued") {
-          markSyncError(errorMessage);
+          if (!background) markSyncError(errorMessage);
           console.error(errorMessage,
             { code: err?.code || "unknown", error: err });
-          if (typeof showToast === "function") {
-            showToast(`${errorMessage} [${err?.code || "errore"}] (copia locale tenuta)`);
+          if (!suppressErrorToast && typeof showToast === "function") {
+            showToast(`${errorMessage} (copia locale tenuta)`);
           }
         }
         return { ok: false, err };
       }).finally(() => {
-        pendingCloudSaves = Math.max(0, pendingCloudSaves - 1);
+        if (!background) pendingCloudSaves = Math.max(0, pendingCloudSaves - 1);
         if (queuedCounted) {
           queuedCloudWrites = Math.max(0, queuedCloudWrites - 1);
         }
@@ -16680,11 +16707,11 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       if (first && !first.ok) {
         outcome = "error";
         const err = first.err;
-        markSyncError(errorMessage);
+        if (!background) markSyncError(errorMessage);
         console.error(errorMessage,
           { code: err?.code || "unknown", error: err });
-        if (typeof showToast === "function") {
-          showToast(`${errorMessage} [${err?.code || "errore"}] (copia locale tenuta)`);
+        if (!suppressErrorToast && typeof showToast === "function") {
+          showToast(`${errorMessage} (copia locale tenuta)`);
         }
         updateSyncBadge();
         return false;
@@ -16692,8 +16719,8 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       /* Accodato: Firestore persistente conserva la scrittura e la
          invia al ritorno della rete, anche chiudendo l'app. */
       outcome = "queued";
-      queuedCounted = true;
-      queuedCloudWrites += 1;
+      queuedCounted = !background;
+      if (!background) queuedCloudWrites += 1;
       offlineDataReady = true;
       saveOfflineSnapshotNow();
       /* v85: molti chiamanti aggiornano lo stato locale subito DOPO
@@ -23956,34 +23983,129 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         tx.onerror = () => rej(tx.error);
       }));
     }
-    /* Note compatte per Firestore (limite documento 1MB): chiavi
-       una volta sola + righe di valori. Senza, pochi brani grandi
-       facevano fallire setDoc in silenzio (salvataggio silent). */
-    function expandPianoLibrary(lib) {
-      if (!lib || !Array.isArray(lib.library)) return lib;
-      return { ...lib, library: lib.library.map((r) => {
-        if (!r || !Array.isArray(r.noteKeys) || !Array.isArray(r.noteRows)) return r;
-        const notes = r.noteRows.map((row) => {
-          const n = {};
-          r.noteKeys.forEach((k, i) => { if (row[i] !== null && row[i] !== undefined) n[k] = row[i]; });
-          return n;
+    /* Note compatte per Firestore (limite documento 1MB).
+       ATTENZIONE: Firestore NON accetta array annidati: il vecchio
+       formato noteRows:[[..],[..]] dava invalid-argument e la sync
+       non partiva mai (copia locale tenuta, toast tecnico).
+       Formato v113: noteKeys + noteDict (stringhe una volta sola) +
+       noteRowsJson (righe come stringa JSON; celle stringa =
+       indice negativo nel dizionario, numeri negativi = {$n:v},
+       booleani 0/1 per le chiavi in noteBoolKeys). Nessun array
+       dentro array, dimensione molto minore delle note oggetto.
+       Lettura retrocompatibile: note oggetto, noteRows legacy e
+       noteRowsJson senza dizionario. */
+    function sanitizePianoFirestoreValue(value, insideArray) {
+      if (value === undefined) return insideArray ? null : undefined;
+      if (typeof value === "number") return Number.isFinite(value) ? value : null;
+      if (Array.isArray(value)) {
+        return value.map((item) => Array.isArray(item)
+          ? { __pianoJson: JSON.stringify(sanitizePianoFirestoreValue(item, true)) }
+          : sanitizePianoFirestoreValue(item, true));
+      }
+      if (value && typeof value === "object") {
+        if (value instanceof Date) return value.getTime();
+        const out = {};
+        Object.keys(value).forEach((k) => {
+          const v = sanitizePianoFirestoreValue(value[k], false);
+          if (v !== undefined) out[k] = v;
         });
-        const { noteKeys, noteRows, ...rest } = r;
-        return { ...rest, notes };
-      }) };
+        return out;
+      }
+      return value;
+    }
+    function decodePianoFirestoreValue(value) {
+      if (Array.isArray(value)) return value.map(decodePianoFirestoreValue);
+      if (value && typeof value === "object") {
+        if (typeof value.__pianoJson === "string" && Object.keys(value).length === 1) {
+          try { return decodePianoFirestoreValue(JSON.parse(value.__pianoJson)); }
+          catch (_) { return []; }
+        }
+        const out = {};
+        Object.keys(value).forEach((k) => { out[k] = decodePianoFirestoreValue(value[k]); });
+        return out;
+      }
+      return value;
+    }
+    function expandPianoRecord(r) {
+      if (!r || typeof r !== "object") return r;
+      const rec = decodePianoFirestoreValue(r);
+      let rows = null;
+      if (Array.isArray(rec.noteRows)) rows = rec.noteRows;
+      else if (typeof rec.noteRowsJson === "string") {
+        try { rows = JSON.parse(rec.noteRowsJson); } catch (_) { rows = []; }
+      }
+      if (!Array.isArray(rec.noteKeys) || !Array.isArray(rows)) return rec;
+      const dict = Array.isArray(rec.noteDict) ? rec.noteDict : null;
+      const boolKeys = new Set(Array.isArray(rec.noteBoolKeys) ? rec.noteBoolKeys : []);
+      const notes = rows.map((row) => {
+        const n = {};
+        rec.noteKeys.forEach((k, i) => {
+          let v = Array.isArray(row) ? row[i] : null;
+          if (dict && Number.isInteger(v) && v < 0) v = dict[-1 - v];
+          else if (v && typeof v === "object" && typeof v.$n === "number") v = v.$n;
+          else if (boolKeys.has(k) && (v === 0 || v === 1)) v = !!v;
+          if (v !== null && v !== undefined) n[k] = v;
+        });
+        return n;
+      });
+      const { noteKeys, noteRows, noteRowsJson, noteDict, noteBoolKeys, ...rest } = rec;
+      return { ...rest, notes };
+    }
+    function expandPianoLibrary(lib) {
+      if (!lib || !Array.isArray(lib.library)) return decodePianoFirestoreValue(lib);
+      const decoded = decodePianoFirestoreValue(lib);
+      return { ...decoded, library: decoded.library.map(expandPianoRecord) };
+    }
+    function compactPianoRecord(r) {
+      const notes = Array.isArray(r.notes) ? r.notes : [];
+      const keys = [];
+      notes.forEach((n) => Object.keys(n || {}).forEach((k) => {
+        if (!keys.includes(k)) keys.push(k);
+      }));
+      const boolKeys = keys.filter((k) => notes.every((n) =>
+        !n || n[k] == null || typeof n[k] === "boolean"));
+      const dict = [], dictIndex = new Map();
+      const rows = notes.map((n) => keys.map((k) => {
+        let v = n ? n[k] : null;
+        if (v === undefined || v === null) return null;
+        if (typeof v === "number" && !Number.isFinite(v)) return null;
+        if (typeof v === "string") {
+          if (!dictIndex.has(v)) { dictIndex.set(v, dict.length); dict.push(v); }
+          return -1 - dictIndex.get(v);
+        }
+        if (typeof v === "boolean" && boolKeys.includes(k)) return v ? 1 : 0;
+        if (typeof v === "number" && v < 0) return { $n: v };
+        return v;
+      }));
+      const { notes: _drop, noteRows: _legacy, ...rest } = r;
+      return { ...rest, noteKeys: keys, noteDict: dict,
+        noteBoolKeys: boolKeys, noteRowsJson: JSON.stringify(rows) };
     }
     function compactPianoLibrary(lib) {
       try {
-        if (!lib || JSON.stringify(lib).length < 700000) return lib;
-        return { ...lib, library: (lib.library || []).map((r) => {
-          const notes = Array.isArray(r.notes) ? r.notes : [];
-          const keys = [];
-          notes.forEach((n) => Object.keys(n || {}).forEach((k) => { if (!keys.includes(k)) keys.push(k); }));
-          const { notes: _drop, ...rest } = r;
-          return { ...rest, noteKeys: keys,
-            noteRows: notes.map((n) => keys.map((k) => (n && n[k] !== undefined ? n[k] : null))) };
-        }) };
-      } catch (_) { return lib; }
+        if (!lib || !Array.isArray(lib.library)) {
+          return sanitizePianoFirestoreValue(lib);
+        }
+        const expanded = expandPianoLibrary(lib);
+        const totalNotes = expanded.library.reduce((sum, r) =>
+          sum + (r && Array.isArray(r.notes) ? r.notes.length : 0), 0);
+        const rawLength = JSON.stringify(expanded).length;
+        /* Compatta presto: le note oggetto in Firestore pesano piu'
+           del loro JSON (nomi campo ripetuti) e il documento
+           personale contiene anche gli altri dati. */
+        const library = (totalNotes > 300 || rawLength > 200000)
+          ? expanded.library.map((r) => (r && Array.isArray(r.notes) && r.notes.length)
+              ? compactPianoRecord(r) : r)
+          : expanded.library;
+        return sanitizePianoFirestoreValue({ ...expanded, library });
+      } catch (_) { return sanitizePianoFirestoreValue(lib); }
+    }
+    function estimatePianoPayloadBytes(payload) {
+      try {
+        return new TextEncoder().encode(JSON.stringify(payload)).length;
+      } catch (_) {
+        try { return JSON.stringify(payload).length; } catch (__) { return 0; }
+      }
     }
     function ackPianoSaveState(state) {
       try {
@@ -23996,29 +24118,67 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
     }
     let pianoCloudInFlight = false;
     let pianoCloudQueuedJob = null;
+    let pianoRetryTimer = null;
+    let pianoRetryDelayMs = 15000;
+    function schedulePianoRetry() {
+      if (pianoRetryTimer) return;
+      pianoRetryTimer = setTimeout(() => {
+        pianoRetryTimer = null;
+        if (navigator.onLine) retryPendingPianoSave();
+      }, pianoRetryDelayMs);
+      pianoRetryDelayMs = Math.min(120000, pianoRetryDelayMs * 2);
+    }
+    async function clearPianoPendingIfCurrent(job) {
+      try {
+        const raw = await pianoIdbGet("pending:" + currentUser);
+        if (!raw) return;
+        const pending = JSON.parse(raw);
+        if (Number(pending.updatedAt || 0) <= Number(job.updatedAt || 0)) {
+          await pianoIdbDel("pending:" + currentUser);
+        }
+      } catch (_) {}
+    }
     async function flushPianoCloudSave(job) {
       if (!job || !currentUser) return;
       if (pianoCloudInFlight) { pianoCloudQueuedJob = job; return; }
       pianoCloudInFlight = true;
       ackPianoSaveState(navigator.onLine ? "queued" : "offline");
+      const pianoStudio = sanitizePianoFirestoreValue({
+        library: compactPianoLibrary(job.library),
+        deletedIds: job.deletedIds || {},
+        settings: job.settings || {},
+        updatedAt: Number.isFinite(Number(job.updatedAt)) ? Number(job.updatedAt) : Date.now()
+      });
+      const payloadBytes = estimatePianoPayloadBytes({ pianoStudio });
+      if (payloadBytes > 900000) {
+        console.warn("Piano: payload sincronizzazione grande", payloadBytes, "byte");
+      }
+      let confirmed = false;
       let ok = false;
       try {
-        ok = await saveOwnPersonalData({ pianoStudio: {
-          library: compactPianoLibrary(job.library),
-          deletedIds: job.deletedIds,
-          settings: job.settings,
-          updatedAt: job.updatedAt
-        } }, { silent: true });
+        ok = await saveOwnPersonalData({ pianoStudio }, {
+          silent: true,
+          suppressErrorToast: true,
+          onConfirmed: async () => {
+            confirmed = true;
+            pianoRetryDelayMs = 15000;
+            if (pianoRetryTimer) { clearTimeout(pianoRetryTimer); pianoRetryTimer = null; }
+            try { clearSyncError("Salvataggio dati personali non riuscito"); } catch (_) {}
+            if (!pianoCloudQueuedJob) await clearPianoPendingIfCurrent(job);
+            ackPianoSaveState("saved");
+          }
+        });
       } catch (_) { ok = false; }
       pianoCloudInFlight = false;
-      if (ok) {
-        /* Coda IDB svuotata solo se non e' arrivato un job piu' nuovo. */
-        if (!pianoCloudQueuedJob) {
-          try { await pianoIdbDel("pending:" + currentUser); } catch (_) {}
-        }
-        ackPianoSaveState(navigator.onLine ? "saved" : "offline");
+      if (ok && confirmed) {
+        ackPianoSaveState("saved");
+      } else if (ok) {
+        /* Accodato (offline/conferma lenta): non e' ancora Salvato,
+           coda IDB tenuta finche' Firestore non conferma. */
+        ackPianoSaveState(navigator.onLine ? "queued" : "offline");
       } else {
-        ackPianoSaveState("error"); /* pending resta in IDB: retry */
+        ackPianoSaveState("error");
+        schedulePianoRetry();
       }
       if (pianoCloudQueuedJob) {
         const next = pianoCloudQueuedJob; pianoCloudQueuedJob = null;
@@ -24026,8 +24186,9 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       }
     }
     function queuePianoCloudSave(job) {
-      /* Coda persistente PRIMA della rete, poi invio immediato:
-         niente debounce da 800ms perso chiudendo l'app. */
+      /* Coda persistente prima della rete, invio immediato. Job in
+         formato espanso: ogni retry ri-encoda con encoding corrente,
+         migrando pending vecchi con noteRows annidati invalidi. */
       pianoIdbPut("pending:" + currentUser, JSON.stringify(job)).catch(() => {});
       flushPianoCloudSave(job);
     }
@@ -24042,10 +24203,16 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
           expandPianoLibrary(prev && prev.library), expandPianoLibrary(job.library),
           mergePianoDeleted(prev && prev.deletedIds, job.deletedIds));
         queuePianoCloudSave({ library: mergedLib, deletedIds: mergedLib.deletedIds,
-          settings: job.settings || {}, updatedAt: Math.max(Date.now(), Number(job.updatedAt) || 0) });
+          settings: decodePianoFirestoreValue(job.settings || {}),
+          updatedAt: Math.max(Date.now(), Number(job.updatedAt) || 0) });
       } catch (_) {}
     }
     window.addEventListener("online", () => { retryPendingPianoSave(); });
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && navigator.onLine) {
+        retryPendingPianoSave();
+      }
+    });
     window.addEventListener("pagehide", () => {
       if (pianoCloudQueuedJob) { const j = pianoCloudQueuedJob; pianoCloudQueuedJob = null; flushPianoCloudSave(j); }
     });
@@ -24170,8 +24337,8 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       const localUpdatedAt = pianoLocalUpdatedAt();
       let settings;
       if (saved && saved.settings && savedUpdatedAt > localUpdatedAt) {
-        applyPianoSettings(saved.settings);
-        settings = saved.settings;
+        settings = decodePianoFirestoreValue(saved.settings);
+        applyPianoSettings(settings);
         try {
           localStorage.setItem("piano_studio_local_updated_at__" + currentUser,
             String(savedUpdatedAt));
@@ -24180,7 +24347,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         const local = readPianoSettingsLocal();
         settings = (local.keyboardKeys != null || local.notesPerRow != null
           || local.octave != null || local.octaveShift != null)
-          ? local : ((saved && saved.settings) || {});
+          ? local : (decodePianoFirestoreValue(saved && saved.settings) || {});
       }
       const hasSettings = settings && (settings.keyboardKeys != null
         || settings.notesPerRow != null || settings.octave != null
