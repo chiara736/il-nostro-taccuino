@@ -865,8 +865,8 @@ body[data-piano-view="scores"] main{padding:8px 8px calc(12px + env(safe-area-in
 #renameScoreBtn{width:40px;height:40px;margin-top:5px;background:#122a1e;border:1px solid rgba(247,234,217,.35);color:#d9c9a8;font-size:14px}
 #closeSongBtn{width:44px;height:44px;margin:3px 0 0;background:transparent;border:1.5px solid rgba(198,120,84,.65);color:#fdf6ea;font-size:16px}
 #loadedFileMeta{margin-top:9px!important;font-size:14.5px;color:#cbb59c}
-#scoreWorkspace .score-correct-row{gap:26px;margin-top:15px;padding-bottom:16px;border-bottom:1px solid rgba(224,163,126,.3)}
-#scoreWorkspace .score-correct-row button{color:#e8dcc8;font-size:15px;padding:2px 0}
+#scoreWorkspace .score-correct-row{gap:16px;flex-wrap:nowrap}margin-top:15px;padding-bottom:16px;border-bottom:1px solid rgba(224,163,126,.3)}
+#scoreWorkspace .score-correct-row button{color:#e8dcc8;font-size:14px;padding:2px 0;white-space:nowrap}
 #scoreWorkspace .yamaha-panel{border-top:0;margin-top:15px;padding-top:0}
 #scoreWorkspace .yamaha-fit{font-size:15.5px;color:#dde6d2}
 #scoreWorkspace .yamaha-fit strong{color:#b7c79b;font-weight:700}
@@ -1030,6 +1030,8 @@ html[data-theme="dark"] #scoreWorkspace .pdf-staff-row{background:#fffefa;border
               <div class="score-correct-row">
                 <button id="correctNoteBtn" type="button">Correggi una nota</button>
                 <button id="addManualNoteBtn" type="button">+ Aggiungi nota</button>
+                <button id="reverifyScoreBtn" type="button" title="Riseleziona lo stesso file e riverifica le note di questo brano">Riverifica note</button>
+                <input id="reverifyFileInput" type="file" accept=".mid,.midi,.pdf,.xml,.musicxml,image/png,image/jpeg,image/webp" hidden>
               </div>
               <div class="yamaha-panel" id="yamahaPanel" hidden>
                 <div class="yamaha-fit" id="yamahaFit"></div>
@@ -1235,7 +1237,7 @@ html[data-theme="dark"] #scoreWorkspace .pdf-staff-row{background:#fffefa;border
               </label>
               <label class="speed-control" for="tempoSlider">
                 Velocità: <strong id="tempoValue">80 BPM</strong>
-                <input id="tempoSlider" type="range" min="40" max="160" value="80" step="5">
+                <input id="tempoSlider" type="range" min="30" max="240" value="80" step="1">
               </label>
               <button class="btn secondary small" id="prevStudyNoteBtn" type="button">← Prec.</button>
               <button class="btn secondary small" id="nextStudyNoteBtn" type="button">Succ. →</button>
@@ -1689,6 +1691,11 @@ function ensureAudioCtxSync() {
   return sharedAudioCtx;
 }
 
+const activeVoices = new Set();
+function stopAllSounds() {
+  activeVoices.forEach(stop => { try { stop(); } catch (_) {} });
+  activeVoices.clear();
+}
 function playFallbackTone(midi, durationSec = 1.2) {
   fallbackCtx = ensureAudioCtxSync();
   if (!fallbackCtx) return;
@@ -1721,6 +1728,18 @@ function playFallbackTone(midi, durationSec = 1.2) {
   overtone.start(now);
   osc.stop(now + durationSec + 0.05);
   overtone.stop(now + durationSec + 0.05);
+  const stopVoice = () => {
+    try {
+      const t = fallbackCtx.currentTime;
+      gain.gain.cancelScheduledValues(t);
+      gain.gain.setTargetAtTime(0.0008, t, 0.03);
+      osc.stop(t + 0.15); overtone.stop(t + 0.15);
+    } catch (_) {}
+    activeVoices.delete(stopVoice);
+  };
+  activeVoices.add(stopVoice);
+  setTimeout(() => activeVoices.delete(stopVoice), (durationSec + 0.2) * 1000);
+  return stopVoice;
 }
 
 let pianoAudioPromise = null;
@@ -1765,7 +1784,12 @@ function triggerSound(midi, durationSec = 1.4) {
   const playNow = () => {
     if (audioMode === 'smplr' && pianoInstrument && midi >= 21 && midi <= 108) {
       try {
-        pianoInstrument.piano.start({ note: midi, velocity: 112, duration: durationSec });
+        const stopFn = pianoInstrument.piano.start({ note: midi, velocity: 112, duration: durationSec });
+        if (typeof stopFn === 'function') {
+          const stopVoice = () => { try { stopFn(); } catch (_) {} activeVoices.delete(stopVoice); };
+          activeVoices.add(stopVoice);
+          setTimeout(() => activeVoices.delete(stopVoice), (durationSec + 0.2) * 1000);
+        }
         return;
       } catch (_) {}
     }
@@ -2315,7 +2339,7 @@ function selectAndPlayChord(midis, source = 'selezione', customLabel = null, dur
   selectedMidi = all[0];
   selectedMidis = all;
   updateSelectionUI(source, customLabel);
-  all.forEach(m => triggerSound(m, durationSec));
+  all.forEach((m, i) => triggerSound(m, Array.isArray(durationSec) ? (durationSec[i] || 1.15) : durationSec));
 }
 
 function selectAndPlay(midi, source = 'selezione', customLabel = null, durationSec = 1.4) {
@@ -2580,6 +2604,40 @@ function normalizeNoteHands(notes) {
   }
   return notes;
 }
+/* Vecchi brani senza tpqn salvato: si deduce dal rapporto
+   durationTicks/durationBeats delle note (mediana), senza inventare.
+   Senza questa deduzione un MIDI a 960/1920 suonava 2x/4x lento. */
+function inferTpqn(notes) {
+  const ratios = (notes || [])
+    .filter(n => n.durationTicks > 0 && n.durationBeats > 0)
+    .map(n => n.durationTicks / n.durationBeats)
+    .filter(r => r >= 60 && r <= 3840)
+    .sort((a, b) => a - b);
+  if (ratios.length < 3) return null;
+  const med = ratios[Math.floor(ratios.length / 2)];
+  const near = ratios.filter(r => Math.abs(r - med) / med < 0.03).length;
+  return near >= Math.max(3, ratios.length * 0.5) ? Math.round(med) : null;
+}
+function scoreTpqn() {
+  return currentScoreState.tpqn || inferTpqn(currentScoreState.notes) || 480;
+}
+/* BPM effettivo al tick: tempo map del file, scalata dal rapporto
+   slider/BPM-file se l'utente ha cambiato velocita' a mano. */
+function effectiveBpmAt(startTick) {
+  const slider = Number(tempoSlider.value) || 80;
+  const map = currentScoreState.tempoMap;
+  if (!Array.isArray(map) || !map.length || startTick == null) return slider;
+  let fileBpm = map[0].bpm;
+  for (const e of map) { if (e.tick <= startTick) fileBpm = e.bpm; else break; }
+  const base = currentScoreState.bpm || map[0].bpm;
+  return base ? fileBpm * slider / base : slider;
+}
+function setTempoSlider(bpm) {
+  if (!bpm || !Number.isFinite(bpm)) return;
+  const v = Math.max(Number(tempoSlider.min), Math.min(Number(tempoSlider.max), Math.round(bpm)));
+  tempoSlider.value = String(v);
+  tempoValueEl.textContent = `${v} BPM`;
+}
 function persistLibrary() {
   try {
     if (currentScoreState.id && currentScoreState.title) {
@@ -2593,7 +2651,10 @@ function persistLibrary() {
         sourceType: currentScoreState.sourceType || 'musicxml',
         timeSignature: currentScoreState.timeSignature || null,
         measureCount: currentScoreState.measureCount || null,
-        tpqn: currentScoreState.tpqn || null,
+        tpqn: currentScoreState.tpqn || inferTpqn(currentScoreState.notes),
+        bpm: currentScoreState.bpm || null,
+        tempoMap: Array.isArray(currentScoreState.tempoMap) ? currentScoreState.tempoMap : null,
+        playbackBpm: currentScoreState.playbackBpm || Number(tempoSlider.value) || null,
         updatedAt: Date.now(),
         notes: currentScoreState.notes
       };
@@ -2861,7 +2922,10 @@ function loadSavedRecordIntoWorkspace(record) {
     sourceType: record.sourceType || 'musicxml',
     timeSignature: record.timeSignature || (record.notes && record.notes[0] && record.notes[0].timeSignature) || null,
     measureCount: record.measureCount || null,
-    tpqn: record.tpqn || null,
+    tpqn: record.tpqn || inferTpqn(record.notes),
+    bpm: record.bpm || null,
+    tempoMap: Array.isArray(record.tempoMap) ? record.tempoMap : null,
+    playbackBpm: record.playbackBpm || record.bpm || null,
     pdfDoc: null,
     pageNum: 1,
     numPages: 1,
@@ -2877,6 +2941,7 @@ function loadSavedRecordIntoWorkspace(record) {
   scoreWorkspace.style.display = 'block';
   loadedFileNameEl.textContent = record.title;
   loadedFileMetaEl.textContent = `Brano salvato · ${record.notes.length} note`;
+  if (currentScoreState.playbackBpm) setTempoSlider(currentScoreState.playbackBpm);
 
   scoreCanvas.width = 640;
   scoreCanvas.height = 120;
@@ -3005,6 +3070,7 @@ function parseMidiArrayBuffer(arrayBuffer) {
   const timeSignatureEvents = [];
   const keySignatureEvents = [];
   const tempoEvents = [];
+  const pedalEvents = []; // {tick, channel, down} CC64
   const trackNames = new Map();
   let trackIndex = -1;
 
@@ -3082,7 +3148,9 @@ function parseMidiArrayBuffer(arrayBuffer) {
       const data2 = dataCount > 1 ? bytes[p + 1] : 0;
       if (data1 >= 0x80 || data2 >= 0x80) break; // byte dato invalido
       p += dataCount;
-      if (eventType === 0x90 && data2 > 0) {
+      if (eventType === 0xb0 && data1 === 64) {
+        pedalEvents.push({ tick: absTick, channel, down: data2 >= 64 });
+      } else if (eventType === 0x90 && data2 > 0) {
         const key = channel + ':' + data1;
         if (!activeNotes.has(key)) activeNotes.set(key, []);
         activeNotes.get(key).push({ startTick: absTick, velocity: data2 });
@@ -3294,9 +3362,31 @@ function parseMidiArrayBuffer(arrayBuffer) {
     });
   }
 
+  /* Pedale: intervalli per canale; una nota resta sostenuta fino
+     al rilascio del pedale che la copre (tetto 8 battiti oltre la
+     fine nota, per non impastare tutto). */
+  const pedalIntervals = [];
+  {
+    const open = new Map();
+    pedalEvents.sort((a, b) => a.tick - b.tick).forEach(e => {
+      if (e.down && !open.has(e.channel)) open.set(e.channel, e.tick);
+      else if (!e.down && open.has(e.channel)) {
+        pedalIntervals.push({ channel: e.channel, from: open.get(e.channel), to: e.tick });
+        open.delete(e.channel);
+      }
+    });
+    open.forEach((from, channel) => pedalIntervals.push({ channel, from, to: Infinity }));
+  }
+  parsedNotes.forEach(n => {
+    const end = n.startTick + (n.durationTicks || 0);
+    const iv = pedalIntervals.find(i => i.channel === n.midiChannel && i.from <= end && i.to > end);
+    if (iv) n.sustainUntilTick = Math.min(iv.to, end + tpqn * 8);
+  });
+
   const measureCount = parsedNotes.reduce((m, n) => Math.max(m, n.measure || 1), 0);
+  const tempoMap = tempoEvents.map(e => ({ tick: e.tick, bpm: Math.round(60000000 / e.usPerQuarter) }));
   return {
-    notes: parsedNotes, lyrics: lyricCandidates, bpm: detectedBpm, format,
+    notes: parsedNotes, lyrics: lyricCandidates, bpm: detectedBpm, tempoMap, format,
     timeSignature: timeSegments[0] ? timeSegments[0].numerator + '/' + timeSegments[0].denominator : '4/4',
     measureCount, tpqn, excludedPercussion,
     keySignature: keySignatureEvents.length ? keySignatureEvents[0].sharpsFlats : null
@@ -3304,12 +3394,12 @@ function parseMidiArrayBuffer(arrayBuffer) {
 }
 
 function loadFromMidiArrayBuffer(arrayBuffer, fileName, preParsed) {
-  const { notes, lyrics, bpm, format, timeSignature, measureCount, tpqn, excludedPercussion } = preParsed || parseMidiArrayBuffer(arrayBuffer);
+  const { notes, lyrics, bpm, tempoMap, format, timeSignature, measureCount, tpqn, excludedPercussion } = preParsed || parseMidiArrayBuffer(arrayBuffer);
 
-  if (bpm) {
-    tempoSlider.value = String(Math.max(Number(tempoSlider.min), Math.min(Number(tempoSlider.max), bpm)));
-    tempoValueEl.textContent = `${tempoSlider.value} BPM`;
-  }
+  currentScoreState.bpm = bpm || null;
+  currentScoreState.tempoMap = Array.isArray(tempoMap) && tempoMap.length ? tempoMap : null;
+  currentScoreState.playbackBpm = bpm || null;
+  if (bpm) setTempoSlider(bpm);
 
   currentScoreState.staves = [];
   currentScoreState.notes = notes;
@@ -3371,7 +3461,7 @@ async function handleUploadedFile(file) {
       id: `score-${Date.now()}`, title: file.name.replace(/\.[^.]+$/, ''),
       sourceType, pdfDoc: null, pageNum: 1, numPages: 1, baseImage: null,
       baseCanvasSnapshot: null, staves: [], notes: [], editingId: null,
-      timeSignature: null, measureCount: null, tpqn: null
+      timeSignature: null, measureCount: null, tpqn: null, bpm: null, tempoMap: null, playbackBpm: null
     };
     document.getElementById('noteEditorDrawer').style.display = 'none';
     scoresEmptyState.style.display = 'none';
@@ -3466,6 +3556,148 @@ async function renderPdfPageAndAnalyze(pageNumber) {
   await page.render({ canvasContext: scoreCtx, viewport: scaledViewport }).promise;
   runClientSideOmrOnCanvas();
 }
+
+
+/* Riverifica note dello stesso brano: il file originale non e'
+   conservato nell'archivio, quindi si riseleziona lo stesso file e
+   si riparsa con le regole attuali. Prima di sostituire: confronto
+   vecchio -> nuovo e conferma. Annulla/errore: brano intatto.
+   Conservati id, titolo rinominato, posizione e impostazioni. */
+async function parseReverifyFile(file) {
+  const nameLower = file.name.toLowerCase();
+  const isPdf = file.type === 'application/pdf' || nameLower.endsWith('.pdf');
+  const isImage = file.type.startsWith('image/');
+  const isXml = nameLower.endsWith('.xml') || nameLower.endsWith('.musicxml') || file.type.includes('xml');
+  const isMidi = nameLower.endsWith('.mid') || nameLower.endsWith('.midi') || file.type.includes('midi');
+  if (!isPdf && !isImage && !isXml && !isMidi) throw new Error('Formato non supportato: scegli lo stesso file del brano (MIDI, MusicXML, PDF o foto).');
+  if (isMidi) {
+    const parsed = parseMidiArrayBuffer(await file.arrayBuffer());
+    return { ...parsed, sourceType: 'midi' };
+  }
+  if (isXml) {
+    const parsed = parseMusicXmlString(await file.text());
+    return { ...parsed, sourceType: 'musicxml' };
+  }
+  /* PDF/foto: analisi su stato temporaneo, poi ripristino completo
+     del brano attuale finche' Chiara non conferma. */
+  const prev = currentScoreState;
+  const prevMeta = loadedFileMetaEl.textContent;
+  const canvasSnap = scoreCanvas.width && scoreCanvas.height
+    ? { w: scoreCanvas.width, h: scoreCanvas.height, data: scoreCtx.getImageData(0, 0, scoreCanvas.width, scoreCanvas.height) }
+    : null;
+  try {
+    currentScoreState = { ...prev, notes: [], staves: [], baseImage: null, pdfDoc: null,
+      baseCanvasSnapshot: null, editingId: null, pageNum: 1, numPages: 1 };
+    if (isImage) {
+      const img = await new Promise((resolve, reject) => {
+        const el = new Image();
+        el.onload = () => resolve(el);
+        el.onerror = () => reject(new Error('Immagine illeggibile'));
+        el.src = URL.createObjectURL(file);
+      });
+      currentScoreState.baseImage = img;
+      renderImageToCanvasAndAnalyze(img);
+    } else {
+      const pdfjs = await getPdfJs();
+      currentScoreState.pdfDoc = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise;
+      currentScoreState.numPages = currentScoreState.pdfDoc.numPages;
+      await renderPdfPageAndAnalyze(1);
+    }
+    return {
+      notes: currentScoreState.notes, staves: currentScoreState.staves,
+      timeSignature: currentScoreState.timeSignature,
+      measureCount: currentScoreState.notes.reduce((m, n) => Math.max(m, n.measure || 1), 0),
+      tpqn: null, bpm: null, tempoMap: null,
+      sourceType: isPdf ? 'pdf' : 'image',
+      pdfDoc: currentScoreState.pdfDoc, numPages: currentScoreState.numPages,
+      baseImage: currentScoreState.baseImage,
+      baseCanvasSnapshot: currentScoreState.baseCanvasSnapshot
+    };
+  } finally {
+    currentScoreState = prev;
+    loadedFileMetaEl.textContent = prevMeta;
+    if (canvasSnap) {
+      scoreCanvas.width = canvasSnap.w; scoreCanvas.height = canvasSnap.h;
+      scoreCtx.putImageData(canvasSnap.data, 0, 0);
+    }
+    refreshTranscriptionUI();
+    renderLibraryBar();
+  }
+}
+async function reverifyCurrentScore(file) {
+  if (!currentScoreState.id) return;
+  stopStudyPlayback();
+  const prev = currentScoreState;
+  let parsed;
+  try {
+    parsed = await parseReverifyFile(file);
+  } catch (err) {
+    omrStatusText.textContent = 'Riverifica non riuscita: ' + (err?.message || 'file illeggibile') + '. Il brano attuale non è stato toccato.';
+    return;
+  }
+  if (!parsed.notes || !parsed.notes.length) {
+    omrStatusText.textContent = 'Riverifica: nessuna nota trovata nel file selezionato. Il brano attuale non è stato toccato.';
+    return;
+  }
+  const uncertainOf = notes => notes.filter(n => n.uncertain || n.handUncertain || n.durationUncertain).length;
+  const measuresOf = (notes, mc) => mc || notes.reduce((m, n) => Math.max(m, n.measure || 1), 0);
+  const oldBpm = prev.bpm || prev.playbackBpm || Number(tempoSlider.value) || null;
+  const newBpm = parsed.bpm || oldBpm;
+  const lines = [
+    `Riverificare “${prev.title}” con questo file?`,
+    '',
+    `Note: ${prev.notes.length} → ${parsed.notes.length}`,
+    `Battute: ${measuresOf(prev.notes, prev.measureCount)} → ${measuresOf(parsed.notes, parsed.measureCount)}`,
+    `Tempo: ${oldBpm ? oldBpm + ' BPM' : '—'} → ${newBpm ? newBpm + ' BPM' : '—'}`,
+    `Incerte: ${uncertainOf(prev.notes)} → ${uncertainOf(parsed.notes)}`,
+    '',
+    'Titolo e brano restano gli stessi, niente duplicato.'
+  ];
+  if (!window.confirm(lines.join('\n'))) {
+    omrStatusText.textContent = 'Riverifica annullata: il brano attuale non è stato toccato.';
+    return;
+  }
+  const keepSheetPage = typeof sheetPage === 'number' ? sheetPage : 0;
+  const keepStudyIndex = typeof studyIndex === 'number' ? studyIndex : 0;
+  currentScoreState = {
+    ...prev,
+    sourceType: parsed.sourceType,
+    notes: normalizeNoteHands(JSON.parse(JSON.stringify(parsed.notes))),
+    staves: parsed.staves || [],
+    timeSignature: parsed.timeSignature || prev.timeSignature,
+    measureCount: measuresOf(parsed.notes, parsed.measureCount),
+    tpqn: parsed.tpqn || null,
+    bpm: parsed.bpm || prev.bpm || null,
+    tempoMap: parsed.tempoMap || null,
+    playbackBpm: parsed.bpm || prev.playbackBpm || null,
+    pdfDoc: parsed.pdfDoc || null,
+    numPages: parsed.numPages || 1,
+    pageNum: 1,
+    baseImage: parsed.baseImage || null,
+    baseCanvasSnapshot: parsed.baseCanvasSnapshot || null,
+    editingId: null
+  };
+  document.getElementById('noteEditorDrawer').style.display = 'none';
+  document.getElementById('pdfPageControls').style.display =
+    (currentScoreState.sourceType === 'pdf' && currentScoreState.numPages > 1) ? 'flex' : 'none';
+  loadedFileNameEl.textContent = currentScoreState.title;
+  loadedFileMetaEl.textContent = `Brano salvato · ${currentScoreState.notes.length} note`;
+  if (currentScoreState.playbackBpm) setTempoSlider(currentScoreState.playbackBpm);
+  refreshTranscriptionUI();
+  if (typeof sheetPage === 'number') { sheetPage = keepSheetPage; renderPrintableNoteSheet(); }
+  if (typeof studyIndex === 'number') studyIndex = Math.max(0, Math.min(keepStudyIndex, currentScoreState.notes.length - 1));
+  persistLibrary();
+  omrStatusText.textContent = `Note riverificate: ${currentScoreState.notes.length} note${newBpm ? ` · ${newBpm} BPM` : ''}.`;
+}
+document.getElementById('reverifyScoreBtn')?.addEventListener('click', () => {
+  const input = document.getElementById('reverifyFileInput');
+  if (input) { input.value = ''; input.click(); }
+});
+document.getElementById('reverifyFileInput')?.addEventListener('change', e => {
+  const file = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (file) reverifyCurrentScore(file);
+});
 
 document.getElementById('prevPageBtn').addEventListener('click', () => {
   if (currentScoreState.pageNum > 1) renderPdfPageAndAnalyze(currentScoreState.pageNum - 1);
@@ -4126,6 +4358,8 @@ function parseMusicXmlString(xmlText) {
   let counter = 1;
   let firstTimeSignature = null;
   const partMeasures = []; // per parte: [{mNum, notes, lengthTicks, timeSignature}]
+  const xmlTempoEvents = []; // {measureSeq, tickInMeasure, bpm}
+  const xmlPedalEvents = []; // {measureSeq, tickInMeasure, down}
 
   parts.forEach((partEl, partIdx) => {
     const clefByStaff = {};
@@ -4143,6 +4377,35 @@ function parseMusicXmlString(xmlText) {
 
       [...mEl.children].forEach(child => {
         const tag = child.tagName.toLowerCase();
+        if (tag === 'sound' && child.getAttribute('tempo')) {
+          const t = Number(child.getAttribute('tempo'));
+          if (t > 0) xmlTempoEvents.push({ measureSeq: mIdx, tickInMeasure: cursor, bpm: Math.round(t) });
+          return;
+        }
+        if (tag === 'direction') {
+          const snd = child.querySelector('sound[tempo]');
+          if (snd) {
+            const t = Number(snd.getAttribute('tempo'));
+            if (t > 0) xmlTempoEvents.push({ measureSeq: mIdx, tickInMeasure: cursor, bpm: Math.round(t) });
+          }
+          const metro = child.querySelector('metronome');
+          if (metro) {
+            const perMin = Number(metro.querySelector('per-minute')?.textContent);
+            const unit = (metro.querySelector('beat-unit')?.textContent || 'quarter').trim();
+            const dots = metro.querySelectorAll('beat-unit-dot').length;
+            if (perMin > 0) {
+              const unitBeats = (DURATION_BEATS[unit] || 1) * (dots ? 1.5 : 1);
+              xmlTempoEvents.push({ measureSeq: mIdx, tickInMeasure: cursor, bpm: Math.round(perMin * unitBeats) });
+            }
+          }
+          const pedal = child.querySelector('pedal');
+          if (pedal) {
+            const type = (pedal.getAttribute('type') || '').toLowerCase();
+            if (type === 'start' || type === 'down') xmlPedalEvents.push({ measureSeq: mIdx, tickInMeasure: cursor, down: true });
+            else if (type === 'stop' || type === 'up') xmlPedalEvents.push({ measureSeq: mIdx, tickInMeasure: cursor, down: false });
+          }
+          return;
+        }
         if (tag === 'backup') { cursor = Math.max(0, cursor - toTicks(child.querySelector('duration')?.textContent)); return; }
         if (tag === 'forward') { cursor += toTicks(child.querySelector('duration')?.textContent); maxCursor = Math.max(maxCursor, cursor); return; }
         if (tag === 'attributes') {
@@ -4263,11 +4526,34 @@ function parseMusicXmlString(xmlText) {
     n.chordGroup = tickGroups.get(key);
     if (!n.timeSignature && firstTimeSignature) n.timeSignature = firstTimeSignature;
   });
+  const tempoMap = xmlTempoEvents
+    .map(e => ({ tick: Math.round((seqOffset[e.measureSeq] || 0) + e.tickInMeasure), bpm: e.bpm }))
+    .sort((a, b) => a.tick - b.tick)
+    .filter((e, i, arr) => i === 0 || e.tick !== arr[i - 1].tick || e.bpm !== arr[i - 1].bpm);
+  if (xmlPedalEvents.length) {
+    const intervals = [];
+    let openFrom = null;
+    xmlPedalEvents
+      .map(e => ({ tick: Math.round((seqOffset[e.measureSeq] || 0) + e.tickInMeasure), down: e.down }))
+      .sort((a, b) => a.tick - b.tick)
+      .forEach(e => {
+        if (e.down && openFrom == null) openFrom = e.tick;
+        else if (!e.down && openFrom != null) { intervals.push({ from: openFrom, to: e.tick }); openFrom = null; }
+      });
+    if (openFrom != null) intervals.push({ from: openFrom, to: Infinity });
+    loaded.forEach(n => {
+      const end = n.startTick + (n.durationTicks || 0);
+      const iv = intervals.find(i => i.from <= end && i.to > end);
+      if (iv) n.sustainUntilTick = Math.min(iv.to, end + TPQN * 8);
+    });
+  }
   return {
     notes: loaded,
     timeSignature: firstTimeSignature || '4/4',
     measureCount: seqCount,
-    tpqn: TPQN
+    tpqn: TPQN,
+    bpm: tempoMap.length ? tempoMap[0].bpm : null,
+    tempoMap: tempoMap.length ? tempoMap : null
   };
 }
 
@@ -4277,6 +4563,10 @@ function applyParsedMusicXml(parsed, fileName) {
   currentScoreState.timeSignature = parsed.timeSignature;
   currentScoreState.measureCount = parsed.measureCount;
   currentScoreState.tpqn = parsed.tpqn;
+  currentScoreState.bpm = parsed.bpm || null;
+  currentScoreState.tempoMap = parsed.tempoMap || null;
+  currentScoreState.playbackBpm = parsed.bpm || null;
+  if (parsed.bpm) setTempoSlider(parsed.bpm);
   currentScoreState.pdfDoc = null;
   currentScoreState.baseImage = null;
   currentScoreState.baseCanvasSnapshot = null;
@@ -5129,6 +5419,7 @@ function updatePlayButtons() {
   }
 }
 function stopStudyPlayback() {
+  stopAllSounds();
   studyPlaybackGen++;
   studyStartPending = false;
   if (studyPlaybackTimer) {
@@ -5143,6 +5434,7 @@ function stopStudyPlayback() {
 }
 function pauseStudyPlayback() {
   if (studyPlaybackState !== 'playing') return;
+  stopAllSounds();
   if (studyStartPending) {
     /* Pausa durante l'attesa del resume audio: l'avvio in corso
        viene annullato, Riprendi riparte dalla nota corrente. */
@@ -5287,6 +5579,28 @@ function renderStudyChips(activeIdx = -1) {
   });
 }
 
+/* Durata sonora coerente col brano: durata reale della nota (tick
+   o figura, legature gia' unite), estesa dal pedale se presente,
+   con leggera sovrapposizione verso la nota successiva solo se non
+   c'e' una pausa vera in mezzo. Niente piu' 1.15s fissi per tutto:
+   era quello il suono slegato. */
+function studyNoteDurationsSec(ev, nextEv) {
+  const tpqn = scoreTpqn();
+  const bpm = effectiveBpmAt(ev.startTick);
+  const secPerBeat = 60 / Math.max(20, bpm);
+  const gapBeats = (ev.startTick != null && nextEv && nextEv.startTick != null && nextEv.startTick > ev.startTick)
+    ? (nextEv.startTick - ev.startTick) / tpqn : null;
+  return ev.notes.map(n => {
+    let beats = n.durationTicks > 0 ? n.durationTicks / tpqn
+      : (n.tiedDurationBeats || n.durationBeats || DURATION_BEATS[n.duration] || 1);
+    if (n.sustainUntilTick != null && n.startTick != null) {
+      beats = Math.max(beats, Math.min((n.sustainUntilTick - n.startTick) / tpqn, beats + 8));
+    }
+    let sec = beats * secPerBeat;
+    if (gapBeats != null && gapBeats <= beats + 0.5) sec += 0.18; // legato
+    return Math.max(0.35, Math.min(6, sec));
+  });
+}
 function activateStudyNote(idx) {
   const events = getFilteredStudyEvents();
   if (!events.length) return;
@@ -5315,7 +5629,7 @@ function activateStudyNote(idx) {
   renderStudyChips(safeIdx);
 
   const midis = ev.notes.map(n => n.midi);
-  selectAndPlayChord(midis, `spartito (${handDesc})`, ev.label, 1.15);
+  selectAndPlayChord(midis, `spartito (${handDesc})`, ev.label, studyNoteDurationsSec(ev, events[safeIdx + 1]));
 }
 
 sendToLearnBtn.addEventListener('click', () => {
@@ -5350,7 +5664,7 @@ measureFilterSelect.addEventListener('change', () => {
 tempoSlider.addEventListener('input', () => {
   tempoValueEl.textContent = `${tempoSlider.value} BPM`;
 });
-tempoSlider.addEventListener('change', () => { persistLibrary(); updateYamahaPanels(); });
+tempoSlider.addEventListener('change', () => { currentScoreState.playbackBpm = Number(tempoSlider.value) || null; persistLibrary(); updateYamahaPanels(); });
 let loopRange = { a: null, b: null };
 function currentStudyMeasure() {
   const events = getFilteredStudyEvents();
@@ -5474,11 +5788,11 @@ async function startStudyPlayback() {
     }
     const ev = currentEvents[studyIndex];
     const nextEv = currentEvents[studyIndex + 1];
-    const tpqn = currentScoreState.tpqn || 480;
+    const tpqn = scoreTpqn();
     const beats = (ev.startTick != null && nextEv && nextEv.startTick != null && nextEv.startTick > ev.startTick)
       ? Math.max(0.125, (nextEv.startTick - ev.startTick) / tpqn)
       : (DURATION_BEATS[ev.duration] || 1);
-    const bpm = Number(tempoSlider.value) || 80;
+    const bpm = effectiveBpmAt(ev.startTick);
     const stepMs = Math.round((60000 / bpm) * beats);
 
     /* Posizione in battiti: dal tick MIDI quando c'e', altrimenti
@@ -5510,6 +5824,8 @@ async function startStudyPlayback() {
 }
 
 document.getElementById('playScoreSeqBtn').addEventListener('click', toggleStudyPlayback);
+/* Solo lettura, per verifiche automatiche. */
+window.__pianoDebug={scoreTpqn,studyNoteDurationsSec,getFilteredStudyEvents,effectiveBpmAt,getState:()=>currentScoreState,getLibrary:()=>savedLibrary};
 (function staffSwipe() {
   const stage = document.querySelector('#learn .staff-stage');
   if (!stage) return;
