@@ -1,7 +1,7 @@
 /* Taccuino - cache offline della pagina, dei moduli Firebase e delle
    risorse essenziali. v37 offline + v36 push: shell servita subito
    dalla cache e aggiornata in background. */
-const CACHE_NAME = "taccuino-offline-shell-v110";
+const CACHE_NAME = "taccuino-offline-shell-v112";
 const APP_SHELL = new URL("./index.html", self.registration.scope).href;
 const PIANO_PAGE = new URL("./piano.html", self.registration.scope).href;
 const SCOPE_PATH = new URL(self.registration.scope).pathname;

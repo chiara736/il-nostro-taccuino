@@ -16553,15 +16553,44 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
 
     function writeLocalBackup(tag, payload) {
       try {
+        /* Prima ogni salvataggio Piano appendeva l'archivio intero
+           con tag unico, senza mai potare: localStorage si riempiva
+           e il salvataggio vero dei brani falliva in silenzio.
+           Ora: niente backup duplicato per Piano (c'e' la coda IDB),
+           massimo un backup per tipo/utente e tetto di dimensione. */
+        const isPiano = payload && typeof payload === "object" && "pianoStudio" in payload;
         const currentBackup = JSON.parse(localStorage.getItem(SAFE_BACKUP_KEY) || "{}");
-        currentBackup[tag] = {
-          updatedAt: new Date().toISOString(),
-          user: currentUser || null,
-          data: payload
-        };
-        localStorage.setItem(SAFE_BACKUP_KEY, JSON.stringify(currentBackup));
-      } catch (e) {}
+        Object.keys(currentBackup).forEach((k) => {
+          if (k.startsWith("personalData_")) delete currentBackup[k];
+        });
+        if (!isPiano) {
+          const kind = String(tag).replace(/_\d+$/, "");
+          Object.keys(currentBackup).forEach((k) => {
+            if (k.replace(/_\d+$/, "") === kind) delete currentBackup[k];
+          });
+          currentBackup[tag] = {
+            updatedAt: new Date().toISOString(),
+            user: currentUser || null,
+            data: payload
+          };
+        }
+        let raw = JSON.stringify(currentBackup);
+        if (raw.length > 400000) {
+          const keys = Object.keys(currentBackup)
+            .sort((a, b) => String(currentBackup[a].updatedAt).localeCompare(String(currentBackup[b].updatedAt)));
+          while (raw.length > 400000 && keys.length) {
+            delete currentBackup[keys.shift()];
+            raw = JSON.stringify(currentBackup);
+          }
+        }
+        if (Object.keys(currentBackup).length) localStorage.setItem(SAFE_BACKUP_KEY, raw);
+        else localStorage.removeItem(SAFE_BACKUP_KEY);
+      } catch (e) {
+        try { localStorage.removeItem(SAFE_BACKUP_KEY); } catch (_) {}
+      }
     }
+    /* Libera subito lo spazio dei vecchi backup Piano accumulati. */
+    try { writeLocalBackup("__prune__", { pianoStudio: null }); } catch (e) {}
 
     /* Attesa limitata delle scritture pendenti: la risoluzione di saveFn
        e' gia' la conferma di QUESTA scrittura. waitForPendingWrites
@@ -23889,6 +23918,142 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
        nel documento personale di chi guarda (personalData.pianoStudio). */
     let pianoFrameUser = "";
     let pianoSaveTimer = null;
+    /* Coda persistente Piano in IndexedDB (stesso DB di piano.html):
+       il payload in attesa sopravvive a chiusura app e quota
+       localStorage; alla riapertura/ritorno rete si risincronizza. */
+    let pianoIdbPromise = null;
+    function pianoIdbOpen() {
+      if (!window.indexedDB) return Promise.reject(new Error("no idb"));
+      if (!pianoIdbPromise) pianoIdbPromise = new Promise((res, rej) => {
+        const req = indexedDB.open("taccuino-piano-v1", 1);
+        req.onupgradeneeded = () => req.result.createObjectStore("kv");
+        req.onsuccess = () => res(req.result);
+        req.onerror = () => { pianoIdbPromise = null; rej(req.error); };
+      });
+      return pianoIdbPromise;
+    }
+    function pianoIdbPut(key, val) {
+      return pianoIdbOpen().then((db) => new Promise((res, rej) => {
+        const tx = db.transaction("kv", "readwrite");
+        tx.objectStore("kv").put(val, key);
+        tx.oncomplete = () => res(true);
+        tx.onerror = () => rej(tx.error);
+        tx.onabort = () => rej(tx.error || new Error("idb abort"));
+      }));
+    }
+    function pianoIdbGet(key) {
+      return pianoIdbOpen().then((db) => new Promise((res, rej) => {
+        const rq = db.transaction("kv", "readonly").objectStore("kv").get(key);
+        rq.onsuccess = () => res(rq.result || null);
+        rq.onerror = () => rej(rq.error);
+      }));
+    }
+    function pianoIdbDel(key) {
+      return pianoIdbOpen().then((db) => new Promise((res, rej) => {
+        const tx = db.transaction("kv", "readwrite");
+        tx.objectStore("kv").delete(key);
+        tx.oncomplete = () => res(true);
+        tx.onerror = () => rej(tx.error);
+      }));
+    }
+    /* Note compatte per Firestore (limite documento 1MB): chiavi
+       una volta sola + righe di valori. Senza, pochi brani grandi
+       facevano fallire setDoc in silenzio (salvataggio silent). */
+    function expandPianoLibrary(lib) {
+      if (!lib || !Array.isArray(lib.library)) return lib;
+      return { ...lib, library: lib.library.map((r) => {
+        if (!r || !Array.isArray(r.noteKeys) || !Array.isArray(r.noteRows)) return r;
+        const notes = r.noteRows.map((row) => {
+          const n = {};
+          r.noteKeys.forEach((k, i) => { if (row[i] !== null && row[i] !== undefined) n[k] = row[i]; });
+          return n;
+        });
+        const { noteKeys, noteRows, ...rest } = r;
+        return { ...rest, notes };
+      }) };
+    }
+    function compactPianoLibrary(lib) {
+      try {
+        if (!lib || JSON.stringify(lib).length < 700000) return lib;
+        return { ...lib, library: (lib.library || []).map((r) => {
+          const notes = Array.isArray(r.notes) ? r.notes : [];
+          const keys = [];
+          notes.forEach((n) => Object.keys(n || {}).forEach((k) => { if (!keys.includes(k)) keys.push(k); }));
+          const { notes: _drop, ...rest } = r;
+          return { ...rest, noteKeys: keys,
+            noteRows: notes.map((n) => keys.map((k) => (n && n[k] !== undefined ? n[k] : null))) };
+        }) };
+      } catch (_) { return lib; }
+    }
+    function ackPianoSaveState(state) {
+      try {
+        const frame = document.getElementById("pianoFrame");
+        if (frame && frame.contentWindow && currentUser) {
+          frame.contentWindow.postMessage(
+            { type: "taccuino-piano-save-state", user: currentUser, state }, location.origin);
+        }
+      } catch (_) {}
+    }
+    let pianoCloudInFlight = false;
+    let pianoCloudQueuedJob = null;
+    async function flushPianoCloudSave(job) {
+      if (!job || !currentUser) return;
+      if (pianoCloudInFlight) { pianoCloudQueuedJob = job; return; }
+      pianoCloudInFlight = true;
+      ackPianoSaveState(navigator.onLine ? "queued" : "offline");
+      let ok = false;
+      try {
+        ok = await saveOwnPersonalData({ pianoStudio: {
+          library: compactPianoLibrary(job.library),
+          deletedIds: job.deletedIds,
+          settings: job.settings,
+          updatedAt: job.updatedAt
+        } }, { silent: true });
+      } catch (_) { ok = false; }
+      pianoCloudInFlight = false;
+      if (ok) {
+        /* Coda IDB svuotata solo se non e' arrivato un job piu' nuovo. */
+        if (!pianoCloudQueuedJob) {
+          try { await pianoIdbDel("pending:" + currentUser); } catch (_) {}
+        }
+        ackPianoSaveState(navigator.onLine ? "saved" : "offline");
+      } else {
+        ackPianoSaveState("error"); /* pending resta in IDB: retry */
+      }
+      if (pianoCloudQueuedJob) {
+        const next = pianoCloudQueuedJob; pianoCloudQueuedJob = null;
+        flushPianoCloudSave(next);
+      }
+    }
+    function queuePianoCloudSave(job) {
+      /* Coda persistente PRIMA della rete, poi invio immediato:
+         niente debounce da 800ms perso chiudendo l'app. */
+      pianoIdbPut("pending:" + currentUser, JSON.stringify(job)).catch(() => {});
+      flushPianoCloudSave(job);
+    }
+    async function retryPendingPianoSave() {
+      if (!currentUser) return;
+      try {
+        const raw = await pianoIdbGet("pending:" + currentUser);
+        if (!raw) return;
+        const job = JSON.parse(raw);
+        const prev = (personalData && personalData.pianoStudio) || null;
+        const mergedLib = mergePianoLibrary(
+          expandPianoLibrary(prev && prev.library), expandPianoLibrary(job.library),
+          mergePianoDeleted(prev && prev.deletedIds, job.deletedIds));
+        queuePianoCloudSave({ library: mergedLib, deletedIds: mergedLib.deletedIds,
+          settings: job.settings || {}, updatedAt: Math.max(Date.now(), Number(job.updatedAt) || 0) });
+      } catch (_) {}
+    }
+    window.addEventListener("online", () => { retryPendingPianoSave(); });
+    window.addEventListener("pagehide", () => {
+      if (pianoCloudQueuedJob) { const j = pianoCloudQueuedJob; pianoCloudQueuedJob = null; flushPianoCloudSave(j); }
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden" && pianoCloudQueuedJob) {
+        const j = pianoCloudQueuedJob; pianoCloudQueuedJob = null; flushPianoCloudSave(j);
+      }
+    });
     /* Tombstone cancellazioni Piano: {id: deletedAt}, tetto 300 come
        in piano.html. Un brano cancellato non risorge da copia locale,
        legacy o cloud se la cancellazione e' piu' recente del record. */
@@ -23917,12 +24082,22 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       const deletedIds = mergePianoDeleted(
         mergePianoDeleted(pa.deletedIds, pb.deletedIds), extraDeleted);
       const map = new Map();
+      const fillTempo = (dst, src) => {
+        if (!dst || !src) return dst;
+        ["tpqn","bpm","tempoMap","playbackBpm","timeSignature","measureCount"].forEach((f) => {
+          if ((dst[f] == null || (Array.isArray(dst[f]) && !dst[f].length)) && src[f] != null) dst[f] = src[f];
+        });
+        return dst;
+      };
       [...pa.library, ...pb.library].forEach((r) => {
-        if (r && r.id && (!map.has(r.id) || (r.updatedAt || 0) >= (map.get(r.id).updatedAt || 0))) map.set(r.id, r);
+        if (!r || !r.id) return;
+        const old = map.get(r.id);
+        if (!old || (r.updatedAt || 0) >= (old.updatedAt || 0)) map.set(r.id, fillTempo(r, old));
+        else fillTempo(old, r);
       });
       const library = [...map.values()]
         .filter((r) => !(deletedIds[r.id] && deletedIds[r.id] >= (r.updatedAt || 0)))
-        .sort((x, y) => (y.updatedAt || 0) - (x.updatedAt || 0)).slice(0, 50);
+        .sort((x, y) => (y.updatedAt || 0) - (x.updatedAt || 0)).slice(0, 100);
       const base = pb.library.length >= pa.library.length ? pb : pa;
       const activeId = library.some((r) => r.id === base.activeId)
         ? base.activeId : ((library[0] && library[0].id) || null);
@@ -23984,7 +24159,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         merged = mergePianoLibrary(parse(localStorage.getItem("piano_studio_library_v10")), merged);
       }
       const saved = (personalData && personalData.pianoStudio) || null;
-      merged = mergePianoLibrary(saved && saved.library, merged, saved && saved.deletedIds);
+      merged = mergePianoLibrary(expandPianoLibrary(saved && saved.library), merged, saved && saved.deletedIds);
       try {
         localStorage.setItem(key, JSON.stringify(merged));
         if (currentUser === "chiara") {
@@ -24023,9 +24198,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
           localStorage.setItem("piano_studio_local_updated_at__" + currentUser,
             String(updatedAt));
         } catch (_) {}
-        saveOwnPersonalData({ pianoStudio: {
-          library: merged, deletedIds: merged.deletedIds, settings, updatedAt
-        } }, { silent: true });
+        queuePianoCloudSave({ library: merged, deletedIds: merged.deletedIds, settings, updatedAt });
       }
       return { merged, settings };
     }
@@ -24042,6 +24215,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       frame.src = "piano.html?u=" + encodeURIComponent(currentUser);
     }
     function sendPianoLibraryToFrame() {
+      retryPendingPianoSave();
       try {
         const frame = document.getElementById("pianoFrame");
         if (!frame || !frame.contentWindow || !currentUser) return;
@@ -24082,32 +24256,26 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       if (d.type === "taccuino-piano-ready" && currentUser && d.user === currentUser) { sendPianoLibraryToFrame(); return; }
       if (d.type !== "taccuino-piano-save" || !currentUser || d.user !== currentUser || !d.payload) return;
       const payload = d.payload;
-      clearTimeout(pianoSaveTimer);
-      pianoSaveTimer = setTimeout(() => {
-        try {
-          const prev = (personalData && personalData.pianoStudio) || null;
-          /* Tombstone da entrambe le parti: prev cloud e payload
-             (sia library.deletedIds sia deletedIds di primo livello). */
-          const mergedLib = mergePianoLibrary(prev && prev.library, payload.library,
-            mergePianoDeleted(prev && prev.deletedIds, payload.deletedIds));
-          const prevUpdatedAt = Number(prev && prev.updatedAt || 0) || 0;
-          const payloadUpdatedAt = Number(payload.updatedAt || 0) || 0;
-          /* Impostazioni dell'ultimo scrittore: un payload vecchio
-             non schiaccia impostazioni cloud piu' recenti. */
-          const settings = (prev && prev.settings && prevUpdatedAt > payloadUpdatedAt)
-            ? prev.settings : (payload.settings || {});
-          const libraryChanged = JSON.stringify(mergedLib)
-            !== JSON.stringify(payload.library || null);
-          saveOwnPersonalData({ pianoStudio: {
-            library: mergedLib,
-            deletedIds: mergedLib.deletedIds,
-            settings,
-            updatedAt: libraryChanged
-              ? Math.max(Date.now(), payloadUpdatedAt, prevUpdatedAt)
-              : (Math.max(payloadUpdatedAt, prevUpdatedAt) || Date.now())
-          } }, { silent: true });
-        } catch (_) {}
-      }, 800);
+      try {
+        const prev = (personalData && personalData.pianoStudio) || null;
+        const mergedLib = mergePianoLibrary(
+          expandPianoLibrary(prev && prev.library), expandPianoLibrary(payload.library),
+          mergePianoDeleted(prev && prev.deletedIds, payload.deletedIds));
+        const prevUpdatedAt = Number(prev && prev.updatedAt || 0) || 0;
+        const payloadUpdatedAt = Number(payload.updatedAt || 0) || 0;
+        const settings = (prev && prev.settings && prevUpdatedAt > payloadUpdatedAt)
+          ? prev.settings : (payload.settings || {});
+        const libraryChanged = JSON.stringify(mergedLib)
+          !== JSON.stringify(payload.library || null);
+        queuePianoCloudSave({
+          library: mergedLib,
+          deletedIds: mergedLib.deletedIds,
+          settings,
+          updatedAt: libraryChanged
+            ? Math.max(Date.now(), payloadUpdatedAt, prevUpdatedAt)
+            : (Math.max(payloadUpdatedAt, prevUpdatedAt) || Date.now())
+        });
+      } catch (_) { ackPianoSaveState("error"); }
     });
     const viewScroll = {};
     let currentView = "home";

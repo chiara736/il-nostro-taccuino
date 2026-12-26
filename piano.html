@@ -648,7 +648,7 @@ html[data-theme="dark"] .home-staff svg text{fill:#a9c4a4}
     Cancellazioni: tombstone deletedIds {id: deletedAt}; un brano
     cancellato non risorge dai merge se la cancellazione e' piu'
     recente dell'ultimo aggiornamento del record. */
- var LIB_CAP=50, TOMB_CAP=300;
+ var LIB_CAP=100, TOMB_CAP=300;
  function normDeleted(d){ var out={};
    if(Array.isArray(d)) d.forEach(function(x){ if(typeof x==='string') out[x]=out[x]||1;
      else if(x&&x.id) out[x.id]=Math.max(out[x.id]||0,Number(x.deletedAt||x.at||x.ts)||1); });
@@ -672,8 +672,49 @@ html[data-theme="dark"] .home-staff svg text{fill:#a9c4a4}
        payload:{library:lib,deletedIds:lib.deletedIds,settings:currentSettings(storage),updatedAt:Date.now()}},location.origin);
    }catch(e){} }
  window.__pianoNotifyParent=function(){ notifyParent(localStorage,null); };
+ window.__pianoNotifyParentPayload=function(lib){ notifyParent(localStorage,lib); };
+ /* IndexedDB: archivio vero per brani grandi. localStorage (circa
+    5MB, e per Chia duplicato nella chiave legacy) non basta: prima
+    la quota tagliava in silenzio meta' archivio o faceva fallire
+    il salvataggio ingoiando l'errore, e i brani nuovi sparivano
+    alla chiusura. Qui ogni salvataggio va anche in IDB per utente
+    e viene riletto per verifica. */
+ var idbPromise=null;
+ function idbOpen(){ if(!window.indexedDB) return Promise.reject(new Error('no idb'));
+   if(!idbPromise) idbPromise=new Promise(function(res,rej){
+     var req=indexedDB.open('taccuino-piano-v1',1);
+     req.onupgradeneeded=function(){ req.result.createObjectStore('kv'); };
+     req.onsuccess=function(){ res(req.result); };
+     req.onerror=function(){ idbPromise=null; rej(req.error); };
+   });
+   return idbPromise; }
+ window.__pianoIdbPut=function(key,val){ return idbOpen().then(function(db){
+   return new Promise(function(res,rej){ var tx=db.transaction('kv','readwrite');
+     tx.objectStore('kv').put(val,key);
+     tx.oncomplete=function(){ res(true); };
+     tx.onerror=function(){ rej(tx.error); };
+     tx.onabort=function(){ rej(tx.error||new Error('idb abort')); }; }); }); };
+ window.__pianoIdbGet=function(key){ return idbOpen().then(function(db){
+   return new Promise(function(res,rej){ var rq=db.transaction('kv','readonly').objectStore('kv').get(key);
+     rq.onsuccess=function(){ res(rq.result||null); };
+     rq.onerror=function(){ rej(rq.error); }; }); }); };
+ window.__pianoIdbDel=function(key){ return idbOpen().then(function(db){
+   return new Promise(function(res,rej){ var tx=db.transaction('kv','readwrite');
+     tx.objectStore('kv').delete(key);
+     tx.oncomplete=function(){ res(true); }; tx.onerror=function(){ rej(tx.error); }; }); }); };
+ window.__pianoLibraryIdbKey=function(){ return 'library:'+window.__pianoUser; };
  var settingsTimer=null;
- Storage.prototype.setItem=function(key,val){ origSet.call(this,k(key),val);
+ Storage.prototype.setItem=function(key,val){
+   var primaryErr=null;
+   try{ origSet.call(this,k(key),val); }catch(e){ primaryErr=e; }
+   if(key==='piano_studio_library_v10'){
+     /* Anche se localStorage e' pieno: copia completa in IDB e al
+        genitore, mai una versione tagliata. L'errore viene poi
+        rilanciato cosi' chi salva sa che localStorage non ha tenuto. */
+     try{ window.__pianoLastIdbWrite=window.__pianoIdbPut(window.__pianoLibraryIdbKey(),val)
+       .then(function(){ return window.__pianoIdbGet(window.__pianoLibraryIdbKey()); })
+       .then(function(back){ return back===val; }).catch(function(){ return false; }); }catch(e){}
+   }
    /* Timestamp locale sincrono: il genitore lo confronta con
       pianoStudio.updatedAt cloud per non schiacciare modifiche
       offline non ancora inviate (chiusura prima del debounce). */
@@ -683,7 +724,10 @@ html[data-theme="dark"] .home-staff svg text{fill:#a9c4a4}
       il vecchio sito non deve far risorgere brani cancellati.
       Samu non tocca mai la chiave legacy di Chia. */
    if(key==='piano_studio_library_v10' && window.__pianoUser==='chiara'){
-     try{ origSet.call(this,key,val); }catch(e){} }
+     /* Legacy solo se piccola: duplicare un archivio grande
+        raddoppia la quota e fa fallire il salvataggio vero. */
+     try{ if(!primaryErr && String(val).length<1200000) origSet.call(this,key,val);
+          else origRemove.call(this,key); }catch(e){} }
    if(key==='piano_studio_library_v10'){ try{ notifyParent(this,JSON.parse(val)); }catch(e){} }
    else if(key==='piano_studio_keyboard_keys'||key==='piano_studio_notes_per_row'||key==='piano_studio_show_octave'||key==='piano_studio_keyboard_octave_shift'){
      /* Impostazioni sincronizzate al genitore anche a libreria vuota
@@ -691,7 +735,8 @@ html[data-theme="dark"] .home-staff svg text{fill:#a9c4a4}
         campo note-per-riga, che scrive a ogni tasto. */
      var storage=this; clearTimeout(settingsTimer);
      settingsTimer=setTimeout(function(){ notifyParent(storage,null); },350);
-   }};
+   }
+   if(primaryErr) throw primaryErr; };
  /* Trasferimento in blocco dal vecchio sito Piano Studio (stessa origine):
     unisci SEMPRE archivio vecchio + archivio Taccuino, mai sovrascrivere
     con vuoto. Vale anche se la copia Taccuino esiste gia' ma e' vuota.
@@ -702,7 +747,16 @@ html[data-theme="dark"] .home-staff svg text{fill:#a9c4a4}
    if(!pa||!Array.isArray(pa.library)) pa={library:[],deletedIds:pa&&pa.deletedIds};
    if(!pb||!Array.isArray(pb.library)) pb={library:[],deletedIds:pb&&pb.deletedIds};
    var deleted=mergeDeleted(pa.deletedIds,pb.deletedIds);
-   var map={}; pa.library.concat(pb.library).forEach(function(r){ if(r&&r.id&&(!map[r.id]||(r.updatedAt||0)>=(map[r.id].updatedAt||0))) map[r.id]=r; });
+   var map={}; pa.library.concat(pb.library).forEach(function(r){ if(!r||!r.id) return;
+     var old=map[r.id];
+     if(!old||(r.updatedAt||0)>=(old.updatedAt||0)){
+       if(old){ ['tpqn','bpm','tempoMap','playbackBpm','timeSignature','measureCount'].forEach(function(f){
+         if((r[f]==null||(Array.isArray(r[f])&&!r[f].length))&&old[f]!=null) r[f]=old[f]; }); }
+       map[r.id]=r;
+     } else {
+       ['tpqn','bpm','tempoMap','playbackBpm','timeSignature','measureCount'].forEach(function(f){
+         if((old[f]==null||(Array.isArray(old[f])&&!old[f].length))&&r[f]!=null) old[f]=r[f]; });
+     } });
    var lib=Object.keys(map).map(function(id){return map[id]})
      .filter(function(r){ return !(deleted[r.id] && deleted[r.id]>=(r.updatedAt||0)); })
      .sort(function(x,y){return (y.updatedAt||0)-(x.updatedAt||0)}).slice(0,LIB_CAP);
@@ -758,6 +812,9 @@ html[data-theme="dark"] .library-song-title{color:var(--ink)}
 html[data-theme="dark"] .library-song-fit{color:#b7c79b}
 @media print{#home .library-bar{display:none!important}}
 
+.piano-save-status{font-size:12.5px;color:var(--muted);margin:2px 2px 8px;min-height:16px}
+.piano-save-status.error{color:#b3261e;font-weight:650}
+html[data-theme="dark"] .piano-save-status.error{color:#ffb4ab}
 /* v98 Panoramica proporzioni + Impara A essenziale */
 .home-staff{margin:18px 0 2px}
 .home-scores-row{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:20px 0 6px}
@@ -969,6 +1026,7 @@ html[data-theme="light"] .pdf-preview-status{color:#e8dcc8}
         </svg>
       </div>
       <div class="home-scores-row"><h2 class="home-scores-head">I miei spartiti</h2><input id="librarySearchInput" class="library-search home-search" type="search" placeholder="🔍 Cerca…" aria-label="Cerca brano nell'archivio"></div>
+      <div id="pianoSaveStatus" class="piano-save-status" role="status" aria-live="polite"></div>
       <div id="homeScoreList">
       <div class="library-bar" id="libraryBar" style="display:none">
         <div class="library-top">
@@ -1713,10 +1771,21 @@ let audioMode = 'loading';
 let sharedAudioCtx = null, audioUnlocked = false, masterGain = null, silentLoop = null;
 function ensureMaster(ctx) {
   if (masterGain) return masterGain;
+  /* Gain staging anti-clipping: prima master 1.7 + campioni a
+     volume/velocity 112 saturavano (picchi >1.0, suono duro e
+     gracchiante sugli accordi). Ora headroom vero: master sotto
+     l'unita', compressore morbido e limiter finale con tetto
+     -1dB. Il volume percepito resta, la distorsione no. */
   const comp = ctx.createDynamicsCompressor();
-  comp.threshold.value = -18; comp.ratio.value = 6;
-  masterGain = ctx.createGain(); masterGain.gain.value = 1.7;
-  masterGain.connect(comp); comp.connect(ctx.destination);
+  comp.threshold.value = -14; comp.knee.value = 18; comp.ratio.value = 8;
+  comp.attack.value = 0.003; comp.release.value = 0.18;
+  const limiter = ctx.createDynamicsCompressor();
+  limiter.threshold.value = -3; limiter.knee.value = 0; limiter.ratio.value = 20;
+  limiter.attack.value = 0.001; limiter.release.value = 0.12;
+  const ceiling = ctx.createGain(); ceiling.gain.value = 0.89;
+  masterGain = ctx.createGain(); masterGain.gain.value = 0.78;
+  masterGain.connect(comp); comp.connect(limiter);
+  limiter.connect(ceiling); ceiling.connect(ctx.destination);
   return masterGain;
 }
 function ensureAudioCtxSync() {
@@ -1796,11 +1865,24 @@ function scheduleAudioRelease(delayMs) {
 }
 
 const activeVoices = new Set();
+const activeVoiceByMidi = new Map();
 function stopAllSounds() {
   activeVoices.forEach(stop => { try { stop(); } catch (_) {} });
-  activeVoices.clear();
+  activeVoices.clear(); activeVoiceByMidi.clear();
 }
-function playFallbackTone(midi, durationSec = 1.2) {
+function registerVoice(midi, stopVoice) {
+  /* Stessa nota ritoccata in fretta: la voce vecchia si spegne,
+     niente doppioni impilati che saturano e gracchiano. */
+  const prev = activeVoiceByMidi.get(midi);
+  if (prev && prev !== stopVoice) { try { prev(); } catch (_) {} }
+  activeVoices.add(stopVoice);
+  activeVoiceByMidi.set(midi, stopVoice);
+}
+function unregisterVoice(midi, stopVoice) {
+  activeVoices.delete(stopVoice);
+  if (activeVoiceByMidi.get(midi) === stopVoice) activeVoiceByMidi.delete(midi);
+}
+function playFallbackTone(midi, durationSec = 1.2, gainScale = 1) {
   fallbackCtx = ensureAudioCtxSync();
   if (!fallbackCtx) return;
 
@@ -1816,17 +1898,19 @@ function playFallbackTone(midi, durationSec = 1.2) {
   overtone.frequency.setValueAtTime(freq * 2, now);
 
   const overtoneGain = fallbackCtx.createGain();
-  overtoneGain.gain.setValueAtTime(0.14, now);
+  overtoneGain.gain.setValueAtTime(0.05 * gainScale, now);
   overtoneGain.gain.exponentialRampToValueAtTime(0.001, now + Math.min(0.65, durationSec));
 
   gain.gain.setValueAtTime(0.001, now);
-  gain.gain.linearRampToValueAtTime(0.55, now + 0.015);
+  gain.gain.linearRampToValueAtTime(0.18 * gainScale, now + 0.008);
   gain.gain.exponentialRampToValueAtTime(0.0008, now + durationSec);
 
+  const soften = fallbackCtx.createBiquadFilter();
+  soften.type = 'lowpass'; soften.frequency.value = 1800; soften.Q.value = 0.4;
   osc.connect(gain);
   overtone.connect(overtoneGain);
   overtoneGain.connect(gain);
-  gain.connect(ensureMaster(fallbackCtx));
+  gain.connect(soften); soften.connect(ensureMaster(fallbackCtx));
 
   osc.start(now);
   overtone.start(now);
@@ -1839,10 +1923,10 @@ function playFallbackTone(midi, durationSec = 1.2) {
       gain.gain.setTargetAtTime(0.0008, t, 0.03);
       osc.stop(t + 0.15); overtone.stop(t + 0.15);
     } catch (_) {}
-    activeVoices.delete(stopVoice);
+    unregisterVoice(midi, stopVoice);
   };
-  activeVoices.add(stopVoice);
-  setTimeout(() => activeVoices.delete(stopVoice), (durationSec + 0.2) * 1000);
+  registerVoice(midi, stopVoice);
+  setTimeout(() => unregisterVoice(midi, stopVoice), (durationSec + 0.2) * 1000);
   return stopVoice;
 }
 
@@ -1865,7 +1949,7 @@ function initPianoAudio() {
       const ctx = ensureAudioCtxSync();
       if (!ctx) throw new Error('no audio');
       const smplrModule = await preloadPianoModule();
-      const piano = new smplrModule.SplendidGrandPiano(ctx, { destination: ensureMaster(ctx), volume: 112 });
+      const piano = new smplrModule.SplendidGrandPiano(ctx, { destination: ensureMaster(ctx), volume: 76 });
       await piano.load;
       pianoInstrument = { ctx, piano };
       audioMode = 'smplr';
@@ -1888,26 +1972,28 @@ document.addEventListener('pointerdown', () => {
         (studyPlaybackState === 'playing' || resumeAfterBackground)) ensureAudioCtxSync();
   } catch (_) {}
 }, { capture: true });
-function triggerSound(midi, durationSec = 1.4) {
+function triggerSound(midi, durationSec = 1.4, opts = {}) {
   /* Suono immediato: campioni reali se pronti, altrimenti ripiego
      subito (mai muto aspettando il caricamento). Se il contesto e'
      sospeso/interrotto, le note NON vanno schedulate nel vuoto:
      si attende resume() e si suona appena running. */
   const ctxNow = ensureAudioCtxSync();
   initPianoAudio();
+  const gainScale = Math.max(0.2, Math.min(1, Number(opts.gainScale) || 1));
   const playNow = () => {
     if (audioMode === 'smplr' && pianoInstrument && midi >= 21 && midi <= 108) {
       try {
-        const stopFn = pianoInstrument.piano.start({ note: midi, velocity: 112, duration: durationSec });
+        const velocity = Math.max(40, Math.round(86 * gainScale));
+        const stopFn = pianoInstrument.piano.start({ note: midi, velocity, duration: durationSec });
         if (typeof stopFn === 'function') {
-          const stopVoice = () => { try { stopFn(); } catch (_) {} activeVoices.delete(stopVoice); };
-          activeVoices.add(stopVoice);
-          setTimeout(() => activeVoices.delete(stopVoice), (durationSec + 0.2) * 1000);
+          const stopVoice = () => { try { stopFn(); } catch (_) {} unregisterVoice(midi, stopVoice); };
+          registerVoice(midi, stopVoice);
+          setTimeout(() => unregisterVoice(midi, stopVoice), (durationSec + 0.2) * 1000);
         }
         return;
       } catch (_) {}
     }
-    playFallbackTone(midi, durationSec);
+    playFallbackTone(midi, durationSec, gainScale);
   };
   if (!ctxNow) return;
   scheduleAudioRelease((durationSec + 0.35) * 1000);
@@ -2454,7 +2540,11 @@ function selectAndPlayChord(midis, source = 'selezione', customLabel = null, dur
   selectedMidi = all[0];
   selectedMidis = all;
   updateSelectionUI(source, customLabel);
-  all.forEach((m, i) => triggerSound(m, Array.isArray(durationSec) ? (durationSec[i] || 1.15) : durationSec));
+  /* Accordo e sovrapposizioni: guadagno per voce scalato, cosi'
+     2/4/6 note non sono piu' forti (e distorte) di una sola. */
+  const overlap = Math.max(0, activeVoices.size - all.length);
+  const gainScale = 1 / Math.sqrt(all.length + overlap * 0.35);
+  all.forEach((m, i) => triggerSound(m, Array.isArray(durationSec) ? (durationSec[i] || 1.15) : durationSec, { gainScale }));
 }
 
 function selectAndPlay(midi, source = 'selezione', customLabel = null, durationSec = 1.4) {
@@ -2486,7 +2576,7 @@ staffSourceModeBtn.addEventListener('click', () => {
   renderInteractiveStaff();
 });
 
-document.getElementById('replayNoteBtn').addEventListener('click', () => (selectedMidis.length ? selectedMidis : [selectedMidi]).forEach(m => triggerSound(m)));
+document.getElementById('replayNoteBtn').addEventListener('click', () => selectAndPlayChord(selectedMidis.length ? selectedMidis : [selectedMidi], 'riproduci'));
 
 
 // =========================================================================
@@ -2615,7 +2705,7 @@ function renderChords(active = 0) {
   choices.querySelectorAll('[data-chord]').forEach(b => b.addEventListener('click', () => {
     const c = CHORDS[Number(b.dataset.chord)];
     renderChords(Number(b.dataset.chord));
-    c.notes.forEach(m => triggerSound(m, 1.4));
+    { const gs = 1 / Math.sqrt(Math.max(1, c.notes.length)); c.notes.forEach(m => triggerSound(m, 1.4, { gainScale: gs })); }
   }));
 }
 renderChords(0);
@@ -2634,7 +2724,7 @@ document.getElementById('learnPrevMainBtn')?.addEventListener('click', () => nav
 document.getElementById('learnNextMainBtn')?.addEventListener('click', () => navigateStudyNote(1));
 document.getElementById('learnPlayMainBtn')?.addEventListener('click', () => {
   if (typeof getFilteredStudyEvents === 'function' && getFilteredStudyEvents().length) toggleStudyPlayback();
-  else (selectedMidis.length ? selectedMidis : [selectedMidi]).forEach(m => triggerSound(m));
+  else selectAndPlayChord(selectedMidis.length ? selectedMidis : [selectedMidi], 'riproduci');
 });
 
 // =========================================================================
@@ -2753,24 +2843,59 @@ function setTempoSlider(bpm) {
   tempoSlider.value = String(v);
   tempoValueEl.textContent = `${v} BPM`;
 }
-function persistLibrary() {
+let pianoSaveDirty = false;
+let pianoLastPayload = null;
+let pianoLocalSaved = false;
+function setPianoSaveStatus(state, msg) {
+  const el = document.getElementById('pianoSaveStatus');
+  if (!el) return;
+  el.textContent = msg || '';
+  el.classList.toggle('error', state === 'error');
+  el.dataset.state = state || '';
+  /* Meta canzone onesta: "Brano salvato" solo a verifica riuscita. */
+  try {
+    if (currentScoreState && currentScoreState.id && loadedFileMetaEl &&
+        /note/.test(loadedFileMetaEl.textContent || '')) {
+      const n = currentScoreState.notes.length;
+      loadedFileMetaEl.textContent =
+        state === 'saved' ? `Brano salvato · ${n} note` :
+        state === 'error' ? `${n} note · NON salvato` :
+        state === 'offline' ? `${n} note · salvato sul telefono` :
+        `${n} note · salvataggio…`;
+    }
+  } catch (_) {}
+}
+function buildLibraryPayload() {
+  return {
+    activeId: currentScoreState.id,
+    clef: currentClef,
+    bpm: Number(tempoSlider.value) || 80,
+    library: savedLibrary,
+    deletedIds
+  };
+}
+async function persistLibrary(opts = {}) {
+  const touchCurrent = opts.touchCurrent !== false;
+  pianoSaveDirty = true;
+  setPianoSaveStatus('saving', 'Salvataggio…');
   try {
     if (currentScoreState.id && currentScoreState.title) {
       /* Ri-salvare un brano lo riabilita solo se e' stato riaperto
          dopo la cancellazione: la tombstone resta finche' il
          record non e' piu' recente di lei (merge LWW). */
       const idx = savedLibrary.findIndex(item => item.id === currentScoreState.id);
+      const prevRec = idx >= 0 ? savedLibrary[idx] : null;
       const record = {
         id: currentScoreState.id,
         title: currentScoreState.title,
         sourceType: currentScoreState.sourceType || 'musicxml',
-        timeSignature: currentScoreState.timeSignature || null,
-        measureCount: currentScoreState.measureCount || null,
-        tpqn: currentScoreState.tpqn || inferTpqn(currentScoreState.notes),
-        bpm: currentScoreState.bpm || null,
-        tempoMap: Array.isArray(currentScoreState.tempoMap) ? currentScoreState.tempoMap : null,
-        playbackBpm: currentScoreState.playbackBpm || Number(tempoSlider.value) || null,
-        updatedAt: Date.now(),
+        timeSignature: currentScoreState.timeSignature || (prevRec && prevRec.timeSignature) || null,
+        measureCount: currentScoreState.measureCount || (prevRec && prevRec.measureCount) || null,
+        tpqn: currentScoreState.tpqn || inferTpqn(currentScoreState.notes) || (prevRec && prevRec.tpqn) || null,
+        bpm: currentScoreState.bpm || (prevRec && prevRec.bpm) || null,
+        tempoMap: (Array.isArray(currentScoreState.tempoMap) && currentScoreState.tempoMap.length) ? currentScoreState.tempoMap : ((prevRec && prevRec.tempoMap) || null),
+        playbackBpm: currentScoreState.playbackBpm || (prevRec && prevRec.playbackBpm) || Number(tempoSlider.value) || null,
+        updatedAt: touchCurrent ? Date.now() : ((savedLibrary[idx] && savedLibrary[idx].updatedAt) || Date.now()),
         notes: currentScoreState.notes
       };
       if (idx >= 0) savedLibrary[idx] = record;
@@ -2778,30 +2903,49 @@ function persistLibrary() {
     }
     savedLibrary = applyTombstones(savedLibrary)
       .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)).slice(0, LIBRARY_CAP);
-    const payload = {
-      activeId: currentScoreState.id,
-      clef: currentClef,
-      bpm: Number(tempoSlider.value) || 80,
-      library: savedLibrary,
-      deletedIds
-    };
+    const payload = buildLibraryPayload();
+    pianoLastPayload = payload;
+    const raw = JSON.stringify(payload);
+    let localOk = false, idbOk = false;
     try {
-      localStorage.setItem(LIBRARY_STORAGE_KEY, JSON.stringify(payload));
-    } catch (quotaErr) {
-      /* Quota locale piena: salva i piu' recenti che entrano.
-         In memoria/genitore/cloud resta l'archivio intero (i
-         tagliati non sono cancellati: nessuna tombstone). */
-      let trimmed = [...savedLibrary];
-      let saved = false;
-      while (trimmed.length > 1 && !saved) {
-        trimmed = trimmed.slice(0, Math.max(1, Math.floor(trimmed.length / 2)));
-        try { localStorage.setItem(LIBRARY_STORAGE_KEY, JSON.stringify({ ...payload, library: trimmed })); saved = true; } catch (_) {}
+      localStorage.setItem(LIBRARY_STORAGE_KEY, raw);
+      /* Verifica con rilettura: salvato solo se i brani ci sono. */
+      const back = JSON.parse(localStorage.getItem(LIBRARY_STORAGE_KEY) || 'null');
+      localOk = !!(back && Array.isArray(back.library) &&
+        payload.library.every(r => back.library.some(x => x.id === r.id)));
+    } catch (_) { localOk = false; }
+    try {
+      if (window.__pianoLastIdbWrite) idbOk = await window.__pianoLastIdbWrite;
+      if (!idbOk && window.__pianoIdbPut) {
+        await window.__pianoIdbPut(window.__pianoLibraryIdbKey(), raw);
+        idbOk = (await window.__pianoIdbGet(window.__pianoLibraryIdbKey())) === raw;
       }
-      if (!saved) throw quotaErr;
+    } catch (_) { idbOk = false; }
+    /* Genitore sempre con archivio intero, anche se localStorage
+       era pieno: la sua coda IDB/Firestore non deve ricevere una
+       copia tagliata. */
+    try { if (window.__pianoNotifyParentPayload) window.__pianoNotifyParentPayload(payload); } catch (_) {}
+    pianoLocalSaved = localOk || idbOk;
+    if (pianoLocalSaved) {
+      pianoSaveDirty = false;
+      setPianoSaveStatus(navigator.onLine ? 'saved' : 'offline',
+        navigator.onLine ? 'Salvato sul telefono · sincronizzazione in corso'
+                         : 'Offline · salvato sul telefono, in attesa di sincronizzazione');
+    } else {
+      const msg = 'Salvataggio non riuscito: spazio sul telefono insufficiente. Il brano NON è salvato: libera spazio e riprova.';
+      setPianoSaveStatus('error', msg);
+      if (fileInfo) fileInfo.textContent = msg;
+      if (omrStatusText) omrStatusText.textContent = msg;
     }
-  } catch (_) {}
-  renderLibraryBar();
-  if (typeof updateScrollLock === 'function') updateScrollLock();
+    renderLibraryBar();
+    if (typeof updateScrollLock === 'function') updateScrollLock();
+    return pianoLocalSaved;
+  } catch (err) {
+    pianoLocalSaved = false;
+    setPianoSaveStatus('error', 'Salvataggio non riuscito: il brano NON è salvato. Riprova.');
+    renderLibraryBar();
+    return false;
+  }
 }
 
 let openLibraryMenuId = null;
@@ -3056,7 +3200,8 @@ function loadSavedRecordIntoWorkspace(record) {
   scoreWorkspace.style.display = 'block';
   loadedFileNameEl.textContent = record.title;
   loadedFileMetaEl.textContent = `Brano salvato · ${record.notes.length} note`;
-  if (currentScoreState.playbackBpm) setTempoSlider(currentScoreState.playbackBpm);
+  setTempoSlider(currentScoreState.playbackBpm || currentScoreState.bpm ||
+    (currentScoreState.tempoMap && currentScoreState.tempoMap[0] && currentScoreState.tempoMap[0].bpm) || 80);
 
   scoreCanvas.width = 640;
   scoreCanvas.height = 120;
@@ -3100,7 +3245,7 @@ document.getElementById('addScore').addEventListener('click', openPicker);
 
 document.getElementById('newBlankScoreBtn').addEventListener('click', () => {
   stopStudyPlayback();
-  const id = `score-${Date.now()}`;
+  const id = `score-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   const blankRecord = {
     id,
     title: 'Nuovo esercizio',
@@ -3573,7 +3718,7 @@ async function handleUploadedFile(file) {
   };
   const beginNewScore = (sourceType) => {
     currentScoreState = {
-      id: `score-${Date.now()}`, title: file.name.replace(/\.[^.]+$/, ''),
+      id: `score-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, title: file.name.replace(/\.[^.]+$/, ''),
       sourceType, pdfDoc: null, pageNum: 1, numPages: 1, baseImage: null,
       baseCanvasSnapshot: null, staves: [], notes: [], editingId: null,
       timeSignature: null, measureCount: null, tpqn: null, bpm: null, tempoMap: null, playbackBpm: null
@@ -3796,7 +3941,7 @@ async function reverifyCurrentScore(file) {
   document.getElementById('pdfPageControls').style.display =
     (currentScoreState.sourceType === 'pdf' && currentScoreState.numPages > 1) ? 'flex' : 'none';
   loadedFileNameEl.textContent = currentScoreState.title;
-  loadedFileMetaEl.textContent = `Brano salvato · ${currentScoreState.notes.length} note`;
+  loadedFileMetaEl.textContent = `${currentScoreState.notes.length} note`;
   if (currentScoreState.playbackBpm) setTempoSlider(currentScoreState.playbackBpm);
   refreshTranscriptionUI();
   if (typeof sheetPage === 'number') { sheetPage = keepSheetPage; renderPrintableNoteSheet(); }
@@ -5539,8 +5684,8 @@ document.getElementById('groupWithPrevBtn').addEventListener('click', () => {
   prev.chordGroup = sharedGroup;
   curr.chordGroup = sharedGroup;
   curr.measure = prev.measure;
-  triggerSound(prev.midi, 1.0);
-  triggerSound(curr.midi, 1.0);
+  triggerSound(prev.midi, 1.0, { gainScale: 0.71 });
+  triggerSound(curr.midi, 1.0, { gainScale: 0.71 });
   drawOmrOverlayOnCanvas();
   refreshTranscriptionUI();
   persistLibrary();
@@ -5711,6 +5856,7 @@ async function resumeStudyPlayback() {
   studyPlaybackTimer = setTimeout(studyScheduleStep, wait);
 }
 function navigateStudyNote(delta) {
+  stopAllSounds(); /* Prec/Succ rapidi: niente accordi impilati */
   const events = getFilteredStudyEvents();
   if (!events.length) return;
   if (studyPlaybackState === 'paused') {
@@ -5726,6 +5872,7 @@ function navigateStudyNote(delta) {
   activateStudyNote(base + delta);
 }
 function chooseStudyNote(idx) {
+  stopAllSounds();
   if (studyPlaybackState === 'paused') {
     activateStudyNote(idx);
     studyPausedMoved = true;
@@ -5938,7 +6085,7 @@ function metronomeClick(accent) {
     const osc = ctx.createOscillator(), gain = ctx.createGain();
     osc.type = 'sine';
     osc.frequency.value = accent ? 2093 : 1568;
-    gain.gain.setValueAtTime(accent ? .5 : .34, now);
+    gain.gain.setValueAtTime(accent ? .22 : .15, now);
     gain.gain.exponentialRampToValueAtTime(.001, now + .07);
     osc.connect(gain); gain.connect(ensureMaster(ctx));
     osc.start(now); osc.stop(now + .08);
@@ -6068,7 +6215,7 @@ async function startStudyPlayback() {
 document.getElementById('playScoreSeqBtn').addEventListener('click', toggleStudyPlayback);
 /* Solo lettura, per verifiche automatiche. */
 window.__pianoDebug={scoreTpqn,studyNoteDurationsSec,getFilteredStudyEvents,effectiveBpmAt,getState:()=>currentScoreState,getLibrary:()=>savedLibrary,
-  audioState:()=>({ctx:sharedAudioCtx?sharedAudioCtx.state:null,session:navigator.audioSession?navigator.audioSession.type:null,
+  audioLevels:()=>({master:0.78,ceiling:0.89,limiterThreshold:-3,sampleVolume:76,baseVelocity:86,fallbackGain:0.18,metronomeAccent:0.22,metronome:0.15,chordScale:n=>1/Math.sqrt(n)}),saveState:()=>({dirty:pianoSaveDirty,localSaved:pianoLocalSaved,status:document.getElementById('pianoSaveStatus')?.textContent||'',library:savedLibrary.map(r=>r.id)}),audioState:()=>({ctx:sharedAudioCtx?sharedAudioCtx.state:null,voicesList:[...activeVoiceByMidi.keys()],session:navigator.audioSession?navigator.audioSession.type:null,
     media:navigator.mediaSession?navigator.mediaSession.playbackState:null,state:studyPlaybackState,index:studyIndex,voices:activeVoices.size})};
 (function staffSwipe() {
   const stage = document.querySelector('#learn .staff-stage');
@@ -6157,8 +6304,29 @@ async function api(path, opts = {}) {
 function mergeLibrary(remote, remoteDeletedIds) {
   deletedIds = mergeDeletedIds(deletedIds, remoteDeletedIds);
   const map = new Map();
+  const fillTempo = (dst, src) => {
+    if (!dst || !src) return dst;
+    ['tpqn','bpm','tempoMap','playbackBpm','timeSignature','measureCount'].forEach(f => {
+      if ((dst[f] == null || (Array.isArray(dst[f]) && !dst[f].length)) && src[f] != null) dst[f] = src[f];
+    });
+    /* Tick/pedale persi in una copia: recuperali nota per nota. */
+    if (Array.isArray(dst.notes) && Array.isArray(src.notes)) {
+      const byKey = new Map(src.notes.map(n => [(n.id || '') + ':' + n.midi + ':' + (n.measure || ''), n]));
+      dst.notes.forEach(n => {
+        const o = byKey.get((n.id || '') + ':' + n.midi + ':' + (n.measure || ''));
+        if (!o) return;
+        ['startTick','durationTicks','durationBeats','sustainUntilTick','measureBeatTick'].forEach(f => {
+          if (n[f] == null && o[f] != null) n[f] = o[f];
+        });
+      });
+    }
+    return dst;
+  };
   [...(remote || []), ...savedLibrary].forEach(r => {
-    if (r?.id && (!map.has(r.id) || (r.updatedAt || 0) >= (map.get(r.id).updatedAt || 0))) map.set(r.id, r);
+    if (!r?.id) return;
+    const old = map.get(r.id);
+    if (!old || (r.updatedAt || 0) >= (old.updatedAt || 0)) map.set(r.id, fillTempo(r, old));
+    else fillTempo(old, r);
   });
   savedLibrary = applyTombstones([...map.values()])
     .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)).slice(0, LIBRARY_CAP);
@@ -6275,6 +6443,50 @@ window.addEventListener('offline', onlineStatus);
 // Inizializzazione completa
 buildKeyboard();
 restoreLibrary();
+/* Archivio IDB (brani grandi che localStorage non teneva): unisci
+   per id/updatedAt, mai sostituire con copia vecchia o vuota. */
+(async function restoreLibraryFromIdb() {
+  try {
+    if (!window.__pianoIdbGet) return;
+    const raw = await window.__pianoIdbGet(window.__pianoLibraryIdbKey());
+    if (!raw) return;
+    const parsed = JSON.parse(raw);
+    if (!parsed || !Array.isArray(parsed.library)) return;
+    const before = savedLibrary.map(r => r.id + ':' + (r.updatedAt || 0)).join('|');
+    deletedIds = mergeDeletedIds(deletedIds, parsed.deletedIds);
+    mergeLibrary(parsed.library, parsed.deletedIds);
+    const after = savedLibrary.map(r => r.id + ':' + (r.updatedAt || 0)).join('|');
+    if (after !== before) {
+      const active = savedLibrary.find(x => x.id === parsed.activeId);
+      if (active && (!currentScoreState.id ||
+          (active.updatedAt || 0) > ((savedLibrary.find(x => x.id === currentScoreState.id) || {}).updatedAt || 0))) {
+        loadSavedRecordIntoWorkspace(active);
+      }
+      renderLibraryBar();
+      persistLibrary({ touchCurrent: false });
+    } else if (savedLibrary.length) {
+      pianoLocalSaved = true;
+      setPianoSaveStatus('saved', 'Salvato sul telefono');
+    }
+  } catch (_) {}
+})();
+/* Flush a chiusura/background: ultimo payload completo in IDB e
+   al genitore subito, senza aspettare debounce. */
+function flushPianoSave() {
+  if (!pianoSaveDirty) return; /* pulito: non riscrivere/resuscitare */
+  try {
+    const payload = pianoLastPayload || buildLibraryPayload();
+    const raw = JSON.stringify(payload);
+    if (window.__pianoIdbPut) window.__pianoIdbPut(window.__pianoLibraryIdbKey(), raw).catch(() => {});
+    try { localStorage.setItem(LIBRARY_STORAGE_KEY, raw); } catch (_) {}
+    if (window.__pianoNotifyParentPayload) window.__pianoNotifyParentPayload(payload);
+    if (typeof queueSync === 'function' && typeof syncUser !== 'undefined' && syncUser) queueSync();
+  } catch (_) {}
+}
+window.addEventListener('pagehide', flushPianoSave);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') flushPianoSave();
+});
 /* Il Taccuino puo' inviare l'archivio (locale+vecchio sito+sincronizzato)
    anche dopo l'apertura: il precaricamento puo' partire prima che i dati
    personali siano arrivati, e senza questo passaggio restava vuoto. */
@@ -6283,6 +6495,19 @@ window.addEventListener('message', (e) => {
   const d = e.data || {};
   if (d.type === 'taccuino-piano-hide' || d.type === 'taccuino-piano-section') {
     try { stopStudyPlayback(); } catch (_) {} return;
+  }
+  if (d.type === 'taccuino-piano-save-state' && d.user === window.__pianoUser) {
+    if (d.state === 'saved') setPianoSaveStatus('saved', 'Salvato');
+    else if (d.state === 'offline' || d.state === 'queued') {
+      setPianoSaveStatus('offline', navigator.onLine
+        ? 'Salvato sul telefono · sincronizzazione in attesa'
+        : 'Offline · salvato sul telefono, in attesa di sincronizzazione');
+    } else if (d.state === 'error') {
+      setPianoSaveStatus('error', pianoLocalSaved
+        ? 'Salvato sul telefono · sincronizzazione non riuscita, riprovo da sola'
+        : 'Salvataggio non riuscito: il brano NON è salvato');
+    }
+    return;
   }
   if (d.type !== 'taccuino-piano-library' || d.user !== window.__pianoUser || !d.library) return;
   /* Impostazioni sincronizzate applicate dal vivo (tasti, note per
