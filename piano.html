@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Piano">
 <title>Piano</title>
-<script defer src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script defer src="jspdf.umd.min.js"></script>
 <style>
 :root{
   --paper:#f7f3eb;--surface:#fffdf8;--surface-2:#f0e9dc;--ink:#2e3a30;
@@ -894,6 +894,33 @@ html[data-theme="dark"] #scoreWorkspace .pdf-staff-row{background:#fffefa;border
 #scoreWorkspace .file-info{color:#cbb59c}
 @media(max-width:380px){#scoreWorkspace .pdf-page-line{font-size:14px}#scoreWorkspace #pdfBoxDownloadBtn,#scoreWorkspace #sendToLearnBtn{padding:11px 16px;font-size:14.5px}}
 @media print{#scoreWorkspace>.card{background:#fff!important;border:0;padding:0;color:#111}#scoreWorkspace .pdf-sheet-box{margin-top:0}#scoreWorkspace .pdf-rows-container{background:#fff;padding:0}}
+
+/* v110 anteprima PDF interna: niente visualizzatore esterno iOS
+   (doc.save sostituiva la pagina e la X ricaricava Piano in
+   Panoramica). Pagine bianche scorrevoli dentro l'app, unica X
+   nostra che rivela la canzone sottostante senza ricaricare. */
+.pdf-preview{position:fixed;inset:0;z-index:120;display:flex;flex-direction:column;background:#2b2119;color:#f3e7d7}
+.pdf-preview[hidden]{display:none!important}
+html[data-theme="light"] .pdf-preview{background:#e9e0cf;color:#2b2119}
+.pdf-preview-head{flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top,0px)) 14px 10px;background:#173528;color:#fdf6ea}
+.pdf-preview-title{flex:1 1 auto;min-width:0}
+.pdf-preview-title strong{display:block;font-family:Georgia,'Times New Roman',serif;font-size:19px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pdf-preview-title span{display:block;font-size:12.5px;color:#cbb59c;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pdf-preview-save{flex:0 0 auto;border:0;border-radius:999px;background:#35684d;color:#fff8f1;font-size:14.5px;font-weight:650;padding:12px 16px;min-height:44px;cursor:pointer}
+.pdf-preview-save:disabled{opacity:.45}
+.pdf-preview-close{flex:0 0 auto;width:44px;height:44px;border-radius:50%;border:1.5px solid rgba(198,120,84,.8);background:transparent;color:#fdf6ea;font-size:17px;cursor:pointer}
+.pdf-preview-scroll{flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:14px 10px calc(18px + env(safe-area-inset-bottom,0px))}
+.pdf-preview-pages{display:grid;gap:14px;justify-items:center}
+.pdf-preview-page{width:min(100%,720px);aspect-ratio:210/297;background:#fffefa;color:#1c1713;border-radius:4px;box-shadow:0 6px 24px rgba(0,0,0,.28);padding:6.7% 4.8% 5.7%;box-sizing:border-box;overflow:hidden;display:flex;flex-direction:column;gap:2px}
+.pdf-preview-page h2{font-family:Georgia,'Times New Roman',serif;font-size:clamp(17px,5vw,24px);line-height:1.15;margin:0 0 2px;font-weight:600}
+.pdf-preview-page .pdf-preview-meta{font-size:12px;color:#7a6a58;margin:0 0 8px}
+.pdf-preview-page .pdf-staff-row{background:#fffefa!important;padding:0!important}
+.pdf-preview-page .pdf-staff-row svg{width:100%;height:auto;display:block}
+.pdf-preview-page img.pdf-preview-original{width:100%;height:auto;display:block}
+.pdf-preview-status{flex:0 0 auto;padding:8px 14px calc(10px + env(safe-area-inset-bottom,0px));font-size:13px;color:#cbb59c;background:#173528}
+.pdf-preview-status:empty{display:none}
+html[data-theme="light"] .pdf-preview-status{color:#e8dcc8}
+@media print{.pdf-preview{display:none!important}}
 </style>
 </head>
 <body data-piano-view="home">
@@ -1342,6 +1369,16 @@ html[data-theme="dark"] #scoreWorkspace .pdf-staff-row{background:#fffefa;border
   </div>
 </div>
 
+<div class="pdf-preview" id="pdfPreview" role="dialog" aria-modal="true" aria-labelledby="pdfPreviewTitle" hidden>
+  <div class="pdf-preview-head">
+    <div class="pdf-preview-title"><strong id="pdfPreviewTitle">PDF</strong><span id="pdfPreviewMeta"></span></div>
+    <button class="pdf-preview-save" id="pdfPreviewSaveBtn" type="button" disabled>Salva / Condividi</button>
+    <button class="pdf-preview-close" id="pdfPreviewCloseBtn" type="button" aria-label="Chiudi anteprima e torna alla canzone" title="Torna alla canzone">✕</button>
+  </div>
+  <div class="pdf-preview-scroll" id="pdfPreviewScroll"><div class="pdf-preview-pages" id="pdfPreviewPages"></div></div>
+  <div class="pdf-preview-status" id="pdfPreviewStatus" aria-live="polite"></div>
+</div>
+
 <script type="module">
 // =========================================================================
 // Navigazione tra sezioni
@@ -1415,11 +1452,40 @@ document.querySelector('.app')?.addEventListener('touchmove', e => {
   e.preventDefault();
 }, { passive: false });
 /* Cambio sezione nel Taccuino / app in secondo piano: ferma tutto. */
+/* Background (chat, chiamata, blocco schermo): se Impara stava
+   suonando, pausa pulita alla stessa nota e sessione media chiusa
+   (niente lettore in schermata di blocco, niente scorrimento muto).
+   Al ritorno in primo piano si riattiva il contesto e si riprende
+   con suono senza chiudere l'app; se iOS richiede un gesto, il
+   primo tocco/Riprendi completa lo sblocco. */
+function pianoWentBackground() {
+  try {
+    if (typeof studyPlaybackState !== 'undefined' && studyPlaybackState === 'playing') {
+      resumeAfterBackground = true;
+      pauseStudyPlayback();
+    } else {
+      stopAllSounds();
+      releaseAudioSession();
+    }
+  } catch (_) {}
+}
+function pianoCameForeground() {
+  updateScrollLock();
+  try {
+    if (resumeAfterBackground && typeof studyPlaybackState !== 'undefined' &&
+        studyPlaybackState === 'paused') {
+      resumeAfterBackground = false;
+      resumeStudyPlayback();
+    }
+  } catch (_) {}
+}
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'hidden') { try { stopStudyPlayback(); } catch (_) {} }
-  else updateScrollLock();
+  if (document.visibilityState === 'hidden') pianoWentBackground();
+  else pianoCameForeground();
 });
-window.addEventListener('pagehide', () => { try { stopStudyPlayback(); } catch (_) {} });
+window.addEventListener('pagehide', pianoWentBackground);
+window.addEventListener('pageshow', pianoCameForeground);
+window.addEventListener('focus', pianoCameForeground);
 updateScrollLock();
 function backToPanoramica() { try { localStorage.removeItem('piano_studio_pdf_return'); } catch (_) {} switchView('home'); }
 document.querySelectorAll('[data-view]').forEach(button => {
@@ -1558,6 +1624,7 @@ document.getElementById('learnOptionsBtn')?.addEventListener('click', () => {
 });
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
+  if (!document.getElementById('pdfPreview')?.hidden) return; /* Esc chiude solo l'anteprima PDF */
   if (document.getElementById('settingsModal')?.classList.contains('open')) return;
   const active = document.querySelector('.view.active')?.id;
   if (active === 'scores' || active === 'atlas') backToPanoramica();
@@ -1691,6 +1758,43 @@ function ensureAudioCtxSync() {
   return sharedAudioCtx;
 }
 
+/* Sessione media iOS: 'playback' serve solo MENTRE suona davvero
+   (volume anche col tasto silenzioso). Lasciarla attiva in pausa/
+   stop/background teneva il lettore in schermata di blocco
+   (chiara736.github.io con pausa/+-10s) anche senza suono.
+   releaseAudioSession chiude tutto: metadata/handlers azzerati,
+   audioSession torna 'auto', contesto sospeso. Al Riprendi/tocco
+   ensureAudioCtxSync riattiva sessione e contesto con riprove. */
+function clearMediaSession() {
+  try {
+    if (!navigator.mediaSession) return;
+    navigator.mediaSession.metadata = null;
+    navigator.mediaSession.playbackState = 'none';
+    ['play','pause','stop','seekbackward','seekforward','previoustrack','nexttrack']
+      .forEach(action => { try { navigator.mediaSession.setActionHandler(action, null); } catch (_) {} });
+  } catch (_) {}
+}
+function releaseAudioSession() {
+  clearMediaSession();
+  try { if (navigator.audioSession) navigator.audioSession.type = 'auto'; } catch (_) {}
+  audioUnlocked = false;
+  if (sharedAudioCtx && sharedAudioCtx.state === 'running') {
+    try { sharedAudioCtx.suspend().catch(() => {}); } catch (_) {}
+  }
+}
+/* Nota singola/tasto: a fine suono, se non sta suonando Impara,
+   la sessione si chiude da sola (niente lettore in blocco). */
+let audioReleaseTimer = null;
+function scheduleAudioRelease(delayMs) {
+  if (audioReleaseTimer) clearTimeout(audioReleaseTimer);
+  audioReleaseTimer = setTimeout(() => {
+    audioReleaseTimer = null;
+    let playing = false;
+    try { playing = studyPlaybackState === 'playing'; } catch (_) {}
+    if (!playing && activeVoices.size === 0) releaseAudioSession();
+  }, Math.max(0, delayMs));
+}
+
 const activeVoices = new Set();
 function stopAllSounds() {
   activeVoices.forEach(stop => { try { stop(); } catch (_) {} });
@@ -1773,7 +1877,17 @@ function initPianoAudio() {
   return pianoAudioPromise;
 }
 
-document.addEventListener('pointerdown', () => { try { ensureAudioCtxSync(); } catch (_) {} }, { capture: true });
+/* Primo tocco dopo ritorno in primo piano: riattiva il contesto
+   solo se una riproduzione e' in corso/in attesa. NON a ogni tocco:
+   impostare audioSession playback ovunque teneva vivo il lettore
+   in schermata di blocco anche in pausa. Tasti/note chiamano gia'
+   triggerSound, che attiva la sessione nel gesto. */
+document.addEventListener('pointerdown', () => {
+  try {
+    if (typeof studyPlaybackState !== 'undefined' &&
+        (studyPlaybackState === 'playing' || resumeAfterBackground)) ensureAudioCtxSync();
+  } catch (_) {}
+}, { capture: true });
 function triggerSound(midi, durationSec = 1.4) {
   /* Suono immediato: campioni reali se pronti, altrimenti ripiego
      subito (mai muto aspettando il caricamento). Se il contesto e'
@@ -1796,6 +1910,7 @@ function triggerSound(midi, durationSec = 1.4) {
     playFallbackTone(midi, durationSec);
   };
   if (!ctxNow) return;
+  scheduleAudioRelease((durationSec + 0.35) * 1000);
   if (ctxNow.state === 'running') { playNow(); return; }
   /* Mai schedulare su contesto sospeso/interrotto: la nota partirebbe
      in ritardo a raffica allo sblocco. Si suona solo appena running;
@@ -5066,8 +5181,63 @@ function drawSvgRowVector(doc, svgEl, x0, y0, targetW) {
   });
 }
 
-async function downloadNoteSheetPdf() {
-  markPdfReturnToSong();
+/* v110: il PDF non viene piu' consegnato al visualizzatore esterno
+   (doc.save/window.open blob): su iOS sostituiva la pagina e la X
+   ricaricava Piano atterrando in Panoramica. Ora si genera il blob
+   in locale e si mostra un'anteprima interna a tutta pagina con la
+   nostra X: chiudendola si rivela la canzone sottostante, stessa
+   pagina spartito e stesso scroll, senza ricaricare nulla. Il file
+   vero si ottiene con Salva/Condividi (share sheet o download). */
+const pdfPreviewEl = document.getElementById('pdfPreview');
+const pdfPreviewPagesEl = document.getElementById('pdfPreviewPages');
+const pdfPreviewScrollEl = document.getElementById('pdfPreviewScroll');
+const pdfPreviewSaveBtn = document.getElementById('pdfPreviewSaveBtn');
+const pdfPreviewStatusEl = document.getElementById('pdfPreviewStatus');
+let pdfPreviewFile = null; /* {blob, fileName} */
+let pdfPreviewReturn = null; /* {scrollTop, focusEl, sheetPage} */
+let pdfPreviewGenerating = false;
+
+function pdfSafeName(suffix) {
+  const safe = (currentScoreState.title || 'spartito').toLowerCase()
+    .replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '') || 'spartito';
+  return `${safe}${suffix}`;
+}
+
+/* Pagine anteprima dai medesimi SVG del PDF, raggruppate con la
+   stessa paginazione A4 della generazione: cio' che si vede e'
+   cio' che si salva. */
+function buildPdfPreviewPages(svgs, title, meta) {
+  const pageW = 210, pageH = 297, marginX = 10, marginTop = 14, marginBottom = 12;
+  const usableW = pageW - marginX * 2;
+  const pages = [];
+  let pageEl = null, yCursor = 0;
+  const newPage = first => {
+    pageEl = document.createElement('div');
+    pageEl.className = 'pdf-preview-page';
+    if (first) {
+      const h = document.createElement('h2'); h.textContent = title; pageEl.appendChild(h);
+      const m = document.createElement('p'); m.className = 'pdf-preview-meta'; m.textContent = meta; pageEl.appendChild(m);
+      yCursor = marginTop + 11;
+    } else {
+      yCursor = marginTop;
+    }
+    pages.push(pageEl);
+  };
+  newPage(true);
+  svgs.forEach(svgEl => {
+    const vb = svgEl.viewBox.baseVal;
+    const targetH = usableW * ((vb.height || 180) / (vb.width || 980));
+    if (yCursor + targetH > pageH - marginBottom && pageEl.querySelector('.pdf-staff-row')) newPage(false);
+    const wrap = document.createElement('div');
+    wrap.className = 'pdf-staff-row';
+    wrap.appendChild(svgEl.cloneNode(true));
+    pageEl.appendChild(wrap);
+    yCursor += targetH + 1.2;
+  });
+  return pages;
+}
+
+async function generateNoteSheetPdf() {
   const originalImg = annotatedOriginalDataUrl();
   if (originalImg && window.jspdf?.jsPDF) {
     const { jsPDF } = window.jspdf;
@@ -5075,9 +5245,9 @@ async function downloadNoteSheetPdf() {
     const pageW = doc.internal.pageSize.getWidth(), pageH = doc.internal.pageSize.getHeight();
     const margin = 12, usableW = pageW - margin * 2;
     const titleH = 16, usableH = pageH - margin - titleH - 8;
-    // fette a piena larghezza: nomi grandi e leggibili, mai tutto lo spartito in miniatura
     const sliceSrcH = Math.max(200, Math.floor(scoreCanvas.width * usableH / usableW));
     const overlap = Math.round(sliceSrcH * 0.04);
+    const pages = [];
     let srcY = 0, page = 0;
     while (srcY < scoreCanvas.height) {
       if (page) doc.addPage();
@@ -5085,111 +5255,161 @@ async function downloadNoteSheetPdf() {
       const c = document.createElement('canvas'); c.width = scoreCanvas.width; c.height = hSrc;
       const cx2 = c.getContext('2d'); cx2.fillStyle = '#ffffff'; cx2.fillRect(0, 0, c.width, c.height);
       cx2.drawImage(scoreCanvas, 0, srcY, scoreCanvas.width, hSrc, 0, 0, c.width, c.height);
+      const sliceUrl = c.toDataURL('image/jpeg', 0.85);
+      const pageEl = document.createElement('div'); pageEl.className = 'pdf-preview-page';
       if (!page) {
+        const h = document.createElement('h2'); h.textContent = currentScoreState.title || 'Spartito'; pageEl.appendChild(h);
+        const m = document.createElement('p'); m.className = 'pdf-preview-meta'; m.textContent = 'nome sopra ogni nota'; pageEl.appendChild(m);
         doc.setFont('times', 'normal'); doc.setFontSize(20);
         doc.text(currentScoreState.title || 'Spartito', margin, margin + 2);
         doc.setFontSize(10); doc.setTextColor(120, 90, 70);
         doc.text('nome sopra ogni nota', margin, margin + 8); doc.setTextColor(0, 0, 0);
       }
-      doc.addImage(c.toDataURL('image/jpeg', 0.85), 'JPEG', margin, titleH + 4, usableW, usableW * hSrc / scoreCanvas.width);
+      const img = document.createElement('img');
+      img.className = 'pdf-preview-original'; img.alt = 'Spartito originale con nomi sopra le note'; img.src = sliceUrl;
+      pageEl.appendChild(img); pages.push(pageEl);
+      doc.addImage(sliceUrl, 'JPEG', margin, titleH + 4, usableW, usableW * hSrc / scoreCanvas.width);
       doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(130, 110, 95);
       doc.text(String(page + 1), pageW / 2, pageH - 7, { align: 'center' }); doc.setTextColor(0, 0, 0);
       srcY += sliceSrcH - overlap; page++;
       if (hSrc < sliceSrcH) break;
     }
-    const safe = (currentScoreState.title || 'spartito').toLowerCase().replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '') || 'spartito';
-    doc.save(`${safe}-originale-nomi-sopra-note.pdf`);
-    omrStatusText.textContent = '';
-    switchView('scores');
-    return;
+    return { blob: doc.output('blob'), fileName: pdfSafeName('-originale-nomi-sopra-note.pdf'), pages };
   }
+
   renderPrintableNoteSheet(true);
   const svgs = [...printableSheetRowsEl.querySelectorAll('svg')];
+  const title = currentScoreState.title || 'Spartito — Nomi Note';
+  const meta = printableSheetMetaEl.textContent || '';
+  const pages = svgs.length ? buildPdfPreviewPages(svgs, title, meta) : [];
   if (!svgs.length) {
-    omrStatusText.textContent = 'Nessuna riga disponibile per generare il PDF.';
     renderPrintableNoteSheet();
-    return;
+    return { blob: null, fileName: pdfSafeName('-nomi-note.pdf'), pages, error: 'Nessuna riga disponibile per generare il PDF.' };
   }
-
   if (!window.jspdf || !window.jspdf.jsPDF) {
-    omrStatusText.textContent = 'Libreria PDF non disponibile: apertura anteprima senza stampa automatica.';
     renderPrintableNoteSheet();
-    openStandalonePrintView();
-    return;
+    return { blob: null, fileName: pdfSafeName('-nomi-note.pdf'), pages,
+      error: 'Anteprima pronta, ma la libreria PDF non e\' disponibile offline per salvare il file: riapri una volta online.' };
   }
-
-  omrStatusText.textContent = `Generazione PDF in corso (0/${svgs.length} righe)...`;
   try {
     const { jsPDF } = window.jspdf;
     const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
     const pageW = doc.internal.pageSize.getWidth();
     const pageH = doc.internal.pageSize.getHeight();
-    const marginX = 10;
-    const marginTop = 14;
-    const marginBottom = 12;
+    const marginX = 10, marginTop = 14, marginBottom = 12;
     const usableW = pageW - marginX * 2;
     let yCursor = marginTop;
-
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(13);
-    doc.text(currentScoreState.title || 'Spartito — Nomi Note', marginX, yCursor);
-    yCursor += 5;
-
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(9);
-    doc.text(printableSheetMetaEl.textContent || '', marginX, yCursor);
-    yCursor += 6;
-
-
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(13);
+    doc.text(title, marginX, yCursor); yCursor += 5;
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
+    doc.text(meta, marginX, yCursor); yCursor += 6;
     for (let i = 0; i < svgs.length; i++) {
       const svgEl = svgs[i];
       const vb = svgEl.viewBox.baseVal;
-      const ratio = (vb.height || 180) / (vb.width || 980);
-      const targetW = usableW;
-      const targetH = targetW * ratio;
-
-      if (yCursor + targetH > pageH - marginBottom) {
-        doc.addPage();
-        yCursor = marginTop;
-      }
-
+      const targetH = usableW * ((vb.height || 180) / (vb.width || 980));
+      if (yCursor + targetH > pageH - marginBottom) { doc.addPage(); yCursor = marginTop; }
       try {
-        drawSvgRowVector(doc, svgEl, marginX, yCursor, targetW);
+        drawSvgRowVector(doc, svgEl, marginX, yCursor, usableW);
       } catch (_) {
         const rendered = await renderSvgRowToCanvasImage(svgEl, 1.5);
-        doc.addImage(rendered.dataUrl, 'JPEG', marginX, yCursor, targetW, targetH);
+        doc.addImage(rendered.dataUrl, 'JPEG', marginX, yCursor, usableW, targetH);
       }
-
       yCursor += targetH + 1.2;
       if (i % 5 === 0 || i === svgs.length - 1) {
-        omrStatusText.textContent = `Generazione PDF in corso (${i + 1}/${svgs.length} righe)...`;
+        pdfPreviewStatusEl.textContent = `Generazione PDF in corso (${i + 1}/${svgs.length} righe)...`;
       }
       if (i % 10 === 9) await new Promise(r => requestAnimationFrame(r));
     }
-
-    const safeFileName = (currentScoreState.title || 'spartito-nomi-note')
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/gi, '-')
-      .replace(/^-|-$/g, '') || 'spartito-nomi-note';
-    const outName = `${safeFileName}-nomi-note.pdf`;
-
-    try {
-      doc.save(outName);
-    } catch (_) {
-      const blob = doc.output('blob');
-      const blobUrl = URL.createObjectURL(blob);
-      window.open(blobUrl, '_blank');
-    }
-    omrStatusText.textContent = '';
+    return { blob: doc.output('blob'), fileName: pdfSafeName('-nomi-note.pdf'), pages };
+  } finally {
     renderPrintableNoteSheet();
-    switchView('scores');
-  } catch (err) {
-    console.error(err);
-    omrStatusText.textContent = 'Errore nella generazione diretta del PDF: aperta scheda separata senza stampa automatica.';
-    renderPrintableNoteSheet();
-    openStandalonePrintView();
   }
 }
+function closePdfPreview() {
+  if (pdfPreviewEl.hidden) return;
+  pdfPreviewEl.hidden = true;
+  pdfPreviewPagesEl.innerHTML = '';
+  pdfPreviewFile = null;
+  pdfPreviewSaveBtn.disabled = true;
+  pdfPreviewStatusEl.textContent = '';
+  /* La canzone sottostante non e' mai stata toccata: stessa vista,
+     stessa pagina spartito, stesso scroll. Ripristino difensivo. */
+  const app = document.querySelector('.app');
+  if (pdfPreviewReturn) {
+    if (document.body.dataset.pianoView !== 'scores') {
+      document.body.dataset.pianoView = 'scores';
+      views.forEach(v => v.classList.toggle('active', v.id === 'scores'));
+    }
+    if (app && typeof pdfPreviewReturn.scrollTop === 'number') app.scrollTop = pdfPreviewReturn.scrollTop;
+    pdfPreviewReturn.focusEl?.focus?.({ preventScroll: true });
+    pdfPreviewReturn = null;
+  }
+  updateScrollLock();
+}
+
+async function openPdfPreview() {
+  if (pdfPreviewGenerating || !pdfPreviewEl.hidden) return;
+  pdfPreviewGenerating = true;
+  const app = document.querySelector('.app');
+  pdfPreviewReturn = {
+    scrollTop: app ? app.scrollTop : 0,
+    focusEl: document.activeElement,
+    sheetPage
+  };
+  document.getElementById('pdfPreviewTitle').textContent = currentScoreState.title || 'Spartito';
+  document.getElementById('pdfPreviewMeta').textContent =
+    `${currentScoreState.notes.length} note · anteprima PDF`;
+  pdfPreviewPagesEl.innerHTML = '';
+  pdfPreviewScrollEl.scrollTop = 0;
+  pdfPreviewSaveBtn.disabled = true;
+  pdfPreviewStatusEl.textContent = 'Generazione PDF in corso...';
+  pdfPreviewEl.hidden = false;
+  document.getElementById('pdfPreviewCloseBtn').focus({ preventScroll: true });
+  try {
+    const result = await generateNoteSheetPdf();
+    if (pdfPreviewEl.hidden) return; /* chiusa durante la generazione */
+    result.pages.forEach(pg => pdfPreviewPagesEl.appendChild(pg));
+    pdfPreviewFile = result.blob ? { blob: result.blob, fileName: result.fileName } : null;
+    pdfPreviewSaveBtn.disabled = !pdfPreviewFile;
+    pdfPreviewStatusEl.textContent = result.error
+      || `${result.pages.length} ${result.pages.length === 1 ? 'pagina' : 'pagine'} · tocca Salva / Condividi per il file, ✕ per tornare alla canzone`;
+    omrStatusText.textContent = '';
+  } catch (err) {
+    console.error(err);
+    if (!pdfPreviewEl.hidden) {
+      pdfPreviewStatusEl.textContent = 'Errore nella generazione del PDF: chiudi con ✕ e riprova.';
+    }
+  } finally {
+    pdfPreviewGenerating = false;
+  }
+}
+
+async function savePdfPreviewFile() {
+  if (!pdfPreviewFile) return;
+  const { blob, fileName } = pdfPreviewFile;
+  try {
+    const file = new File([blob], fileName, { type: 'application/pdf' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: currentScoreState.title || 'Spartito' });
+      return; /* chiuso il foglio di condivisione si resta in anteprima */
+    }
+  } catch (err) {
+    if (err && err.name === 'AbortError') return;
+  }
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = fileName;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+
+document.getElementById('pdfPreviewCloseBtn').addEventListener('click', closePdfPreview);
+pdfPreviewSaveBtn.addEventListener('click', savePdfPreviewFile);
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !pdfPreviewEl.hidden) closePdfPreview();
+});
+
+function downloadNoteSheetPdf() { openPdfPreview(); }
 
 function triggerPrintSheet() {
   renderPrintableNoteSheet(true);
@@ -5397,6 +5617,7 @@ let studyScheduleStep = null;
 let studyStepDeadline = 0;
 let studyPausedRemainingMs = null;
 let studyPausedMoved = false;
+let resumeAfterBackground = false; /* stava suonando -> pausa pulita in background, ripresa al ritorno */
 let studyIndex = 0;
 let isFocusMode = false;
 
@@ -5418,8 +5639,10 @@ function updatePlayButtons() {
     seq.setAttribute('aria-pressed', studyPlaybackState === 'playing' ? 'true' : 'false');
   }
 }
-function stopStudyPlayback() {
+function stopStudyPlayback(opts = {}) {
   stopAllSounds();
+  resumeAfterBackground = false;
+  if (opts.release !== false) releaseAudioSession();
   studyPlaybackGen++;
   studyStartPending = false;
   if (studyPlaybackTimer) {
@@ -5435,6 +5658,7 @@ function stopStudyPlayback() {
 function pauseStudyPlayback() {
   if (studyPlaybackState !== 'playing') return;
   stopAllSounds();
+  releaseAudioSession();
   if (studyStartPending) {
     /* Pausa durante l'attesa del resume audio: l'avvio in corso
        viene annullato, Riprendi riparte dalla nota corrente. */
@@ -5455,14 +5679,32 @@ function pauseStudyPlayback() {
   studyPlaybackState = 'paused';
   updatePlayButtons();
 }
-function resumeStudyPlayback() {
-  ensureAudioCtxSync();
+async function resumeStudyPlayback() {
+  const ctx = ensureAudioCtxSync();
   initPianoAudio();
   if (studyPlaybackState !== 'paused' || !studyScheduleStep) { startStudyPlayback(); return; }
   if (studyPausedMoved) { studyPausedMoved = false; startStudyPlayback(); return; }
   const wait = studyPausedRemainingMs == null ? 0 : studyPausedRemainingMs;
   studyPausedRemainingMs = null;
   studyPlaybackState = 'playing';
+  studyStartPending = true;
+  updatePlayButtons();
+  const gen = studyPlaybackGen;
+  /* Al ritorno da background/interruzione iOS il contesto puo' essere
+     suspended/interrupted: niente metronomo ne' avanzamento finche'
+     non e' davvero running. Riprove di resume; il primo tocco aiuta
+     se iOS richiede il gesto. Pausa/Stop nel frattempo annullano. */
+  while (ctx && ctx.state !== 'running') {
+    if (gen !== studyPlaybackGen || studyPlaybackState !== 'playing') return;
+    try { await Promise.race([
+      ctx.resume().catch(() => {}),
+      new Promise(r => setTimeout(r, 300))
+    ]); } catch (_) {
+      await new Promise(r => setTimeout(r, 300));
+    }
+  }
+  if (gen !== studyPlaybackGen || studyPlaybackState !== 'playing') return;
+  studyStartPending = false;
   studyStepDeadline = Date.now() + wait;
   updatePlayButtons();
   resumeMetronomeForStep(wait);
@@ -5725,7 +5967,7 @@ function resumeMetronomeForStep(remainingMs) {
 }
 
 async function startStudyPlayback() {
-  stopStudyPlayback();
+  stopStudyPlayback({ release: false });
   const events = getFilteredStudyEvents();
   if (!events.length) return;
   const gen = studyPlaybackGen;
@@ -5825,7 +6067,9 @@ async function startStudyPlayback() {
 
 document.getElementById('playScoreSeqBtn').addEventListener('click', toggleStudyPlayback);
 /* Solo lettura, per verifiche automatiche. */
-window.__pianoDebug={scoreTpqn,studyNoteDurationsSec,getFilteredStudyEvents,effectiveBpmAt,getState:()=>currentScoreState,getLibrary:()=>savedLibrary};
+window.__pianoDebug={scoreTpqn,studyNoteDurationsSec,getFilteredStudyEvents,effectiveBpmAt,getState:()=>currentScoreState,getLibrary:()=>savedLibrary,
+  audioState:()=>({ctx:sharedAudioCtx?sharedAudioCtx.state:null,session:navigator.audioSession?navigator.audioSession.type:null,
+    media:navigator.mediaSession?navigator.mediaSession.playbackState:null,state:studyPlaybackState,index:studyIndex,voices:activeVoices.size})};
 (function staffSwipe() {
   const stage = document.querySelector('#learn .staff-stage');
   if (!stage) return;
