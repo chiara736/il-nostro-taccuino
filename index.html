@@ -13,7 +13,6 @@
   <title>Il Nostro Taccuino</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
   <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin />
   <link rel="preconnect" href="https://server.arcgisonline.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400;1,600&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -3966,6 +3965,8 @@ body[data-view="piano"] .hero-card,body[data-view="piano"] #todayCard,body[data-
     .pass-toggle { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); float: none; margin: 0; display: inline-flex; align-items: center; gap: 6px; background: none; border: 0; color: var(--forest); font: inherit; font-size: .86rem; font-weight: 650; cursor: pointer; padding: 8px; }
     .pass-toggle svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.6; }
     .gate-submit { width: 100%; min-height: 54px; font-size: 1rem; margin-top: 8px; }
+    .gate-retry { width: 100%; min-height: 48px; margin-top: 10px; }
+    .gate-retry.hidden { display: none; }
     .gate-wrap .error-msg { color: #a44a3a; min-height: 1.2em; }
 
     /* Studio */
@@ -7764,8 +7765,9 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
             <button type="button" class="pass-toggle" id="passToggle" aria-pressed="false" aria-label="Mostra password"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></svg><span class="pass-toggle-label">Mostra</span></button>
           </div>
         </div>
-        <div id="loginError" class="error-msg"></div>
+        <div id="loginError" class="error-msg" role="alert"></div>
         <button type="submit" id="loginSubmitBtn" class="btn gate-submit">Apri il taccuino <span aria-hidden="true">→</span></button>
+        <button type="button" id="loginRetryBtn" class="btn btn-secondary gate-retry hidden">Riprova</button>
       </form>
     </div>
   </section>
@@ -8125,23 +8127,77 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
           return null;
         });
     }
-    window.__taccuinoBootFallbackTimer = setTimeout(() => {
+    window.__taccuinoShowBootFailure = function () {
       if (window.__taccuinoModuleReady) return;
       window.__taccuinoBootDone = true;
       var cover = document.getElementById("bootCover");
       if (cover) cover.remove();
       var login = document.getElementById("loginScreen");
       if (login) login.classList.remove("hidden");
+      var failures = 1;
+      try {
+        failures = Number(sessionStorage.getItem("taccuino-boot-failures") || "0") + 1;
+        sessionStorage.setItem("taccuino-boot-failures", String(failures));
+      } catch (_) {}
       var err = document.getElementById("loginError");
-      if (err && !err.textContent.trim()) {
+      if (err) {
+        err.dataset.bootError = "1";
         err.textContent = navigator.onLine
-          ? "Caricamento non riuscito: controlla la connessione e ricarica la pagina."
+          ? "Il motore di accesso non si è caricato su questo dispositivo. Tocca Riprova; se resta così, chiudi e riapri Safari."
           : "Sei offline. Per il primo accesso su questo dispositivo serve Internet; dopo il login potrai aprire il Taccuino anche senza connessione.";
       }
-    }, 10000);
+      var retry = document.getElementById("loginRetryBtn");
+      if (retry) {
+        retry.classList.remove("hidden");
+        retry.textContent = failures > 1
+          ? "Riprova pulendo la copia locale"
+          : "Riprova";
+      }
+    };
+    /* Se il modulo non e' ancora pronto, il form non deve mai fare
+       un invio nativo (che metterebbe le credenziali nella URL):
+       mostra invece l'errore specifico con Riprova. */
+    document.getElementById("loginForm")?.addEventListener("submit", function (event) {
+      if (!window.__taccuinoModuleReady) {
+        event.preventDefault();
+        window.__taccuinoShowBootFailure();
+      }
+    }, true);
+    document.getElementById("loginRetryBtn")?.addEventListener("click", async function () {
+      this.disabled = true;
+      this.textContent = "Ricarico…";
+      var failures = 0;
+      try {
+        failures = Number(sessionStorage.getItem("taccuino-boot-failures") || "0");
+      } catch (_) {}
+      if (failures > 1 && navigator.onLine) {
+        /* Secondo fallimento: rimuovi solo la copia offline del sito
+           (CacheStorage + service worker). Account, dati locali,
+           snapshot e database Firestore sul dispositivo restano. */
+        try {
+          if ("caches" in window) {
+            var names = await caches.keys();
+            await Promise.all(names
+              .filter(function (name) { return name.startsWith("taccuino-offline-"); })
+              .map(function (name) { return caches.delete(name); }));
+          }
+          if ("serviceWorker" in navigator) {
+            var regs = await navigator.serviceWorker.getRegistrations();
+            await Promise.all(regs.map(function (reg) { return reg.unregister(); }));
+          }
+        } catch (_) {}
+      }
+      location.reload();
+    });
+    /* iPad Air 2 / Safari 15: parsing del modulo grande puo'
+       richiedere piu' tempo; non dichiarare fallimento a 10s. */
+    var __taccuinoBootTimeout = /\bOS 15_|Version\/15\./.test(navigator.userAgent || "")
+      ? 20000 : 10000;
+    window.__taccuinoBootFallbackTimer = setTimeout(
+      window.__taccuinoShowBootFailure, __taccuinoBootTimeout);
   </script>
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+    import { initializeApp } from "./firebase/firebase-app.js";
     import {
       getAuth,
       initializeAuth,
@@ -8150,7 +8206,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       signInWithEmailAndPassword,
       signOut,
       onAuthStateChanged
-    } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
+    } from "./firebase/firebase-auth.js";
     import {
       getFirestore,
       initializeFirestore,
@@ -8170,7 +8226,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       query,
       where,
       orderBy
-    } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+    } from "./firebase/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyBHKjesvy8YFtiWsWBCyO-j2dFjxw1X6nc",
@@ -8182,10 +8238,6 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       measurementId: "G-GSZ65L2XYX"
     };
 
-    window.__taccuinoModuleReady = true;
-    if (window.__taccuinoBootFallbackTimer) {
-      clearTimeout(window.__taccuinoBootFallbackTimer);
-    }
     const app = initializeApp(firebaseConfig);
     let auth;
     try {
@@ -8215,6 +8267,29 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
        modulo (v37), indipendente dagli import Firebase. */
 
     const APP_TIMEZONE = "Europe/Rome";
+    /* Safari 15 (iPad Air 2 / iPadOS 15.8) non supporta le regex
+       con lookbehind: una sola occorrenza impedisce il parsing di
+       tutto il modulo e quindi il login. Stesso taglio frasi con
+       gruppo di cattura, senza lookbehind. */
+    function splitSentencesCompat(text, allowDigitNext = false) {
+      const source = String(text || "");
+      const re = allowDigitNext
+        ? /([.!?])\s+(?=[A-ZÀ-Þ"«(0-9])/g
+        : /([.!?])\s+(?=[A-ZÀ-Þ"«(])/g;
+      const out = [];
+      let start = 0, match;
+      while ((match = re.exec(source))) {
+        out.push(source.slice(start, match.index + 1));
+        start = re.lastIndex;
+      }
+      out.push(source.slice(start));
+      return out;
+    }
+    function clonePlainData(value) {
+      return typeof structuredClone === "function"
+        ? structuredClone(value)
+        : JSON.parse(JSON.stringify(value));
+    }
     const LONG_SESSION_MS = 8 * 60 * 60 * 1000;
     const MIN_SESSION_SAVE_MS = 60 * 1000;
     const MIN_TRACK_YEAR = 2026;
@@ -8809,7 +8884,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
 
     let currentUser = null;
     let currentAuthUid = null;
-    let state = structuredClone(DEFAULT_STATE);
+    let state = clonePlainData(DEFAULT_STATE);
     let userPreferences = {
       chiara: { ...DEFAULT_USER_PREFERENCES },
       samuele: { ...DEFAULT_USER_PREFERENCES }
@@ -15369,6 +15444,8 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
 
     function setLoginMessage(msg, isInfo = false) {
       loginError.textContent = msg || "";
+      delete loginError.dataset.bootError;
+      document.getElementById("loginRetryBtn")?.classList.add("hidden");
       loginError.classList.toggle("info-msg", Boolean(isInfo && msg));
     }
 
@@ -16416,6 +16493,13 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
           'Apri il taccuino <span aria-hidden="true">→</span>';
       }
     });
+
+    window.__taccuinoModuleReady = true;
+    if (window.__taccuinoBootFallbackTimer) {
+      clearTimeout(window.__taccuinoBootFallbackTimer);
+    }
+    try { sessionStorage.removeItem("taccuino-boot-failures"); } catch (_) {}
+    if (loginError.dataset.bootError) setLoginMessage("");
 
     logoutBtn.addEventListener("click", async () => {
       /* Snapshot e cache restano sul dispositivo, legati all'account:
@@ -20290,8 +20374,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         return true;
       };
       const cleanSentence = (s) => s.trim().replace(/\s+/g, " ");
-      const sentencesOf = (block) => cleanSentence(block)
-        .split(/(?<=[.!?])\s+(?=[A-ZÀ-Þ"«(])/)
+      const sentencesOf = (block) => splitSentencesCompat(cleanSentence(block))
         .map((s) => s.trim()).filter((s) => s.length >= 25);
 
       /* --- Validazione termine / risposta --- */
@@ -20831,8 +20914,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
           if (joined.length < 25) return;
           const protectedText = joined
             .replace(/\b(art|artt|n|nn|p|pp|c|cod|lett|comma|cap|par|sez|dott|prof|avv|sig|ecc|es)\./gi, "$1§");
-          const sentences = protectedText
-            .split(/(?<=[.!?])\s+(?=[A-ZÀ-Þ"«(0-9])/)
+          const sentences = splitSentencesCompat(protectedText, true)
             .map((x) => x.replace(/§/g, ".").trim())
             .filter((x) => x.length >= 25);
           (sentences.length ? sentences : [joined]).forEach((sentence) => {

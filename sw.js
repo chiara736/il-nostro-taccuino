@@ -1,14 +1,17 @@
 /* Taccuino - cache offline della pagina, dei moduli Firebase e delle
    risorse essenziali. v37 offline + v36 push: shell servita subito
    dalla cache e aggiornata in background. */
-const CACHE_NAME = "taccuino-offline-shell-v117";
+const CACHE_NAME = "taccuino-offline-shell-v118";
 const APP_SHELL = new URL("./index.html", self.registration.scope).href;
 const PIANO_PAGE = new URL("./piano.html", self.registration.scope).href;
 const SCOPE_PATH = new URL(self.registration.scope).pathname;
+/* Firebase 11.6 servito dal sito stesso: il primo login su un
+   dispositivo nuovo non dipende da www.gstatic.com, che su alcuni
+   iPad/reti puo' essere bloccato o lentissimo anche con Internet. */
 const FIREBASE_MODULES = [
-  "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js",
-  "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js",
-  "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js"
+  new URL("./firebase/firebase-app.js", self.registration.scope).href,
+  new URL("./firebase/firebase-auth.js", self.registration.scope).href,
+  new URL("./firebase/firebase-firestore.js", self.registration.scope).href
 ];
 const ESSENTIAL_ASSETS = [
   APP_SHELL,
@@ -47,7 +50,7 @@ async function cacheFirebaseModuleGraph(cache, moduleUrl, visited = new Set()) {
     for (const match of imports) {
       try {
         const dependency = new URL(match[1], moduleUrl);
-        if (dependency.origin === "https://www.gstatic.com" && dependency.pathname.includes("/firebasejs/")) {
+        if (dependency.origin === self.location.origin && dependency.pathname.includes("/firebase/")) {
           if (!await cacheFirebaseModuleGraph(cache, dependency.href, visited)) {
             complete = false;
           }
@@ -84,8 +87,8 @@ async function missingCriticalEntries(cache) {
       for (const match of source.matchAll(/(?:from\s*|import\s*)["']([^"']+)["']/g)) {
         try {
           const dependency = new URL(match[1], moduleUrl);
-          if (dependency.origin === "https://www.gstatic.com"
-              && dependency.pathname.includes("/firebasejs/")) {
+          if (dependency.origin === self.location.origin
+              && dependency.pathname.includes("/firebase/")) {
             queue.push(dependency.href);
           }
         } catch (_) {}
