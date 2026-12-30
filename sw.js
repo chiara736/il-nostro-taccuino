@@ -1,7 +1,7 @@
 /* Taccuino - cache offline della pagina, dei moduli Firebase e delle
    risorse essenziali. v37 offline + v36 push: shell servita subito
    dalla cache e aggiornata in background. */
-const CACHE_NAME = "taccuino-offline-shell-v118";
+const CACHE_NAME = "taccuino-offline-shell-v119";
 const APP_SHELL = new URL("./index.html", self.registration.scope).href;
 const PIANO_PAGE = new URL("./piano.html", self.registration.scope).href;
 const SCOPE_PATH = new URL(self.registration.scope).pathname;
@@ -13,6 +13,30 @@ const FIREBASE_MODULES = [
   new URL("./firebase/firebase-auth.js", self.registration.scope).href,
   new URL("./firebase/firebase-firestore.js", self.registration.scope).href
 ];
+/* Font standard pdf.js: nel repo sono file .b64 (testo), come gia'
+   body-*.b64, perche' la pubblicazione snapshot accetta solo UTF-8.
+   Il service worker li decodifica e li serve agli URL .pfb/.ttf che
+   pdf.js richiede, con gli stessi byte originali, anche offline. */
+const PDF_STANDARD_FONT_NAMES = [
+  "FoxitDingbats.pfb",
+  "FoxitFixed.pfb",
+  "FoxitFixedBold.pfb",
+  "FoxitFixedBoldItalic.pfb",
+  "FoxitFixedItalic.pfb",
+  "FoxitSerif.pfb",
+  "FoxitSerifBold.pfb",
+  "FoxitSerifBoldItalic.pfb",
+  "FoxitSerifItalic.pfb",
+  "FoxitSymbol.pfb",
+  "LiberationSans-Bold.ttf",
+  "LiberationSans-BoldItalic.ttf",
+  "LiberationSans-Italic.ttf",
+  "LiberationSans-Regular.ttf"
+];
+const PDF_STANDARD_FONT_URLS = PDF_STANDARD_FONT_NAMES.map((name) =>
+  new URL(`./pdfjs/standard_fonts/${name}`, self.registration.scope).href);
+const PDF_STANDARD_FONT_B64_URLS = PDF_STANDARD_FONT_NAMES.map((name) =>
+  new URL(`./pdfjs/standard_fonts/${name}.b64`, self.registration.scope).href);
 const ESSENTIAL_ASSETS = [
   APP_SHELL,
   new URL("./icon-192.PNG?v=2", self.registration.scope).href,
@@ -23,6 +47,10 @@ const ESSENTIAL_ASSETS = [
   new URL("./piano.html", self.registration.scope).href,
   new URL("./jspdf.umd.min.js", self.registration.scope).href,
   new URL("./smplr.mjs", self.registration.scope).href,
+  new URL("./pdfjs/pdf.min.mjs", self.registration.scope).href,
+  new URL("./pdfjs/pdf.worker.min.mjs", self.registration.scope).href,
+  new URL("./pdfjs/LICENSE", self.registration.scope).href,
+  ...PDF_STANDARD_FONT_B64_URLS,
   "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css",
   "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js",
   "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400;1,600&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
@@ -157,10 +185,57 @@ async function precacheEssential(cache, url) {
   }
 }
 
+function pdfStandardFontIndex(url) {
+  if (url.origin !== self.location.origin) return -1;
+  return PDF_STANDARD_FONT_URLS.findIndex((fontUrl) =>
+    new URL(fontUrl).pathname === url.pathname);
+}
+
+async function decodePdfStandardFont(cache, index) {
+  const fontUrl = PDF_STANDARD_FONT_URLS[index];
+  const b64Url = PDF_STANDARD_FONT_B64_URLS[index];
+  let encoded = await cache.match(b64Url);
+  if (!encoded) {
+    encoded = await fetch(b64Url, { mode: "cors", cache: "reload" });
+    if (!encoded.ok) return null;
+    try { await cache.put(b64Url, encoded.clone()); } catch (_) {}
+  }
+  const text = (await encoded.text()).replace(/\s+/g, "");
+  const binary = atob(text);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  const response = new Response(bytes, {
+    status: 200,
+    headers: {
+      "Content-Type": fontUrl.endsWith(".ttf")
+        ? "font/ttf" : "application/octet-stream",
+      "Content-Length": String(bytes.length)
+    }
+  });
+  try { await cache.put(fontUrl, response.clone()); } catch (_) {}
+  return response;
+}
+
+async function ensurePdfStandardFonts(cache) {
+  await Promise.all(PDF_STANDARD_FONT_NAMES.map(async (_, index) => {
+    try {
+      if (!await cache.match(PDF_STANDARD_FONT_URLS[index])) {
+        await decodePdfStandardFont(cache, index);
+      }
+    } catch (_) {
+      /* Font standard assente: pdf.js degrada, il parser vettoriale
+         resta utilizzabile; non bloccare installazione/attivazione. */
+    }
+  }));
+}
+
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
     await Promise.all(ESSENTIAL_ASSETS.map((url) => precacheEssential(cache, url)));
+    await ensurePdfStandardFonts(cache);
     await Promise.all(FIREBASE_MODULES.map(
       (url) => cacheFirebaseModuleGraph(cache, url)));
     /* Niente skipWaiting silenzioso con precache critico incompleto:
@@ -183,6 +258,7 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
+    await ensurePdfStandardFonts(cache);
     /* Ultima verifica con retry anche in attivazione (es. prima
        installazione con rete caduta a meta' precache). */
     const criticalOk = await ensureCriticalPrecache(cache, "activate");
@@ -236,6 +312,20 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin === self.location.origin
       && url.pathname.endsWith("/manifest.json")) return;
+  const pdfFontIndex = pdfStandardFontIndex(url);
+  if (pdfFontIndex >= 0) {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE_NAME);
+      const cached = await cache.match(PDF_STANDARD_FONT_URLS[pdfFontIndex]);
+      if (cached) return cached;
+      try {
+        const decoded = await decodePdfStandardFont(cache, pdfFontIndex);
+        if (decoded) return decoded;
+      } catch (_) {}
+      return fetch(request);
+    })());
+    return;
+  }
   /* Solo due navigazioni sono pagine dell'app, ciascuna con la SUA
      chiave di cache: la shell (./ o index.html, anche con query tipo
      ?pagina=/?azione=) e piano.html (iframe, ?u=<utente>). Prima

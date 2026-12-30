@@ -750,11 +750,11 @@ html[data-theme="dark"] .home-staff svg text{fill:#a9c4a4}
    var map={}; pa.library.concat(pb.library).forEach(function(r){ if(!r||!r.id) return;
      var old=map[r.id];
      if(!old||(r.updatedAt||0)>=(old.updatedAt||0)){
-       if(old){ ['tpqn','bpm','tempoMap','playbackBpm','timeSignature','measureCount'].forEach(function(f){
+       if(old){ ['tpqn','bpm','tempoMap','playbackBpm','timeSignature','measureCount','analysisMethod','parserVersion','swing','keySignature','importQuality'].forEach(function(f){
          if((r[f]==null||(Array.isArray(r[f])&&!r[f].length))&&old[f]!=null) r[f]=old[f]; }); }
        map[r.id]=r;
      } else {
-       ['tpqn','bpm','tempoMap','playbackBpm','timeSignature','measureCount'].forEach(function(f){
+       ['tpqn','bpm','tempoMap','playbackBpm','timeSignature','measureCount','analysisMethod','parserVersion','swing','keySignature','importQuality'].forEach(function(f){
          if((old[f]==null||(Array.isArray(old[f])&&!old[f].length))&&r[f]!=null) old[f]=r[f]; });
      } });
    var lib=Object.keys(map).map(function(id){return map[id]})
@@ -918,7 +918,11 @@ body[data-piano-view="scores"] main{padding:8px 8px calc(12px + env(safe-area-in
 #scoreWorkspace>.card{background:#173528;border:1px solid rgba(224,163,126,.28);border-radius:20px;box-shadow:none;padding:22px 18px 18px;color:#f3e7d7}
 #scoreWorkspace .studio-toolbar{margin-bottom:0}
 #scoreWorkspace .score-title-row{align-items:flex-start;gap:10px}
-#loadedFileName{flex:1 1 auto;min-width:0;font-size:clamp(31px,8.6vw,40px);line-height:1.08;color:#fdf6ea;margin:0}
+#loadedFileName{flex:1 1 auto;min-width:0;font-size:clamp(31px,8.6vw,40px);line-height:1.08;color:#fdf6ea;margin:0;overflow-wrap:anywhere;word-break:break-word;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#scoreWorkspace .score-title-row{display:flex;align-items:flex-start}
+#renameScoreBtn,#closeSongBtn{flex:0 0 auto}
+#scoreWorkspace .studio-toolbar>div:first-child{min-width:0;flex:1 1 auto}
+#pdfPageControls,#omrControls{flex-wrap:wrap;max-width:100%}
 #renameScoreBtn{width:40px;height:40px;margin-top:5px;background:#122a1e;border:1px solid rgba(247,234,217,.35);color:#d9c9a8;font-size:14px}
 #closeSongBtn{width:44px;height:44px;margin:3px 0 0;background:transparent;border:1.5px solid rgba(198,120,84,.65);color:#fdf6ea;font-size:16px}
 #loadedFileMeta{margin-top:9px!important;font-size:14.5px;color:#cbb59c}
@@ -1048,10 +1052,10 @@ html[data-theme="light"] .pdf-preview-status{color:#e8dcc8}
         <p class="e1-sub">la musica, nota dopo nota</p>
       </div>
       <button class="home-upload" id="dropzone" type="button" aria-label="Apri uno spartito">
-        <span class="home-upload-main"><span class="home-upload-plus">+</span><span class="home-upload-title">Apri uno spartito</span><span class="home-upload-formats">PDF · foto · MIDI ›</span></span>
-        <span class="home-drop-hint" id="chooseFile">Tocca per scegliere un file, oppure trascinalo qui · anche MusicXML</span>
+        <span class="home-upload-main"><span class="home-upload-plus">+</span><span class="home-upload-title">Apri uno spartito</span><span class="home-upload-formats">PDF · MIDI · MusicXML ›</span></span>
+        <span class="home-drop-hint" id="chooseFile">Tocca per scegliere un file, oppure trascinalo qui</span>
       </button>
-      <input id="fileInput" type="file" accept=".mid,.midi,.pdf,.xml,.musicxml,image/png,image/jpeg,image/webp">
+      <input id="fileInput" type="file" accept=".mid,.midi,.pdf,.xml,.musicxml">
       <div class="file-info" id="fileInfo" aria-live="polite"></div>
       <div class="home-fit" id="homeFitPanel" hidden>
         <div class="home-fit-title" id="homeFitTitle">Suonabile sulla tua?</div>
@@ -1081,7 +1085,7 @@ html[data-theme="light"] .pdf-preview-status{color:#e8dcc8}
       <div class="paper-preview" id="scoresEmptyState">
         <div>
           <div class="empty-title">Nessuno spartito</div>
-          <div class="empty-copy">Carica un PDF, una foto o un MIDI.</div>
+          <div class="empty-copy">Carica un PDF, un MIDI o un MusicXML.</div>
           <button class="btn secondary small" id="recoverPianoBtn" type="button" style="margin-top:14px">Recupera dal vecchio Piano</button>
         </div>
       </div>
@@ -1159,22 +1163,11 @@ html[data-theme="light"] .pdf-preview-status{color:#e8dcc8}
                 <button id="correctNoteBtn" type="button">Correggi una nota</button>
                 <button id="addManualNoteBtn" type="button">+ Aggiungi nota</button>
                 <button id="reverifyScoreBtn" type="button" title="Riseleziona lo stesso file e riverifica le note di questo brano">Riverifica note</button>
-                <input id="reverifyFileInput" type="file" accept=".mid,.midi,.pdf,.xml,.musicxml,image/png,image/jpeg,image/webp" hidden>
+                <input id="reverifyFileInput" type="file" accept=".mid,.midi,.pdf,.xml,.musicxml" hidden>
               </div>
               <div class="yamaha-panel" id="yamahaPanel" hidden>
                 <div class="yamaha-fit" id="yamahaFit"></div>
               </div>
-            </div>
-            <div class="toolbar-group" id="pdfPageControls" style="display:none">
-              <button class="btn secondary small" id="prevPageBtn" type="button">← Pagina prec.</button>
-              <span class="selected-meta" id="pageIndicator">Pagina 1 di 1</span>
-              <button class="btn secondary small" id="nextPageBtn" type="button">Pagina succ. →</button>
-            </div>
-            <div class="toolbar-group">
-              <label class="selected-meta" style="display:inline-flex;align-items:center;gap:6px">
-                <input type="checkbox" id="highContrastToggle" checked> Contrasto
-              </label>
-              <button class="btn" id="runOmrBtn" type="button">↻ Rianalizza</button>
             </div>
           </div>
 
@@ -2510,8 +2503,8 @@ function renderInteractiveStaff() {
      filteredEvents.some(ev => ev.notes.some(n => n.hand !== 'SX')))
   );
 
-  const trebleBaseAbs = diatonicIndex('Mi', 4);
-  const bassBaseAbs = diatonicIndex('Sol', 2);
+  let dxClefName = 'treble', sxClefName = 'bass';
+  let trebleBaseAbs = diatonicIndex('Mi', 4), bassBaseAbs = diatonicIndex('Sol', 2);
 
   if (hasBothHands) {
     const fs = staffFullscreenLayout();
@@ -2521,6 +2514,11 @@ function renderInteractiveStaff() {
     const windowSize = isFocusMode ? 7 : (fs.open ? (fs.landscape ? 16 : 10) : 11);
     const start = Math.floor(Math.max(0, studyIndex) / windowSize) * windowSize; /* inquadratura fissa: pagina cambia solo al confine */
     const slice = filteredEvents.slice(start, start + windowSize);
+    const sliceNotesForClef = slice.flatMap(ev => ev.notes);
+    dxClefName = dominantClef(sliceNotesForClef.filter(n => n.hand !== 'SX'), 'treble');
+    sxClefName = dominantClef(sliceNotesForClef.filter(n => n.hand === 'SX'), 'bass');
+    trebleBaseAbs = diatonicIndex(SHEET_CLEFS[dxClefName].baseName, SHEET_CLEFS[dxClefName].baseOctave);
+    bassBaseAbs = diatonicIndex(SHEET_CLEFS[sxClefName].baseName, SHEET_CLEFS[sxClefName].baseOctave);
 
     const stepSpacing = 7.2;
     const trebleLine0Y = 104;
@@ -2536,8 +2534,8 @@ function renderInteractiveStaff() {
       svg += `<line x1="26" y1="${yt}" x2="${W - 26}" y2="${yt}" stroke="#8f8174" stroke-width="1.2"/>`;
       svg += `<line x1="26" y1="${yb}" x2="${W - 26}" y2="${yb}" stroke="#8f8174" stroke-width="1.2"/>`;
     }
-    svg += `<text x="38" y="99" font-size="68" fill="#6e5a49" font-family="serif" pointer-events="none">𝄞</text>`;
-    svg += `<text x="41" y="234" font-size="54" fill="#6e5a49" font-family="serif" pointer-events="none">𝄢</text>`;
+    svg += `<text x="38" y="${dxClefName === 'treble' ? 99 : 82}" font-size="${dxClefName === 'treble' ? 68 : 54}" fill="#6e5a49" font-family="serif" pointer-events="none">${SHEET_CLEFS[dxClefName].symbol}</text>`;
+    svg += `<text x="41" y="${sxClefName === 'bass' ? 234 : 228}" font-size="54" fill="#6e5a49" font-family="serif" pointer-events="none">${SHEET_CLEFS[sxClefName].symbol}</text>`;
 
     const startX = fs.portrait ? 100 : 128;
     const endX = W - 52;
@@ -2610,8 +2608,11 @@ function renderInteractiveStaff() {
 
       const topTxt = dxHeads.map(h => h.fullName).join('+');
       const botTxt = sxHeads.map(h => h.fullName).join('+');
-      svg += `<text class="staff-label" x="${x}" y="314" text-anchor="middle" font-size="${labelFont}" fill="${isActive ? '#2f5d45' : '#2e3a30'}">${topTxt || '—'}</text>`;
-      svg += `<text class="staff-label" x="${x}" y="328" text-anchor="middle" font-size="${labelFont}" fill="${isActive ? '#2f5d45' : '#2e3a30'}">${botTxt || '—'}</text>`;
+      const maxLabelW = Math.max(24, (stepX || 72) - 4);
+      const fitLabel = txt => txt.length * labelFont * 0.62 > maxLabelW
+        ? ` textLength="${Math.round(maxLabelW)}" lengthAdjust="spacingAndGlyphs"` : '';
+      svg += `<text class="staff-label" x="${x}" y="314" text-anchor="middle" font-size="${labelFont}"${fitLabel(topTxt)} fill="${isActive ? '#2f5d45' : '#2e3a30'}">${topTxt || '—'}</text>`;
+      svg += `<text class="staff-label" x="${x}" y="328" text-anchor="middle" font-size="${labelFont}"${fitLabel(botTxt)} fill="${isActive ? '#2f5d45' : '#2e3a30'}">${botTxt || '—'}</text>`;
       svg += `</g>`;
     });
 
@@ -2735,7 +2736,10 @@ function renderInteractiveStaff() {
     const compactLabel = col.heads.length > 2
       ? `${col.heads[0].fullName}+${col.heads.length - 1}`
       : col.label;
-    svg += `<text class="staff-label" x="${x}" y="217" text-anchor="middle" font-size="${labelFont}" fill="${isActive ? '#2f5d45' : '#2e3a30'}">${compactLabel}</text>`;
+    const maxSingleLabelW = Math.max(24, (stepX || 72) - 4);
+    const fitSingle = compactLabel.length * labelFont * 0.62 > maxSingleLabelW
+      ? ` textLength="${Math.round(maxSingleLabelW)}" lengthAdjust="spacingAndGlyphs"` : '';
+    svg += `<text class="staff-label" x="${x}" y="217" text-anchor="middle" font-size="${labelFont}"${fitSingle} fill="${isActive ? '#2f5d45' : '#2e3a30'}">${compactLabel}</text>`;
     svg += `</g>`;
   });
 
@@ -3043,32 +3047,998 @@ let currentScoreState = {
   baseCanvasSnapshot: null,
   staves: [],
   notes: [],
-  editingId: null
+  editingId: null,
+  analysisMethod: null,
+  parserVersion: null,
+  swing: false,
+  keySignature: null,
+  importQuality: null
 };
 
+/* Parser PDF vettoriale/SMuFL per Piano.
+   Input normalizzato (estratto con pdf.js locale):
+   pages: [{width,height,texts:[{str,x,y,width,height,size}],glyphs:[{cp,x,y,advance,size}],paths:[{subs,paint,lineWidth}],imageCount}]
+   Coordinate PDF: origine in basso a sinistra, y crescente verso l'alto.
+   Output compatibile col modello note esistente di piano.html. */
+const VP_TPQN = 480;
+const VP_LETTERS = ['Do', 'Re', 'Mi', 'Fa', 'Sol', 'La', 'Si'];
+const VP_SEMITONES = { Do: 0, Re: 2, Mi: 4, Fa: 5, Sol: 7, La: 9, Si: 11 };
+const VP_ACCIDENTALS = { 0xE260: -1, 0xE261: 0, 0xE262: 1, 0xE263: 2, 0xE264: -2 };
+const VP_NOTEHEADS = {
+  0xE0A2: { kind: 'whole', beats: 4 }, 0xE0A3: { kind: 'half', beats: 2 },
+  0xE0A4: { kind: 'black', beats: 1 }, 0xE0A5: { kind: 'black', beats: 1 },
+  0xE0A6: { kind: 'black', beats: 1 }, 0xE0A7: { kind: 'black', beats: 1 },
+  0xE0A8: { kind: 'black', beats: 1 }, 0xE0A9: { kind: 'black', beats: 1 }
+};
+const VP_RESTS = {
+  0xE4E3: 4, 0xE4E4: 2, 0xE4E5: 1, 0xE4E6: 0.5, 0xE4E7: 0.25,
+  0xE4E8: 0.125, 0xE4E9: 0.0625, 0xE4EA: 0.03125
+};
+const VP_FLAGS = {
+  0xE240: 1, 0xE241: 1, 0xE242: 2, 0xE243: 2, 0xE244: 3, 0xE245: 3,
+  0xE246: 4, 0xE247: 4, 0xE248: 5, 0xE249: 5
+};
+function vpMedian(a) { if (!a.length) return 0; const s = a.slice().sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; }
+function vpClamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+function vpRound(v, d) { const k = Math.pow(10, d || 0); return Math.round(v * k) / k; }
+function vpDurationKey(beats) {
+  const table = [[6, 'whole-dotted'], [4, 'whole'], [3, 'half-dotted'], [2, 'half'],
+    [1.5, 'quarter-dotted'], [1, 'quarter'], [0.75, 'eighth-dotted'], [0.5, 'eighth'],
+    [1 / 3, 'eighth-triplet'], [0.375, '16th-dotted'], [0.25, '16th'],
+    [0.1875, '32nd-dotted'], [0.125, '32nd'], [0.0625, '64th'], [0.03125, '128th']];
+  let best = 'quarter', bd = 1e9;
+  table.forEach(([b, k]) => { const d = Math.abs(Math.log(beats / b)); if (d < bd) { bd = d; best = k; } });
+  return best;
+}
+function vpSegments(page) {
+  const segs = [];
+  (page.paths || []).forEach((path, pi) => {
+    (path.subs || []).forEach(sub => sub.forEach(seg => {
+      if (seg.type === 'L' && seg.pts && seg.pts.length >= 2) {
+        segs.push({ a: seg.pts[0], b: seg.pts[1], paint: path.paint, lineWidth: path.lineWidth || 0, pathIndex: pi });
+      }
+    }));
+  });
+  return segs;
+}
+function vpDetectStaves(page, pageIndex) {
+  const segs = vpSegments(page).filter(s => s.paint === 20 || s.paint === 21 || s.paint === 24 || s.paint === 25 || s.paint === 26 || s.paint === 27);
+  const horiz = segs.filter(s => Math.abs(s.a[1] - s.b[1]) < 0.08 && Math.abs(s.a[0] - s.b[0]) > 34)
+    .map(s => ({ x0: Math.min(s.a[0], s.b[0]), x1: Math.max(s.a[0], s.b[0]), y: s.a[1] }));
+  /* Raggruppa segmenti alla stessa y (righi spezzati per battuta). */
+  const rows = [];
+  horiz.sort((a, b) => b.y - a.y || a.x0 - b.x0).forEach(h => {
+    let row = rows.find(r => Math.abs(r.y - h.y) < 0.35);
+    if (!row) { row = { y: h.y, x0: h.x0, x1: h.x1, len: 0, parts: [] }; rows.push(row); }
+    row.x0 = Math.min(row.x0, h.x0); row.x1 = Math.max(row.x1, h.x1);
+    row.len += h.x1 - h.x0; row.parts.push(h);
+  });
+  const longRows = rows.filter(r => r.x1 - r.x0 > 60 && r.len > 55).sort((a, b) => b.y - a.y);
+  /* Spaziatura: differenze piccole ricorrenti tra righe vicine. */
+  const diffs = [];
+  for (let i = 0; i + 1 < longRows.length; i++) {
+    const d = longRows[i].y - longRows[i + 1].y;
+    if (d > 2.2 && d < 11) diffs.push(d);
+  }
+  const spacing = vpMedian(diffs) || 5;
+  const staves = [];
+  let i = 0;
+  while (i < longRows.length) {
+    let matched = false;
+    if (i + 4 < longRows.length) {
+      const five = longRows.slice(i, i + 5);
+      const gaps = [];
+      for (let k = 0; k < 4; k++) gaps.push(five[k].y - five[k + 1].y);
+      const ok = gaps.every(g => Math.abs(g - spacing) < Math.max(0.45, spacing * 0.14)) &&
+        Math.max.apply(null, five.map(r => r.x0)) - Math.min.apply(null, five.map(r => r.x0)) < spacing * 7;
+      if (ok) {
+        staves.push({
+          page: pageIndex, lines: five.map(r => r.y), top: five[0].y, bottom: five[4].y,
+          x0: vpMedian(five.map(r => r.x0)), x1: vpMedian(five.map(r => r.x1)),
+          spacing: (five[0].y - five[4].y) / 4
+        });
+        i += 5; matched = true;
+      }
+    }
+    if (!matched) i++;
+  }
+  staves.sort((a, b) => b.top - a.top);
+  /* Sistemi: coppie di pentagrammi vicini con x sovrapposte (pianoforte). */
+  const systems = [];
+  let s = 0;
+  while (s < staves.length) {
+    const upper = staves[s], lower = staves[s + 1];
+    const gap = lower ? upper.bottom - lower.top : 0;
+    const nextGap = (lower && staves[s + 2]) ? lower.bottom - staves[s + 2].top : Infinity;
+    const pair = lower && gap > upper.spacing * 1.2 &&
+      gap < upper.spacing * 17 && gap < nextGap * 1.25 &&
+      Math.min(upper.x1, lower.x1) - Math.max(upper.x0, lower.x0) > 60;
+    if (pair) {
+      upper.systemIndex = systems.length; upper.staffInSystem = 0;
+      lower.systemIndex = systems.length; lower.staffInSystem = 1;
+      systems.push({ page: pageIndex, staves: [upper, lower], top: upper.top, bottom: lower.bottom, x0: Math.min(upper.x0, lower.x0), x1: Math.max(upper.x1, lower.x1), spacing: upper.spacing });
+      s += 2;
+    } else {
+      upper.systemIndex = systems.length; upper.staffInSystem = 0;
+      systems.push({ page: pageIndex, staves: [upper], top: upper.top, bottom: upper.bottom, x0: upper.x0, x1: upper.x1, spacing: upper.spacing });
+      s += 1;
+    }
+  }
+  return { staves, systems, spacing, segments: segs };
+}
+function vpBarlines(page, system) {
+  const segs = vpSegments(page).filter(sg => sg.paint === 20 || sg.paint === 21 || sg.paint === 24 || sg.paint === 25);
+  const sp = system.spacing;
+  const cand = [];
+  segs.forEach(sg => {
+    if (Math.abs(sg.a[0] - sg.b[0]) > 0.08) return;
+    const x = sg.a[0], y0 = Math.min(sg.a[1], sg.b[1]), y1 = Math.max(sg.a[1], sg.b[1]);
+    system.staves.forEach((staff, si) => {
+      const covers = y0 <= staff.bottom + sp * 0.22 && y1 >= staff.top - sp * 0.22;
+      const notTooTall = (y1 - y0) < (system.top - system.bottom) + sp * 1.2;
+      if (covers && notTooTall && x > system.x0 - sp && x < system.x1 + sp) cand.push({ x, staff: si, y0, y1 });
+    });
+  });
+  cand.sort((a, b) => a.x - b.x);
+  const clusters = [];
+  cand.forEach(c => {
+    let cl = clusters.find(k => Math.abs(k.x - c.x) < sp * 0.55);
+    if (!cl) { cl = { x: c.x, staves: new Set() }; clusters.push(cl); }
+    cl.staves.add(c.staff); cl.x = (cl.x + c.x) / 2;
+  });
+  /* Una stanghetta vera tocca almeno un pentagramma intero; quelle
+     interne devono essere coerenti tra i due pentagrammi o al bordo. */
+  return clusters.filter(c => c.staves.size >= Math.min(2, system.staves.length) ||
+    Math.abs(c.x - system.x0) < sp * 1.4 || Math.abs(c.x - system.x1) < sp * 1.4)
+    .map(c => c.x).sort((a, b) => a - b);
+}
+function vpGlyphCenter(g) { return { x: g.x + (g.advance || g.size * 0.3) / 2, y: g.y }; }
+function vpStaffForY(system, y) {
+  let best = null, bd = 1e18;
+  system.staves.forEach((staff, si) => {
+    const d = y > staff.top ? y - staff.top : (y < staff.bottom ? staff.bottom - y : 0);
+    const centerD = Math.abs(y - (staff.top + staff.bottom) / 2);
+    const score = d * 4 + centerD * 0.02;
+    if (score < bd) { bd = score; best = si; }
+  });
+  return best;
+}
+function vpClefAt(clefs, x, fallback) {
+  let cur = fallback || 'treble';
+  (clefs || []).forEach(c => { if (c.x <= x + 0.6) cur = c.clef; });
+  return cur;
+}
+function vpPitchFromY(staff, clef, y) {
+  /* step 0 = riga inferiore. Violino Mi4, basso Sol2, contralto Do3, tenore Do3 sulla 4a riga. */
+  const step = Math.round((y - staff.bottom) / (staff.spacing / 2));
+  const bases = { treble: ['Mi', 4], bass: ['Sol', 2], alto: ['Fa', 3], tenor: ['Re', 3] };
+  const base = bases[clef] || bases.treble;
+  const abs = base[1] * 7 + VP_LETTERS.indexOf(base[0]) + step;
+  const octave = Math.floor(abs / 7), name = VP_LETTERS[((abs % 7) + 7) % 7];
+  return { name, octave, step, abs };
+}
+function vpParseVectorPdf(input) {
+  const pages = input.pages || [];
+  const quality = {
+    pages: pages.length, systems: 0, staves: 0, measures: 0, noteheads: 0,
+    assignedNoteheads: 0, rests: 0, uncertainNotes: 0, measureVoicesChecked: 0,
+    measureVoicesOk: 0, problems: [], method: 'vector'
+  };
+  let title = (input.title || '').trim();
+  let bpm = null, swing = false, timeSignature = null, beatsPerMeasure = 4, beatUnit = 4;
+  let keySignature = {}; let currentKeySignature = {}; let keySignatureSeen = false; let initialTimeSignature = null;
+  const allEvents = [];
+  const measureOffsets = []; /* battuta (1-based) -> tick di inizio */
+  let measureCursorTick = 0, measureNumber = 1;
+  let prevClefs = ['treble', 'bass'];
+  const pedalMarks = [];
+  const pageSummaries = [];
+
+  /* Titolo/tempo/swing dal testo della prima pagina. */
+  if (pages.length) {
+    const texts = (pages[0].texts || []).filter(t => t.str && t.str.trim());
+    if (!title) {
+      const cand = texts.filter(t => t.y > pages[0].height * 0.72 && (t.size || 0) <= 40 && !/[\uE000-\uF8FF]/.test(t.str) && /[A-Za-zÀ-ÿ]/.test(t.str) && !/download|musescore|http|www\./i.test(t.str))
+        .sort((a, b) => (b.size || 0) - (a.size || 0) || b.y - a.y);
+      if (cand.length && (cand[0].size || 0) >= 13) title = cand[0].str.trim();
+    }
+    const joined = texts.map(t => t.str).join(' ');
+    if (/\bswing\b/i.test(joined)) swing = true;
+    const mm = joined.match(/=\s*(\d{2,3})\b/);
+    if (mm) bpm = Number(mm[1]);
+  }
+  if (!title && input.metadataTitle) {
+    title = String(input.metadataTitle).replace(/\s*[–—-]\s*.*$/, '').trim();
+  }
+
+  pages.forEach((page, pageIndex) => {
+    const det = vpDetectStaves(page, pageIndex);
+    quality.systems += det.systems.length; quality.staves += det.staves.length;
+    const glyphs = page.glyphs || [];
+    const summary = { page: pageIndex + 1, systems: det.systems.length, measures: 0, noteheads: 0, dx: 0, sx: 0 };
+    pageSummaries.push(summary);
+    if (!det.systems.length) { quality.problems.push('Pagina ' + (pageIndex + 1) + ': nessun pentagramma vettoriale'); return; }
+
+    det.systems.forEach(system => {
+      const sp = system.spacing;
+      const bars = vpBarlines(page, system);
+      /* Confini battuta: inizio sistema + stanghette interne + fine. */
+      let bounds = [system.x0];
+      bars.forEach(x => { if (x > bounds[bounds.length - 1] + sp * 2.2 && x < system.x1 - sp * 0.4) bounds.push(x); });
+      bounds.push(system.x1);
+      bounds = bounds.filter((x, idx) => idx === 0 || x - bounds[idx - 1] > sp * 2.2);
+      const measureCountHere = Math.max(1, bounds.length - 1);
+      summary.measures += measureCountHere; quality.measures += measureCountHere;
+
+      const inSystem = g => {
+        const c = vpGlyphCenter(g);
+        return c.x >= system.x0 - sp * 2 && c.x <= system.x1 + sp &&
+          g.y >= system.bottom - sp * 7 && g.y <= system.top + sp * 7;
+      };
+      const sysGlyphs = glyphs.filter(inSystem);
+
+      /* Chiavi per pentagramma. Origine glifo SMuFL: violino sulla
+         riga Sol, basso sulla riga Fa; basta la vicinanza al pentagramma. */
+      const clefsByStaff = system.staves.map((staff, si) => {
+        const list = [];
+        sysGlyphs.forEach(g => {
+          let clef = null;
+          if (g.cp === 0xE050) clef = 'treble';
+          else if (g.cp === 0xE062) clef = 'bass';
+          else if (g.cp === 0xE05C) clef = 'alto';
+          else if (g.cp === 0xE05D) clef = 'tenor';
+          if (!clef) return;
+          if (vpStaffForY(system, g.y) !== si) return;
+          if (g.y < staff.bottom - sp * 2.4 || g.y > staff.top + sp * 2.4) return;
+          list.push({ x: g.x, clef, size: g.size, glyph: g });
+        });
+        list.sort((a, b) => a.x - b.x);
+        /* Chiave cautelativa piccola a fine sistema: vale dal sistema dopo. */
+        return list;
+      });
+      const initialClefs = system.staves.map((staff, si) => {
+        const first = clefsByStaff[si].find(c => c.x < system.x0 + sp * 7);
+        return first ? first.clef : (prevClefs[si] || (si === 0 ? 'treble' : 'bass'));
+      });
+
+      /* Armatura: alterazioni subito dopo la chiave iniziale, prima
+         della prima testa/pausa del pentagramma. */
+      const firstMusicX = Math.min.apply(null, sysGlyphs
+        .filter(g => VP_NOTEHEADS[g.cp] || VP_RESTS[g.cp] !== undefined)
+        .map(g => g.x).concat([system.x1]));
+      const keyGlyphs = new Set();
+      let systemKey = null;
+      system.staves.forEach((staff, si) => {
+        const clef = initialClefs[si];
+        const zone = sysGlyphs.filter(g => VP_ACCIDENTALS[g.cp] !== undefined &&
+          vpStaffForY(system, g.y) === si && g.x < Math.min(firstMusicX, system.x0 + sp * 11) &&
+          g.y >= staff.bottom - sp * 2.2 && g.y <= staff.top + sp * 2.2)
+          .sort((a, b) => a.x - b.x);
+        /* Solo un gruppo compatto all'inizio e' armatura. */
+        if (zone.length && zone[0].x < system.x0 + sp * 6.5) {
+          const local = {};
+          zone.forEach(g => {
+            const p = vpPitchFromY(staff, clef, g.y);
+            local[p.name] = VP_ACCIDENTALS[g.cp]; keyGlyphs.add(g);
+          });
+          if (Object.keys(local).length >= 1 && (si === 0 || !systemKey)) systemKey = local;
+        }
+      });
+
+      if (systemKey) {
+        /* Cambio armatura a inizio sistema: vale da qui in poi.
+           Bequadri di cancellazione = armatura vuota. */
+        currentKeySignature = Object.values(systemKey).every(v => v === 0) ? {} : systemKey;
+      }
+      const activeKeySignature = currentKeySignature;
+      if (!keySignatureSeen) { keySignature = currentKeySignature; keySignatureSeen = true; }
+      /* Metro: cifre SMuFL impilate all'inizio (o cambio in corso). */
+      const timeGlyphs = sysGlyphs.filter(g => g.cp >= 0xE080 && g.cp <= 0xE089)
+        .sort((a, b) => a.x - b.x || b.y - a.y);
+      if (timeGlyphs.length >= 2) {
+        const byX = [];
+        timeGlyphs.forEach(g => {
+          let col = byX.find(c => Math.abs(c.x - g.x) < sp * 0.8);
+          if (!col) { col = { x: g.x, digits: [] }; byX.push(col); }
+          col.digits.push(g);
+        });
+        const col = byX.find(c => c.digits.length >= 2);
+        if (col) {
+          const ds = col.digits.slice().sort((a, b) => b.y - a.y);
+          const num = ds[0].cp - 0xE080, den = ds[1].cp - 0xE080;
+          if (num > 0 && den > 0) {
+            beatsPerMeasure = num; beatUnit = den;
+            timeSignature = num + '/' + den; if (!initialTimeSignature) initialTimeSignature = timeSignature;
+          }
+        }
+      }
+      if (sysGlyphs.some(g => g.cp === 0xE08A)) { beatsPerMeasure = 4; beatUnit = 4; timeSignature = '4/4'; if (!initialTimeSignature) initialTimeSignature = timeSignature; }
+      if (sysGlyphs.some(g => g.cp === 0xE08B)) { beatsPerMeasure = 2; beatUnit = 2; timeSignature = '2/2'; if (!initialTimeSignature) initialTimeSignature = timeSignature; }
+      const measureBeats = beatsPerMeasure * (4 / beatUnit);
+
+      /* Teste nota, pause, alterazioni, punti, bandiere, pedale. */
+      const heads = [], rests = [], accidentals = [], dots = [], flags = [];
+      sysGlyphs.forEach(g => {
+        const c = vpGlyphCenter(g);
+        if (VP_NOTEHEADS[g.cp]) {
+          const si = vpStaffForY(system, g.y);
+          heads.push({ glyph: g, cp: g.cp, x: g.x, cx: c.x, y: g.y, size: g.size, staff: si, kind: VP_NOTEHEADS[g.cp].kind });
+        } else if (VP_RESTS[g.cp] !== undefined) {
+          const si = vpStaffForY(system, g.y);
+          rests.push({ glyph: g, cp: g.cp, x: g.x, cx: c.x, y: g.y, staff: si, beats: VP_RESTS[g.cp] });
+        } else if (VP_ACCIDENTALS[g.cp] !== undefined && !keyGlyphs.has(g)) {
+          accidentals.push({ glyph: g, x: g.x, cx: c.x, y: g.y, alter: VP_ACCIDENTALS[g.cp] });
+        } else if (g.cp === 0xE1E7) dots.push({ glyph: g, x: g.x, cx: c.x, y: g.y });
+        else if (VP_FLAGS[g.cp]) flags.push({ glyph: g, x: g.x, cx: c.x, y: g.y, count: VP_FLAGS[g.cp], down: g.cp % 2 === 1 });
+        else if (g.cp === 0xE650 || g.cp === 0xE655) {
+          pedalMarks.push({ page: pageIndex, system, x: c.x, down: g.cp === 0xE650 });
+        }
+      });
+      quality.noteheads += heads.length; summary.noteheads += heads.length;
+
+      const measureOfX = x => {
+        for (let m = 0; m < bounds.length - 1; m++) {
+          if (x < bounds[m + 1] - sp * 0.25 || m === bounds.length - 2) return m;
+        }
+        return bounds.length - 2;
+      };
+
+      /* Gambette: segmenti verticali sottili. */
+      const stems = [];
+      vpSegments(page).forEach(sg => {
+        if (!(sg.paint === 20 || sg.paint === 21 || sg.paint === 24 || sg.paint === 25)) return;
+        if (Math.abs(sg.a[0] - sg.b[0]) > 0.09) return;
+        const x = sg.a[0], y0 = Math.min(sg.a[1], sg.b[1]), y1 = Math.max(sg.a[1], sg.b[1]);
+        const len = y1 - y0;
+        if (len < sp * 1.7 || len > sp * 12.5) return;
+        if (x < system.x0 - sp || x > system.x1 + sp) return;
+        if (y1 < system.bottom - sp * 6 || y0 > system.top + sp * 6) return;
+        /* Escludi stanghette: coprono un pentagramma intero ai confini. */
+        const isBar = bounds.some(bx => Math.abs(bx - x) < sp * 0.55) &&
+          system.staves.some(st => y0 <= st.bottom + sp * 0.22 && y1 >= st.top - sp * 0.22);
+        if (isBar) return;
+        stems.push({ x, y0, y1, heads: [] });
+      });
+      /* Travi: quadrilateri pieni larghi e bassi (anche inclinati). */
+      const beams = [];
+      (page.paths || []).forEach(path => {
+        if (!(path.paint === 22 || path.paint === 23 || path.paint === 24 || path.paint === 25)) return;
+        /* Una trave e' un quadrilatero di segmenti retti; le legature
+           sono curve e non devono contare come travi. */
+        if ((path.subs || []).some(sub => sub.some(seg => seg.type === 'C'))) return;
+        const pts = [];
+        (path.subs || []).forEach(sub => sub.forEach(seg => (seg.pts || []).forEach(p => pts.push(p))));
+        if (pts.length < 4) return;
+        const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+        const x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs);
+        const y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
+        if (x1 - x0 < sp * 1.1 || x1 - x0 > sp * 34) return;
+        if (y1 - y0 > sp * 1.65) return;
+        if (x1 < system.x0 || x0 > system.x1 || y1 < system.bottom - sp * 7 || y0 > system.top + sp * 7) return;
+        /* Bordi superiore/inferiore per interpolare la y alla gambetta. */
+        const left = pts.filter(p => p[0] < x0 + sp * 0.5), right = pts.filter(p => p[0] > x1 - sp * 0.5);
+        if (!left.length || !right.length) return;
+        beams.push({
+          id: beams.length,
+          x0, x1, y0, y1,
+          yl: left.reduce((a, p) => a + p[1], 0) / left.length,
+          yr: right.reduce((a, p) => a + p[1], 0) / right.length
+        });
+      });
+      const beamYAt = (beam, x) => beam.yl + (beam.yr - beam.yl) * ((x - beam.x0) / Math.max(0.001, beam.x1 - beam.x0));
+
+      /* Assegna teste alle gambette (accordi = stessa gambetta). */
+      heads.forEach(h => {
+        h.measureLocal = measureOfX(h.cx);
+        if (h.kind === 'whole') { h.stem = null; return; }
+        let best = null, bs = 1e18;
+        stems.forEach(st => {
+          const dxRight = Math.abs(st.x - (h.x + h.glyph.advance * 0.92));
+          const dxLeft = Math.abs(st.x - (h.x + h.glyph.advance * 0.08));
+          const dx = Math.min(dxRight, dxLeft);
+          if (dx > sp * 0.62) return;
+          const yIn = h.y >= st.y0 - sp * 0.65 && h.y <= st.y1 + sp * 0.65;
+          if (!yIn) return;
+          const endDist = Math.min(Math.abs(h.y - st.y0), Math.abs(h.y - st.y1));
+          const score = dx * 3 + endDist * 0.12;
+          if (score < bs) { bs = score; best = st; }
+        });
+        h.stem = best;
+        if (best) best.heads.push(h);
+      });
+      stems.forEach(st => {
+        if (!st.heads.length) return;
+        const ys = st.heads.map(h => h.y);
+        st.direction = (st.y1 - Math.max.apply(null, ys)) >= (Math.min.apply(null, ys) - st.y0) ? 'up' : 'down';
+        st.endY = st.direction === 'up' ? st.y1 : st.y0;
+        const stemBeams = beams.filter(b => {
+          if (st.x < b.x0 - sp * 0.25 || st.x > b.x1 + sp * 0.25) return false;
+          const by = beamYAt(b, vpClamp(st.x, b.x0, b.x1));
+          const halfH = Math.max(sp * 0.28, (b.y1 - b.y0) / 2);
+          const dist = st.endY < by - halfH ? (by - halfH - st.endY)
+            : (st.endY > by + halfH ? st.endY - (by + halfH) : 0);
+          return dist < sp * 1.65;
+        });
+        st.beamCount = stemBeams.length;
+        st.beamIds = stemBeams.map(b => b.id);
+        const flag = flags.filter(f => Math.abs(f.x - st.x) < sp * 0.8 &&
+          Math.abs(f.y - st.endY) < sp * 1.5).sort((a, b) => Math.abs(a.y - st.endY) - Math.abs(b.y - st.endY))[0];
+        st.flagCount = flag ? flag.count : 0;
+      });
+
+      /* Eventi: gruppi per gambetta + intere + pause. */
+      const events = [];
+      const grouped = new Set();
+      stems.forEach(st => {
+        if (!st.heads.length) return;
+        const hs = st.heads.slice().sort((a, b) => b.y - a.y);
+        hs.forEach(h => grouped.add(h));
+        const subdiv = Math.max(st.beamCount || 0, st.flagCount || 0);
+        let beats;
+        if (hs[0].kind === 'half') beats = 2;
+        else beats = subdiv === 0 ? 1 : Math.pow(0.5, subdiv);
+        events.push({
+          heads: hs, rest: null, staff: hs[0].staff, x: vpMedian(hs.map(h => h.cx)),
+          measureLocal: hs[0].measureLocal, beats, baseBeats: beats,
+          stemDirection: st.direction, beamCount: st.beamCount || 0, beamIds: st.beamIds || [], system, page: pageIndex
+        });
+      });
+      heads.forEach(h => {
+        if (grouped.has(h)) return;
+        events.push({
+          heads: [h], rest: null, staff: h.staff, x: h.cx, measureLocal: h.measureLocal,
+          beats: h.kind === 'whole' ? measureBeats : (h.kind === 'half' ? 2 : 1),
+          baseBeats: h.kind === 'whole' ? measureBeats : (h.kind === 'half' ? 2 : 1),
+          stemDirection: null, beamCount: 0, system, page: pageIndex,
+          missingStem: h.kind !== 'whole'
+        });
+      });
+      rests.forEach(r => {
+        events.push({
+          heads: [], rest: r, staff: r.staff, x: r.cx, measureLocal: measureOfX(r.cx),
+          beats: r.cp === 0xE4E3 ? measureBeats : r.beats, baseBeats: r.beats,
+          stemDirection: null, beamCount: 0, system, page: pageIndex
+        });
+      });
+      /* Note cross-staff: un gruppo travato appartiene al pentagramma
+         da cui parte la voce, anche se alcune teste salgono tra i due
+         pentagrammi. La mano segue la trave/gambetta, non l'altezza. */
+      {
+        const parent = events.map((_, i) => i);
+        const find = i => parent[i] === i ? i : (parent[i] = find(parent[i]));
+        const byBeam = {};
+        events.forEach((ev, i) => (ev.beamIds || []).forEach(id => {
+          if (byBeam[id] === undefined) byBeam[id] = i;
+          else parent[find(i)] = find(byBeam[id]);
+        }));
+        const comps = {};
+        events.forEach((ev, i) => { const r = find(i); (comps[r] = comps[r] || []).push(ev); });
+        Object.keys(comps).forEach(k => {
+          const comp = comps[k];
+          if (comp.length < 2 || !comp.some(ev => (ev.beamIds || []).length)) return;
+          const votes = system.staves.map(() => 0);
+          comp.forEach(ev => ev.heads.forEach(h => {
+            system.staves.forEach((staff, si) => {
+              const dist = h.y > staff.top ? h.y - staff.top : (h.y < staff.bottom ? staff.bottom - h.y : 0);
+              votes[si] += Math.max(0, 2.2 - dist / (sp * 2.2));
+            });
+            votes[h.staff] += 0.35;
+          }));
+          let staff = 0;
+          votes.forEach((v, si) => { if (v > votes[staff]) staff = si; });
+          comp.forEach(ev => { ev.staff = staff; ev.heads.forEach(h => { h.staff = staff; }); });
+        });
+      }
+      /* Punti di valore: al simbolo immediatamente a sinistra. */
+      dots.forEach(d => {
+        let best = null, bd = 1e18;
+        events.forEach(ev => {
+          const dx = d.cx - ev.x;
+          if (dx < sp * 0.35 || dx > sp * 2.6) return;
+          const ys = ev.heads.length ? ev.heads.map(h => h.y) : [ev.rest.y];
+          const dy = Math.min.apply(null, ys.map(y => Math.abs(y - d.y)));
+          if (dy > sp * 1.15) return;
+          const score = dx + dy;
+          if (score < bd) { bd = score; best = ev; }
+        });
+        if (best) { best._dotXs = best._dotXs || []; if (!best._dotXs.some(x => Math.abs(x - d.cx) < sp * 0.55)) best._dotXs.push(d.cx); best.dots = best._dotXs.length; }
+      });
+      events.forEach(ev => {
+        if (ev.dots) ev.beats = ev.baseBeats * (2 - Math.pow(0.5, ev.dots));
+      });
+
+      /* Terzine/gruppi irregolari: cifra sopra/sotto una trave o parentesi. */
+      const tupleTexts = (page.texts || []).filter(t => /^[3-9]$/.test((t.str || '').trim()) &&
+        t.x >= system.x0 - sp && t.x <= system.x1 + sp &&
+        t.y >= system.bottom - sp * 8 && t.y <= system.top + sp * 8);
+      tupleTexts.forEach(t => {
+        const n = Number(t.str.trim());
+        const ratio = n === 3 ? 2 / 3 : (n === 5 ? 4 / 5 : (n === 6 ? 4 / 6 : (n === 7 ? 4 / 7 : (n - 1) / n)));
+        let bestGroup = null, bestScore = 1e18;
+        system.staves.forEach((staff, si) => {
+          const staffDist = t.y > staff.top ? t.y - staff.top : (t.y < staff.bottom ? staff.bottom - t.y : 0);
+          const byMeasure = {};
+          events.filter(ev => ev.staff === si && !ev.tuplet).forEach(ev => {
+            (byMeasure[ev.measureLocal] = byMeasure[ev.measureLocal] || []).push(ev);
+          });
+          Object.keys(byMeasure).forEach(mk => {
+            const evs = byMeasure[mk].slice().sort((a, b) => a.x - b.x);
+            for (let start = 0; start + n <= evs.length; start++) {
+              const slice = evs.slice(start, start + n);
+              if (!slice.every(ev => Math.abs(ev.baseBeats - slice[0].baseBeats) < 0.01)) continue;
+              const cx = slice.reduce((a, ev) => a + ev.x, 0) / n;
+              const score = Math.abs(cx - t.x) / sp + staffDist / sp * 1.6 +
+                Math.abs((slice[n - 1].x - slice[0].x) - sp * 7) / (sp * 8);
+              if (score < bestScore) { bestScore = score; bestGroup = slice; }
+            }
+          });
+        });
+        if (bestGroup && bestScore < 14) bestGroup.forEach(ev => { ev.tuplet = n; ev.beats *= ratio; });
+      });
+
+      /* Altezze e alterazioni (armatura + esplicite, validita' in battuta). */
+      const measureAlter = {}; /* staff|measure|abs -> alter */
+      const sortedHeads = heads.slice().sort((a, b) => a.measureLocal - b.measureLocal || a.x - b.x || b.y - a.y);
+      sortedHeads.forEach(h => {
+        const staff = system.staves[h.staff];
+        h.clef = vpClefAt(clefsByStaff[h.staff], h.x, initialClefs[h.staff]);
+        const p = vpPitchFromY(staff, h.clef, h.y);
+        h.noteName = p.name; h.octave = p.octave; h.step = p.step; h.abs = p.abs;
+        h.alter = activeKeySignature[p.name] || 0;
+        const mk = h.staff + '|' + h.measureLocal + '|' + p.abs;
+        if (measureAlter[mk] !== undefined) h.alter = measureAlter[mk];
+        h.explicitAlter = null;
+      });
+      accidentals.sort((a, b) => a.x - b.x).forEach(acc => {
+        let best = null, bd = 1e18;
+        heads.forEach(h => {
+          const dx = h.x - acc.cx;
+          if (dx < -sp * 0.2 || dx > sp * 2.7) return;
+          if (Math.abs(h.y - acc.y) > sp * 0.32) return;
+          const score = dx + Math.abs(h.y - acc.y) * 2;
+          if (score < bd) { bd = score; best = h; }
+        });
+        if (best) {
+          best.alter = acc.alter; best.explicitAlter = acc.alter;
+          measureAlter[best.staff + '|' + best.measureLocal + '|' + best.abs] = acc.alter;
+          /* Le teste successive nella stessa battuta/pentagramma/altezza
+             ereditano l'alterazione anche se gia' processate in ordine x:
+             riapplica a quelle dopo l'alterazione. */
+          heads.forEach(h => {
+            if (h !== best && h.staff === best.staff && h.measureLocal === best.measureLocal &&
+              h.abs === best.abs && h.x > best.x && h.explicitAlter === null) h.alter = acc.alter;
+          });
+        }
+      });
+      heads.forEach(h => {
+        h.midi = (h.octave + 1) * 12 + VP_SEMITONES[h.noteName] + h.alter;
+        quality.assignedNoteheads++;
+        if (h.staff === 0) summary.dx++; else summary.sx++;
+      });
+      quality.rests += rests.length;
+
+      /* Voci e tempi per pentagramma/battuta. */
+      for (let m = 0; m < measureCountHere; m++) {
+        const globalMeasure = measureNumber + m;
+        if (measureOffsets[globalMeasure] === undefined) {
+          measureOffsets[globalMeasure] = measureCursorTick;
+          measureCursorTick += Math.round(measureBeats * VP_TPQN);
+        }
+        system.staves.forEach((staff, si) => {
+          const evs = events.filter(ev => ev.measureLocal === m && ev.staff === si)
+            .sort((a, b) => a.x - b.x);
+          if (!evs.length) return;
+          const voices = [];
+          evs.forEach(ev => {
+            const grace = ev.heads.length && ev.heads.every(h => h.size < sp * 3.35);
+            ev.grace = !!grace;
+            let bestVoice = null, bestOnset = 0, bestScore = 1e18;
+            voices.forEach((v, vi) => {
+              const simultaneous = Math.abs(ev.x - v.lastX) < sp * 0.85;
+              const onset = simultaneous ? v.cursor - v.lastBeats : v.cursor;
+              let score = 0;
+              if (onset < -0.001 || onset > measureBeats + 0.001) score += 100;
+              if (!simultaneous && ev.x < v.lastX - sp * 0.4) score += 20;
+              if (simultaneous) score += 5; /* teste simultanee su gambette diverse = voci diverse */
+              else if (ev.stemDirection && v.direction && ev.stemDirection !== v.direction) score += 2.2;
+              if (!simultaneous) {
+                const expectedGap = Math.max(0.6, v.lastBeats) * sp * 1.15;
+                score += Math.min(6, Math.abs((ev.x - v.lastX) - expectedGap) / (sp * 4));
+              }
+              score += vi * 0.05;
+              if (score < bestScore) { bestScore = score; bestVoice = v; bestOnset = Math.max(0, onset); }
+            });
+            const simultaneousWithVoice = voices.some(v => Math.abs(ev.x - v.lastX) < sp * 0.85);
+            const newVoiceScore = simultaneousWithVoice ? 0.9 : (voices.length ? 9 : 0);
+            if (!bestVoice || newVoiceScore < bestScore) {
+              bestVoice = { cursor: 0, lastX: -1e9, lastBeats: 0, direction: null };
+              voices.push(bestVoice); bestOnset = 0;
+              /* Nuova voce che entra a meta' battuta dopo una pausa
+                 implicita: allinea alla colonna x piu' vicina gia' nota. */
+              if (ev.x - bounds[m] >= sp * 9) {
+                let nearest = null, nd = 1e18;
+                evs.forEach(o => {
+                  if (o !== ev && o.onsetBeats !== undefined && Math.abs(o.x - ev.x) < nd) { nd = Math.abs(o.x - ev.x); nearest = o; }
+                });
+                if (nearest && nd < sp * 1.2) bestOnset = nearest.onsetBeats;
+              }
+            }
+            ev.voice = voices.indexOf(bestVoice);
+            ev.onsetBeats = grace ? Math.max(0, bestOnset) : bestOnset;
+            ev.measure = globalMeasure;
+            ev.measureBeatTick = Math.round(ev.onsetBeats * VP_TPQN);
+            ev.startTick = measureOffsets[globalMeasure] + ev.measureBeatTick;
+            ev.durationTicks = grace ? Math.round(ev.beats * VP_TPQN * 0.5) : Math.round(ev.beats * VP_TPQN);
+            if (!grace) {
+              bestVoice.cursor = bestOnset + ev.beats;
+              bestVoice.lastBeats = ev.beats;
+            } else {
+              bestVoice.lastBeats = 0;
+            }
+            bestVoice.lastX = ev.x;
+            if (ev.stemDirection) bestVoice.direction = ev.stemDirection;
+            allEvents.push(ev);
+          });
+          voices.forEach(v => {
+            quality.measureVoicesChecked++;
+            if (Math.abs(v.cursor - measureBeats) < 0.03 ||
+              (globalMeasure === 1 && v.cursor < measureBeats) ||
+              v.cursor <= measureBeats + 0.03 && evs.some(ev => ev.rest && ev.beats >= measureBeats)) {
+              quality.measureVoicesOk++;
+            }
+          });
+        });
+      }
+      measureNumber += measureCountHere;
+      /* Chiave finale del sistema per il successivo. */
+      system.staves.forEach((staff, si) => {
+        const list = clefsByStaff[si];
+        if (list.length) prevClefs[si] = list[list.length - 1].clef;
+        else prevClefs[si] = initialClefs[si];
+      });
+      system._bounds = bounds;
+      system._measureStart = measureNumber - measureCountHere;
+    });
+  });
+
+  /* Legature di valore: archi pieni con estremi vicino a due teste
+     della stessa altezza/pentagramma, la seconda subito dopo. */
+  const tiePairs = [];
+  pages.forEach((page, pageIndex) => {
+    const det = null; /* sistemi gia' negli eventi */
+    (page.paths || []).forEach(path => {
+      if (!(path.paint === 22 || path.paint === 23 || path.paint === 24 || path.paint === 25)) return;
+      const pts = [];
+      (path.subs || []).forEach(sub => sub.forEach(seg => (seg.pts || []).forEach(p => pts.push(p))));
+      if (pts.length < 6) return;
+      const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+      const x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs);
+      const y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
+      const w = x1 - x0, h = y1 - y0;
+      if (w < 4 || w > 150 || h < 0.7 || h > 13) return;
+      if (w / Math.max(h, 0.1) < 2.2) return;
+      /* Estremi: punti piu' a sinistra/destra. */
+      const left = pts.filter(p => p[0] < x0 + 2.2), right = pts.filter(p => p[0] > x1 - 2.2);
+      if (!left.length || !right.length) return;
+      const ly = left.reduce((a, p) => a + p[1], 0) / left.length;
+      const ry = right.reduce((a, p) => a + p[1], 0) / right.length;
+      const cand = [];
+      allEvents.forEach(ev => {
+        if (ev.page !== pageIndex) return;
+        ev.heads.forEach(head => cand.push({ ev, head }));
+      });
+      const nearHead = (x, y, side) => {
+        let best = null, bd = 1e18;
+        cand.forEach(c => {
+          const dx = side === 'left' ? Math.abs(c.head.cx - x) : Math.abs(c.head.cx - x);
+          const dy = Math.abs(c.head.y - y);
+          if (dx > 9 || dy > 11) return;
+          const score = dx + dy * 0.7;
+          if (score < bd) { bd = score; best = c; }
+        });
+        return best;
+      };
+      const a = nearHead(x0, ly, 'left'), b = nearHead(x1, ry, 'right');
+      if (!a || !b || a.head === b.head) return;
+      if (a.head.staff !== b.head.staff) return;
+      /* Stessa posizione sul rigo: se la prima ha un'alterazione
+         esplicita e la seconda no, la legatura la porta oltre la
+         stanghetta (es. Do naturale legato, senza bequadro ripetuto). */
+      const samePitch = a.head.midi === b.head.midi;
+      const carriedAlter = a.head.noteName === b.head.noteName && a.head.octave === b.head.octave &&
+        a.head.explicitAlter !== null && a.head.explicitAlter !== undefined &&
+        (b.head.explicitAlter === null || b.head.explicitAlter === undefined);
+      if (!samePitch && !carriedAlter) return;
+      if (b.ev.startTick <= a.ev.startTick) return;
+      if (b.ev.measure - a.ev.measure > 1) return;
+      tiePairs.push({ from: a, to: b, w, h, x0, x1, ly, ry });
+    });
+  });
+  const tiedAway = new Set();
+  tiePairs.forEach(({ from, to }) => {
+    if (tiedAway.has(to.head)) return;
+    tiedAway.add(to.head);
+    from.head.tiedBeats = (from.head.tiedBeats || from.ev.beats) + to.ev.beats;
+    from.head.tieCount = (from.head.tieCount || 0) + 1;
+    to.head.tiedFrom = true;
+  });
+
+  /* Pedale: mappa x alla battuta/evento del sistema. */
+  const pedalSpans = [];
+  let pedalStart = null;
+  pedalMarks.sort((a, b) => (a.page - b.page) || (b.system.top - a.system.top) || (a.x - b.x)).forEach(mark => {
+    const evs = allEvents.filter(ev => ev.system === mark.system)
+      .sort((a, b) => Math.abs(a.x - mark.x) - Math.abs(b.x - mark.x));
+    const tick = evs.length ? evs[0].startTick : null;
+    if (tick === null) return;
+    if (mark.down && pedalStart === null) pedalStart = tick;
+    if (!mark.down && pedalStart !== null) { pedalSpans.push([pedalStart, tick]); pedalStart = null; }
+  });
+  if (pedalStart !== null) pedalSpans.push([pedalStart, measureCursorTick]);
+
+  /* Note finali ordinate per tick; accordi simultanei stesso gruppo. */
+  const notes = [];
+  let seq = 0;
+  const sounding = allEvents.filter(ev => ev.heads.length)
+    .sort((a, b) => a.startTick - b.startTick || a.staff - b.staff || a.x - b.x);
+  sounding.forEach(ev => {
+    ev.heads.forEach(head => {
+      if (head.tiedFrom) return;
+      const beats = ev.grace ? Math.min(0.25, ev.beats * 0.5) : (head.tiedBeats || ev.beats);
+      const note = {
+        id: 'pdfv-' + (++seq),
+        measure: ev.measure,
+        measureSeq: ev.measure,
+        measureBeatTick: ev.measureBeatTick,
+        startTick: ev.startTick,
+        durationTicks: Math.round(beats * VP_TPQN),
+        durationBeats: beats,
+        duration: vpDurationKey(beats),
+        noteName: head.noteName,
+        alter: head.alter,
+        octave: head.octave,
+        midi: head.midi,
+        hand: head.staff === 0 ? 'DX' : 'SX',
+        staffNumber: head.staff + 1,
+        clef: head.clef,
+        chordGroup: 'pdfv-t' + ev.startTick,
+        uncertain: !!ev.missingStem,
+        durationUncertain: !!ev.missingStem,
+        grace: !!ev.grace,
+        page: ev.page + 1,
+        x: vpRound(head.cx, 1),
+        y: vpRound(head.y, 1),
+        voice: ev.voice || 0
+      };
+      if (ev.missingStem) note.reason = 'Gambetta non rilevata nel PDF';
+      if (head.tieCount) note.tieCount = head.tieCount;
+      const span = pedalSpans.find(s => ev.startTick >= s[0] && ev.startTick < s[1]);
+      if (span) note.sustainUntilTick = Math.min(span[1], ev.startTick + note.durationTicks + VP_TPQN * 8);
+      notes.push(note);
+    });
+  });
+  notes.sort((a, b) => a.startTick - b.startTick || a.staffNumber - b.staffNumber || b.midi - a.midi);
+  quality.uncertainNotes = notes.filter(n => n.uncertain || n.durationUncertain).length;
+  quality.soundingNotes = notes.length;
+  quality.tiedNoteheads = tiedAway.size;
+  quality.dxNotes = notes.filter(n => n.hand === 'DX').length;
+  quality.sxNotes = notes.filter(n => n.hand === 'SX').length;
+  quality.voiceOkRatio = quality.measureVoicesChecked ? quality.measureVoicesOk / quality.measureVoicesChecked : 0;
+  quality.assignedRatio = quality.noteheads ? quality.assignedNoteheads / quality.noteheads : 0;
+  quality.uncertainRatio = notes.length ? quality.uncertainNotes / notes.length : 1;
+  quality.ok = quality.systems >= 1 && quality.measures >= 1 && notes.length >= 4 &&
+    quality.assignedRatio > 0.92 && quality.uncertainRatio <= 0.18 &&
+    quality.voiceOkRatio >= 0.55;
+  if (!quality.ok) {
+    if (!quality.systems) quality.problems.push('Nessun sistema vettoriale riconosciuto');
+    if (quality.assignedRatio <= 0.92) quality.problems.push('Molte teste nota non assegnate a un pentagramma');
+    if (quality.uncertainRatio > 0.18) quality.problems.push('Troppe durate incerte');
+    if (quality.voiceOkRatio < 0.55) quality.problems.push('Somme delle battute incoerenti');
+  }
+  return {
+    notes, title, bpm, swing, timeSignature: initialTimeSignature || timeSignature || (beatsPerMeasure + '/' + beatUnit),
+    measureCount: Math.max(0, measureNumber - 1), tpqn: VP_TPQN,
+    tempoMap: bpm ? [{ tick: 0, bpm }] : null,
+    keySignature, quality, pageSummaries,
+    events: sounding.map(ev => ({
+      measure: ev.measure, staff: ev.staff + 1, startTick: ev.startTick,
+      beats: ev.beats, notes: ev.heads.filter(h => !h.tiedFrom).map(h => h.noteName + (h.alter === 1 ? '#' : h.alter === -1 ? 'b' : '') + h.octave)
+    }))
+  };
+}
+
+/* Estrazione pdf.js locale -> input normalizzato del parser vettoriale.
+   pdf.js legacy classico (niente moduli/import maps) per Safari 15/iPad:
+   core e worker sono file del sito, precachati offline, niente CDN. */
 let pdfJsLibPromise = null;
 let pdfJsAttempts = 0;
 async function getPdfJs() {
   if (!pdfJsLibPromise) {
-    /* Retry con cache-bust: il browser cachea anche i moduli
-       falliti, senza query il secondo tentativo non riprova. */
     const bust = pdfJsAttempts++ ? `?retry=${Date.now()}` : '';
-    pdfJsLibPromise = import('https://esm.sh/pdfjs-dist@4.4.168/build/pdf.mjs' + bust).then(pdfjs => {
-      pdfjs.GlobalWorkerOptions.workerSrc = 'https://esm.sh/pdfjs-dist@4.4.168/build/pdf.worker.mjs';
+    pdfJsLibPromise = import('./pdfjs/pdf.min.mjs' + bust).then(pdfjs => {
+      pdfjs.GlobalWorkerOptions.workerSrc =
+        new URL('./pdfjs/pdf.worker.min.mjs' + bust, location.href).href;
       return pdfjs;
-    }).catch(err => { pdfJsLibPromise = null; throw err; }); /* rifiutata non memorizzata: retry possibile */
+    }).catch(err => { pdfJsLibPromise = null; throw err; });
   }
   return pdfJsLibPromise;
+}
+const VP_GLYPH_ADVANCES = {
+  0xE000:.062,0xE050:.64,0xE05C:.66,0xE05D:.66,0xE062:.663,
+  0xE080:.457,0xE081:.457,0xE082:.457,0xE083:.457,0xE084:.457,0xE085:.457,0xE086:.457,0xE087:.457,0xE088:.457,0xE089:.457,
+  0xE0A2:.373,0xE0A3:.325,0xE0A4:.325,0xE1E7:.1,0xE240:.289,0xE241:.309,
+  0xE260:.24,0xE261:.171,0xE262:.244,0xE263:.38,0xE264:.44,0xE4C0:.622,
+  0xE4E3:.42,0xE4E4:.42,0xE4E5:.235,0xE4E6:.276,0xE4E7:.3,0xE650:.296,0xE655:.296,0xEAA9:.22,0xECA5:.296
+};
+function vpComposeMatrix(m, n) {
+  return [m[0]*n[0]+m[2]*n[1], m[1]*n[0]+m[3]*n[1], m[0]*n[2]+m[2]*n[3],
+    m[1]*n[2]+m[3]*n[3], m[0]*n[4]+m[2]*n[5]+m[4], m[1]*n[4]+m[3]*n[5]+m[5]];
+}
+function vpTransformPoint(m, x, y) { return [m[0]*x + m[2]*y + m[4], m[1]*x + m[3]*y + m[5]]; }
+async function extractPdfVectorInput(pdfDoc) {
+  const pdfjs = await getPdfJs();
+  const OPS = pdfjs.OPS;
+  let metadataTitle = '';
+  try {
+    const meta = await pdfDoc.getMetadata();
+    metadataTitle = (meta && meta.info && meta.info.Title) || '';
+  } catch (_) {}
+  const pages = [];
+  for (let pageNum = 1; pageNum <= pdfDoc.numPages; pageNum++) {
+    const page = await pdfDoc.getPage(pageNum);
+    const view = page.view || [0, 0, 595, 842];
+    const textContent = await page.getTextContent({ normalizeWhitespace: false });
+    const texts = [], glyphs = [];
+    (textContent.items || []).forEach(it => {
+      if (!it || typeof it.str !== 'string' || !it.transform) return;
+      const [a,b,c,d,e,f] = it.transform;
+      const size = Math.hypot(c, d) || Math.hypot(a, b) || it.height || 0;
+      texts.push({ str: it.str, x: e, y: f, width: it.width || 0, height: it.height || 0, size });
+    });
+    /* Glifi dagli operatori showText, non da getTextContent: quest'ultimo
+       fonde glifi vicini (es. accordi stessa x) e ne perde la y esatta.
+       Simulazione stato testo PDF: CTM + text matrix + font/spaziature,
+       aggiustamenti TJ inclusi. */
+    const opList = await page.getOperatorList();
+    const paths = [];
+    let ctm = [1,0,0,1,0,0], stack = [], lineWidth = 1, pending = null, imageCount = 0;
+    let fontSize = 0, textMatrix = [1,0,0,1,0,0], textLineMatrix = [1,0,0,1,0,0];
+    let charSpacing = 0, wordSpacing = 0, hScale = 100, leading = 0, rise = 0;
+    const saveState = () => ({ ctm: ctm.slice(), lineWidth, fontSize, charSpacing, wordSpacing, hScale, leading, rise });
+    const restoreState = st => { if (!st) return; ctm = st.ctm; lineWidth = st.lineWidth;
+      fontSize = st.fontSize; charSpacing = st.charSpacing; wordSpacing = st.wordSpacing;
+      hScale = st.hScale; leading = st.leading; rise = st.rise; };
+    const moveTextBy = (tx, ty) => {
+      textLineMatrix = vpComposeMatrix([1,0,0,1,tx,ty], textLineMatrix);
+      textMatrix = textLineMatrix.slice();
+    };
+    const showGlyphs = items => {
+      (items || []).forEach(item => {
+        if (typeof item === 'number') {
+          const adj = -item / 1000 * fontSize * hScale / 100;
+          textMatrix = vpComposeMatrix(textMatrix, [1,0,0,1,adj,0]);
+          return;
+        }
+        if (!item || typeof item.unicode !== 'string' || !item.unicode) return;
+        const cp = item.unicode.codePointAt(0);
+        const render = vpComposeMatrix(ctm, textMatrix);
+        const origin = vpTransformPoint(render, 0, rise);
+        const scaleY = Math.hypot(render[2], render[3]) || 1;
+        const size = fontSize * scaleY;
+        const widthEm = (typeof item.width === 'number' && item.width >= 40)
+          ? item.width / 1000 : (VP_GLYPH_ADVANCES[cp] || 0.5);
+        const advance = widthEm * size;
+        glyphs.push({ cp, x: origin[0], y: origin[1], advance, size });
+        const advanceText = (widthEm * fontSize + charSpacing +
+          (item.isSpace ? wordSpacing : 0)) * hScale / 100;
+        textMatrix = vpComposeMatrix(textMatrix, [1,0,0,1,advanceText,0]);
+      });
+    };
+    const paintOps = [OPS.stroke, OPS.closeStroke, OPS.fill, OPS.eoFill, OPS.fillStroke,
+      OPS.eoFillStroke, OPS.closeFillStroke, OPS.closeEOFillStroke, OPS.endPath, OPS.clip, OPS.eoClip];
+    const flush = paint => { if (pending) { pending.paint = paint; paths.push(pending); pending = null; } };
+    opList.fnArray.forEach((fn, idx) => {
+      const args = opList.argsArray[idx];
+      if (fn === OPS.save) stack.push(saveState());
+      else if (fn === OPS.restore) restoreState(stack.pop());
+      else if (fn === OPS.transform) ctm = vpComposeMatrix(ctm, args);
+      else if (fn === OPS.setLineWidth) lineWidth = args[0];
+      else if (fn === OPS.paintFormXObjectBegin) {
+        stack.push(saveState());
+        if (args && args[0]) ctm = vpComposeMatrix(ctm, args[0]);
+      } else if (fn === OPS.paintFormXObjectEnd) {
+        restoreState(stack.pop());
+      } else if (fn === OPS.beginText) {
+        textMatrix = [1,0,0,1,0,0]; textLineMatrix = [1,0,0,1,0,0];
+      } else if (fn === OPS.setFont) fontSize = args[1] || 0;
+      else if (fn === OPS.setCharSpacing) charSpacing = args[0] || 0;
+      else if (fn === OPS.setWordSpacing) wordSpacing = args[0] || 0;
+      else if (fn === OPS.setHScale) hScale = args[0] || 100;
+      else if (fn === OPS.setLeading) leading = args[0] || 0;
+      else if (fn === OPS.setTextRise) rise = args[0] || 0;
+      else if (fn === OPS.moveText) moveTextBy(args[0] || 0, args[1] || 0);
+      else if (fn === OPS.setLeadingMoveText) { leading = -(args[1] || 0); moveTextBy(args[0] || 0, args[1] || 0); }
+      else if (fn === OPS.setTextMatrix) { textMatrix = args.slice(); textLineMatrix = args.slice(); }
+      else if (fn === OPS.nextLine) moveTextBy(0, -leading);
+      else if (fn === OPS.showText || fn === OPS.showSpacedText) showGlyphs(args[0]);
+      else if (fn === OPS.nextLineShowText) { moveTextBy(0, -leading); showGlyphs(args[0]); }
+      else if (fn === OPS.nextLineSetSpacingShowText) {
+        wordSpacing = args[0] || 0; charSpacing = args[1] || 0;
+        moveTextBy(0, -leading); showGlyphs(args[2]);
+      } else if (fn === OPS.paintImageXObject || fn === OPS.paintInlineImageXObject ||
+                 fn === OPS.paintImageMaskXObject) imageCount++;
+      else if (fn === OPS.constructPath) {
+        const ops = args[0], coords = args[1];
+        let k = 0, cur = null, subs = [], sub = null;
+        const add = (type, pts) => { if (!sub) { sub = []; subs.push(sub); } sub.push({ type, pts }); };
+        ops.forEach(op => {
+          if (op === OPS.moveTo) {
+            const pt = vpTransformPoint(ctm, coords[k++], coords[k++]);
+            sub = [{ type: 'M', pts: [pt] }]; subs.push(sub); cur = pt;
+          } else if (op === OPS.lineTo) {
+            const pt = vpTransformPoint(ctm, coords[k++], coords[k++]);
+            add('L', [cur, pt]); cur = pt;
+          } else if (op === OPS.curveTo) {
+            const pts = [cur];
+            for (let j = 0; j < 3; j++) pts.push(vpTransformPoint(ctm, coords[k++], coords[k++]));
+            add('C', pts); cur = pts[3];
+          } else if (op === OPS.curveTo2) {
+            const pts = [cur, cur];
+            for (let j = 0; j < 2; j++) pts.push(vpTransformPoint(ctm, coords[k++], coords[k++]));
+            add('C', pts); cur = pts[3];
+          } else if (op === OPS.curveTo3) {
+            const p1 = vpTransformPoint(ctm, coords[k++], coords[k++]);
+            const p2 = vpTransformPoint(ctm, coords[k++], coords[k++]);
+            add('C', [cur, p1, p2, p2]); cur = p2;
+          } else if (op === OPS.rectangle) {
+            const x = coords[k++], y = coords[k++], w = coords[k++], h = coords[k++];
+            const pts = [[x,y],[x+w,y],[x+w,y+h],[x,y+h],[x,y]]
+              .map(q => vpTransformPoint(ctm, q[0], q[1]));
+            sub = []; subs.push(sub);
+            for (let j = 1; j < pts.length; j++) sub.push({ type: 'L', pts: [pts[j-1], pts[j]] });
+            cur = pts[0];
+          } else if (op === OPS.closePath) {
+            if (sub && sub.length) { const first = sub[0].pts[0]; add('L', [cur, first]); cur = first; }
+          }
+        });
+        pending = { subs, lineWidth: lineWidth * Math.hypot(ctm[0], ctm[1]) };
+      } else if (paintOps.includes(fn)) flush(fn);
+    });
+    pages.push({ width: view[2] - view[0], height: view[3] - view[1], texts, glyphs, paths, imageCount });
+  }
+  return { pages, metadataTitle };
+}
+function cleanPdfFileTitle(fileName) {
+  let t = String(fileName || '').replace(/\.[^.]+$/, '');
+  t = t.replace(/^[0-9a-f]{8}-[0-9a-f-]{27,}-/i, '');
+  t = t.replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
+  return t || 'Spartito PDF';
+}
+async function parsePdfVectorFile(file) {
+  const pdfjs = await getPdfJs();
+  const buf = await file.arrayBuffer();
+  const pdfDoc = await pdfjs.getDocument({
+    data: new Uint8Array(buf),
+    standardFontDataUrl: new URL('./pdfjs/standard_fonts/', location.href).href,
+    isEvalSupported: false,
+    isOffscreenCanvasSupported: false,
+    useSystemFonts: false
+  }).promise;
+  const input = await extractPdfVectorInput(pdfDoc);
+  const parsed = vpParseVectorPdf(input);
+  return { ...parsed, pdfDoc, numPages: pdfDoc.numPages, sourceType: 'pdf',
+    analysisMethod: 'vector', parserVersion: 1, title: parsed.title || cleanPdfFileTitle(file.name) };
 }
 
 function medianOf(vals) { const a=[...vals].sort((x,y)=>x-y); return a.length ? a[Math.floor(a.length/2)] : 60; }
 function normalizeNoteHands(notes) {
   if (!Array.isArray(notes) || !notes.length) return notes;
-  // 1) Chiave/pentagramma decidono la mano: violino=DX, basso=SX (anche sopra/sotto il Do centrale)
+  // 1) Il pentagramma decide la mano (1=DX, 2=SX), non la chiave:
+  //    la destra puo' stare in chiave di basso e viceversa.
   notes.forEach(n => {
-    if (n.clef === 'bass' || n.clef === 'F') n.hand = 'SX';
+    if (n.staffNumber) n.hand = ((Number(n.staffNumber) - 1) % 2 === 1) ? 'SX' : 'DX';
+    else if (n.clef === 'bass' || n.clef === 'F') n.hand = 'SX';
     else if (n.clef === 'treble' || n.clef === 'G') n.hand = 'DX';
-    else if (n.staffNumber) n.hand = ((Number(n.staffNumber) - 1) % 2 === 1) ? 'SX' : 'DX';
   });
   // 2) MIDI salvati: la traccia decide (registrata nel motivo), mai il taglio a Do4 nota per nota
   const trackOf = n => (n.midiTrack != null ? String(n.midiTrack) : ((String(n.reason||'').match(/traccia\s+(\d+)/i)||[])[1] || null));
@@ -3172,6 +4142,14 @@ async function persistLibrary(opts = {}) {
         bpm: currentScoreState.bpm || (prevRec && prevRec.bpm) || null,
         tempoMap: (Array.isArray(currentScoreState.tempoMap) && currentScoreState.tempoMap.length) ? currentScoreState.tempoMap : ((prevRec && prevRec.tempoMap) || null),
         playbackBpm: currentScoreState.playbackBpm || (prevRec && prevRec.playbackBpm) || Number(tempoSlider.value) || null,
+        analysisMethod: currentScoreState.analysisMethod || (prevRec && prevRec.analysisMethod) || null,
+        parserVersion: currentScoreState.parserVersion || (prevRec && prevRec.parserVersion) || null,
+        swing: !!(currentScoreState.swing || (prevRec && prevRec.swing)),
+        keySignature: currentScoreState.keySignature || (prevRec && prevRec.keySignature) || null,
+        importQuality: currentScoreState.importQuality || (prevRec && prevRec.importQuality) || null,
+        /* Brani vecchi da foto: non perdere campi gia' salvati. */
+        baseCanvasSnapshot: currentScoreState.baseCanvasSnapshot || (prevRec && prevRec.baseCanvasSnapshot) || null,
+        staves: (currentScoreState.staves && currentScoreState.staves.length) ? currentScoreState.staves : ((prevRec && prevRec.staves) || []),
         updatedAt: touchCurrent ? Date.now() : ((savedLibrary[idx] && savedLibrary[idx].updatedAt) || Date.now()),
         notes: currentScoreState.notes
       };
@@ -3462,17 +4440,21 @@ function loadSavedRecordIntoWorkspace(record) {
     bpm: record.bpm || null,
     tempoMap: Array.isArray(record.tempoMap) ? record.tempoMap : null,
     playbackBpm: record.playbackBpm || record.bpm || null,
+    analysisMethod: record.analysisMethod || null,
+    parserVersion: record.parserVersion || null,
+    swing: !!record.swing,
+    keySignature: record.keySignature || null,
+    importQuality: record.importQuality || null,
     pdfDoc: null,
     pageNum: 1,
     numPages: 1,
     baseImage: null,
-    baseCanvasSnapshot: null,
-    staves: [],
+    baseCanvasSnapshot: (record.baseCanvasSnapshot && record.baseCanvasSnapshot.width) ? record.baseCanvasSnapshot : null,
+    staves: Array.isArray(record.staves) ? record.staves : [],
     notes: normalizeNoteHands(JSON.parse(JSON.stringify(record.notes || []))),
     editingId: null
   };
   document.getElementById('noteEditorDrawer').style.display = 'none';
-  document.getElementById('pdfPageControls').style.display = 'none';
   scoresEmptyState.style.display = 'none';
   scoreWorkspace.style.display = 'block';
   loadedFileNameEl.textContent = record.title;
@@ -3961,6 +4943,99 @@ function loadFromMidiArrayBuffer(arrayBuffer, fileName, preParsed) {
   refreshTranscriptionUI();
 }
 
+function updatePdfControls() {
+  /* Niente controlli foto/scansione: import solo PDF vettoriale,
+     MIDI e MusicXML. I brani gia' salvati da foto restano
+     consultabili dal foglio/Impara/PDF. */
+}
+function omrQualityOf(notes, staves) {
+  const list = notes || [];
+  const uncertain = list.filter(n => n.uncertain || n.handUncertain || n.durationUncertain).length;
+  const hands = new Set(list.map(n => n.hand).filter(Boolean));
+  const measures = list.reduce((m, n) => Math.max(m, n.measure || 1), 0);
+  const problems = [];
+  if (!staves || staves.length < 2) problems.push('pentagrammi non riconosciuti');
+  if (list.length < 4) problems.push('quasi nessuna nota letta');
+  if (list.length && uncertain / list.length > 0.6) problems.push('quasi tutte le note incerte');
+  if (list.length >= 8 && hands.size < 2) problems.push('una mano mancante');
+  if (!measures) problems.push('battute non ricostruite');
+  return { ok: !problems.length, problems, notes: list.length, uncertain,
+    uncertainRatio: list.length ? Math.round(uncertain / list.length * 1000) / 1000 : 1,
+    staves: (staves || []).length, measures };
+}
+function applyParsedVectorPdf(parsed) {
+  currentScoreState.title = parsed.title || currentScoreState.title;
+  currentScoreState.notes = normalizeNoteHands(JSON.parse(JSON.stringify(parsed.notes || [])));
+  currentScoreState.staves = [];
+  currentScoreState.timeSignature = parsed.timeSignature || '4/4';
+  currentScoreState.measureCount = parsed.measureCount || null;
+  currentScoreState.tpqn = parsed.tpqn || 480;
+  currentScoreState.bpm = parsed.bpm || null;
+  currentScoreState.tempoMap = parsed.tempoMap || null;
+  currentScoreState.playbackBpm = parsed.bpm || currentScoreState.playbackBpm || null;
+  currentScoreState.swing = !!parsed.swing;
+  currentScoreState.keySignature = parsed.keySignature || null;
+  currentScoreState.analysisMethod = 'vector';
+  currentScoreState.parserVersion = parsed.parserVersion || 1;
+  currentScoreState.importQuality = parsed.quality || null;
+  currentScoreState.pdfDoc = parsed.pdfDoc || null;
+  currentScoreState.numPages = parsed.numPages || 1;
+  currentScoreState.pageNum = 1;
+  currentScoreState.baseImage = null;
+  currentScoreState.baseCanvasSnapshot = null;
+  loadedFileNameEl.textContent = currentScoreState.title;
+  loadedFileMetaEl.textContent = `${currentScoreState.notes.length} note · ${currentScoreState.timeSignature} · ${currentScoreState.measureCount || ''} battute`.replace(' ·  battute',' battute');
+  if (currentScoreState.playbackBpm) setTempoSlider(currentScoreState.playbackBpm);
+  const q = parsed.quality || {};
+  omrStatusText.textContent = `PDF letto dai simboli originali: ${currentScoreState.notes.length} note, ${q.dxNotes || 0} destra e ${q.sxNotes || 0} sinistra${currentScoreState.swing ? ' · Swing' : ''}${currentScoreState.bpm ? ` · ${currentScoreState.bpm} BPM` : ''}.`;
+  updatePdfControls();
+  refreshTranscriptionUI();
+}
+async function analyzePdfOmrAllPages(pdfDoc) {
+  const allNotes = [], allStaves = [];
+  let measureOffset = 0, tickOffset = 0;
+  for (let pageNum = 1; pageNum <= pdfDoc.numPages; pageNum++) {
+    currentScoreState.pdfDoc = pdfDoc;
+    currentScoreState.numPages = pdfDoc.numPages;
+    await renderPdfPageAndAnalyze(pageNum);
+    const pageNotes = currentScoreState.notes || [];
+    const pageStaves = currentScoreState.staves || [];
+    const pageMeasures = pageNotes.reduce((m, n) => Math.max(m, n.measure || 1), 0);
+    pageNotes.forEach(n => {
+      n.page = pageNum;
+      if (n.measure) n.measure += measureOffset;
+      if (typeof n.startTick === 'number') n.startTick += tickOffset;
+      if (typeof n.sustainUntilTick === 'number') n.sustainUntilTick += tickOffset;
+      if (n.chordGroup) n.chordGroup = `p${pageNum}-${n.chordGroup}`;
+    });
+    allNotes.push(...pageNotes);
+    allStaves.push(...pageStaves);
+    measureOffset += pageMeasures;
+    tickOffset += pageMeasures * 4 * 480;
+  }
+  currentScoreState.notes = allNotes;
+  currentScoreState.staves = allStaves;
+  currentScoreState.measureCount = measureOffset || null;
+  currentScoreState.pageNum = 1;
+  if (pdfDoc.numPages > 1) await renderPdfPageViewOnly(1);
+  return { notes: allNotes, staves: allStaves, measureCount: measureOffset };
+}
+async function renderPdfPageViewOnly(pageNumber) {
+  if (!currentScoreState.pdfDoc) return;
+  currentScoreState.pageNum = pageNumber;
+  const page = await currentScoreState.pdfDoc.getPage(pageNumber);
+  const viewport = page.getViewport({ scale: 2.0 });
+  scoreCanvas.width = Math.min(1800, Math.round(viewport.width));
+  const scale = scoreCanvas.width / viewport.width;
+  const scaledViewport = page.getViewport({ scale: 2.0 * scale });
+  scoreCanvas.height = Math.round(scaledViewport.height);
+  await page.render({ canvasContext: scoreCtx, viewport: scaledViewport }).promise;
+  currentScoreState.baseCanvasSnapshot = scoreCtx.getImageData(0, 0, scoreCanvas.width, scoreCanvas.height);
+  updatePdfControls();
+  refreshTranscriptionUI();
+}
+
+
 async function handleUploadedFile(file) {
   /* Caricando un file la riproduzione si ferma subito. */
   try { stopStudyPlayback(); } catch (_) {}
@@ -3970,8 +5045,12 @@ async function handleUploadedFile(file) {
   const isXml = nameLower.endsWith('.xml') || nameLower.endsWith('.musicxml') || file.type.includes('xml');
   const isMidi = nameLower.endsWith('.mid') || nameLower.endsWith('.midi') || file.type.includes('midi');
 
-  if (!isPdf && !isImage && !isXml && !isMidi) {
-    fileInfo.textContent = 'Formato non supportato. Scegli MIDI (.mid), PDF, PNG, JPG, WEBP oppure MusicXML.';
+  if (isImage) {
+    fileInfo.textContent = 'Le foto non sono più supportate: serve un PDF vettoriale, un MIDI o un MusicXML.';
+    return;
+  }
+  if (!isPdf && !isXml && !isMidi) {
+    fileInfo.textContent = 'Formato non supportato. Scegli un PDF vettoriale, un MIDI (.mid) oppure un MusicXML.';
     return;
   }
 
@@ -3986,8 +5065,7 @@ async function handleUploadedFile(file) {
     loadedFileMetaEl.textContent = prevMeta;
     scoreWorkspace.style.display = prev.id ? 'block' : 'none';
     scoresEmptyState.style.display = prev.id ? 'none' : 'grid';
-    document.getElementById('pdfPageControls').style.display =
-      (prev.sourceType === 'pdf' && prev.numPages > 1) ? 'flex' : 'none';
+    updatePdfControls();
     fileInfo.textContent = message;
     omrStatusText.textContent = message;
     refreshTranscriptionUI();
@@ -3995,10 +5073,11 @@ async function handleUploadedFile(file) {
   };
   const beginNewScore = (sourceType) => {
     currentScoreState = {
-      id: `score-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, title: file.name.replace(/\.[^.]+$/, ''),
+      id: `score-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, title: cleanPdfFileTitle(file.name),
       sourceType, pdfDoc: null, pageNum: 1, numPages: 1, baseImage: null,
       baseCanvasSnapshot: null, staves: [], notes: [], editingId: null,
-      timeSignature: null, measureCount: null, tpqn: null, bpm: null, tempoMap: null, playbackBpm: null
+      timeSignature: null, measureCount: null, tpqn: null, bpm: null, tempoMap: null, playbackBpm: null,
+      analysisMethod: null, parserVersion: null, swing: false, keySignature: null, importQuality: null
     };
     document.getElementById('noteEditorDrawer').style.display = 'none';
     scoresEmptyState.style.display = 'none';
@@ -4015,7 +5094,6 @@ async function handleUploadedFile(file) {
       /* Valida/analizza prima di toccare lo stato corrente. */
       const parsed = parseMusicXmlString(text);
       beginNewScore('musicxml');
-      document.getElementById('pdfPageControls').style.display = 'none';
       applyParsedMusicXml(parsed, file.name);
       persistLibrary();
     } catch (err) {
@@ -4029,7 +5107,6 @@ async function handleUploadedFile(file) {
       const buf = await file.arrayBuffer();
       const check = parseMidiArrayBuffer(buf); /* valida prima */
       beginNewScore('musicxml');
-      document.getElementById('pdfPageControls').style.display = 'none';
       loadFromMidiArrayBuffer(buf, file.name, check);
       persistLibrary();
     } catch (err) {
@@ -4038,40 +5115,24 @@ async function handleUploadedFile(file) {
     return;
   }
 
-  if (isImage) {
-    beginNewScore('image');
-    document.getElementById('pdfPageControls').style.display = 'none';
-    loadedFileMetaEl.textContent = `Immagine · ${(file.size / 1024).toFixed(0)} KB`;
-    const img = new Image();
-    const objectUrl = URL.createObjectURL(file);
-    img.onload = () => {
-      currentScoreState.baseImage = img;
-      renderImageToCanvasAndAnalyze(img);
-      persistLibrary();
-    };
-    img.onerror = () => {
-      URL.revokeObjectURL(objectUrl);
-      restorePrev(`Impossibile leggere l'immagine "${file.name}": file danneggiato o formato non supportato. Nessun brano creato.`);
-    };
-    img.src = objectUrl;
-    return;
-  }
-
   if (isPdf) {
-    beginNewScore('pdf');
-    omrStatusText.textContent = 'Caricamento motore PDF nel browser...';
     try {
-      const pdfjs = await getPdfJs();
-      const buf = await file.arrayBuffer();
-      const pdfDoc = await pdfjs.getDocument({ data: buf }).promise;
-      currentScoreState.pdfDoc = pdfDoc;
-      currentScoreState.numPages = pdfDoc.numPages;
-      currentScoreState.pageNum = 1;
-      document.getElementById('pdfPageControls').style.display = pdfDoc.numPages > 1 ? 'flex' : 'none';
-      await renderPdfPageAndAnalyze(1);
-      persistLibrary();
+      omrStatusText.textContent = 'Lettura dei simboli musicali del PDF...';
+      const parsed = await parsePdfVectorFile(file);
+      if (parsed.quality && parsed.quality.ok) {
+        beginNewScore('pdf');
+        applyParsedVectorPdf(parsed);
+        persistLibrary();
+        return;
+      }
+      const q = parsed.quality || {};
+      const scanned = !q.noteheads;
+      restorePrev(scanned
+        ? 'Questo PDF sembra una scansione o una foto: non contiene simboli musicali leggibili. Serve un PDF vettoriale, un MIDI o un MusicXML. Nessun brano creato.'
+        : `Non riesco a leggere questo PDF con certezza (${(q.problems || []).join(', ') || 'simboli non riconosciuti'}). Non lo salvo come trascrizione corretta: prova un altro PDF vettoriale, un MIDI o un MusicXML.`);
+      return;
     } catch (err) {
-      restorePrev('Impossibile leggere il PDF nel browser: ' + (err?.message || 'errore sconosciuto'));
+      restorePrev('Impossibile leggere il PDF nel browser: ' + (err?.message || 'errore sconosciuto') + '. Nessun brano creato.');
     }
   }
 }
@@ -4080,7 +5141,7 @@ async function renderPdfPageAndAnalyze(pageNumber) {
   if (!currentScoreState.pdfDoc) return;
   currentScoreState.pageNum = pageNumber;
   document.getElementById('pageIndicator').textContent = `Pagina ${pageNumber} di ${currentScoreState.numPages}`;
-  loadedFileMetaEl.textContent = `Documento PDF · Pagina ${pageNumber}/${currentScoreState.numPages}`;
+  updatePdfControls();
   omrStatusText.textContent = `Rendering pagina ${pageNumber} ad alta risoluzione...`;
 
   const page = await currentScoreState.pdfDoc.getPage(pageNumber);
@@ -4106,7 +5167,8 @@ async function parseReverifyFile(file) {
   const isImage = file.type.startsWith('image/');
   const isXml = nameLower.endsWith('.xml') || nameLower.endsWith('.musicxml') || file.type.includes('xml');
   const isMidi = nameLower.endsWith('.mid') || nameLower.endsWith('.midi') || file.type.includes('midi');
-  if (!isPdf && !isImage && !isXml && !isMidi) throw new Error('Formato non supportato: scegli lo stesso file del brano (MIDI, MusicXML, PDF o foto).');
+  if (isImage) throw new Error('le foto non sono più supportate: serve un PDF vettoriale, un MIDI o un MusicXML');
+  if (!isPdf && !isXml && !isMidi) throw new Error('formato non supportato: scegli un PDF vettoriale, un MIDI o un MusicXML');
   if (isMidi) {
     const parsed = parseMidiArrayBuffer(await file.arrayBuffer());
     return { ...parsed, sourceType: 'midi' };
@@ -4115,51 +5177,14 @@ async function parseReverifyFile(file) {
     const parsed = parseMusicXmlString(await file.text());
     return { ...parsed, sourceType: 'musicxml' };
   }
-  /* PDF/foto: analisi su stato temporaneo, poi ripristino completo
-     del brano attuale finche' Chiara non conferma. */
-  const prev = currentScoreState;
-  const prevMeta = loadedFileMetaEl.textContent;
-  const canvasSnap = scoreCanvas.width && scoreCanvas.height
-    ? { w: scoreCanvas.width, h: scoreCanvas.height, data: scoreCtx.getImageData(0, 0, scoreCanvas.width, scoreCanvas.height) }
-    : null;
-  try {
-    currentScoreState = { ...prev, notes: [], staves: [], baseImage: null, pdfDoc: null,
-      baseCanvasSnapshot: null, editingId: null, pageNum: 1, numPages: 1 };
-    if (isImage) {
-      const img = await new Promise((resolve, reject) => {
-        const el = new Image();
-        el.onload = () => resolve(el);
-        el.onerror = () => reject(new Error('Immagine illeggibile'));
-        el.src = URL.createObjectURL(file);
-      });
-      currentScoreState.baseImage = img;
-      renderImageToCanvasAndAnalyze(img);
-    } else {
-      const pdfjs = await getPdfJs();
-      currentScoreState.pdfDoc = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise;
-      currentScoreState.numPages = currentScoreState.pdfDoc.numPages;
-      await renderPdfPageAndAnalyze(1);
-    }
-    return {
-      notes: currentScoreState.notes, staves: currentScoreState.staves,
-      timeSignature: currentScoreState.timeSignature,
-      measureCount: currentScoreState.notes.reduce((m, n) => Math.max(m, n.measure || 1), 0),
-      tpqn: null, bpm: null, tempoMap: null,
-      sourceType: isPdf ? 'pdf' : 'image',
-      pdfDoc: currentScoreState.pdfDoc, numPages: currentScoreState.numPages,
-      baseImage: currentScoreState.baseImage,
-      baseCanvasSnapshot: currentScoreState.baseCanvasSnapshot
-    };
-  } finally {
-    currentScoreState = prev;
-    loadedFileMetaEl.textContent = prevMeta;
-    if (canvasSnap) {
-      scoreCanvas.width = canvasSnap.w; scoreCanvas.height = canvasSnap.h;
-      scoreCtx.putImageData(canvasSnap.data, 0, 0);
-    }
-    refreshTranscriptionUI();
-    renderLibraryBar();
+  const parsedVector = await parsePdfVectorFile(file);
+  if (parsedVector.quality && parsedVector.quality.ok) {
+    return { ...parsedVector, staves: [], baseImage: null, baseCanvasSnapshot: null };
   }
+  const q = parsedVector.quality || {};
+  throw new Error(!q.noteheads
+    ? 'questo PDF sembra una scansione o una foto: serve un PDF vettoriale, un MIDI o un MusicXML'
+    : `lettura non affidabile (${(q.problems || []).join(', ') || 'simboli non riconosciuti'})`);
 }
 async function reverifyCurrentScore(file) {
   if (!currentScoreState.id) return;
@@ -4187,6 +5212,7 @@ async function reverifyCurrentScore(file) {
     `Battute: ${measuresOf(prev.notes, prev.measureCount)} → ${measuresOf(parsed.notes, parsed.measureCount)}`,
     `Tempo: ${oldBpm ? oldBpm + ' BPM' : '—'} → ${newBpm ? newBpm + ' BPM' : '—'}`,
     `Incerte: ${uncertainOf(prev.notes)} → ${uncertainOf(parsed.notes)}`,
+    `Lettura: ${prev.analysisMethod === 'vector' ? 'simboli PDF' : 'precedente'} → ${parsed.analysisMethod === 'vector' ? 'simboli PDF' : 'file musicale'}`,
     '',
     'Titolo e brano restano gli stessi, niente duplicato.'
   ];
@@ -4203,9 +5229,14 @@ async function reverifyCurrentScore(file) {
     staves: parsed.staves || [],
     timeSignature: parsed.timeSignature || prev.timeSignature,
     measureCount: measuresOf(parsed.notes, parsed.measureCount),
-    tpqn: parsed.tpqn || null,
+    tpqn: parsed.tpqn || prev.tpqn || null,
     bpm: parsed.bpm || prev.bpm || null,
-    tempoMap: parsed.tempoMap || null,
+    tempoMap: parsed.tempoMap || prev.tempoMap || null,
+    analysisMethod: parsed.analysisMethod || prev.analysisMethod || null,
+    parserVersion: parsed.parserVersion || null,
+    swing: parsed.swing != null ? !!parsed.swing : !!prev.swing,
+    keySignature: parsed.keySignature || prev.keySignature || null,
+    importQuality: parsed.importQuality || null,
     playbackBpm: parsed.bpm || prev.playbackBpm || null,
     pdfDoc: parsed.pdfDoc || null,
     numPages: parsed.numPages || 1,
@@ -4215,8 +5246,7 @@ async function reverifyCurrentScore(file) {
     editingId: null
   };
   document.getElementById('noteEditorDrawer').style.display = 'none';
-  document.getElementById('pdfPageControls').style.display =
-    (currentScoreState.sourceType === 'pdf' && currentScoreState.numPages > 1) ? 'flex' : 'none';
+  updatePdfControls();
   loadedFileNameEl.textContent = currentScoreState.title;
   loadedFileMetaEl.textContent = `${currentScoreState.notes.length} note`;
   if (currentScoreState.playbackBpm) setTempoSlider(currentScoreState.playbackBpm);
@@ -4234,17 +5264,6 @@ document.getElementById('reverifyFileInput')?.addEventListener('change', e => {
   const file = e.target.files && e.target.files[0];
   e.target.value = '';
   if (file) reverifyCurrentScore(file);
-});
-
-document.getElementById('prevPageBtn').addEventListener('click', () => {
-  if (currentScoreState.pageNum > 1) renderPdfPageAndAnalyze(currentScoreState.pageNum - 1);
-});
-document.getElementById('nextPageBtn').addEventListener('click', () => {
-  if (currentScoreState.pageNum < currentScoreState.numPages) renderPdfPageAndAnalyze(currentScoreState.pageNum + 1);
-});
-document.getElementById('runOmrBtn').addEventListener('click', () => {
-  if (currentScoreState.sourceType === 'pdf') renderPdfPageAndAnalyze(currentScoreState.pageNum);
-  else if (currentScoreState.sourceType === 'image' && currentScoreState.baseImage) renderImageToCanvasAndAnalyze(currentScoreState.baseImage);
 });
 
 function renderImageToCanvasAndAnalyze(img) {
@@ -4286,7 +5305,7 @@ function runClientSideOmrOnCanvas() {
       const isDark = gray[rowOff + x] < threshold ? 1 : 0;
       binary[rowOff + x] = isDark;
       count += isDark;
-      if (highContrastToggle.checked) {
+      if (!highContrastToggle || highContrastToggle.checked) {
         const idx = (rowOff + x) * 4;
         const v = isDark ? 35 : 252;
         data[idx] = v;
@@ -4297,7 +5316,7 @@ function runClientSideOmrOnCanvas() {
     rowDarkCounts[y] = count;
   }
 
-  if (highContrastToggle.checked) {
+  if (!highContrastToggle || highContrastToggle.checked) {
     scoreCtx.putImageData(imgData, 0, 0);
   }
   currentScoreState.baseCanvasSnapshot = scoreCtx.getImageData(0, 0, w, h);
@@ -5192,6 +6211,20 @@ function drawPrintableStaffLines(svg, x1, x2, centerY, lineSpacing, isBass) {
   svg.appendChild(clefEl);
 }
 
+
+const SHEET_CLEFS = {
+  treble: { baseName: 'Mi', baseOctave: 4, refStep: 6, symbol: '𝄞', symbolSize: 58, symbolDy: 36 },
+  bass: { baseName: 'Sol', baseOctave: 2, refStep: -6, symbol: '𝄢', symbolSize: 44, symbolDy: 2 },
+  alto: { baseName: 'Fa', baseOctave: 3, refStep: 0, symbol: '𝄡', symbolSize: 44, symbolDy: 16 },
+  tenor: { baseName: 'Re', baseOctave: 3, refStep: -2, symbol: '𝄡', symbolSize: 44, symbolDy: 8 }
+};
+function dominantClef(notes, fallback) {
+  const counts = {};
+  (notes || []).forEach(n => { if (n.clef && SHEET_CLEFS[n.clef]) counts[n.clef] = (counts[n.clef] || 0) + 1; });
+  let best = fallback, bestCount = 0;
+  Object.keys(counts).forEach(k => { if (counts[k] > bestCount) { best = k; bestCount = counts[k]; } });
+  return best;
+}
 function buildPrintableRowSvg(rowEvents, opts) {
   const { showOctave, showLyrics, grandStaff, rowIndex, startIdx } = opts;
   const width = 980, leftMargin = 64, rightMargin = 46;
@@ -5200,8 +6233,10 @@ function buildPrintableRowSvg(rowEvents, opts) {
   const colW = (notesEndX - notesStartX) / count;
   const lineSp = 16, stepPx = lineSp / 2;
   const headRx = 9.5, headRy = 6.5, nameFont = count > 8 ? 17 : 22;
-  const trebleRefStep = 6, bassRefStep = -5;
-  const trebleBaseAbs = diatonicIndex('Mi', 4), bassBaseAbs = diatonicIndex('Sol', 2);
+  const rowNotes = rowEvents.flatMap(ev => ev.notes);
+  const dxClef = dominantClef(rowNotes.filter(n => n.hand !== 'SX'), 'treble');
+  const sxClef = dominantClef(rowNotes.filter(n => n.hand === 'SX'), 'bass');
+  const clefForHand = hand => hand === 'SX' ? SHEET_CLEFS[sxClef] : SHEET_CLEFS[dxClef];
   const hasLyric = Boolean(showLyrics && rowEvents.some(ev => ev.lyric));
   /* Distanze compatte ma dinamiche: il basso sta subito sotto il
      violino (prima 196px fissi, ~128 di vuoto), allargando solo
@@ -5216,12 +6251,13 @@ function buildPrintableRowSvg(rowEvents, opts) {
       const group = ev.notes.filter(n => hand === 'SX' ? n.hand === 'SX' : n.hand !== 'SX');
       const useBass = grandStaff && hand === 'SX';
       const e = useBass ? ext.bass : ext.treble;
-      const ref = useBass ? bassRefStep : trebleRefStep;
-      const baseAbs = useBass ? bassBaseAbs : trebleBaseAbs;
+      const clefInfo = clefForHand(hand);
+      const ref = clefInfo.refStep;
+      const baseAbs = diatonicIndex(clefInfo.baseName, clefInfo.baseOctave);
       group.forEach(n => {
         const ny = -((diatonicIndex(n.noteName, n.octave) - diatonicIndex('Do', 4)) - ref) * stepPx;
         const stepInStaff = diatonicIndex(n.noteName, n.octave) - baseAbs;
-        const labelTop = ny - 27 - Math.max(0, group.length - 1) * (nameFont + 4) - nameFont;
+        const labelTop = ny - 27 - (Math.max(0, group.length - 1) + (count >= 6 ? 2 : 1)) * (nameFont + 9) - nameFont;
         e.top = Math.min(e.top, labelTop, ny - headRy);
         e.bottom = Math.max(e.bottom, ny + headRy);
         if (n.duration !== 'whole') {
@@ -5245,14 +6281,14 @@ function buildPrintableRowSvg(rowEvents, opts) {
   const m0 = rowEvents[0]?.measure || 1, m1 = rowEvents[rowEvents.length - 1]?.measure || 1;
   mh.textContent = m0 === m1 ? `Battuta ${m0}` : `Battute ${m0}–${m1}`;
   svg.appendChild(mh);
-  const drawStaff = (centerY, isBass) => {
+  const drawStaff = (centerY, clefInfo) => {
     for (let i = -2; i <= 2; i++) svg.appendChild(createSvgElement('line', { x1: leftMargin, y1: centerY + i * lineSp, x2: width - rightMargin, y2: centerY + i * lineSp, stroke: '#1c1713', 'stroke-width': 1.3 }));
-    const clef = createSvgElement('text', { x: leftMargin + 10, y: isBass ? centerY - lineSp + 14 : centerY + lineSp + 20, 'font-size': isBass ? 44 : 58, 'font-family': "Georgia, 'Times New Roman', serif", fill: '#1c1713' });
-    clef.textContent = isBass ? '𝄢' : '𝄞'; svg.appendChild(clef);
+    const clef = createSvgElement('text', { x: leftMargin + 10, y: centerY + clefInfo.symbolDy, 'font-size': clefInfo.symbolSize, 'font-family': "Georgia, 'Times New Roman', serif", fill: '#1c1713' });
+    clef.textContent = clefInfo.symbol; svg.appendChild(clef);
   };
-  drawStaff(trebleCenterY, false);
+  drawStaff(trebleCenterY, SHEET_CLEFS[dxClef]);
   if (grandStaff) {
-    drawStaff(bassCenterY, true);
+    drawStaff(bassCenterY, SHEET_CLEFS[sxClef]);
     svg.appendChild(createSvgElement('line', { x1: leftMargin, y1: trebleCenterY - 2 * lineSp, x2: leftMargin, y2: bassCenterY + 2 * lineSp, stroke: '#1c1713', 'stroke-width': 2.4 }));
   }
   // stanghette a cambio battuta
@@ -5262,11 +6298,14 @@ function buildPrintableRowSvg(rowEvents, opts) {
       svg.appendChild(createSvgElement('line', { x1: bx, y1: trebleCenterY - 2 * lineSp, x2: bx, y2: (grandStaff ? bassCenterY : trebleCenterY) + 2 * lineSp, stroke: '#1c1713', 'stroke-width': 1.4 }));
     }
   });
-  const drawGroup = (groupNotes, useBass, cx) => {
-    const refStep = useBass ? bassRefStep : trebleRefStep;
-    const baseAbs = useBass ? bassBaseAbs : trebleBaseAbs;
+  const placedLabels = { DX: [], SX: [] };
+  const drawGroup = (groupNotes, hand, cx) => {
+    const useBass = grandStaff && hand === 'SX';
+    const clefInfo = clefForHand(hand);
+    const refStep = clefInfo.refStep;
+    const baseAbs = diatonicIndex(clefInfo.baseName, clefInfo.baseOctave);
     const centerY = useBass ? bassCenterY : trebleCenterY;
-    const placed = [];
+    const placed = placedLabels[hand];
     [...groupNotes].sort((a, b) => b.midi - a.midi).forEach((n) => {
       const stepFromC4 = diatonicIndex(n.noteName, n.octave) - diatonicIndex('Do', 4);
       const stepInStaff = diatonicIndex(n.noteName, n.octave) - baseAbs;
@@ -5287,20 +6326,24 @@ function buildPrintableRowSvg(rowEvents, opts) {
       // Nome nella fascia libera sopra la testa, spostato dal lato
       // opposto alla gambetta: mai sopra testa ne' gambo. Negli
       // accordi ogni nome ha il suo livello separato.
-      let ly = ny - 27;
-      for (let g = 0; g < 5 && placed.some(q => Math.abs(q - ly) < nameFont + 3); g++) ly -= nameFont + 4;
-      placed.push(ly);
       const stemUpLabel = n.duration !== 'whole' && stepInStaff < 4;
-      const labelShift = 37 * (stemUpLabel ? -1 : 1); /* oltre testa, gambetta e linee addizionali */
-      const t = createSvgElement('text', { x: Math.max(42, Math.min(width - 42, nx + labelShift)), y: Math.max(nameFont + 6, ly), 'text-anchor': 'middle', 'font-size': nameFont, 'font-weight': '700', fill: '#1c1713', 'font-family': "Inter, system-ui, sans-serif", stroke: '#ffffff', 'stroke-width': 4, 'paint-order': 'stroke' });
-      t.textContent = (n.uncertain ? '?' : '') + formatItalianNote(n.noteName, n.alter, n.octave, showOctave);
+      const labelShift = 42 * (stemUpLabel ? -1 : 1); /* oltre testa, gambetta e linee addizionali */
+      const labelText = (n.uncertain ? '?' : '') + formatItalianNote(n.noteName, n.alter, n.octave, showOctave);
+      const labelW = labelText.length * nameFont * 0.62 + 10;
+      const lx = Math.max(42, Math.min(width - 42, nx + labelShift));
+      let ly = ny - 27;
+      for (let g = 0; g < 7 && placed.some(q => Math.abs(q.x - lx) < (q.w + labelW) / 2 + 3 && Math.abs(q.y - ly) < nameFont + 10); g++) ly -= nameFont + 9;
+      ly = Math.max(nameFont + 6, ly);
+      placed.push({ x: lx, y: ly, w: labelW });
+      const t = createSvgElement('text', { x: lx, y: ly, 'text-anchor': 'middle', 'font-size': nameFont, 'font-weight': '700', fill: '#1c1713', 'font-family': "Inter, system-ui, sans-serif", stroke: '#ffffff', 'stroke-width': 4, 'paint-order': 'stroke' });
+      t.textContent = labelText;
       svg.appendChild(t);
     });
   };
   rowEvents.forEach((ev, idx) => {
     const cx = notesStartX + idx * colW + colW / 2;
-    drawGroup(ev.notes.filter(n => n.hand !== 'SX'), false, cx);
-    drawGroup(ev.notes.filter(n => n.hand === 'SX'), grandStaff, cx);
+    drawGroup(ev.notes.filter(n => n.hand !== 'SX'), 'DX', cx);
+    drawGroup(ev.notes.filter(n => n.hand === 'SX'), 'SX', cx);
     if (hasLyric && ev.lyric) {
       const t = createSvgElement('text', { x: cx, y: totalHeight - 10, 'text-anchor': 'middle', 'font-size': 16, 'font-style': 'italic', fill: '#3b2e25', 'font-family': "Georgia, 'Times New Roman', serif" });
       t.textContent = ev.lyric; svg.appendChild(t);
@@ -5418,7 +6461,7 @@ async function renderSvgRowToCanvasImage(svgEl, scale = 1.6) {
 }
 
 function annotatedOriginalDataUrl() {
-  if (!currentScoreState.baseCanvasSnapshot || !currentScoreState.notes.some(n => typeof n.x === 'number')) return null;
+  if (currentScoreState.analysisMethod === 'vector' || !currentScoreState.baseCanvasSnapshot || !currentScoreState.notes.some(n => typeof n.x === 'number')) return null;
   drawOmrOverlayOnCanvas();
   return scoreCanvas.toDataURL('image/jpeg', 0.92);
 }
@@ -5886,9 +6929,12 @@ function refreshTranscriptionUI() {
   if (musicXmlOutput) musicXmlOutput.value = buildMusicXmlFromState();
   renderPrintableNoteSheet();
   updateYamahaPanels();
-  const _hasImg = notes.some(n => typeof n.x === 'number');
+  const _hasImg = currentScoreState.analysisMethod !== 'vector' &&
+    !!currentScoreState.baseCanvasSnapshot &&
+    (notes.some(n => typeof n.x === 'number') ||
+     currentScoreState.analysisMethod === 'omr' || currentScoreState.sourceType === 'image');
+  updatePdfControls();
   const _stage = document.querySelector('.canvas-stage'); if (_stage) _stage.style.display = _hasImg ? '' : 'none';
-  const _omrBtn = document.getElementById('runOmrBtn'); if (_omrBtn) _omrBtn.closest('.toolbar-group').style.display = _hasImg ? '' : 'none';
   // Senza immagine OMR la griglia restava vuota in pagina (stato vuoto + editor chiuso):
   // collassala del tutto, così tra le info del brano e il foglio non resta il buco.
   const _grid = document.querySelector('#scoreWorkspace .omr-grid');
@@ -5899,7 +6945,7 @@ function refreshTranscriptionUI() {
     _grid.classList.toggle('omr-empty', !_hasImg && !_editorOpen && !_hasStatus);
     _grid.classList.toggle('omr-compact', !_hasImg && (_editorOpen || _hasStatus));
   }
-  drawOmrOverlayOnCanvas();
+  if (_hasImg) drawOmrOverlayOnCanvas();
 }
 function openNoteEditor(note) {
   const drawer = document.getElementById('noteEditorDrawer');
@@ -6253,17 +7299,34 @@ function renderStudyChips(activeIdx = -1) {
    con leggera sovrapposizione verso la nota successiva solo se non
    c'e' una pausa vera in mezzo. Niente piu' 1.15s fissi per tutto:
    era quello il suono slegato. */
+
+function swingBeatPosition(pos) {
+  if (!currentScoreState.swing) return pos;
+  const whole = Math.floor(pos), f = pos - whole;
+  const mapped = f <= 0.5 ? f * (4 / 3) : (2 / 3) + (f - 0.5) * (2 / 3);
+  return whole + mapped;
+}
+function swingBeatDelta(startPos, beats) {
+  if (!currentScoreState.swing || startPos == null) return beats;
+  return Math.max(0.03, swingBeatPosition(startPos + beats) - swingBeatPosition(startPos));
+}
 function studyNoteDurationsSec(ev, nextEv) {
   const tpqn = scoreTpqn();
   const bpm = effectiveBpmAt(ev.startTick);
   const secPerBeat = 60 / Math.max(20, bpm);
-  const gapBeats = (ev.startTick != null && nextEv && nextEv.startTick != null && nextEv.startTick > ev.startTick)
+  const rawGapBeats = (ev.startTick != null && nextEv && nextEv.startTick != null && nextEv.startTick > ev.startTick)
     ? (nextEv.startTick - ev.startTick) / tpqn : null;
+  const gapBeats = rawGapBeats == null ? null
+    : swingBeatDelta(ev.startTick / tpqn, rawGapBeats);
   return ev.notes.map(n => {
     let beats = n.durationTicks > 0 ? n.durationTicks / tpqn
       : (n.tiedDurationBeats || n.durationBeats || DURATION_BEATS[n.duration] || 1);
     if (n.sustainUntilTick != null && n.startTick != null) {
       beats = Math.max(beats, Math.min((n.sustainUntilTick - n.startTick) / tpqn, beats + 8));
+    }
+    if (currentScoreState.swing && n.startTick != null) {
+      beats = swingBeatDelta(n.startTick / tpqn, Math.min(beats, 1)) +
+        Math.max(0, beats - Math.min(beats, 1));
     }
     let sec = beats * secPerBeat;
     if (gapBeats != null && gapBeats <= beats + 0.5) sec += 0.18; // legato
@@ -6278,7 +7341,8 @@ function activateStudyNote(idx, opts = {}) {
   const ev = events[safeIdx];
   const durLabel = DURATION_LABELS[ev.duration] || 'Semiminima';
 
-  const targetClef = (ev.hands.length === 1 && ev.hands[0] === 'SX') ? 'bass' : 'treble';
+  const noteClef = ev.notes.find(n => n.clef === 'bass' || n.clef === 'treble')?.clef;
+  const targetClef = noteClef || ((ev.hands.length === 1 && ev.hands[0] === 'SX') ? 'bass' : 'treble');
   if (targetClef !== currentClef) {
     currentClef = targetClef;
     learnTrebleBtn.className = currentClef === 'treble' ? 'btn' : 'btn secondary';
@@ -6411,7 +7475,9 @@ function scheduleMetronomeClicks(fromPos, endPos, measurePosAtFrom, beatsPerMeas
     const inMeasure = measurePosAtFrom + offsetBeats;
     const accent = beatsPerMeasure > 0 &&
       Math.abs(inMeasure / beatsPerMeasure - Math.round(inMeasure / beatsPerMeasure)) < 1e-4;
-    const delayMs = Math.max(0, Math.round(offsetBeats * 60000 / bpm));
+    const swungOffset = currentScoreState.swing
+      ? swingBeatPosition(clickPos) - swingBeatPosition(fromPos) : offsetBeats;
+    const delayMs = Math.max(0, Math.round(swungOffset * 60000 / bpm));
     if (delayMs === 0) metronomeClick(accent);
     else metronomeTimers.push(setTimeout(() => metronomeClick(accent), delayMs));
   }
@@ -6499,7 +7565,8 @@ async function startStudyPlayback() {
       ? Math.max(0.125, (nextEv.startTick - ev.startTick) / tpqn)
       : (DURATION_BEATS[ev.duration] || 1);
     const bpm = effectiveBpmAt(ev.startTick);
-    const stepMs = Math.round((60000 / bpm) * beats);
+    const stepBeats = ev.startTick != null ? swingBeatDelta(ev.startTick / tpqn, beats) : beats;
+    const stepMs = Math.round((60000 / bpm) * stepBeats);
 
     /* Posizione in battiti: dal tick MIDI quando c'e', altrimenti
        accumulata dall'inizio della riproduzione. */
@@ -6531,7 +7598,7 @@ async function startStudyPlayback() {
 
 document.getElementById('playScoreSeqBtn').addEventListener('click', toggleStudyPlayback);
 /* Solo lettura, per verifiche automatiche. */
-window.__pianoDebug={scoreTpqn,studyNoteDurationsSec,getFilteredStudyEvents,effectiveBpmAt,getState:()=>currentScoreState,getLibrary:()=>savedLibrary,
+window.__pianoDebug={scoreTpqn,studyNoteDurationsSec,getFilteredStudyEvents,effectiveBpmAt,swingBeatPosition,swingBeatDelta,parsePdfVectorFile,extractPdfVectorInput,getPdfJs,omrQualityOf,getState:()=>currentScoreState,getLibrary:()=>savedLibrary,
   audioLevels:()=>({master:0.78,ceiling:0.89,limiterThreshold:-3,sampleVolume:76,baseVelocity:86,fallbackGain:0.18,metronomeAccent:0.22,metronome:0.15,chordScale:n=>1/Math.sqrt(n)}),saveState:()=>({dirty:pianoSaveDirty,localSaved:pianoLocalSaved,status:document.getElementById('pianoSaveStatus')?.textContent||'',library:savedLibrary.map(r=>r.id)}),audioState:()=>({ctx:sharedAudioCtx?sharedAudioCtx.state:null,mode:audioMode,buffers:pianoSampleBuffers,expected:pianoSampleExpected,warm:pianoWarmState,triggers:pianoSoundTriggers,lastSource:pianoLastSoundSource,voicesList:[...activeVoiceByMidi.keys()],session:navigator.audioSession?navigator.audioSession.type:null,
     media:navigator.mediaSession?navigator.mediaSession.playbackState:null,state:studyPlaybackState,index:studyIndex,voices:activeVoices.size,
     gate:masterGateGain?masterGateGain.gain.value:null,gateTarget:audioGateTarget,sessionSwitches:audioSessionSwitches,
@@ -6737,7 +7804,7 @@ function mergeLibrary(remote, remoteDeletedIds) {
   const map = new Map();
   const fillTempo = (dst, src) => {
     if (!dst || !src) return dst;
-    ['tpqn','bpm','tempoMap','playbackBpm','timeSignature','measureCount'].forEach(f => {
+    ['tpqn','bpm','tempoMap','playbackBpm','timeSignature','measureCount','analysisMethod','parserVersion','swing','keySignature','importQuality'].forEach(f => {
       if ((dst[f] == null || (Array.isArray(dst[f]) && !dst[f].length)) && src[f] != null) dst[f] = src[f];
     });
     /* Tick/pedale persi in una copia: recuperali nota per nota. */

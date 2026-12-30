@@ -24395,7 +24395,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       const map = new Map();
       const fillTempo = (dst, src) => {
         if (!dst || !src) return dst;
-        ["tpqn","bpm","tempoMap","playbackBpm","timeSignature","measureCount"].forEach((f) => {
+        ["tpqn","bpm","tempoMap","playbackBpm","timeSignature","measureCount","analysisMethod","parserVersion","swing","keySignature","importQuality"].forEach((f) => {
           if ((dst[f] == null || (Array.isArray(dst[f]) && !dst[f].length)) && src[f] != null) dst[f] = src[f];
         });
         return dst;
