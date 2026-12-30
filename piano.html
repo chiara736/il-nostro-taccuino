@@ -3065,12 +3065,14 @@ const VP_LETTERS = ['Do', 'Re', 'Mi', 'Fa', 'Sol', 'La', 'Si'];
 const VP_SEMITONES = { Do: 0, Re: 2, Mi: 4, Fa: 5, Sol: 7, La: 9, Si: 11 };
 const VP_ACCIDENTALS = { 0xE260: -1, 0xE261: 0, 0xE262: 1, 0xE263: 2, 0xE264: -2 };
 const VP_NOTEHEADS = {
+  0xE0A0: { kind: 'whole', beats: 8 }, 0xE0A1: { kind: 'whole', beats: 8 },
   0xE0A2: { kind: 'whole', beats: 4 }, 0xE0A3: { kind: 'half', beats: 2 },
   0xE0A4: { kind: 'black', beats: 1 }, 0xE0A5: { kind: 'black', beats: 1 },
   0xE0A6: { kind: 'black', beats: 1 }, 0xE0A7: { kind: 'black', beats: 1 },
   0xE0A8: { kind: 'black', beats: 1 }, 0xE0A9: { kind: 'black', beats: 1 }
 };
 const VP_RESTS = {
+  0xE4E2: 8,
   0xE4E3: 4, 0xE4E4: 2, 0xE4E5: 1, 0xE4E6: 0.5, 0xE4E7: 0.25,
   0xE4E8: 0.125, 0xE4E9: 0.0625, 0xE4EA: 0.03125
 };
@@ -3090,14 +3092,36 @@ function vpDurationKey(beats) {
   table.forEach(([b, k]) => { const d = Math.abs(Math.log(beats / b)); if (d < bd) { bd = d; best = k; } });
   return best;
 }
+function vpValidPt(p) { return Array.isArray(p) && p.length >= 2 && isFinite(p[0]) && isFinite(p[1]); }
 function vpSegments(page) {
   const segs = [];
   (page.paths || []).forEach((path, pi) => {
-    (path.subs || []).forEach(sub => sub.forEach(seg => {
-      if (seg.type === 'L' && seg.pts && seg.pts.length >= 2) {
-        segs.push({ a: seg.pts[0], b: seg.pts[1], paint: path.paint, lineWidth: path.lineWidth || 0, pathIndex: pi });
+    (path.subs || []).forEach(sub => {
+      const lines = (sub || []).filter(seg => seg && seg.type === 'L' && seg.pts &&
+        vpValidPt(seg.pts[0]) && vpValidPt(seg.pts[1]));
+      /* LilyPond disegna righi, stanghette e gambette come rettangoli
+         pieni sottili, non come tratti: li riduciamo alla linea centrale. */
+      if ((path.paint === 22 || path.paint === 23 || path.paint === 24 || path.paint === 25) &&
+          lines.length >= 3 && lines.length <= 5 && !(sub || []).some(seg => seg && seg.type === 'C')) {
+        const pts = [];
+        lines.forEach(seg => { pts.push(seg.pts[0], seg.pts[1]); });
+        const xs = pts.map(q => q[0]), ys = pts.map(q => q[1]);
+        const x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs);
+        const y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
+        const w = x1 - x0, h = y1 - y0;
+        if (w > 2.5 && h > 0 && h < 1.6 && w > h * 4) {
+          segs.push({ a: [x0, (y0 + y1) / 2], b: [x1, (y0 + y1) / 2], paint: 20, lineWidth: h, pathIndex: pi, filledRect: true });
+          return;
+        }
+        if (h > 2.5 && w > 0 && w < 1.6 && h > w * 4) {
+          segs.push({ a: [(x0 + x1) / 2, y0], b: [(x0 + x1) / 2, y1], paint: 20, lineWidth: w, pathIndex: pi, filledRect: true });
+          return;
+        }
       }
-    }));
+      lines.forEach(seg => {
+        segs.push({ a: seg.pts[0], b: seg.pts[1], paint: path.paint, lineWidth: path.lineWidth || 0, pathIndex: pi });
+      });
+    });
   });
   return segs;
 }
@@ -3169,28 +3193,43 @@ function vpDetectStaves(page, pageIndex) {
 function vpBarlines(page, system) {
   const segs = vpSegments(page).filter(sg => sg.paint === 20 || sg.paint === 21 || sg.paint === 24 || sg.paint === 25);
   const sp = system.spacing;
-  const cand = [];
+  /* Segmenti verticali alla stessa x: una stanghetta puo' essere
+     disegnata in pezzi (un pentagramma, vuoto tra i pentagrammi,
+     altro pentagramma). Conta l'unione, con estremi allineati ai
+     bordi dei pentagrammi: una gambetta lunga sporge verso
+     testa/trave e non ha entrambi gli estremi sui bordi. */
+  const byX = [];
   segs.forEach(sg => {
     if (Math.abs(sg.a[0] - sg.b[0]) > 0.08) return;
     const x = sg.a[0], y0 = Math.min(sg.a[1], sg.b[1]), y1 = Math.max(sg.a[1], sg.b[1]);
-    system.staves.forEach((staff, si) => {
-      const covers = y0 <= staff.bottom + sp * 0.22 && y1 >= staff.top - sp * 0.22;
-      const notTooTall = (y1 - y0) < (system.top - system.bottom) + sp * 1.2;
-      if (covers && notTooTall && x > system.x0 - sp && x < system.x1 + sp) cand.push({ x, staff: si, y0, y1 });
-    });
+    if (y1 - y0 < sp * 2.5 || x < system.x0 - sp || x > system.x1 + sp) return;
+    let g = byX.find(k => Math.abs(k.x - x) < sp * 0.55);
+    if (!g) { g = { x, intervals: [] }; byX.push(g); }
+    g.intervals.push([y0, y1]);
   });
-  cand.sort((a, b) => a.x - b.x);
-  const clusters = [];
-  cand.forEach(c => {
-    let cl = clusters.find(k => Math.abs(k.x - c.x) < sp * 0.55);
-    if (!cl) { cl = { x: c.x, staves: new Set() }; clusters.push(cl); }
-    cl.staves.add(c.staff); cl.x = (cl.x + c.x) / 2;
-  });
-  /* Una stanghetta vera tocca almeno un pentagramma intero; quelle
-     interne devono essere coerenti tra i due pentagrammi o al bordo. */
-  return clusters.filter(c => c.staves.size >= Math.min(2, system.staves.length) ||
-    Math.abs(c.x - system.x0) < sp * 1.4 || Math.abs(c.x - system.x1) < sp * 1.4)
-    .map(c => c.x).sort((a, b) => a - b);
+  const tol = sp * 0.45;
+  const coversExact = (intervals, bottom, top) => intervals.some(iv =>
+    iv[0] <= bottom + tol && iv[1] >= top - tol && iv[0] >= bottom - tol && iv[1] <= top + tol);
+  const unionCoversSystem = intervals => {
+    const sorted = intervals.slice().sort((a, b) => a[0] - b[0]);
+    let cur0 = null, cur1 = null;
+    for (const iv of sorted) {
+      if (cur0 === null) { cur0 = iv[0]; cur1 = iv[1]; }
+      else if (iv[0] <= cur1 + tol) cur1 = Math.max(cur1, iv[1]);
+      else {
+        if (cur0 <= system.bottom + tol && cur1 >= system.top - tol && cur0 >= system.bottom - tol && cur1 <= system.top + tol) return true;
+        cur0 = iv[0]; cur1 = iv[1];
+      }
+    }
+    return cur0 !== null && cur0 <= system.bottom + tol && cur1 >= system.top - tol &&
+      cur0 >= system.bottom - tol && cur1 <= system.top + tol;
+  };
+  return byX.filter(g => {
+    if (unionCoversSystem(g.intervals)) return true;
+    const stavesCovered = system.staves.filter(staff => coversExact(g.intervals, staff.bottom, staff.top)).length;
+    return stavesCovered >= Math.min(2, system.staves.length) ||
+      (stavesCovered >= 1 && (Math.abs(g.x - system.x0) < sp * 1.4 || Math.abs(g.x - system.x1) < sp * 1.4));
+  }).map(g => g.x).sort((a, b) => a - b);
 }
 function vpGlyphCenter(g) { return { x: g.x + (g.advance || g.size * 0.3) / 2, y: g.y }; }
 function vpStaffForY(system, y) {
@@ -3222,7 +3261,7 @@ function vpParseVectorPdf(input) {
   const quality = {
     pages: pages.length, systems: 0, staves: 0, measures: 0, noteheads: 0,
     assignedNoteheads: 0, rests: 0, uncertainNotes: 0, measureVoicesChecked: 0,
-    measureVoicesOk: 0, problems: [], method: 'vector'
+    measureVoicesOk: 0, measureStaffChecked: 0, measureStaffOk: 0, staffMaxHist: {}, staffBadExamples: [], problems: [], method: 'vector', systemDetails: [], badVoices: []
   };
   let title = (input.title || '').trim();
   let bpm = null, swing = false, timeSignature = null, beatsPerMeasure = 4, beatUnit = 4;
@@ -3238,9 +3277,9 @@ function vpParseVectorPdf(input) {
   if (pages.length) {
     const texts = (pages[0].texts || []).filter(t => t.str && t.str.trim());
     if (!title) {
-      const cand = texts.filter(t => t.y > pages[0].height * 0.72 && (t.size || 0) <= 40 && !/[\uE000-\uF8FF]/.test(t.str) && /[A-Za-zÀ-ÿ]/.test(t.str) && !/download|musescore|http|www\./i.test(t.str))
+      const cand = texts.filter(t => t.y > pages[0].height * 0.72 && (t.size || 0) <= 40 && !/[\uE000-\uF8FF]/.test(t.str) && (t.str.match(/[A-Za-zÀ-ÿ]/g) || []).length >= 3 && !/download|musescore|http|www\./i.test(t.str))
         .sort((a, b) => (b.size || 0) - (a.size || 0) || b.y - a.y);
-      if (cand.length && (cand[0].size || 0) >= 13) title = cand[0].str.trim();
+      if (cand.length && (cand[0].size || 0) >= 13) title = cand[0].str.replace(/~/g, ' ').replace(/\s+/g, ' ').trim();
     }
     const joined = texts.map(t => t.str).join(' ');
     if (/\bswing\b/i.test(joined)) swing = true;
@@ -3248,7 +3287,7 @@ function vpParseVectorPdf(input) {
     if (mm) bpm = Number(mm[1]);
   }
   if (!title && input.metadataTitle) {
-    title = String(input.metadataTitle).replace(/\s*[–—-]\s*.*$/, '').trim();
+    title = String(input.metadataTitle).replace(/~/g, ' ').replace(/\s*[–—-]\s*.*$/, '').replace(/\s+/g, ' ').trim();
   }
 
   pages.forEach((page, pageIndex) => {
@@ -3261,6 +3300,12 @@ function vpParseVectorPdf(input) {
 
     det.systems.forEach(system => {
       const sp = system.spacing;
+      /* Numero di battuta stampato a inizio sistema: corregge la
+         numerazione se una stanghetta e' stata persa/fusa. */
+      const printed = (page.texts || []).map(t => ({ t, n: /^\d{1,4}$/.test(String(t.str || '').trim()) ? Number(String(t.str).trim()) : NaN }))
+        .filter(o => o.n >= 2 && o.t.x < system.x0 + sp * 0.5 && o.t.y > system.top - sp * 7 && o.t.y < system.top + sp * 4)
+        .sort((a, b) => Math.abs(a.t.y - system.top) - Math.abs(b.t.y - system.top))[0];
+      if (printed && printed.n > measureNumber && printed.n - measureNumber <= 4) measureNumber = printed.n;
       const bars = vpBarlines(page, system);
       /* Confini battuta: inizio sistema + stanghette interne + fine. */
       let bounds = [system.x0];
@@ -3342,7 +3387,11 @@ function vpParseVectorPdf(input) {
           if (!col) { col = { x: g.x, digits: [] }; byX.push(col); }
           col.digits.push(g);
         });
-        const col = byX.find(c => c.digits.length >= 2);
+        /* Solo metro vero: a inizio sistema, o cifre su entrambi
+           i pentagrammi. Diteggiature/volta (una cifra sola per
+           pentagramma, a meta' sistema) non cambiano il metro. */
+        const col = byX.find(c => c.digits.length >= 2 &&
+          (c.x < system.x0 + sp * 16 || c.digits.length >= 4));
         if (col) {
           const ds = col.digits.slice().sort((a, b) => b.y - a.y);
           const num = ds[0].cp - 0xE080, den = ds[1].cp - 0xE080;
@@ -3352,8 +3401,8 @@ function vpParseVectorPdf(input) {
           }
         }
       }
-      if (sysGlyphs.some(g => g.cp === 0xE08A)) { beatsPerMeasure = 4; beatUnit = 4; timeSignature = '4/4'; if (!initialTimeSignature) initialTimeSignature = timeSignature; }
-      if (sysGlyphs.some(g => g.cp === 0xE08B)) { beatsPerMeasure = 2; beatUnit = 2; timeSignature = '2/2'; if (!initialTimeSignature) initialTimeSignature = timeSignature; }
+      if (sysGlyphs.some(g => g.cp === 0xE08A && g.x < system.x0 + sp * 16)) { beatsPerMeasure = 4; beatUnit = 4; timeSignature = '4/4'; if (!initialTimeSignature) initialTimeSignature = timeSignature; }
+      if (sysGlyphs.some(g => g.cp === 0xE08B && g.x < system.x0 + sp * 16)) { beatsPerMeasure = 2; beatUnit = 2; timeSignature = '2/2'; if (!initialTimeSignature) initialTimeSignature = timeSignature; }
       const measureBeats = beatsPerMeasure * (4 / beatUnit);
 
       /* Teste nota, pause, alterazioni, punti, bandiere, pedale. */
@@ -3407,7 +3456,7 @@ function vpParseVectorPdf(input) {
            sono curve e non devono contare come travi. */
         if ((path.subs || []).some(sub => sub.some(seg => seg.type === 'C'))) return;
         const pts = [];
-        (path.subs || []).forEach(sub => sub.forEach(seg => (seg.pts || []).forEach(p => pts.push(p))));
+        (path.subs || []).forEach(sub => (sub || []).forEach(seg => (seg && seg.pts || []).forEach(p => { if (vpValidPt(p)) pts.push(p); })));
         if (pts.length < 4) return;
         const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
         const x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs);
@@ -3549,8 +3598,9 @@ function vpParseVectorPdf(input) {
 
       /* Terzine/gruppi irregolari: cifra sopra/sotto una trave o parentesi. */
       const tupleTexts = (page.texts || []).filter(t => /^[3-9]$/.test((t.str || '').trim()) &&
-        t.x >= system.x0 - sp && t.x <= system.x1 + sp &&
-        t.y >= system.bottom - sp * 8 && t.y <= system.top + sp * 8);
+        t.x >= system.x0 + sp * 8 && t.x <= system.x1 + sp &&
+        t.y >= system.bottom - sp * 8 && t.y <= system.top + sp * 8 &&
+        (t.size || 0) < sp * 3.2);
       tupleTexts.forEach(t => {
         const n = Number(t.str.trim());
         const ratio = n === 3 ? 2 / 3 : (n === 5 ? 4 / 5 : (n === 6 ? 4 / 6 : (n === 7 ? 4 / 7 : (n - 1) / n)));
@@ -3565,15 +3615,16 @@ function vpParseVectorPdf(input) {
             const evs = byMeasure[mk].slice().sort((a, b) => a.x - b.x);
             for (let start = 0; start + n <= evs.length; start++) {
               const slice = evs.slice(start, start + n);
-              if (!slice.every(ev => Math.abs(ev.baseBeats - slice[0].baseBeats) < 0.01)) continue;
+              if (!slice.every(ev => Math.abs(ev.baseBeats - slice[0].baseBeats) < 0.01 && ev.baseBeats < 1)) continue;
+              if (t.x < slice[0].x - sp * 1.5 || t.x > slice[n - 1].x + sp * 1.5) continue;
               const cx = slice.reduce((a, ev) => a + ev.x, 0) / n;
-              const score = Math.abs(cx - t.x) / sp + staffDist / sp * 1.6 +
+              const score = Math.abs(cx - t.x) / sp + staffDist / sp * 1.0 +
                 Math.abs((slice[n - 1].x - slice[0].x) - sp * 7) / (sp * 8);
               if (score < bestScore) { bestScore = score; bestGroup = slice; }
             }
           });
         });
-        if (bestGroup && bestScore < 14) bestGroup.forEach(ev => { ev.tuplet = n; ev.beats *= ratio; });
+        if (bestGroup && bestScore < 9) bestGroup.forEach(ev => { ev.tuplet = n; ev.beats *= ratio; });
       });
 
       /* Altezze e alterazioni (armatura + esplicite, validita' in battuta). */
@@ -3629,63 +3680,106 @@ function vpParseVectorPdf(input) {
             .sort((a, b) => a.x - b.x);
           if (!evs.length) return;
           const voices = [];
+          /* Colonne simultanee: pause e note alla stessa x vanno a
+             voci diverse; assegnazione congiunta della colonna,
+             non greedy evento per evento (una pausa di una voce
+             lunga non deve rubare la voce melodica). */
+          const columns = [];
           evs.forEach(ev => {
-            const grace = ev.heads.length && ev.heads.every(h => h.size < sp * 3.35);
-            ev.grace = !!grace;
-            let bestVoice = null, bestOnset = 0, bestScore = 1e18;
-            voices.forEach((v, vi) => {
-              const simultaneous = Math.abs(ev.x - v.lastX) < sp * 0.85;
-              const onset = simultaneous ? v.cursor - v.lastBeats : v.cursor;
-              let score = 0;
-              if (onset < -0.001 || onset > measureBeats + 0.001) score += 100;
-              if (!simultaneous && ev.x < v.lastX - sp * 0.4) score += 20;
-              if (simultaneous) score += 5; /* teste simultanee su gambette diverse = voci diverse */
-              else if (ev.stemDirection && v.direction && ev.stemDirection !== v.direction) score += 2.2;
-              if (!simultaneous) {
-                const expectedGap = Math.max(0.6, v.lastBeats) * sp * 1.15;
-                score += Math.min(6, Math.abs((ev.x - v.lastX) - expectedGap) / (sp * 4));
-              }
-              score += vi * 0.05;
-              if (score < bestScore) { bestScore = score; bestVoice = v; bestOnset = Math.max(0, onset); }
-            });
-            const simultaneousWithVoice = voices.some(v => Math.abs(ev.x - v.lastX) < sp * 0.85);
-            const newVoiceScore = simultaneousWithVoice ? 0.9 : (voices.length ? 9 : 0);
-            if (!bestVoice || newVoiceScore < bestScore) {
-              bestVoice = { cursor: 0, lastX: -1e9, lastBeats: 0, direction: null };
-              voices.push(bestVoice); bestOnset = 0;
-              /* Nuova voce che entra a meta' battuta dopo una pausa
-                 implicita: allinea alla colonna x piu' vicina gia' nota. */
-              if (ev.x - bounds[m] >= sp * 9) {
-                let nearest = null, nd = 1e18;
-                evs.forEach(o => {
-                  if (o !== ev && o.onsetBeats !== undefined && Math.abs(o.x - ev.x) < nd) { nd = Math.abs(o.x - ev.x); nearest = o; }
-                });
-                if (nearest && nd < sp * 1.2) bestOnset = nearest.onsetBeats;
-              }
-            }
-            ev.voice = voices.indexOf(bestVoice);
-            ev.onsetBeats = grace ? Math.max(0, bestOnset) : bestOnset;
-            ev.measure = globalMeasure;
-            ev.measureBeatTick = Math.round(ev.onsetBeats * VP_TPQN);
-            ev.startTick = measureOffsets[globalMeasure] + ev.measureBeatTick;
-            ev.durationTicks = grace ? Math.round(ev.beats * VP_TPQN * 0.5) : Math.round(ev.beats * VP_TPQN);
-            if (!grace) {
-              bestVoice.cursor = bestOnset + ev.beats;
-              bestVoice.lastBeats = ev.beats;
-            } else {
-              bestVoice.lastBeats = 0;
-            }
-            bestVoice.lastX = ev.x;
-            if (ev.stemDirection) bestVoice.direction = ev.stemDirection;
-            allEvents.push(ev);
+            ev.grace = !!(ev.heads.length && ev.heads.every(h => h.size < sp * 3.35));
+            const col = columns[columns.length - 1];
+            if (col && ev.x - col.x < sp * 0.9) col.events.push(ev);
+            else columns.push({ x: ev.x, events: [ev] });
           });
+          const voiceScore = (ev, v, vi, colSize) => {
+            const onset = v.cursor;
+            let score = vi * 0.05;
+            if (onset < -0.001 || onset > measureBeats + 0.001) score += 100;
+            if (onset + ev.beats > measureBeats + 0.03) score += 20;
+            if (ev.rest && ev.beats >= measureBeats - 0.03 && v.eventCount > 0) score += 20;
+            if (ev.stemDirection && v.direction && ev.stemDirection !== v.direction) score += 2.2;
+            if (ev.rest && v.lastBeats > 0 && v.lastBeats <= 0.5 && ev.beats >= 1) score += 2.0;
+            if (ev.rest && v.eventCount === 1 && v.lastBeats >= 1) score -= 1.0;
+            if (!ev.rest && v.lastRestBeats >= 1 && v.eventCount > 1) score += 0.4;
+            const expectedGap = Math.max(0.6, v.lastBeats) * sp * 1.15;
+            if (v.eventCount) score += Math.min(6, Math.abs((ev.x - v.lastX) - expectedGap) / (sp * 4));
+            if (colSize > 1 && v.eventCount && Math.abs(ev.x - v.lastX) < sp * 0.9) score += 5;
+            return score;
+          };
+          columns.forEach(col => {
+            const colEvents = col.events;
+            let bestAssign = null, bestTotal = 1e18;
+            const assign = new Array(colEvents.length).fill(-2);
+            const used = new Set();
+            const search = (idx, total) => {
+              if (total >= bestTotal) return;
+              if (idx === colEvents.length) { bestTotal = total; bestAssign = assign.slice(); return; }
+              const ev = colEvents[idx];
+              voices.forEach((v, vi) => {
+                if (used.has(vi)) return;
+                assign[idx] = vi; used.add(vi);
+                search(idx + 1, total + voiceScore(ev, v, vi, colEvents.length));
+                used.delete(vi);
+              });
+              /* Nuova voce: libera se colonna simultanea o prima voce. */
+              assign[idx] = -1;
+              search(idx + 1, total + (!voices.length ? 0 : (colEvents.length > 1 ? 0.9 : 9)));
+              assign[idx] = -2;
+            };
+            search(0, 0);
+            colEvents.forEach((ev, idx) => {
+              let vi = bestAssign ? bestAssign[idx] : -1;
+              let voice, onset;
+              if (vi >= 0 && voices[vi]) {
+                voice = voices[vi]; onset = voice.cursor;
+              } else {
+                voice = { cursor: 0, lastX: -1e9, lastBeats: 0, lastRestBeats: 0, eventCount: 0, direction: null, restOnly: true };
+                voices.push(voice); vi = voices.length - 1; onset = 0;
+                if (ev.x - bounds[m] >= sp * 9) {
+                  let nearest = null, nd = 1e18;
+                  evs.forEach(o => {
+                    if (o !== ev && o.onsetBeats !== undefined && Math.abs(o.x - ev.x) < nd) { nd = Math.abs(o.x - ev.x); nearest = o; }
+                  });
+                  if (nearest && nd < sp * 1.2) onset = nearest.onsetBeats;
+                }
+              }
+              ev.voice = vi;
+              ev.onsetBeats = Math.max(0, onset);
+              ev.measure = globalMeasure;
+              ev.measureBeatTick = Math.round(ev.onsetBeats * VP_TPQN);
+              ev.startTick = measureOffsets[globalMeasure] + ev.measureBeatTick;
+              ev.durationTicks = ev.grace ? Math.round(ev.beats * VP_TPQN * 0.5) : Math.round(ev.beats * VP_TPQN);
+              if (!ev.grace) {
+                voice.cursor = ev.onsetBeats + ev.beats;
+                voice.lastBeats = ev.beats;
+                voice.lastRestBeats = ev.rest ? ev.beats : 0;
+              } else voice.lastBeats = 0;
+              voice.lastX = ev.x;
+              voice.eventCount++;
+              if (ev.heads.length) voice.restOnly = false;
+              if (ev.stemDirection) voice.direction = ev.stemDirection;
+              allEvents.push(ev);
+            });
+          });
+          /* Pentagramma/battuta: voci parziali sono normali in
+             polifonia densa; conta che almeno una voce copra la
+             battuta e nessuna trabocchi oltre misura. */
+          quality.measureStaffChecked++;
+          const cursors = voices.filter(v => !(v.restOnly && evs.some(ev => ev.heads.length))).map(v => v.cursor);
+          const maxCursor = cursors.length ? Math.max.apply(null, cursors) : 0;
+          quality.staffMaxHist[maxCursor] = (quality.staffMaxHist[maxCursor] || 0) + 1;
+          if ((maxCursor < measureBeats - 0.03 || maxCursor > measureBeats + 0.53) && quality.staffBadExamples.length < 30) quality.staffBadExamples.push({measure: globalMeasure, staff: si+1, maxCursor, cursors, events: evs.map(ev=>({x:vpRound(ev.x,1),beats:ev.beats,onset:ev.onsetBeats,dir:ev.stemDirection,heads:ev.heads.length,rest:!!ev.rest,voice:ev.voice}))});
+          if (cursors.length && Math.max.apply(null, cursors) <= measureBeats + 0.53 &&
+            (Math.max.apply(null, cursors) >= measureBeats - 0.03 || globalMeasure === 1 ||
+             evs.some(ev => ev.rest && ev.beats >= measureBeats))) quality.measureStaffOk++;
           voices.forEach(v => {
+            if (v.restOnly && evs.some(ev => ev.heads.length)) return;
             quality.measureVoicesChecked++;
-            if (Math.abs(v.cursor - measureBeats) < 0.03 ||
+            const voiceOk = Math.abs(v.cursor - measureBeats) < 0.03 ||
               (globalMeasure === 1 && v.cursor < measureBeats) ||
-              v.cursor <= measureBeats + 0.03 && evs.some(ev => ev.rest && ev.beats >= measureBeats)) {
-              quality.measureVoicesOk++;
-            }
+              (v.cursor <= measureBeats + 0.03 && evs.some(ev => ev.rest && ev.beats >= measureBeats));
+            if (voiceOk) quality.measureVoicesOk++;
+            else if (quality.badVoices.length < 80) quality.badVoices.push({ measure: globalMeasure, staff: si + 1, cursor: vpRound(v.cursor,3), direction: v.direction, events: evs.map(ev => ({ x: vpRound(ev.x,1), beats: ev.beats, onset: ev.onsetBeats, dir: ev.stemDirection, heads: ev.heads.length, rest: !!ev.rest, voice: ev.voice })) });
           });
         });
       }
@@ -3698,6 +3792,7 @@ function vpParseVectorPdf(input) {
       });
       system._bounds = bounds;
       system._measureStart = measureNumber - measureCountHere;
+      quality.systemDetails.push({ page: pageIndex + 1, top: vpRound(system.top,1), x0: vpRound(system.x0,1), x1: vpRound(system.x1,1), spacing: vpRound(sp,2), measureStart: system._measureStart, measures: measureCountHere, bounds: bounds.map(x => vpRound(x,1)) });
     });
   });
 
@@ -3709,7 +3804,7 @@ function vpParseVectorPdf(input) {
     (page.paths || []).forEach(path => {
       if (!(path.paint === 22 || path.paint === 23 || path.paint === 24 || path.paint === 25)) return;
       const pts = [];
-      (path.subs || []).forEach(sub => sub.forEach(seg => (seg.pts || []).forEach(p => pts.push(p))));
+      (path.subs || []).forEach(sub => (sub || []).forEach(seg => (seg && seg.pts || []).forEach(p => { if (vpValidPt(p)) pts.push(p); })));
       if (pts.length < 6) return;
       const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
       const x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs);
@@ -3824,17 +3919,21 @@ function vpParseVectorPdf(input) {
   quality.dxNotes = notes.filter(n => n.hand === 'DX').length;
   quality.sxNotes = notes.filter(n => n.hand === 'SX').length;
   quality.voiceOkRatio = quality.measureVoicesChecked ? quality.measureVoicesOk / quality.measureVoicesChecked : 0;
+  quality.measureStaffRatio = quality.measureStaffChecked ? quality.measureStaffOk / quality.measureStaffChecked : 0;
   quality.assignedRatio = quality.noteheads ? quality.assignedNoteheads / quality.noteheads : 0;
   quality.uncertainRatio = notes.length ? quality.uncertainNotes / notes.length : 1;
   quality.ok = quality.systems >= 1 && quality.measures >= 1 && notes.length >= 4 &&
     quality.assignedRatio > 0.92 && quality.uncertainRatio <= 0.18 &&
-    quality.voiceOkRatio >= 0.55;
+    (quality.voiceOkRatio >= 0.55 || quality.measureStaffRatio >= 0.72);
   if (!quality.ok) {
     if (!quality.systems) quality.problems.push('Nessun sistema vettoriale riconosciuto');
     if (quality.assignedRatio <= 0.92) quality.problems.push('Molte teste nota non assegnate a un pentagramma');
     if (quality.uncertainRatio > 0.18) quality.problems.push('Troppe durate incerte');
-    if (quality.voiceOkRatio < 0.55) quality.problems.push('Somme delle battute incoerenti');
+    if (quality.voiceOkRatio < 0.55 && quality.measureStaffRatio < 0.72) quality.problems.push('Somme delle battute incoerenti');
   }
+  /* Diagnostica pesante solo in sviluppo: non salvarla nel brano. */
+  delete quality.badVoices; delete quality.staffBadExamples;
+  delete quality.staffMaxHist; delete quality.systemDetails;
   return {
     notes, title, bpm, swing, timeSignature: initialTimeSignature || timeSignature || (beatsPerMeasure + '/' + beatUnit),
     measureCount: Math.max(0, measureNumber - 1), tpqn: VP_TPQN,
@@ -3875,7 +3974,102 @@ function vpComposeMatrix(m, n) {
     m[1]*n[2]+m[3]*n[3], m[0]*n[4]+m[2]*n[5]+m[4], m[1]*n[4]+m[3]*n[5]+m[5]];
 }
 function vpTransformPoint(m, x, y) { return [m[0]*x + m[2]*y + m[4], m[1]*x + m[3]*y + m[5]]; }
-async function extractPdfVectorInput(pdfDoc) {
+
+function vpUserFileError(err) {
+  const m = String((err && err.message) || err || '');
+  if (/foto|scansione|PDF vettoriale|MIDI|MusicXML|formato non supportato|lettura non affidabile/i.test(m)) return m;
+  return 'file non leggibile con certezza';
+}
+function vpParsePdfFontDifferences(bytes) {
+  const byFont = {};
+  if (!bytes || !bytes.length) return byFont;
+  let text = '';
+  for (let i = 0; i < bytes.length; i += 32768) {
+    text += String.fromCharCode.apply(null, bytes.subarray(i, Math.min(bytes.length, i + 32768)));
+  }
+  const objects = {};
+  const objRe = /(\d+)\s+\d+\s+obj\b([\s\S]*?)(?:\bendobj\b|$)/g;
+  let m;
+  while ((m = objRe.exec(text))) {
+    let body = m[2] || '';
+    const streamAt = body.indexOf('stream');
+    if (streamAt >= 0) body = body.slice(0, streamAt);
+    if (body.length < 20000) objects[m[1]] = body;
+  }
+  const parseDifferences = body => {
+    const out = {};
+    const at = body.indexOf('/Differences');
+    if (at < 0) return out;
+    const open = body.indexOf('[', at), close = body.indexOf(']', open);
+    if (open < 0 || close < 0) return out;
+    const tokens = body.slice(open + 1, close).match(/\/[^\s\[\]<>()/%]+|-?\d+/g) || [];
+    let code = null;
+    tokens.forEach(tok => {
+      if (tok[0] === '/') {
+        if (code !== null) out[code++] = tok.slice(1).replace(/#([0-9A-Fa-f]{2})/g,
+          (_, h) => String.fromCharCode(parseInt(h, 16)));
+      } else code = Number(tok);
+    });
+    return out;
+  };
+  Object.keys(objects).forEach(id => {
+    const body = objects[id];
+    const bf = body.match(/\/BaseFont\s*\/([^\s\[\]<>()/%]+)/);
+    if (!bf) return;
+    let diffs = parseDifferences(body);
+    if (!Object.keys(diffs).length) {
+      const enc = body.match(/\/Encoding\s+(\d+)\s+\d+\s+R/);
+      if (enc && objects[enc[1]]) diffs = parseDifferences(objects[enc[1]]);
+    }
+    if (Object.keys(diffs).length) {
+      byFont[bf[1]] = diffs;
+      byFont[bf[1].replace(/^[A-Z]{6}\+/, '')] = diffs;
+    }
+  });
+  return byFont;
+}
+function vpSmuflFromGlyphName(name, fontName, code) {
+  if (!name && /emmentaler/i.test(fontName || '') && code >= 48 && code <= 57) return 0xE080 + code - 48;
+  if (!name) return null;
+  const n = String(name).replace(/_/g, '.');
+  const digits = { zero:0, one:1, two:2, three:3, four:4, five:5, six:6, seven:7, eight:8, nine:9 };
+  if (digits[n] !== undefined && /emmentaler|lilypond/i.test(fontName || '')) return 0xE080 + digits[n];
+  const exact = {
+    'noteheads.sM2':0xE0A0, 'noteheads.sM1':0xE0A1, 'noteheads.s0':0xE0A2,
+    'noteheads.s1':0xE0A3, 'noteheads.s2':0xE0A4,
+    'noteheads.s0harmonic':0xE0A2, 'noteheads.s1harmonic':0xE0A3, 'noteheads.s2harmonic':0xE0A4,
+    'noteheadDoubleWhole':0xE0A0, 'noteheadWhole':0xE0A2, 'noteheadHalf':0xE0A3, 'noteheadBlack':0xE0A4,
+    'clefs.G':0xE050, 'clefs.G.change':0xE050, 'gClef':0xE050,
+    'clefs.F':0xE062, 'clefs.F.change':0xE062, 'fClef':0xE062,
+    'clefs.C':0xE05C, 'cClef':0xE05C, 'clefs.varC':0xE05C,
+    'accidentals.flat':0xE260, 'accidentalFlat':0xE260,
+    'accidentals.natural':0xE261, 'accidentalNatural':0xE261,
+    'accidentals.sharp':0xE262, 'accidentalSharp':0xE262,
+    'accidentals.doublesharp':0xE263, 'accidentalDoubleSharp':0xE263,
+    'accidentals.flatflat':0xE264, 'accidentalDoubleFlat':0xE264,
+    'dots.dot':0xE1E7, 'augmentationDot':0xE1E7,
+    'pedal.Ped':0xE650, 'pedal.*':0xE655, 'keyboardPedalPed':0xE650, 'keyboardPedalUp':0xE655,
+    'scripts.ufermata':0xE4C0, 'scripts.dfermata':0xE4C1,
+    'rests.M2':0xE4E2, 'rests.M1':0xE4E3, 'rests.0':0xE4E3, 'rests.1':0xE4E4,
+    'rests.2':0xE4E5, 'rests.3':0xE4E6, 'rests.4':0xE4E7, 'rests.5':0xE4E8,
+    'rests.6':0xE4E9, 'rests.7':0xE4EA,
+    'restDoubleWhole':0xE4E2, 'restWhole':0xE4E3, 'restHalf':0xE4E4, 'restQuarter':0xE4E5,
+    'rest8th':0xE4E6, 'rest16th':0xE4E7, 'rest32nd':0xE4E8, 'rest64th':0xE4E9
+  };
+  if (exact[n]) return exact[n];
+  const flag = n.match(/^flags\.([ud])(\d+)$/);
+  if (flag) {
+    const count = Math.max(1, Math.min(5, Number(flag[2]) - 2));
+    return 0xE240 + (count - 1) * 2 + (flag[1] === 'd' ? 1 : 0);
+  }
+  const smuflFlag = n.match(/^flag(8th|16th|32nd|64th|128th)(Up|Down)$/);
+  if (smuflFlag) {
+    const count = { '8th':1, '16th':2, '32nd':3, '64th':4, '128th':5 }[smuflFlag[1]];
+    return 0xE240 + (count - 1) * 2 + (smuflFlag[2] === 'Down' ? 1 : 0);
+  }
+  return null;
+}
+async function extractPdfVectorInput(pdfDoc, rawBytes) {
   const pdfjs = await getPdfJs();
   const OPS = pdfjs.OPS;
   let metadataTitle = '';
@@ -3883,6 +4077,7 @@ async function extractPdfVectorInput(pdfDoc) {
     const meta = await pdfDoc.getMetadata();
     metadataTitle = (meta && meta.info && meta.info.Title) || '';
   } catch (_) {}
+  const fontDifferences = vpParsePdfFontDifferences(rawBytes);
   const pages = [];
   for (let pageNum = 1; pageNum <= pdfDoc.numPages; pageNum++) {
     const page = await pdfDoc.getPage(pageNum);
@@ -3902,7 +4097,8 @@ async function extractPdfVectorInput(pdfDoc) {
     const opList = await page.getOperatorList();
     const paths = [];
     let ctm = [1,0,0,1,0,0], stack = [], lineWidth = 1, pending = null, imageCount = 0;
-    let fontSize = 0, textMatrix = [1,0,0,1,0,0], textLineMatrix = [1,0,0,1,0,0];
+    let fontSize = 0, currentFontId = null; const fontNameById = {};
+    let textMatrix = [1,0,0,1,0,0], textLineMatrix = [1,0,0,1,0,0];
     let charSpacing = 0, wordSpacing = 0, hScale = 100, leading = 0, rise = 0;
     const saveState = () => ({ ctm: ctm.slice(), lineWidth, fontSize, charSpacing, wordSpacing, hScale, leading, rise });
     const restoreState = st => { if (!st) return; ctm = st.ctm; lineWidth = st.lineWidth;
@@ -3920,7 +4116,16 @@ async function extractPdfVectorInput(pdfDoc) {
           return;
         }
         if (!item || typeof item.unicode !== 'string' || !item.unicode) return;
-        const cp = item.unicode.codePointAt(0);
+        let cp = item.unicode.codePointAt(0);
+        let fontName = fontNameById[currentFontId] || '';
+        if (!fontName && currentFontId) {
+          try { const fo = page.commonObjs.get(currentFontId); fontName = (fo && fo.name) || ''; } catch (_) {}
+          fontNameById[currentFontId] = fontName;
+        }
+        const diffs = fontDifferences[fontName] || fontDifferences[String(fontName).replace(/^[A-Z]{6}\+/, '')] || {};
+        const glyphName = diffs[item.originalCharCode] || null;
+        const mappedCp = vpSmuflFromGlyphName(glyphName, fontName, item.originalCharCode);
+        if (mappedCp) cp = mappedCp;
         const render = vpComposeMatrix(ctm, textMatrix);
         const origin = vpTransformPoint(render, 0, rise);
         const scaleY = Math.hypot(render[2], render[3]) || 1;
@@ -3928,7 +4133,7 @@ async function extractPdfVectorInput(pdfDoc) {
         const widthEm = (typeof item.width === 'number' && item.width >= 40)
           ? item.width / 1000 : (VP_GLYPH_ADVANCES[cp] || 0.5);
         const advance = widthEm * size;
-        glyphs.push({ cp, x: origin[0], y: origin[1], advance, size });
+        glyphs.push({ cp, x: origin[0], y: origin[1], advance, size, fontName, glyphName, originalCode: item.originalCharCode });
         const advanceText = (widthEm * fontSize + charSpacing +
           (item.isSpace ? wordSpacing : 0)) * hScale / 100;
         textMatrix = vpComposeMatrix(textMatrix, [1,0,0,1,advanceText,0]);
@@ -3950,7 +4155,7 @@ async function extractPdfVectorInput(pdfDoc) {
         restoreState(stack.pop());
       } else if (fn === OPS.beginText) {
         textMatrix = [1,0,0,1,0,0]; textLineMatrix = [1,0,0,1,0,0];
-      } else if (fn === OPS.setFont) fontSize = args[1] || 0;
+      } else if (fn === OPS.setFont) { currentFontId = args[0]; fontSize = args[1] || 0; }
       else if (fn === OPS.setCharSpacing) charSpacing = args[0] || 0;
       else if (fn === OPS.setWordSpacing) wordSpacing = args[0] || 0;
       else if (fn === OPS.setHScale) hScale = args[0] || 100;
@@ -3970,26 +4175,26 @@ async function extractPdfVectorInput(pdfDoc) {
       else if (fn === OPS.constructPath) {
         const ops = args[0], coords = args[1];
         let k = 0, cur = null, subs = [], sub = null;
-        const add = (type, pts) => { if (!sub) { sub = []; subs.push(sub); } sub.push({ type, pts }); };
+        const add = (type, pts) => { if (!pts.every(vpValidPt)) return; if (!sub) { sub = []; subs.push(sub); } sub.push({ type, pts }); };
         ops.forEach(op => {
           if (op === OPS.moveTo) {
             const pt = vpTransformPoint(ctm, coords[k++], coords[k++]);
             sub = [{ type: 'M', pts: [pt] }]; subs.push(sub); cur = pt;
           } else if (op === OPS.lineTo) {
             const pt = vpTransformPoint(ctm, coords[k++], coords[k++]);
-            add('L', [cur, pt]); cur = pt;
+            if (vpValidPt(cur)) add('L', [cur, pt]); cur = pt;
           } else if (op === OPS.curveTo) {
-            const pts = [cur];
+            const pts = [vpValidPt(cur) ? cur : vpTransformPoint(ctm, coords[k], coords[k+1])];
             for (let j = 0; j < 3; j++) pts.push(vpTransformPoint(ctm, coords[k++], coords[k++]));
             add('C', pts); cur = pts[3];
           } else if (op === OPS.curveTo2) {
-            const pts = [cur, cur];
+            const firstPt = vpValidPt(cur) ? cur : vpTransformPoint(ctm, coords[k], coords[k+1]); const pts = [firstPt, firstPt];
             for (let j = 0; j < 2; j++) pts.push(vpTransformPoint(ctm, coords[k++], coords[k++]));
             add('C', pts); cur = pts[3];
           } else if (op === OPS.curveTo3) {
             const p1 = vpTransformPoint(ctm, coords[k++], coords[k++]);
             const p2 = vpTransformPoint(ctm, coords[k++], coords[k++]);
-            add('C', [cur, p1, p2, p2]); cur = p2;
+            add('C', [vpValidPt(cur) ? cur : p1, p1, p2, p2]); cur = p2;
           } else if (op === OPS.rectangle) {
             const x = coords[k++], y = coords[k++], w = coords[k++], h = coords[k++];
             const pts = [[x,y],[x+w,y],[x+w,y+h],[x,y+h],[x,y]]
@@ -3998,7 +4203,7 @@ async function extractPdfVectorInput(pdfDoc) {
             for (let j = 1; j < pts.length; j++) sub.push({ type: 'L', pts: [pts[j-1], pts[j]] });
             cur = pts[0];
           } else if (op === OPS.closePath) {
-            if (sub && sub.length) { const first = sub[0].pts[0]; add('L', [cur, first]); cur = first; }
+            if (sub && sub.length && sub[0].pts && vpValidPt(sub[0].pts[0]) && vpValidPt(cur)) { const first = sub[0].pts[0]; add('L', [cur, first]); cur = first; }
           }
         });
         pending = { subs, lineWidth: lineWidth * Math.hypot(ctm[0], ctm[1]) };
@@ -4017,17 +4222,18 @@ function cleanPdfFileTitle(fileName) {
 async function parsePdfVectorFile(file) {
   const pdfjs = await getPdfJs();
   const buf = await file.arrayBuffer();
+  const rawBytes = new Uint8Array(buf);
   const pdfDoc = await pdfjs.getDocument({
-    data: new Uint8Array(buf),
+    data: rawBytes.slice(),
     standardFontDataUrl: new URL('./pdfjs/standard_fonts/', location.href).href,
     isEvalSupported: false,
     isOffscreenCanvasSupported: false,
     useSystemFonts: false
   }).promise;
-  const input = await extractPdfVectorInput(pdfDoc);
+  const input = await extractPdfVectorInput(pdfDoc, rawBytes);
   const parsed = vpParseVectorPdf(input);
   return { ...parsed, pdfDoc, numPages: pdfDoc.numPages, sourceType: 'pdf',
-    analysisMethod: 'vector', parserVersion: 1, title: parsed.title || cleanPdfFileTitle(file.name) };
+    analysisMethod: 'vector', parserVersion: 2, title: parsed.title || cleanPdfFileTitle(file.name) };
 }
 
 function medianOf(vals) { const a=[...vals].sort((x,y)=>x-y); return a.length ? a[Math.floor(a.length/2)] : 60; }
@@ -5097,7 +5303,7 @@ async function handleUploadedFile(file) {
       applyParsedMusicXml(parsed, file.name);
       persistLibrary();
     } catch (err) {
-      restorePrev('File MusicXML non valido: ' + (err?.message || 'XML illeggibile') + '. Nessun brano creato.');
+      console.warn('MusicXML import', err); restorePrev('Questo MusicXML non è leggibile o è incompleto. Nessun brano creato.');
     }
     return;
   }
@@ -5110,7 +5316,7 @@ async function handleUploadedFile(file) {
       loadFromMidiArrayBuffer(buf, file.name, check);
       persistLibrary();
     } catch (err) {
-      restorePrev('Errore nella lettura del file MIDI: ' + (err?.message || 'formato non valido'));
+      console.warn('MIDI import', err); restorePrev('Questo MIDI non è leggibile o è incompleto. Nessun brano creato.');
     }
     return;
   }
@@ -5132,7 +5338,7 @@ async function handleUploadedFile(file) {
         : `Non riesco a leggere questo PDF con certezza (${(q.problems || []).join(', ') || 'simboli non riconosciuti'}). Non lo salvo come trascrizione corretta: prova un altro PDF vettoriale, un MIDI o un MusicXML.`);
       return;
     } catch (err) {
-      restorePrev('Impossibile leggere il PDF nel browser: ' + (err?.message || 'errore sconosciuto') + '. Nessun brano creato.');
+      console.warn('PDF import', err); restorePrev('Non riesco a leggere questo PDF con certezza. Non lo salvo come trascrizione corretta: prova un altro PDF vettoriale, un MIDI o un MusicXML. Nessun brano creato.');
     }
   }
 }
@@ -5194,7 +5400,7 @@ async function reverifyCurrentScore(file) {
   try {
     parsed = await parseReverifyFile(file);
   } catch (err) {
-    omrStatusText.textContent = 'Riverifica non riuscita: ' + (err?.message || 'file illeggibile') + '. Il brano attuale non è stato toccato.';
+    console.warn('Riverifica', err); omrStatusText.textContent = 'Riverifica non riuscita: ' + vpUserFileError(err) + '. Il brano attuale non è stato toccato.';
     return;
   }
   if (!parsed.notes || !parsed.notes.length) {
@@ -7598,7 +7804,7 @@ async function startStudyPlayback() {
 
 document.getElementById('playScoreSeqBtn').addEventListener('click', toggleStudyPlayback);
 /* Solo lettura, per verifiche automatiche. */
-window.__pianoDebug={scoreTpqn,studyNoteDurationsSec,getFilteredStudyEvents,effectiveBpmAt,swingBeatPosition,swingBeatDelta,parsePdfVectorFile,extractPdfVectorInput,getPdfJs,omrQualityOf,getState:()=>currentScoreState,getLibrary:()=>savedLibrary,
+window.__pianoDebug={scoreTpqn,studyNoteDurationsSec,getFilteredStudyEvents,effectiveBpmAt,swingBeatPosition,swingBeatDelta,parsePdfVectorFile,extractPdfVectorInput,vpParseVectorPdf,getPdfJs,omrQualityOf,getState:()=>currentScoreState,getLibrary:()=>savedLibrary,
   audioLevels:()=>({master:0.78,ceiling:0.89,limiterThreshold:-3,sampleVolume:76,baseVelocity:86,fallbackGain:0.18,metronomeAccent:0.22,metronome:0.15,chordScale:n=>1/Math.sqrt(n)}),saveState:()=>({dirty:pianoSaveDirty,localSaved:pianoLocalSaved,status:document.getElementById('pianoSaveStatus')?.textContent||'',library:savedLibrary.map(r=>r.id)}),audioState:()=>({ctx:sharedAudioCtx?sharedAudioCtx.state:null,mode:audioMode,buffers:pianoSampleBuffers,expected:pianoSampleExpected,warm:pianoWarmState,triggers:pianoSoundTriggers,lastSource:pianoLastSoundSource,voicesList:[...activeVoiceByMidi.keys()],session:navigator.audioSession?navigator.audioSession.type:null,
     media:navigator.mediaSession?navigator.mediaSession.playbackState:null,state:studyPlaybackState,index:studyIndex,voices:activeVoices.size,
     gate:masterGateGain?masterGateGain.gain.value:null,gateTarget:audioGateTarget,sessionSwitches:audioSessionSwitches,
