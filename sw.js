@@ -1,7 +1,7 @@
 /* Taccuino - cache offline della pagina, dei moduli Firebase e delle
    risorse essenziali. v37 offline + v36 push: shell servita subito
    dalla cache e aggiornata in background. */
-const CACHE_NAME = "taccuino-offline-shell-v124";
+const CACHE_NAME = "taccuino-offline-shell-v125";
 const APP_SHELL = new URL("./index.html", self.registration.scope).href;
 const PIANO_PAGE = new URL("./piano.html", self.registration.scope).href;
 const SCOPE_PATH = new URL(self.registration.scope).pathname;
@@ -40,7 +40,7 @@ const PDF_STANDARD_FONT_B64_URLS = PDF_STANDARD_FONT_NAMES.map((name) =>
 const ESSENTIAL_ASSETS = [
   APP_SHELL,
   new URL("./icon-192.PNG?v=2", self.registration.scope).href,
-  new URL("./icon-512.PNG?v=2", self.registration.scope).href,
+  new URL("./icon-180.PNG.b64", self.registration.scope).href,
   new URL("./body-female.b64", self.registration.scope).href,
   new URL("./body-male.b64", self.registration.scope).href,
   new URL("./muscles-figures.js", self.registration.scope).href,
@@ -497,6 +497,97 @@ async function focusLiveResponse() {
   });
 }
 
+
+/* v125: su iPhone lo stream AAC progressivo non partiva e il
+   ripiego silenzioso finito da 30 s ridisegnava linea/rimanente.
+   Apple riceve quindi HLS live nativo generato dal service worker:
+   playlist senza ENDLIST, finestra scorrevole di circa 6 s (sotto
+   la soglia DVR), segmenti AAC packed-audio da circa 2 s. I frame
+   sono gli stessi pioggia/silenzio vero; il toggle cambia i segmenti
+   successivi senza cambiare sorgente. Offline: pioggia precachata. */
+const FOCUS_HLS_FRAMES_PER_SEGMENT = 86;
+const FOCUS_HLS_SEGMENT_SECONDS =
+  FOCUS_HLS_FRAMES_PER_SEGMENT * 1024 / 44100;
+const FOCUS_HLS_WINDOW_SEGMENTS = 3;
+function focusHlsCurrentSequence(now = Date.now()) {
+  return Math.floor(now / (FOCUS_HLS_SEGMENT_SECONDS * 1000));
+}
+function focusHlsPlaylistResponse() {
+  const current = focusHlsCurrentSequence();
+  const first = current - FOCUS_HLS_WINDOW_SEGMENTS + 1;
+  const lines = [
+    "#EXTM3U",
+    "#EXT-X-VERSION:3",
+    "#EXT-X-TARGETDURATION:2",
+    `#EXT-X-MEDIA-SEQUENCE:${first}`,
+    "#EXT-X-START:TIME-OFFSET=-2.0,PRECISE=YES"
+  ];
+  for (let seq = first; seq <= current; seq += 1) {
+    lines.push(`#EXTINF:${FOCUS_HLS_SEGMENT_SECONDS.toFixed(3)},`);
+    lines.push(`focus-live/segment-${seq}.aac`);
+  }
+  return new Response(lines.join("\n") + "\n", {
+    status: 200,
+    headers: {
+      "Content-Type": "application/vnd.apple.mpegurl",
+      "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff"
+    }
+  });
+}
+async function focusHlsSegmentResponse(sequence) {
+  const frames = await loadFocusRainFrames();
+  const batch = [];
+  let total = 0;
+  for (let i = 0; i < FOCUS_HLS_FRAMES_PER_SEGMENT; i += 1) {
+    const absolute = sequence * FOCUS_HLS_FRAMES_PER_SEGMENT + i;
+    const frame = focusLiveSilent
+      ? FOCUS_SILENT_FRAME
+      : frames[((absolute % frames.length) + frames.length) % frames.length];
+    batch.push(frame);
+    total += frame.length;
+  }
+  const bytes = new Uint8Array(total);
+  let at = 0;
+  for (const frame of batch) {
+    bytes.set(frame, at);
+    at += frame.length;
+  }
+  return new Response(bytes, {
+    status: 200,
+    headers: {
+      "Content-Type": "audio/aac",
+      "Content-Length": String(bytes.length),
+      "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff"
+    }
+  });
+}
+async function focusArtwork180Response() {
+  const cache = await caches.open(CACHE_NAME);
+  const b64Url = new URL("./icon-180.PNG.b64", self.registration.scope).href;
+  let encoded = await cache.match(b64Url);
+  if (!encoded) {
+    encoded = await fetch(b64Url, { cache: "reload" });
+    if (!encoded.ok) return encoded;
+    try { await cache.put(b64Url, encoded.clone()); } catch (_) {}
+  }
+  const text = (await encoded.text()).replace(/\s+/g, "");
+  const binary = atob(text);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return new Response(bytes, {
+    status: 200,
+    headers: {
+      "Content-Type": "image/png",
+      "Content-Length": String(bytes.length),
+      "Cache-Control": "public, max-age=31536000, immutable"
+    }
+  });
+}
+
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   if (request.method !== "GET") return;
@@ -504,6 +595,25 @@ self.addEventListener("fetch", (event) => {
      partire: Respiro/Focus restano usabili con fondo e testi (degrado
      elegante lato app), senza precache pesante degli mp4. */
   const url = new URL(request.url);
+  if (url.origin === self.location.origin
+      && url.pathname.endsWith("/icon-180.PNG")) {
+    event.respondWith(focusArtwork180Response().catch(() =>
+      new Response("", { status: 503 })));
+    return;
+  }
+  if (url.origin === self.location.origin
+      && url.pathname.endsWith("/focus-live.m3u8")) {
+    event.respondWith(Promise.resolve(focusHlsPlaylistResponse()));
+    return;
+  }
+  const focusSegment = url.origin === self.location.origin
+    ? url.pathname.match(/\/focus-live\/segment-(\d+)\.aac$/)
+    : null;
+  if (focusSegment) {
+    event.respondWith(focusHlsSegmentResponse(Number(focusSegment[1]))
+      .catch(() => new Response("", { status: 503 })));
+    return;
+  }
   if (url.origin === self.location.origin
       && url.pathname.endsWith("/focus-live.aac")) {
     event.respondWith(focusLiveResponse().catch(() =>
