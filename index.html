@@ -8969,12 +8969,16 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
     let focusMediaActionChain = Promise.resolve();
     let focusMediaVolumeTimer = null;
     let focusMediaMetadataKey = "";
+    let focusMediaMetadataMinute = -1;
+    let focusMediaPositionKey = "";
+    let focusMediaArtworkPreload = null;
     let focusMediaSourceMode = ""; // "hls" | "rain" | "silent"
     let focusMediaHlsRetries = 0;
     let focusMediaHlsWatchdog = null;
     let focusMediaLiveFailed = false;
     let focusMediaSilentUrl = "";
     let focusMediaLiveTimer = null;
+    let focusMediaClearTimer = null;
     let pianoAudioPlaying = false;
     let wakeLockSentinel = null;
     let calmWakeLockSentinel = null;
@@ -16162,6 +16166,9 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
 
     function syncRainVideoPlayback(isPaused = false) {
       if (!focusRainVideo) return;
+      if (focusFullscreenOpen && !focusRainVideo.getAttribute("src")) {
+        focusRainVideo.setAttribute("src", "pioggia-focus.mp4");
+      }
       /* Il video e' solo il fondo: l'audio vive nella traccia dedicata,
          cosi' continua anche fuori dallo schermo intero / dall'app. */
       focusRainVideo.muted = true;
@@ -16172,7 +16179,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       }
     }
 
-    /* v124: scheda lettore di sistema per Focus (schermata di blocco,
+    /* v126: scheda lettore di sistema per Focus (schermata di blocco,
        Centro di Controllo, notifiche media Android, pannello PC).
        ❚❚/▶ = pausa/riprendi il cronometro, ⏭ (e stop di sistema) =
        termina e salva. Forma e pulsanti li decide il dispositivo:
@@ -16182,7 +16189,9 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
        generato dal service worker (playlist senza fine, finestra
        corta); lo stream AAC progressivo v124 su iPhone non partiva
        e il ripiego finito da 30 s ridisegnava lo scrubber. Altrove
-       posizione Media Session azzerata e tempo nel titolo.
+       posizione Media Session live Infinity e tempo nel titolo
+       aggiornato senza ricreare metadata/artwork ogni secondo
+       (v126: icona a intermittenza su iPhone).
        Audio spento = frame silenziosi veri, mai volume quasi zero:
        iOS ignora HTMLMediaElement.volume e la pioggia si sentiva. */
     function focusMediaSupported() {
@@ -16252,11 +16261,30 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
     function setFocusMediaAction(action, handler) {
       try { navigator.mediaSession.setActionHandler(action, handler); } catch (_) {}
     }
-    function clearFocusMediaSession() {
-      if (!focusMediaOwner && !focusMediaSourceMode) return;
+    function resetFocusMediaMetadataTracking() {
+      focusMediaMetadataKey = "";
+      focusMediaMetadataMinute = -1;
+      focusMediaPositionKey = "";
+    }
+    /* Stacca davvero un elemento media: in pausa ma con src, iOS
+       puo' continuare a mostrarlo in Now Playing come scheda
+       generica "Il Nostro Taccuino" con Play e --:--. */
+    function detachFocusMediaElement(el) {
+      if (!el) return;
+      try { el.pause(); } catch (_) {}
+      try { el.muted = true; } catch (_) {}
+      try { el.removeAttribute("src"); } catch (_) {}
+      try {
+        Array.from(el.querySelectorAll("source"))
+          .forEach((node) => node.remove());
+      } catch (_) {}
+      try { el.load(); } catch (_) {}
+    }
+    function clearFocusMediaSession(force = false) {
+      if (!force && !focusMediaOwner && !focusMediaSourceMode) return;
       focusMediaOwner = false;
       focusMediaInterrupted = false;
-      focusMediaMetadataKey = "";
+      resetFocusMediaMetadataTracking();
       if (focusMediaVolumeTimer) {
         clearInterval(focusMediaVolumeTimer);
         focusMediaVolumeTimer = null;
@@ -16270,15 +16298,15 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         focusMediaHlsWatchdog = null;
       }
       focusMediaHlsRetries = 0;
-      try { focusMediaAudio?.pause(); } catch (_) {}
-      /* Chiudi davvero lo stream live: niente scheda fantasma e la
-         prossima sessione riparte pulita. */
-      if (focusMediaSourceMode === "hls" && focusMediaAudio) {
-        try {
-          focusMediaAudio.removeAttribute("src");
-          focusMediaAudio.load();
-        } catch (_) {}
-      }
+      /* Termina/logout: stacca SEMPRE la traccia (HLS, pioggia o
+         silenzio), non solo HLS. Un elemento in pausa con src
+         restava in schermata blocco come "Il Nostro Taccuino"
+         con Play, frecce grigie e --:--. Anche il video pioggia
+         viene staccato se Focus intero e' chiuso; la sorgente si
+         ripristina alla prossima apertura. In pausa invece la
+         scheda resta viva per Riprendi: qui non si passa. */
+      detachFocusMediaElement(focusMediaAudio);
+      if (!focusFullscreenOpen) detachFocusMediaElement(focusRainVideo);
       focusMediaSourceMode = "";
       try {
         if (navigator.mediaSession) {
@@ -16296,6 +16324,35 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       try {
         if (navigator.audioSession) navigator.audioSession.type = "auto";
       } catch (_) {}
+      /* iOS puo' ricreare la scheda generica elaborando in ritardo
+         la pausa dell'elemento: una seconda pulizia breve, solo se
+         Focus e' ancora chiuso e Piano non sta suonando. */
+      if (focusMediaClearTimer) clearTimeout(focusMediaClearTimer);
+      focusMediaClearTimer = setTimeout(() => {
+        focusMediaClearTimer = null;
+        if (pianoAudioPlaying || focusMediaOwner) return;
+        const ownData = currentUser
+          ? (studyData[currentUser] || createEmptyStudyPerson()) : null;
+        if (ownData && hasActiveFocusSession(ownData)) return;
+        detachFocusMediaElement(focusMediaAudio);
+        if (!focusFullscreenOpen) detachFocusMediaElement(focusRainVideo);
+        try {
+          if (navigator.mediaSession) {
+            navigator.mediaSession.metadata = null;
+            navigator.mediaSession.playbackState = "none";
+            ["play", "pause", "stop", "nexttrack", "previoustrack",
+             "seekbackward", "seekforward", "seekto"].forEach((action) => {
+              setFocusMediaAction(action, null);
+            });
+            if (typeof navigator.mediaSession.setPositionState === "function") {
+              try { navigator.mediaSession.setPositionState(); } catch (_) {}
+            }
+          }
+        } catch (_) {}
+        try {
+          if (navigator.audioSession) navigator.audioSession.type = "auto";
+        } catch (_) {}
+      }, 350);
     }
     function rampFocusMediaVolume(target) {
       if (!focusMediaAudio) return;
@@ -16327,7 +16384,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         if (!currentUser) return;
         const ownData = studyData[currentUser] || createEmptyStudyPerson();
         if (!hasActiveFocusSession(ownData)) {
-          clearFocusMediaSession();
+          clearFocusMediaSession(!pianoAudioPlaying);
           return;
         }
         const isPaused = Boolean(ownData.focusIsPaused && !ownData.focusStartedAt);
@@ -16355,13 +16412,13 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       if (focusMediaSourceMode !== "hls") return;
       focusMediaLiveFailed = true;
       focusMediaSourceMode = "";
-      focusMediaMetadataKey = "";
+      resetFocusMediaMetadataTracking();
       syncFocusMediaSession(true);
     }
     function reconnectFocusHls() {
       if (focusMediaSourceMode !== "hls" || !focusMediaAudio) return;
       focusMediaSourceMode = "";
-      focusMediaMetadataKey = "";
+      resetFocusMediaMetadataTracking();
       syncFocusMediaSession(true);
     }
     function playFocusMediaAudio() {
@@ -16427,18 +16484,24 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
     }
     function syncFocusMediaSession(forcePlay = false) {
       if (!currentUser) {
-        clearFocusMediaSession();
+        clearFocusMediaSession(true);
         return;
       }
       const ownData = studyData[currentUser] || createEmptyStudyPerson();
       const active = hasActiveFocusSession(ownData);
       if (!active || pianoAudioPlaying) {
         /* Piano che suona vince: niente traccia Focus che gli ruba
-           la scheda; al suo stop/pausa Focus si ripristina. */
-        clearFocusMediaSession();
+           la scheda; al suo stop/pausa Focus si ripristina. Se Focus
+           e' terminato e Piano non suona, pulizia forzata anche se
+           owner era gia' azzerato: niente scheda generica residua. */
+        clearFocusMediaSession(!pianoAudioPlaying);
         return;
       }
       if (!focusMediaAudio) return;
+      if (focusMediaClearTimer) {
+        clearTimeout(focusMediaClearTimer);
+        focusMediaClearTimer = null;
+      }
       const isPaused = Boolean(ownData.focusIsPaused && !ownData.focusStartedAt);
       focusMediaOwner = true;
       const sourceChanged = ensureFocusMediaSource();
@@ -16448,44 +16511,78 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         try { focusMediaAudio.volume = 0; } catch (_) {}
       }
       if (focusMediaSupported()) {
-        /* Tempo trascorso sempre nel titolo: Focus non ha un massimo,
-           quindi nessuna posizione/durata da mostrare come linea. */
-        const elapsedLabel = formatDurationMs(getFocusSessionElapsedMs(ownData));
-        const metadataKey = `${currentUser}|${getDisplayName(currentUser)}|${elapsedLabel}`;
-        if (metadataKey !== focusMediaMetadataKey) {
-          focusMediaMetadataKey = metadataKey;
+        /* v126: niente metadata nuovo ogni secondo. Su iPhone la
+           sostituzione per aggiornare i secondi nel titolo faceva
+           ricaricare l'artwork a intermittenza. L'oggetto metadata
+           resta stabile (stesso artwork/URL, precaricato una volta):
+           i secondi aggiornano solo il titolo dello stesso oggetto;
+           una sostituzione completa avviene solo a identita'/sorgente
+           cambiata o al cambio minuto, come garanzia per i browser
+           che ignorano la mutazione del titolo. PositionState live
+           Infinity + playbackRate lascia avanzare il tempo al sistema
+           senza massimo/linea; si aggiorna a stato/minuto, non al
+           secondo. */
+        const elapsedMs = getFocusSessionElapsedMs(ownData);
+        const elapsedLabel = formatDurationMs(elapsedMs);
+        const elapsedMinute = Math.floor(Math.max(0, elapsedMs) / 60000);
+        const metadataTitle =
+          `Focus · ${getDisplayName(currentUser)} · ${elapsedLabel}`;
+        const metadataKey =
+          `${currentUser}|${getDisplayName(currentUser)}|${focusMediaSourceMode}`;
+        const existingMetadata = navigator.mediaSession.metadata;
+        const replaceMetadata = metadataKey !== focusMediaMetadataKey
+          || !existingMetadata
+          || elapsedMinute !== focusMediaMetadataMinute;
+        if (replaceMetadata) {
+          const artwork180 =
+            new URL("icon-180.PNG?v=125", location.href).href;
+          if (!focusMediaArtworkPreload) {
+            try {
+              focusMediaArtworkPreload = new Image();
+              focusMediaArtworkPreload.src = artwork180;
+            } catch (_) {}
+          }
           try {
             navigator.mediaSession.metadata = new MediaMetadata({
-              title: `Focus · ${getDisplayName(currentUser)} · ${elapsedLabel}`,
+              title: metadataTitle,
               artist: "Sessione di studio",
               album: "Vent'anni",
               /* Artwork piccolo per primo (180x180, servito dal SW
                  dal file .b64 pubblicato) e poi icon-192 esistente
                  con misura reale 1254x1254. Mai file inesistenti:
-                 icon-512 live era 404 e iPhone mostrava il vuoto. */
+                 icon-512 live era 404 e iPhone mostrava il vuoto.
+                 URL invariati tra una sostituzione e l'altra, cosi'
+                 restano in cache e non lampeggiano. */
               artwork: [
-                { src: new URL("icon-180.PNG?v=125", location.href).href,
-                  sizes: "180x180", type: "image/png" },
+                { src: artwork180, sizes: "180x180", type: "image/png" },
                 { src: new URL("icon-192.PNG?v=2", location.href).href,
                   sizes: "1254x1254", type: "image/png" }
               ]
             });
-          } catch (_) { focusMediaMetadataKey = ""; }
+            focusMediaMetadataKey = metadataKey;
+            focusMediaMetadataMinute = elapsedMinute;
+          } catch (_) { resetFocusMediaMetadataTracking(); }
           installFocusMediaHandlers();
-          if (typeof navigator.mediaSession.setPositionState === "function") {
-            /* Live senza massimo dove il browser lo accetta; se
-               Safari lo rifiuta, posizione azzerata: mai una durata
-               finita inventata che ridisegni linea/rimanente. */
-            try {
-              navigator.mediaSession.setPositionState({
-                duration: Infinity,
-                position: Math.max(0,
-                  getFocusSessionElapsedMs(ownData) / 1000),
-                playbackRate: 1
-              });
-            } catch (_) {
-              try { navigator.mediaSession.setPositionState(); } catch (_) {}
-            }
+        } else if (existingMetadata.title !== metadataTitle) {
+          try { existingMetadata.title = metadataTitle; } catch (_) {}
+        }
+        const positionKey =
+          `${metadataKey}|${isPaused ? "paused" : "playing"}|${elapsedMinute}`;
+        if ((replaceMetadata || positionKey !== focusMediaPositionKey)
+            && typeof navigator.mediaSession.setPositionState === "function") {
+          focusMediaPositionKey = positionKey;
+          /* Live senza massimo dove il browser lo accetta; se Safari
+             lo rifiuta, posizione azzerata: mai una durata finita
+             inventata che ridisegni linea/rimanente. In pausa rate 0:
+             il tempo sistema resta fermo sull'elapsed salvato. */
+          try {
+            navigator.mediaSession.setPositionState({
+              duration: Infinity,
+              position: Math.max(0, elapsedMs / 1000),
+              playbackRate: isPaused ? 0 : 1
+            });
+          } catch (_) {
+            try { navigator.mediaSession.setPositionState(); } catch (_) {}
           }
         }
       }
@@ -16735,7 +16832,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
 
     function stopListeners() {
       stopFocusTicker();
-      clearFocusMediaSession();
+      clearFocusMediaSession(true);
       closeFocusFullscreen();
       closeCelebrationOverlay();
       destroyVisitedMap();
@@ -17047,7 +17144,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
                traccia, il tempo si riallinea dai timestamp. */
             syncFocusMediaSession(!isPaused);
           } else {
-            clearFocusMediaSession();
+            clearFocusMediaSession(!pianoAudioPlaying);
           }
         }
         if (calmFullscreen && !calmFullscreen.classList.contains("hidden")) {
