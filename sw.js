@@ -1,7 +1,7 @@
 /* Taccuino - cache offline della pagina, dei moduli Firebase e delle
    risorse essenziali. v37 offline + v36 push: shell servita subito
    dalla cache e aggiornata in background. */
-const CACHE_NAME = "taccuino-offline-shell-v126";
+const CACHE_NAME = "taccuino-offline-shell-v127";
 const APP_SHELL = new URL("./index.html", self.registration.scope).href;
 const PIANO_PAGE = new URL("./piano.html", self.registration.scope).href;
 const SCOPE_PATH = new URL(self.registration.scope).pathname;
@@ -315,6 +315,10 @@ function isCacheableAsset(url) {
    postMessage e cambia contenuto senza cambiare sorgente, cosi'
    scheda blocco, cronometro e pulsanti non si perdono. */
 let focusLiveSilent = true;
+/* v127: dopo Termina il client disattiva HLS; eventuali poll iOS
+   residui su playlist/segmenti ricevono 410 invece di tenere viva
+   la sessione. Una nuova sessione Focus lo riattiva via messaggio. */
+let focusLiveActive = true;
 let focusRainFramesPromise = null;
 const FOCUS_SILENT_FRAME = new Uint8Array([
   0xff, 0xf1, 0x50, 0x80, 0x01, 0xbf, 0xfc, 0x21,
@@ -324,6 +328,9 @@ self.addEventListener("message", (event) => {
   const data = event.data || {};
   if (data.type === "taccuino-focus-live-audio") {
     focusLiveSilent = Boolean(data.silent);
+    if (typeof data.active === "boolean") {
+      focusLiveActive = data.active;
+    }
   }
 });
 function focusBoxChildren(view, start, end) {
@@ -603,21 +610,30 @@ self.addEventListener("fetch", (event) => {
   }
   if (url.origin === self.location.origin
       && url.pathname.endsWith("/focus-live.m3u8")) {
-    event.respondWith(Promise.resolve(focusHlsPlaylistResponse()));
+    event.respondWith(Promise.resolve(focusLiveActive
+      ? focusHlsPlaylistResponse()
+      : new Response("", { status: 410, headers: { "Cache-Control": "no-store" } })));
     return;
   }
   const focusSegment = url.origin === self.location.origin
     ? url.pathname.match(/\/focus-live\/segment-(\d+)\.aac$/)
     : null;
   if (focusSegment) {
-    event.respondWith(focusHlsSegmentResponse(Number(focusSegment[1]))
-      .catch(() => new Response("", { status: 503 })));
+    event.respondWith(focusLiveActive
+      ? focusHlsSegmentResponse(Number(focusSegment[1]))
+          .catch(() => new Response("", { status: 503 }))
+      : Promise.resolve(new Response("", {
+          status: 410, headers: { "Cache-Control": "no-store" }
+        })));
     return;
   }
   if (url.origin === self.location.origin
       && url.pathname.endsWith("/focus-live.aac")) {
-    event.respondWith(focusLiveResponse().catch(() =>
-      new Response("", { status: 503 })));
+    event.respondWith(focusLiveActive
+      ? focusLiveResponse().catch(() => new Response("", { status: 503 }))
+      : Promise.resolve(new Response("", {
+          status: 410, headers: { "Cache-Control": "no-store" }
+        })));
     return;
   }
   /* Il loop Focus va servito intero dalla cache anche alle richieste

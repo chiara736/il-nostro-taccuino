@@ -8308,6 +8308,27 @@ window.addEventListener('message', (e) => {
     try { closeStaffFullscreen(); } catch (_) {}
     try { stopStudyPlayback(); } catch (_) {} return;
   }
+  if (d.type === 'taccuino-piano-release-media') {
+    /* v127: Focus terminato e Piano non sta suonando. Rilascia
+       metadata/handler, audioSession e AudioContext sospeso, cosi'
+       l'iframe Piano non tiene vivo Now Playing iOS come scheda
+       generica. Se Piano suona, non toccare nulla. Al prossimo
+       tocco/Play ensureAudioCtxSync riattiva tutto. */
+    let playing = false;
+    try { playing = studyPlaybackState === 'playing'; } catch (_) {}
+    if (!playing && activeVoices.size === 0) {
+      try { stopAllSounds(0.08); } catch (_) {}
+      try { releaseAudioSession(); } catch (_) {}
+      try { clearMediaSession(); } catch (_) {}
+      try { setAudioSessionType('ambient'); } catch (_) {}
+      try { setAudioSessionType('auto'); } catch (_) {}
+      if (sharedAudioCtx && sharedAudioCtx.state === 'running') {
+        audioContextSuspends++;
+        try { sharedAudioCtx.suspend().catch(() => {}); } catch (_) {}
+      }
+    }
+    return;
+  }
   if (d.type === 'taccuino-piano-save-state' && d.user === window.__pianoUser) {
     if (d.state === 'saved') setPianoSaveStatus('saved', 'Salvato');
     else if (d.state === 'offline' || d.state === 'queued') {
