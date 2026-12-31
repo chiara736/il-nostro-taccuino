@@ -984,6 +984,23 @@ html[data-theme="light"] .staff-fullscreen{background:#1e4634}
 .staff-fs-controls button:active{background:#35684d}
 .staff-fs-controls #staffFsPlayBtn{background:#c97b5a;color:#fffaf1;min-width:138px}
 .staff-fs-controls #staffFsPlayBtn:active{background:#b96f4e}
+/* v122 frecce pagina in intero: piccole, ai lati del riquadro
+   bianco, area tocco 44px ma cerchio visivo discreto. Saltano
+   di una finestra visibile; Prec/Succ restano nota per nota. */
+.staff-fs-page-btn{position:absolute;top:50%;z-index:5;width:44px;height:44px;margin-top:-22px;border-radius:50%;border:1px solid rgba(253,246,234,.55);background:rgba(23,53,40,.88);color:#fdf6ea;display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;box-shadow:0 4px 14px rgba(10,30,20,.28);-webkit-tap-highlight-color:transparent}
+.staff-fs-page-btn svg{width:17px;height:17px;flex:0 0 auto}
+.staff-fs-page-btn:active{background:#2c5a41}
+.staff-fs-page-btn:focus-visible{outline:2px solid #e0a37e;outline-offset:2px}
+.staff-fs-page-btn:disabled{opacity:.26;cursor:default;box-shadow:none}
+.staff-fs-page-prev{left:2px}
+.staff-fs-page-next{right:2px}
+/* Ruotato a mano: il pentagramma scorre dall'alto in basso,
+   quindi anche le frecce pagina stanno sopra/sotto e puntano
+   nella direzione di lettura. */
+.staff-fullscreen.staff-fs-rotated .staff-fs-page-btn{left:50%;right:auto;margin-top:0;margin-left:-22px}
+.staff-fullscreen.staff-fs-rotated .staff-fs-page-prev{top:2px}
+.staff-fullscreen.staff-fs-rotated .staff-fs-page-next{top:auto;bottom:2px}
+.staff-fullscreen.staff-fs-rotated .staff-fs-page-btn svg{transform:rotate(90deg)}
 body.staff-fullscreen-open{overflow:hidden!important;overscroll-behavior:none}
 body.staff-fullscreen-open .app{overflow:hidden!important}
 @media (orientation:landscape) and (max-height:520px){
@@ -1480,7 +1497,10 @@ html[data-theme="light"] .pdf-preview-status{color:#e8dcc8}
     <button class="staff-fs-rotate" id="staffFsRotateBtn" type="button" aria-label="Ruota il pentagramma" title="Ruota">↻</button>
     <button class="staff-fs-close" id="staffFsCloseBtn" type="button" aria-label="Chiudi schermo intero e torna a Impara" title="Torna a Impara">✕</button>
   </div>
-  <div class="staff-fs-slot" id="staffFsSlot"></div>
+  <div class="staff-fs-slot" id="staffFsSlot">
+    <button class="staff-fs-page-btn staff-fs-page-prev" id="staffFsPagePrevBtn" type="button" aria-label="Pagina precedente" title="Pagina precedente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button>
+    <button class="staff-fs-page-btn staff-fs-page-next" id="staffFsPageNextBtn" type="button" aria-label="Pagina successiva" title="Pagina successiva"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg></button>
+  </div>
   <div class="staff-fs-controls">
     <button id="staffFsPrevBtn" type="button">‹ Prec.</button>
     <button id="staffFsPlayBtn" type="button" aria-pressed="false">▶ Suona</button>
@@ -2491,8 +2511,21 @@ let selectedMidis = [60];
 
 function staffFullscreenLayout() {
   const open = document.body.classList.contains('staff-fullscreen-open');
-  const landscape = window.innerWidth > window.innerHeight;
-  return { open, landscape, portrait: open && !landscape };
+  const rotated = open && !!document.getElementById('staffFullscreen')?.classList.contains('staff-fs-rotated');
+  /* Rotazione manuale ↻ in portrait: il riquadro si vede largo
+     come in landscape, quindi anche la finestra di note e' da
+     landscape. Senza ↻ vale l'orientamento vero del telefono. */
+  const landscape = (window.innerWidth > window.innerHeight) !== rotated;
+  return { open, rotated, landscape, portrait: open && !landscape };
+}
+/* Una "pagina" Impara = la finestra di eventi realmente
+   visibile nel riquadro: stessa misura per disegno e frecce
+   pagina, cosi' il salto coincide con cio' che si vede. */
+function studyWindowSize(hasBothHands) {
+  const fs = staffFullscreenLayout();
+  if (isFocusMode) return 7;
+  if (fs.open) return fs.landscape ? 16 : (hasBothHands ? 10 : 9);
+  return hasBothHands ? 11 : 12;
 }
 function renderInteractiveStaff() {
   const filteredEvents = getFilteredStudyEvents();
@@ -2511,7 +2544,7 @@ function renderInteractiveStaff() {
     const W = fs.portrait ? 560 : 760;
     interactiveStaffSvg.setAttribute('viewBox', `0 0 ${W} 340`);
     document.getElementById('learnStaffStage')?.style.setProperty('--staff-ratio', String(W / 340));
-    const windowSize = isFocusMode ? 7 : (fs.open ? (fs.landscape ? 16 : 10) : 11);
+    const windowSize = studyWindowSize(true);
     const start = Math.floor(Math.max(0, studyIndex) / windowSize) * windowSize; /* inquadratura fissa: pagina cambia solo al confine */
     const slice = filteredEvents.slice(start, start + windowSize);
     const sliceNotesForClef = slice.flatMap(ev => ev.notes);
@@ -2643,7 +2676,7 @@ function renderInteractiveStaff() {
 
   let columns = [];
   if (useScoreMode) {
-    const windowSize = isFocusMode ? 7 : (fs.open ? (fs.landscape ? 16 : 9) : 12);
+    const windowSize = studyWindowSize(false);
     const start = Math.floor(Math.max(0, studyIndex) / windowSize) * windowSize; /* inquadratura fissa: pagina cambia solo al confine */
     const slice = filteredEvents.slice(start, start + windowSize);
     columns = slice.map((ev, localIdx) => {
@@ -7794,6 +7827,9 @@ async function startStudyPlayback() {
     scheduleMetronomeClicks(beatPos, beatPos + beats, measurePos, beatsPerMeasure, bpm);
     activateStudyNote(studyIndex, { audition: true });
     studyIndex += 1;
+    /* Frecce pagina allineate alla nota appena suonata: durante
+       activate studyIndex non era ancora avanzato. */
+    try { updateStaffPageArrows(); } catch (_) {}
     studyStepDeadline = Date.now() + stepMs;
     studyPlaybackTimer = setTimeout(scheduleStep, stepMs);
   };
@@ -7805,7 +7841,7 @@ async function startStudyPlayback() {
 document.getElementById('playScoreSeqBtn').addEventListener('click', toggleStudyPlayback);
 /* Solo lettura, per verifiche automatiche. */
 window.__pianoDebug={scoreTpqn,studyNoteDurationsSec,getFilteredStudyEvents,effectiveBpmAt,swingBeatPosition,swingBeatDelta,parsePdfVectorFile,extractPdfVectorInput,vpParseVectorPdf,getPdfJs,omrQualityOf,getState:()=>currentScoreState,getLibrary:()=>savedLibrary,
-  audioLevels:()=>({master:0.78,ceiling:0.89,limiterThreshold:-3,sampleVolume:76,baseVelocity:86,fallbackGain:0.18,metronomeAccent:0.22,metronome:0.15,chordScale:n=>1/Math.sqrt(n)}),saveState:()=>({dirty:pianoSaveDirty,localSaved:pianoLocalSaved,status:document.getElementById('pianoSaveStatus')?.textContent||'',library:savedLibrary.map(r=>r.id)}),audioState:()=>({ctx:sharedAudioCtx?sharedAudioCtx.state:null,mode:audioMode,buffers:pianoSampleBuffers,expected:pianoSampleExpected,warm:pianoWarmState,triggers:pianoSoundTriggers,lastSource:pianoLastSoundSource,voicesList:[...activeVoiceByMidi.keys()],session:navigator.audioSession?navigator.audioSession.type:null,
+  audioLevels:()=>({master:0.78,ceiling:0.89,limiterThreshold:-3,sampleVolume:76,baseVelocity:86,fallbackGain:0.18,metronomeAccent:0.22,metronome:0.15,chordScale:n=>1/Math.sqrt(n)}),saveState:()=>({dirty:pianoSaveDirty,localSaved:pianoLocalSaved,status:document.getElementById('pianoSaveStatus')?.textContent||'',library:savedLibrary.map(r=>r.id)}),pageInfo:()=>{const i=studyPageInfo();return{size:i.size,current:i.current,start:i.start,prevTarget:i.prevTarget,nextTarget:i.nextTarget,total:i.events.length};},audioState:()=>({ctx:sharedAudioCtx?sharedAudioCtx.state:null,mode:audioMode,buffers:pianoSampleBuffers,expected:pianoSampleExpected,warm:pianoWarmState,triggers:pianoSoundTriggers,lastSource:pianoLastSoundSource,voicesList:[...activeVoiceByMidi.keys()],session:navigator.audioSession?navigator.audioSession.type:null,
     media:navigator.mediaSession?navigator.mediaSession.playbackState:null,state:studyPlaybackState,index:studyIndex,voices:activeVoices.size,
     gate:masterGateGain?masterGateGain.gain.value:null,gateTarget:audioGateTarget,sessionSwitches:audioSessionSwitches,
     contextSuspends:audioContextSuspends,unlockBuffers:audioUnlockBuffers,metronomeTriggers,metronomeVoices:metronomeVoices.size})};
@@ -7850,6 +7886,57 @@ function syncStaffFullscreenChrome() {
     const note = document.getElementById('selectedNoteName')?.textContent || '';
     meta.textContent = [page, note].filter(Boolean).join(' · ');
   }
+  updateStaffPageArrows();
+}
+/* Pagina corrente in intero: nota mostrata (in Play/pausa non
+   spostata studyIndex punta gia' alla prossima), inizio della
+   sua finestra visibile, frecce spente a prima/ultima pagina. */
+function studyPageInfo() {
+  const events = (typeof getFilteredStudyEvents === 'function' && showScoreNotesOnStaff)
+    ? getFilteredStudyEvents() : [];
+  const hasBothHands = events.length > 0 && (
+    (handFilterSelect && handFilterSelect.value === 'ALL') ||
+    (events.some(ev => ev.notes.some(n => n.hand === 'SX')) &&
+     events.some(ev => ev.notes.some(n => n.hand !== 'SX'))));
+  const size = studyWindowSize(hasBothHands);
+  const shown = (studyPlaybackState === 'playing' ||
+    (studyPlaybackState === 'paused' && !studyPausedMoved))
+    ? studyIndex - 1 : studyIndex;
+  const current = events.length
+    ? Math.max(0, Math.min(events.length - 1, shown)) : 0;
+  const start = Math.floor(current / size) * size;
+  return {
+    events, size, current, start,
+    prevTarget: start - size >= 0 ? start - size : null,
+    nextTarget: start + size < events.length ? start + size : null
+  };
+}
+function updateStaffPageArrows() {
+  const prev = document.getElementById('staffFsPagePrevBtn');
+  const next = document.getElementById('staffFsPageNextBtn');
+  if (!prev || !next) return;
+  const info = studyPageInfo();
+  prev.disabled = info.prevTarget == null;
+  next.disabled = info.nextTarget == null;
+}
+/* Salto di una pagina intera: prima nota della finestra
+   destinazione. In pausa/fermo silenzioso come Prec/Succ; se
+   sta suonando riparte da li' e continua (cancello gia' aperto,
+   sessione invariata: nessun click del pulsante). */
+function navigateStudyPage(dir) {
+  const info = studyPageInfo();
+  const target = dir < 0 ? info.prevTarget : info.nextTarget;
+  if (target == null) return;
+  if (studyPlaybackState === 'playing') {
+    studyIndex = target;
+    startStudyPlayback();
+    return;
+  }
+  stopAllSounds();
+  activateStudyNote(target);
+  if (studyPlaybackState === 'paused') studyPausedMoved = true;
+  updatePlayButtons();
+  updateStaffPageArrows();
 }
 function notifyParentStaffFullscreen(open) {
   try {
@@ -7905,7 +7992,13 @@ function closeStaffFullscreen() {
 }
 document.getElementById('staffFullscreenBtn')?.addEventListener('click', openStaffFullscreen);
 document.getElementById('staffFsCloseBtn')?.addEventListener('click', closeStaffFullscreen);
-document.getElementById('staffFsRotateBtn')?.addEventListener('click', () => staffFsEl?.classList.toggle('staff-fs-rotated'));
+document.getElementById('staffFsRotateBtn')?.addEventListener('click', () => {
+  staffFsEl?.classList.toggle('staff-fs-rotated');
+  renderInteractiveStaff(); /* finestra pagina da landscape/portrait effettivo */
+  syncStaffFullscreenChrome();
+});
+document.getElementById('staffFsPagePrevBtn')?.addEventListener('click', () => navigateStudyPage(-1));
+document.getElementById('staffFsPageNextBtn')?.addEventListener('click', () => navigateStudyPage(1));
 document.getElementById('staffFsPrevBtn')?.addEventListener('click', () => navigateStudyNote(-1));
 document.getElementById('staffFsNextBtn')?.addEventListener('click', () => navigateStudyNote(1));
 document.getElementById('staffFsPlayBtn')?.addEventListener('click', () => {
