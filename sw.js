@@ -1,7 +1,7 @@
 /* Taccuino - cache offline della pagina, dei moduli Firebase e delle
    risorse essenziali. v37 offline + v36 push: shell servita subito
    dalla cache e aggiornata in background. */
-const CACHE_NAME = "taccuino-offline-shell-v122";
+const CACHE_NAME = "taccuino-offline-shell-v123";
 const APP_SHELL = new URL("./index.html", self.registration.scope).href;
 const PIANO_PAGE = new URL("./piano.html", self.registration.scope).href;
 const SCOPE_PATH = new URL(self.registration.scope).pathname;
@@ -45,6 +45,8 @@ const ESSENTIAL_ASSETS = [
   new URL("./body-male.b64", self.registration.scope).href,
   new URL("./muscles-figures.js", self.registration.scope).href,
   new URL("./piano.html", self.registration.scope).href,
+  /* Loop Focus: serve anche offline alla scheda lettore di sistema. */
+  new URL("./pioggia-focus.mp4", self.registration.scope).href,
   new URL("./jspdf.umd.min.js", self.registration.scope).href,
   new URL("./smplr.mjs", self.registration.scope).href,
   new URL("./pdfjs/pdf.min.mjs", self.registration.scope).href,
@@ -308,8 +310,25 @@ self.addEventListener("fetch", (event) => {
   /* Video: richieste Range non intercettate. Offline il video puo' non
      partire: Respiro/Focus restano usabili con fondo e testi (degrado
      elegante lato app), senza precache pesante degli mp4. */
-  if (request.headers.has("range")) return;
   const url = new URL(request.url);
+  /* Il loop Focus va servito intero dalla cache anche alle richieste
+     Range degli elementi media: offline la scheda lettore deve
+     partire comunque. Gli altri video restano non intercettati. */
+  if (url.origin === self.location.origin
+      && url.pathname.endsWith("/pioggia-focus.mp4")) {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE_NAME);
+      const cached = await cache.match(request, { ignoreSearch: true });
+      if (cached) return cached;
+      const fresh = await fetch(request.url);
+      if (fresh && fresh.ok) {
+        try { await cache.put(request.url, fresh.clone()); } catch (_) {}
+      }
+      return fresh;
+    })());
+    return;
+  }
+  if (request.headers.has("range")) return;
   if (url.origin === self.location.origin
       && url.pathname.endsWith("/manifest.json")) return;
   const pdfFontIndex = pdfStandardFontIndex(url);

@@ -1959,6 +1959,18 @@ function ensureAudioCtxSync(opts = {}) {
    releaseAudioSession chiude tutto: metadata/handlers azzerati,
    audioSession torna 'auto', contesto sospeso. Al Riprendi/tocco
    ensureAudioCtxSync riattiva sessione e contesto con riprove. */
+let lastPianoAudioNotice = null;
+function notifyParentPianoAudio() {
+  let playing = false;
+  try { playing = studyPlaybackState === 'playing'; } catch (_) {}
+  if (playing === lastPianoAudioNotice) return;
+  lastPianoAudioNotice = playing;
+  try {
+    if (window.parent !== window) window.parent.postMessage(
+      { type: 'taccuino-piano-audio', user: window.__pianoUser, playing },
+      location.origin);
+  } catch (_) {}
+}
 function clearMediaSession() {
   try {
     if (!navigator.mediaSession) return;
@@ -1972,6 +1984,7 @@ function cancelAudioRelease() {
   if (audioReleaseSessionTimer) { clearTimeout(audioReleaseSessionTimer); audioReleaseSessionTimer = null; }
 }
 function releaseAudioSession() {
+  notifyParentPianoAudio();
   /* Chiusura morbida e in due tempi: le voci sfumano e il cancello
      finale si chiude in 180ms; solo a cancello chiuso la sessione
      torna auto e il contesto si sospende. Prima sessione/suspend
@@ -7331,6 +7344,7 @@ const tempoSlider = document.getElementById('tempoSlider');
 const tempoValueEl = document.getElementById('tempoValue');
 
 function updatePlayButtons() {
+  notifyParentPianoAudio();
   const main = document.getElementById('learnPlayMainBtn');
   if (main) {
     main.textContent = studyPlaybackState === 'playing' ? '❚❚ Pausa' : (studyPlaybackState === 'paused' ? '▶ Riprendi' : '▶ Suona');

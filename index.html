@@ -1591,6 +1591,13 @@
       margin-top: 12px;
     }
 
+    .focus-fs-media-hint {
+      margin-top: 10px;
+      font-size: 0.76rem;
+      line-height: 1.35;
+      color: rgba(255, 250, 242, 0.72);
+    }
+
     .manual-study-row {
       display: flex;
       align-items: center;
@@ -7966,6 +7973,10 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       preload="none"
     ></video>
     <div id="focusRainVeil" class="focus-rain-veil"></div>
+    <!-- Traccia dedicata alla scheda lettore di sistema: stessa pioggia,
+         volume quasi zero se l'audio Focus e' spento. Il video resta
+         solo immagine (sempre muto) per non duplicare il suono. -->
+    <audio id="focusMediaAudio" src="pioggia-focus.mp4" loop preload="none" playsinline></audio>
 
     <div class="focus-fullscreen-card">
       <div class="focus-fs-top-bar">
@@ -7991,6 +8002,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         <button type="button" id="fsMinimizeBtn" class="btn btn-secondary btn-sm">Riduci</button>
         <button type="button" id="fsStopBtn" class="btn btn-sage btn-sm">Termina sessione</button>
       </div>
+      <p id="fsMediaHint" class="focus-fs-media-hint hidden">Fuori dall'app: ❚❚ pausa · ⏭ termina</p>
     </div>
   </section>
 
@@ -8963,6 +8975,15 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
     let studyActionBusy = false;
     let focusFullscreenOpen = false;
     let focusNightMode = false;
+    let focusAudioEnabled = false;
+    let focusMediaOwner = false;
+    let focusMediaInterrupted = false;
+    let focusMediaPlayPending = false;
+    let focusMediaActionChain = Promise.resolve();
+    let focusMediaVolumeTimer = null;
+    let focusMediaMetadataKey = "";
+    let focusMediaLivePosition = null; // null=da provare, true=durata infinita accettata, false=ripiego senza posizione
+    let pianoAudioPlaying = false;
     let wakeLockSentinel = null;
     let calmWakeLockSentinel = null;
     let calmNightMode = false;
@@ -9317,6 +9338,8 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
     const nextGroundingStepBtn = document.getElementById("nextGroundingStepBtn");
     const focusFullscreenOverlay = document.getElementById("focusFullscreenOverlay");
     const focusRainVideo = document.getElementById("focusRainVideo");
+    const focusMediaAudio = document.getElementById("focusMediaAudio");
+    const fsMediaHint = document.getElementById("fsMediaHint");
     const fsAudioToggleBtn = document.getElementById("fsAudioToggleBtn");
     const fsNightToggleBtn = document.getElementById("fsNightToggleBtn");
     const fsStatusBadge = document.getElementById("fsStatusBadge");
@@ -16149,12 +16172,275 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
 
     function syncRainVideoPlayback(isPaused = false) {
       if (!focusRainVideo) return;
-      if (focusFullscreenOpen && !isPaused) {
+      /* Il video e' solo il fondo: l'audio vive nella traccia dedicata,
+         cosi' continua anche fuori dallo schermo intero / dall'app. */
+      focusRainVideo.muted = true;
+      if (focusFullscreenOpen && !isPaused && document.visibilityState !== "hidden") {
         focusRainVideo.play().catch(() => noteOfflineVideoUnavailable());
       } else {
         focusRainVideo.pause();
       }
     }
+
+    /* v123: scheda lettore di sistema per Focus (schermata di blocco,
+       Centro di Controllo, notifiche media Android, pannello PC).
+       ❚❚/▶ = pausa/riprendi il cronometro, ⏭ (e stop di sistema) =
+       termina e salva. Forma e pulsanti li decide il dispositivo:
+       su iOS non esistono scritte Stop/Termina per una PWA. */
+    function focusMediaSupported() {
+      return Boolean(focusMediaAudio && navigator.mediaSession
+        && typeof window.MediaMetadata === "function");
+    }
+    function setFocusMediaAction(action, handler) {
+      try { navigator.mediaSession.setActionHandler(action, handler); } catch (_) {}
+    }
+    function clearFocusMediaSession() {
+      if (!focusMediaOwner) return;
+      focusMediaOwner = false;
+      focusMediaInterrupted = false;
+      focusMediaMetadataKey = "";
+      if (focusMediaVolumeTimer) {
+        clearInterval(focusMediaVolumeTimer);
+        focusMediaVolumeTimer = null;
+      }
+      try { focusMediaAudio?.pause(); } catch (_) {}
+      try {
+        if (navigator.mediaSession) {
+          navigator.mediaSession.metadata = null;
+          navigator.mediaSession.playbackState = "none";
+          ["play", "pause", "stop", "nexttrack", "previoustrack",
+           "seekbackward", "seekforward", "seekto"].forEach((action) => {
+            setFocusMediaAction(action, null);
+          });
+          if (typeof navigator.mediaSession.setPositionState === "function") {
+            try { navigator.mediaSession.setPositionState(); } catch (_) {}
+          }
+        }
+      } catch (_) {}
+      try {
+        if (navigator.audioSession) navigator.audioSession.type = "auto";
+      } catch (_) {}
+    }
+    function rampFocusMediaVolume(target) {
+      if (!focusMediaAudio) return;
+      if (focusMediaVolumeTimer) clearInterval(focusMediaVolumeTimer);
+      const start = Number(focusMediaAudio.volume || 0);
+      const startedAt = Date.now();
+      const span = 650;
+      focusMediaVolumeTimer = setInterval(() => {
+        const k = Math.min(1, (Date.now() - startedAt) / span);
+        try {
+          focusMediaAudio.volume = Math.max(0, Math.min(1,
+            start + (target - start) * k));
+        } catch (_) {}
+        if (k >= 1) {
+          clearInterval(focusMediaVolumeTimer);
+          focusMediaVolumeTimer = null;
+        }
+      }, 50);
+    }
+    function updateFocusMediaPosition(ownData, isPaused) {
+      if (!focusMediaSupported()) return;
+      if (typeof navigator.mediaSession.setPositionState !== "function") return;
+      const elapsedSec = Math.max(0,
+        getFocusSessionElapsedMs(ownData) / 1000);
+      if (focusMediaLivePosition === false) {
+        /* Ripiego per motori che rifiutano la durata infinita:
+           posizione azzerata, mai una durata massima inventata.
+           Il tempo trascorso resta nel titolo metadata (sync sotto). */
+        try { navigator.mediaSession.setPositionState(); } catch (_) {}
+        return;
+      }
+      try {
+        /* Focus non ha un massimo: durata infinita = contenuto live.
+           Cosi' il sistema puo' mostrare solo il tempo trascorso,
+           senza linea verso una fine, percentuale o rimanente.
+           playbackRate resta 1 anche in pausa (0 e' rifiutato):
+           e' playbackState="paused" a fermare l'avanzamento. */
+        navigator.mediaSession.setPositionState({
+          duration: Infinity,
+          position: elapsedSec,
+          playbackRate: 1
+        });
+        focusMediaLivePosition = true;
+      } catch (_) {
+        focusMediaLivePosition = false;
+        focusMediaMetadataKey = "";
+        try { navigator.mediaSession.setPositionState(); } catch (_) {}
+        /* Riscrivi subito metadata col tempo nel titolo. */
+        if (currentUser) syncFocusMediaSession(false);
+      }
+    }
+    function runFocusMediaAction(action) {
+      /* Azioni esterne serializzate: pausa+riprendi o doppio ⏭ non
+         si scavalcano e Termina salva una sola volta. */
+      focusMediaActionChain = focusMediaActionChain.then(async () => {
+        let guard = 0;
+        while (studyActionBusy && guard < 100) {
+          await new Promise((resolve) => setTimeout(resolve, 50));
+          guard += 1;
+        }
+        if (!currentUser) return;
+        const ownData = studyData[currentUser] || createEmptyStudyPerson();
+        if (!hasActiveFocusSession(ownData)) {
+          clearFocusMediaSession();
+          return;
+        }
+        const isPaused = Boolean(ownData.focusIsPaused && !ownData.focusStartedAt);
+        if (action === "play") {
+          if (isPaused) await resumeFocusSession();
+          else syncFocusMediaSession(true);
+        } else if (action === "pause") {
+          if (!isPaused) await pauseFocusSession();
+        } else if (action === "nexttrack" || action === "stop") {
+          await stopFocusSession();
+        }
+      }).catch(() => {});
+      return focusMediaActionChain;
+    }
+    function installFocusMediaHandlers() {
+      if (!focusMediaSupported()) return;
+      setFocusMediaAction("play", () => { runFocusMediaAction("play"); });
+      setFocusMediaAction("pause", () => { runFocusMediaAction("pause"); });
+      setFocusMediaAction("nexttrack", () => { runFocusMediaAction("nexttrack"); });
+      setFocusMediaAction("stop", () => { runFocusMediaAction("stop"); });
+      ["previoustrack", "seekbackward", "seekforward", "seekto"]
+        .forEach((action) => setFocusMediaAction(action, null));
+    }
+    function playFocusMediaAudio() {
+      if (!focusMediaAudio || focusMediaPlayPending
+          || !focusMediaAudio.paused) return;
+      focusMediaPlayPending = true;
+      try {
+        if (navigator.audioSession) navigator.audioSession.type = "playback";
+      } catch (_) {}
+      const attempt = focusMediaAudio.play();
+      if (attempt && typeof attempt.catch === "function") {
+        attempt.then(() => {
+          focusMediaPlayPending = false;
+          focusMediaInterrupted = false;
+          syncFocusMediaSession(false);
+        }).catch(() => {
+          /* Autoplay negato (riapertura con sessione gia' attiva) o
+             interruzione: il cronometro resta basato sui timestamp,
+             la scheda resta in pausa e il primo tocco riprova. */
+          focusMediaPlayPending = false;
+          focusMediaInterrupted = true;
+          syncFocusMediaSession(false);
+        });
+      } else {
+        focusMediaPlayPending = false;
+      }
+    }
+    function syncFocusMediaSession(forcePlay = false) {
+      if (!currentUser) {
+        clearFocusMediaSession();
+        return;
+      }
+      const ownData = studyData[currentUser] || createEmptyStudyPerson();
+      const active = hasActiveFocusSession(ownData);
+      if (!active || pianoAudioPlaying) {
+        /* Piano che suona vince: niente pioggia quasi silenziosa che
+           gli ruba la scheda; al suo stop/pausa Focus si ripristina. */
+        clearFocusMediaSession();
+        return;
+      }
+      if (!focusMediaAudio) return;
+      const isPaused = Boolean(ownData.focusIsPaused && !ownData.focusStartedAt);
+      focusMediaOwner = true;
+      focusMediaAudio.loop = true;
+      focusMediaAudio.muted = false;
+      const targetVolume = focusAudioEnabled ? 1 : 0.001;
+      if (focusMediaAudio.paused && !isPaused) {
+        try { focusMediaAudio.volume = 0; } catch (_) {}
+      }
+      if (focusMediaSupported()) {
+        const elapsedLabel = formatDurationMs(getFocusSessionElapsedMs(ownData));
+        const metadataKey = focusMediaLivePosition === false
+          ? `${currentUser}|${getDisplayName(currentUser)}|${elapsedLabel}`
+          : `${currentUser}|${getDisplayName(currentUser)}`;
+        if (metadataKey !== focusMediaMetadataKey) {
+          focusMediaMetadataKey = metadataKey;
+          try {
+            navigator.mediaSession.metadata = new MediaMetadata({
+            title: focusMediaLivePosition === false
+              ? `Focus · ${getDisplayName(currentUser)} · ${elapsedLabel}`
+              : `Focus · ${getDisplayName(currentUser)}`,
+            artist: "Sessione di studio",
+            album: "Vent'anni",
+            artwork: [
+              { src: "icon-192.PNG?v=2", sizes: "192x192", type: "image/png" },
+              { src: "icon-512.PNG?v=2", sizes: "512x512", type: "image/png" }
+              ]
+            });
+          } catch (_) { focusMediaMetadataKey = ""; }
+          installFocusMediaHandlers();
+        }
+      }
+      if (isPaused) {
+        focusMediaInterrupted = false;
+        try { focusMediaAudio.pause(); } catch (_) {}
+        try {
+          if (navigator.mediaSession) {
+            navigator.mediaSession.playbackState = "paused";
+          }
+        } catch (_) {}
+      } else {
+        if (forcePlay) focusMediaInterrupted = false;
+        if (!focusMediaInterrupted || forcePlay) playFocusMediaAudio();
+        try {
+          if (navigator.mediaSession) {
+            navigator.mediaSession.playbackState =
+              focusMediaAudio.paused ? "paused" : "playing";
+          }
+        } catch (_) {}
+        if (targetVolume <= 0.001) {
+          if (focusMediaVolumeTimer) {
+            clearInterval(focusMediaVolumeTimer);
+            focusMediaVolumeTimer = null;
+          }
+          try { focusMediaAudio.volume = targetVolume; } catch (_) {}
+        } else if (Math.abs(Number(focusMediaAudio.volume || 0) - targetVolume) > 0.01) {
+          rampFocusMediaVolume(targetVolume);
+        }
+      }
+      updateFocusMediaPosition(ownData, isPaused);
+    }
+    if (focusMediaAudio) {
+      focusMediaAudio.addEventListener("playing", () => {
+        focusMediaInterrupted = false;
+        syncFocusMediaSession(false);
+      });
+      focusMediaAudio.addEventListener("pause", () => {
+        if (!currentUser || pianoAudioPlaying) return;
+        const ownData = studyData[currentUser] || createEmptyStudyPerson();
+        const running = hasActiveFocusSession(ownData)
+          && !(ownData.focusIsPaused && !ownData.focusStartedAt);
+        if (running) {
+          /* Chiamata, altra app o sistema hanno fermato la traccia:
+             NON e' una pausa del cronometro e non termina nulla. */
+          focusMediaInterrupted = true;
+          syncFocusMediaSession(false);
+        }
+      });
+      focusMediaAudio.addEventListener("error", () => {
+        focusMediaInterrupted = true;
+        syncFocusMediaSession(false);
+      });
+    }
+    /* Riapertura con Focus gia' attivo: il browser puo' negare
+       l'autoplay; il primo tocco/tasto riprova senza toccare i tempi. */
+    ["pointerdown", "keydown"].forEach((eventName) => {
+      document.addEventListener(eventName, () => {
+        if (!currentUser || pianoAudioPlaying) return;
+        const ownData = studyData[currentUser] || createEmptyStudyPerson();
+        const running = hasActiveFocusSession(ownData)
+          && !(ownData.focusIsPaused && !ownData.focusStartedAt);
+        if (running && focusMediaAudio && focusMediaAudio.paused) {
+          syncFocusMediaSession(true);
+        }
+      }, { passive: true });
+    });
 
     function getPartnerFocusPresenceText() {
       if (!currentUser) return "";
@@ -16179,6 +16465,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         focusFullscreenOverlay.classList.add("hidden");
         syncRainVideoPlayback(true);
         releaseWakeLock();
+        syncFocusMediaSession(false);
         return;
       }
 
@@ -16187,11 +16474,16 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       if (fsNightToggleBtn) {
         fsNightToggleBtn.classList.toggle("active", focusNightMode);
       }
-      if (fsAudioToggleBtn && focusRainVideo) {
-        fsAudioToggleBtn.textContent = focusRainVideo.muted ? "🔇" : "🔊";
-        fsAudioToggleBtn.classList.toggle("active", !focusRainVideo.muted);
+      if (fsAudioToggleBtn) {
+        fsAudioToggleBtn.textContent = focusAudioEnabled ? "🔊" : "🔇";
+        fsAudioToggleBtn.classList.toggle("active", focusAudioEnabled);
+        fsAudioToggleBtn.setAttribute("aria-pressed", focusAudioEnabled ? "true" : "false");
+      }
+      if (fsMediaHint) {
+        fsMediaHint.classList.toggle("hidden", !focusMediaSupported());
       }
       syncRainVideoPlayback(isPaused);
+      syncFocusMediaSession(false);
       if (!isPaused) {
         requestWakeLock();
       } else {
@@ -16203,7 +16495,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
 
       fsUserTitle.textContent = `Focus · ${getDisplayName(currentUser)}`;
       fsStartInfo.textContent = isPaused
-        ? "Cronometro in pausa — video, audio e tempo sono fermi"
+        ? "Cronometro in pausa"
         : ownData.focusStartedAt
           ? `Ultimo tratto avviato alle ${formatClockTime(Number(ownData.focusStartedAt))}`
           : "Sessione Focus attiva";
@@ -16253,6 +16545,8 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       focusFullscreenOverlay.classList.add("hidden");
       syncRainVideoPlayback(true);
       releaseWakeLock();
+      /* Ridurre non chiude la scheda lettore: serve proprio fuori. */
+      syncFocusMediaSession(false);
     }
 
     function updateLiveFocusTimersInDom() {
@@ -16265,6 +16559,13 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       });
       if (focusFullscreenOpen) {
         updateFocusFullscreenUi();
+      } else if (currentUser) {
+        const ownData = studyData[currentUser];
+        if (ownData && hasActiveFocusSession(ownData)) {
+          if (focusMediaLivePosition === false) syncFocusMediaSession(false);
+          else updateFocusMediaPosition(ownData,
+            Boolean(ownData.focusIsPaused && !ownData.focusStartedAt));
+        }
       }
     }
 
@@ -16315,6 +16616,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
 
     function stopListeners() {
       stopFocusTicker();
+      clearFocusMediaSession();
       closeFocusFullscreen();
       closeCelebrationOverlay();
       destroyVisitedMap();
@@ -16354,6 +16656,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       }
       checkPartnerFocusAlert(personKey, studyData[personKey]);
       syncFocusTicker();
+      if (currentUser === personKey) syncFocusMediaSession(false);
       updateFocusFullscreenUi();
       refreshStudyWidgetOnly();
     }
@@ -16605,26 +16908,27 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
 
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "hidden") {
-        /* Background: video Respiro/Focus in pausa e nessuna sessione
-           media viva (niente lettore in schermata di blocco). */
+        /* Background: video visivi in pausa; se Focus e' attivo la
+           traccia dedicata e la scheda lettore restano vive, se non
+           e' attivo nessuna scheda fantasma. */
         try { calmForestVideo?.pause(); } catch (_) {}
         try { focusRainVideo?.pause(); } catch (_) {}
-        try {
-          if (navigator.mediaSession) {
-            navigator.mediaSession.metadata = null;
-            navigator.mediaSession.playbackState = "none";
-          }
-        } catch (_) {}
+        syncFocusMediaSession(false);
       }
       if (document.visibilityState === "visible") {
-        if (focusFullscreenOpen && currentUser) {
+        if (currentUser) {
           const ownData = studyData[currentUser];
           if (ownData && hasActiveFocusSession(ownData)) {
             const isPaused = Boolean(ownData.focusIsPaused && !ownData.focusStartedAt);
-            syncRainVideoPlayback(isPaused);
-            if (!isPaused) {
-              requestWakeLock();
+            if (focusFullscreenOpen) {
+              syncRainVideoPlayback(isPaused);
+              if (!isPaused) requestWakeLock();
             }
+            /* Ritorno in primo piano dopo interruzione: riprova la
+               traccia, il tempo si riallinea dai timestamp. */
+            syncFocusMediaSession(!isPaused);
+          } else {
+            clearFocusMediaSession();
           }
         }
         if (calmFullscreen && !calmFullscreen.classList.contains("hidden")) {
@@ -19344,6 +19648,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       };
       syncFocusTicker();
       refreshStudyWidgetOnly();
+      syncFocusMediaSession(false);
       updateFocusFullscreenUi();
     }
 
@@ -22958,13 +23263,11 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
     fsMinimizeBtn.addEventListener("click", closeFocusFullscreen);
     fsStopBtn.addEventListener("click", stopFocusSession);
 
-    if (fsAudioToggleBtn && focusRainVideo) {
+    if (fsAudioToggleBtn) {
       fsAudioToggleBtn.addEventListener("click", () => {
-        focusRainVideo.muted = !focusRainVideo.muted;
+        focusAudioEnabled = !focusAudioEnabled;
         updateFocusFullscreenUi();
-        if (!focusRainVideo.muted) {
-          focusRainVideo.play().catch(() => noteOfflineVideoUnavailable());
-        }
+        syncFocusMediaSession(true);
       });
     }
 
@@ -24659,6 +24962,11 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
     window.addEventListener("message", (e) => {
       if (e.origin !== location.origin) return;
       const d = e.data || {};
+      if (d.type === "taccuino-piano-audio" && currentUser && d.user === currentUser) {
+        pianoAudioPlaying = Boolean(d.playing);
+        syncFocusMediaSession(false);
+        return;
+      }
       if (d.type === "taccuino-piano-staff-fullscreen" && currentUser && d.user === currentUser) {
         document.getElementById("pianoSection")?.classList.toggle("piano-staff-fullscreen", !!d.open);
         return;
