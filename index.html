@@ -7614,6 +7614,14 @@ body[data-view="piano"] .hero-card,body[data-view="piano"] #todayCard,body[data-
     .period-stepper button:disabled{opacity:.32;cursor:default}
     .period-stepper b{min-width:52px;text-align:center;font-family:'Playfair Display',Georgia,serif;font-size:17px}
     .period-settings-note{margin:10px 0 0;font-size:12px;line-height:1.4;opacity:.78}
+    /* v121 Period: oggi dentro la finestra attesa resta previsto
+       semitrasparente (non grigio, non effettivo pieno), con anello Oggi. */
+    .period-day.is-predicted.is-today{background:rgba(185,106,75,.34);color:#e08a68;outline:2px solid rgba(217,111,78,.78);outline-offset:-2px}
+    body:not([data-theme="dark"]) .period-day.is-predicted.is-today{background:rgba(185,106,75,.24);color:#a44f33;outline-color:rgba(164,79,51,.72)}
+    .period-day.is-real.is-today{background:#d96f4e;color:#fff8ec;outline:2px solid rgba(255,248,236,.78);outline-offset:-2px}
+    .period-weekstrip .dnum.is-predicted.is-today{background:rgba(185,106,75,.34);color:#e08a68;box-shadow:inset 0 0 0 2px rgba(217,111,78,.78)}
+    body:not([data-theme="dark"]) .period-weekstrip .dnum.is-predicted.is-today{background:rgba(185,106,75,.24);color:#a44f33;box-shadow:inset 0 0 0 2px rgba(164,79,51,.72)}
+    .period-weekstrip .dnum.is-real.is-today{background:#d96f4e;color:#fff8ec;box-shadow:inset 0 0 0 2px rgba(255,248,236,.78)}
   </style>
 <style>
     body[data-view="study"] .hero-card, body[data-view="workouts"] .hero-card { display: none; }
@@ -11935,18 +11943,73 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       const cycleLength = manual ? settings.usualCycleLength
         : recentCycles.length
         ? periodMedian(recentCycles) : settings.usualCycleLength;
-      const recentDurations = groups.slice(-6).map((g) => g.length);
+      const removedDays = periodData.removedDays || {};
+      const lastGroup = groups[groups.length - 1] || null;
+      /* La durata attesa viene dai cicli completati: il gruppo corrente,
+         ancora incompleto (es. solo l'inizio segnato ieri), non deve
+         abbassare la durata media e far sparire oggi dalla finestra. */
+      const lastIsRecent = Boolean(lastGroup
+        && periodDiffDays(lastGroup.start, todayIso) < 15);
+      const durationGroups = lastIsRecent ? groups.slice(0, -1) : groups;
+      const recentDurations = durationGroups.slice(-6).map((g) => g.length);
       const duration = manual ? settings.usualDuration
         : recentDurations.length
         ? Math.min(14, Math.max(1, periodMedian(recentDurations)))
         : settings.usualDuration;
+      /* Catena del ciclo corrente: giorni segnati con un buco non
+         rimosso dentro la durata attesa appartengono allo stesso ciclo
+         (inizio 30, oggi 1 segnato, 31 non segnato = giorno 3). */
+      let chainStartGroup = lastGroup;
+      let chainIndex = groups.length - 1;
+      while (chainStartGroup && chainIndex > 0) {
+        const prev = groups[chainIndex - 1];
+        if (periodDiffDays(prev.start, chainStartGroup.start) >= duration) break;
+        let gapRemoved = false;
+        for (let iso = periodAddDays(prev.end, 1);
+             iso < chainStartGroup.start; iso = periodAddDays(iso, 1)) {
+          if (removedDays[iso]) { gapRemoved = true; break; }
+        }
+        if (gapRemoved) break;
+        chainStartGroup = prev;
+        chainIndex -= 1;
+      }
+      let currentPeriod = null;
+      if (lastGroup && chainStartGroup) {
+        const start = chainStartGroup.start;
+        const dayNumber = periodDiffDays(start, todayIso) + 1;
+        const actualSpan = periodDiffDays(start, lastGroup.end) + 1;
+        let expectedDuration = Math.max(duration, actualSpan);
+        let expectedEnd = periodAddDays(start, expectedDuration - 1);
+        /* Fine anticipata esplicita: il primo giorno atteso rimosso
+           dopo l'ultimo effettivo chiude la finestra il giorno prima. */
+        const earlyEndDay = Object.keys(removedDays)
+          .filter((iso) => iso > lastGroup.end && iso <= expectedEnd)
+          .sort()[0] || null;
+        if (earlyEndDay) {
+          expectedEnd = periodAddDays(earlyEndDay, -1);
+          expectedDuration = periodDiffDays(start, expectedEnd) + 1;
+        }
+        currentPeriod = {
+          start,
+          expectedEnd,
+          expectedDuration,
+          dayNumber,
+          actualEnd: lastGroup.end,
+          actualLength: groups.slice(chainIndex)
+            .reduce((sum, g) => sum + g.length, 0),
+          todayMarked: Boolean(periodData.days[todayIso]),
+          ongoing: dayNumber >= 1 && todayIso <= expectedEnd,
+          earlyEndDay
+        };
+      }
       let nextStart = null;
       if (groups.length) {
-        nextStart = periodAddDays(groups[groups.length - 1].start, cycleLength);
-        /* Se il previsto e' passato da piu' della sua durata, avanza
-           al ciclo successivo: il calendario futuro resta sensato. */
+        const baseStart = chainStartGroup ? chainStartGroup.start : lastGroup.start;
+        nextStart = periodAddDays(baseStart, cycleLength);
+        /* In ritardo resta in ritardo: si avanza solo oltre un intero
+           ciclo senza registrazioni, non dopo la sola durata. */
         let guard = 0;
-        while (periodDiffDays(nextStart, todayIso) > duration && guard < 24) {
+        while (periodDiffDays(nextStart, todayIso) > cycleLength && guard < 24) {
           nextStart = periodAddDays(nextStart, cycleLength);
           guard += 1;
         }
@@ -11956,23 +12019,28 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       if (nextStart) {
         for (let c = 0; c < 4; c++) {
           const start = periodAddDays(nextStart, c * cycleLength);
-          for (let d = 0; d < duration; d++) predicted.add(periodAddDays(start, d));
+          for (let d = 0; d < duration; d++) {
+            const iso = periodAddDays(start, d);
+            if (!periodData.days[iso] && !removedDays[iso]) predicted.add(iso);
+          }
           ovulations.add(periodAddDays(start, -14));
         }
-        /* Giorni di durata attesa del ciclo appena iniziato: previsione
-           semitrasparente, mai effettivi finche' non registrati. */
-        const lastGroup = groups[groups.length - 1];
-        if (lastGroup && periodDiffDays(lastGroup.start, todayIso) < duration) {
-          for (let d = 1; d < duration; d++) {
-            const iso = periodAddDays(lastGroup.start, d);
-            if (iso > todayIso) predicted.add(iso);
+        /* Finestra attesa del ciclo corrente, oggi compreso: giorni
+           previsti semitrasparenti, mai effettivi finche' non segnati
+           da lei. Se la finestra e' finita, non restano previsioni
+           passate nel calendario. */
+        if (currentPeriod && currentPeriod.ongoing) {
+          for (let iso = currentPeriod.start;
+               iso <= currentPeriod.expectedEnd;
+               iso = periodAddDays(iso, 1)) {
+            if (!periodData.days[iso] && !removedDays[iso]) predicted.add(iso);
           }
         }
         /* Ovulazione del ciclo in corso (prima del prossimo previsto). */
         ovulations.add(periodAddDays(nextStart, -14));
       }
       return {
-        groups, cycleLength, duration, nextStart,
+        groups, cycleLength, duration, nextStart, currentPeriod,
         ovulation: nextStart ? periodAddDays(nextStart, -14) : null,
         predicted, ovulations,
         avgCycle: cycleLens.length ? periodMedian(cycleLens.slice(-6)) : null,
@@ -11986,6 +12054,9 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       const nextDays = (next && next.days) || {};
       const removedDays = { ...(previous.removedDays || {}), ...((next && next.removedDays) || {}) };
       Object.keys(previous.days || {}).forEach((iso) => {
+        if (!nextDays[iso]) removedDays[iso] = now;
+      });
+      Object.keys((next && next.removedDays) || {}).forEach((iso) => {
         if (!nextDays[iso]) removedDays[iso] = now;
       });
       Object.keys(nextDays).forEach((iso) => { delete removedDays[iso]; });
@@ -12080,7 +12151,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
     }
 
     function openPeriod() {
-      if (currentUser !== "chiara") return;
+      if (currentUser !== "chiara") { closePeriod(); return; }
       if (window.__closeProfileMenu) window.__closeProfileMenu();
       loadPeriodLocalCache();
       periodViewOffset = 0;
@@ -12163,7 +12234,8 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
     }
     function renderPeriodOverlay() {
       const overlay=document.getElementById("periodOverlay");
-      if(!overlay||currentUser!=="chiara")return;
+      if(currentUser!=="chiara"){closePeriod();return;}
+      if(!overlay)return;
       const todayIso=getTodayIsoKey();
       const stats=periodStats(todayIso);
       const hasData=Object.keys(periodData.days).length>0;
@@ -12174,13 +12246,16 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       const lastGroup=stats.groups[stats.groups.length-1];
       const cycleDay=lastGroup&&periodDiffDays(lastGroup.start,todayIso)>=0?periodDiffDays(lastGroup.start,todayIso)+1:null;
       const todayMarked=Boolean(periodData.days[todayIso]);
+      const currentPeriod=stats.currentPeriod;
+      const periodOngoing=Boolean(currentPeriod&&currentPeriod.ongoing);
       let phrase="Registra il tuo ciclo per vedere la previsione";
-      if(todayMarked)phrase="Sei in periodo di mestruazioni";
+      if(periodOngoing)phrase="Mestruazioni in corso";
       else if(diff!==null){
-        if(diff<=0&&diff>-(stats.duration))phrase="Le mestruazioni potrebbero iniziare oggi";
+        if(diff===0)phrase="Le mestruazioni potrebbero iniziare oggi";
         else if(diff===1)phrase="Le mestruazioni potrebbero iniziare domani";
         else if(diff>1)phrase=`Le mestruazioni potrebbero iniziare tra ${diff} giorni`;
-        else phrase="Le mestruazioni potrebbero iniziare da un momento all'altro";
+        else if(diff===-1)phrase="Le mestruazioni erano previste ieri";
+        else phrase=`Le mestruazioni sono in ritardo di ${-diff} giorni`;
       }
       const segCycleLen=Math.max(15,stats.cycleLength||28);
       const segReal=Math.min(45,Math.max(4,Math.round((stats.duration||4)/segCycleLen*100)));
@@ -12295,9 +12370,9 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
               <circle class="period-cycle-marker" cx="${markerX}" cy="${markerY}" r="3.2"></circle>
             </svg>
             <div class="period-cycle-inner">
-              <div class="period-cycle-kicker">${todayMarked?"Ciclo":"Previsione"}</div>
+              <div class="period-cycle-kicker">${periodOngoing?"Ciclo":"Previsione"}</div>
               <div class="period-cycle-state period-phrase">${escapeHtml(phrase)}</div>
-              <div class="period-cycle-day">${cycleDay?`Giorno <b>${cycleDay}</b> del ciclo`:"Giorno del ciclo –"}</div>
+              <div class="period-cycle-day">${periodOngoing?`Giorno <b>${currentPeriod.dayNumber}</b> di ${currentPeriod.expectedDuration}`:cycleDay?`Giorno <b>${cycleDay}</b> del ciclo`:"Giorno del ciclo –"}</div>
             </div>
           </div>
         </div>
@@ -12324,7 +12399,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         </div>
         ${stats.avgDuration?`<div class="period-averages"><span>Durata media <b>${stats.avgDuration} giorni</b></span></div>`:""}
         ${periodConfirmDay?`<div class="period-inline-confirm" role="dialog" aria-label="Conferma giorno Period">
-          <div class="txt"><b>${escapeHtml(periodFormatDay(periodConfirmDay,true))}</b><span>${periodData.days[periodConfirmDay]?"Segnato come mestruazioni":periodConfirmDay>todayIso?"Solo una previsione":"Aggiungere le mestruazioni?"}</span></div>
+          <div class="txt"><b>${escapeHtml(periodFormatDay(periodConfirmDay,true))}</b><span>${periodData.days[periodConfirmDay]?"Segnato come mestruazioni":periodOngoing&&periodConfirmDay>=currentPeriod.start&&periodConfirmDay<=currentPeriod.expectedEnd?"Giorno atteso del ciclo in corso":periodConfirmDay>todayIso?"Solo una previsione":"Aggiungere le mestruazioni?"}</span></div>
           ${periodConfirmDay>todayIso&&!periodData.days[periodConfirmDay]?"":`<button type="button" class="act" id="periodConfirmBtn">${periodData.days[periodConfirmDay]?"Togli":"Aggiungi"}</button>`}
           <button type="button" class="cancel" id="periodConfirmCancelBtn">Annulla</button>
         </div>`:""}
@@ -12394,7 +12469,9 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       };
       const periodRegisterBtnEl=document.getElementById("periodRegisterBtn");
       if(periodRegisterBtnEl)periodRegisterBtnEl.onclick=()=>{
-        periodDraftDays={...periodData.days};periodDraftSuggested=new Set();periodDraftRemovedSuggested=new Set();periodRegisterOpen=true;renderPeriodOverlay();
+        periodDraftDays={...periodData.days};
+        periodDraftSuggested=new Set(periodOngoing?[...stats.predicted].filter(iso=>iso>=currentPeriod.start&&iso<=currentPeriod.expectedEnd&&!periodData.days[iso]):[]);
+        periodDraftRemovedSuggested=new Set();periodRegisterOpen=true;renderPeriodOverlay();
         const sc=document.getElementById("periodRegisterScroll");
         const todayEl=sc&&sc.querySelector(`[data-period-reg-day="${todayIso}"]`);
         if(sc&&todayEl)sc.scrollTop=Math.max(0,todayEl.offsetTop-sc.clientHeight/2);
@@ -12403,11 +12480,28 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         overlay.querySelectorAll("[data-period-reg-day]").forEach(btn=>{
           btn.onclick=()=>{
             const iso=btn.dataset.periodRegDay;
-            if(periodDraftDays[iso])delete periodDraftDays[iso];
+            if(periodDraftDays[iso]){
+              delete periodDraftDays[iso];
+              /* Se tolgo l'inizio, i suggeriti che dipendevano solo da
+                 lui spariscono; quelli sostenuti da un altro giorno
+                 segnato vicino restano. */
+              [...periodDraftSuggested].forEach(sIso=>{
+                if(sIso<=iso)return;
+                let supported=false;
+                for(let d=1;d<(stats.duration||5);d++){
+                  if(periodDraftDays[periodAddDays(sIso,-d)]){supported=true;break;}
+                }
+                if(!supported)periodDraftSuggested.delete(sIso);
+              });
+            }
             else if(periodDraftSuggested.has(iso)){
               /* v42 bug 25: toccare un suggerito tratteggiato lo TOGLIE,
-                 non lo converte in giorno pieno salvato. */
+                 non lo converte in giorno pieno salvato. Toglierlo e'
+                 fine anticipata: anche i suggeriti seguenti cadono. */
               periodDraftSuggested.delete(iso);periodDraftRemovedSuggested.add(iso);
+              [...periodDraftSuggested].forEach(sIso=>{
+                if(sIso>iso)periodDraftSuggested.delete(sIso);
+              });
             }
             else{
               periodDraftRemovedSuggested.delete(iso);
@@ -12425,9 +12519,10 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         };
         document.getElementById("periodRegisterSaveBtn").onclick=async()=>{
           const days={};Object.keys(periodDraftDays).forEach(k=>{if(k<=todayIso)days[k]=true;});
+          const removedDays={};periodDraftRemovedSuggested.forEach(k=>{if(!days[k])removedDays[k]=true;});
           periodRegisterOpen=false;periodDraftDays=null;periodDraftSuggested=new Set();periodDraftRemovedSuggested=new Set();
           const settings=periodData.settings||{usualDuration:stats.duration||5,usualCycleLength:stats.cycleLength||28};
-          await savePeriodData({days,settings},"Mestruazioni registrate ✓");
+          await savePeriodData({days,removedDays,settings},"Mestruazioni registrate ✓");
         };
       }
       const setupForm=document.getElementById("periodSetupForm");
