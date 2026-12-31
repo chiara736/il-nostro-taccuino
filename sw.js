@@ -1,7 +1,7 @@
 /* Taccuino - cache offline della pagina, dei moduli Firebase e delle
    risorse essenziali. v37 offline + v36 push: shell servita subito
    dalla cache e aggiornata in background. */
-const CACHE_NAME = "taccuino-offline-shell-v123";
+const CACHE_NAME = "taccuino-offline-shell-v124";
 const APP_SHELL = new URL("./index.html", self.registration.scope).href;
 const PIANO_PAGE = new URL("./piano.html", self.registration.scope).href;
 const SCOPE_PATH = new URL(self.registration.scope).pathname;
@@ -304,6 +304,199 @@ function isCacheableAsset(url) {
   return false;
 }
 
+
+/* v124 Focus live: stream AAC senza durata (come una radio) servito
+   dal service worker, cosi' iPhone/iPad non disegnano linea ne'
+   tempo rimanente del loop pioggia finito. I frame pioggia sono
+   estratti dal pioggia-focus.mp4 precachato (offline incluso);
+   quando l'audio Focus e' spento vengono serviti frame AAC
+   silenziosi veri, perche' iOS ignora il volume dell'elemento e
+   la pioggia a volume 0.001 si sentiva. Il toggle arriva via
+   postMessage e cambia contenuto senza cambiare sorgente, cosi'
+   scheda blocco, cronometro e pulsanti non si perdono. */
+let focusLiveSilent = true;
+let focusRainFramesPromise = null;
+const FOCUS_SILENT_FRAME = new Uint8Array([
+  0xff, 0xf1, 0x50, 0x80, 0x01, 0xbf, 0xfc, 0x21,
+  0x10, 0x00, 0x00, 0x00, 0x1c
+]);
+self.addEventListener("message", (event) => {
+  const data = event.data || {};
+  if (data.type === "taccuino-focus-live-audio") {
+    focusLiveSilent = Boolean(data.silent);
+  }
+});
+function focusBoxChildren(view, start, end) {
+  const boxes = [];
+  let offset = start;
+  while (offset + 8 <= end) {
+    let size = view.getUint32(offset);
+    const type = String.fromCharCode(
+      view.getUint8(offset + 4), view.getUint8(offset + 5),
+      view.getUint8(offset + 6), view.getUint8(offset + 7));
+    let header = 8;
+    if (size === 1) {
+      size = Number(view.getBigUint64(offset + 8));
+      header = 16;
+    } else if (size === 0) {
+      size = end - offset;
+    }
+    if (size < header || offset + size > end) break;
+    boxes.push({ type, start: offset, content: offset + header, end: offset + size });
+    offset += size;
+  }
+  return boxes;
+}
+function focusFindBox(view, start, end, path) {
+  let boxes = focusBoxChildren(view, start, end);
+  for (const type of path) {
+    const box = boxes.find((b) => b.type === type);
+    if (!box) return null;
+    if (type === path[path.length - 1]) return box;
+    boxes = focusBoxChildren(view, box.content, box.end);
+  }
+  return null;
+}
+async function loadFocusRainFrames() {
+  if (focusRainFramesPromise) return focusRainFramesPromise;
+  focusRainFramesPromise = (async () => {
+    const cache = await caches.open(CACHE_NAME);
+    const url = new URL("./pioggia-focus.mp4", self.registration.scope).href;
+    let response = await cache.match(url, { ignoreSearch: true });
+    if (!response) response = await fetch(url);
+    if (!response || !response.ok) throw new Error("pioggia non disponibile");
+    const buffer = await response.arrayBuffer();
+    const view = new DataView(buffer);
+    const moov = focusFindBox(view, 0, buffer.byteLength, ["moov"]);
+    if (!moov) throw new Error("moov assente");
+    const traks = focusBoxChildren(view, moov.content, moov.end)
+      .filter((b) => b.type === "trak");
+    for (const trak of traks) {
+      const hdlr = focusFindBox(view, trak.content, trak.end, ["mdia", "hdlr"]);
+      if (!hdlr) continue;
+      const handler = String.fromCharCode(
+        view.getUint8(hdlr.content + 8), view.getUint8(hdlr.content + 9),
+        view.getUint8(hdlr.content + 10), view.getUint8(hdlr.content + 11));
+      if (handler !== "soun") continue;
+      const stbl = focusFindBox(view, trak.content, trak.end,
+        ["mdia", "minf", "stbl"]);
+      if (!stbl) continue;
+      const child = (type) => focusBoxChildren(view, stbl.content, stbl.end)
+        .find((b) => b.type === type);
+      const stsz = child("stsz"), stsc = child("stsc");
+      const stco = child("stco") || child("co64");
+      if (!stsz || !stsc || !stco) continue;
+      const fixedSize = view.getUint32(stsz.content + 4);
+      const sampleCount = view.getUint32(stsz.content + 8);
+      const sizes = [];
+      for (let i = 0; i < sampleCount; i += 1) {
+        sizes.push(fixedSize || view.getUint32(stsz.content + 12 + i * 4));
+      }
+      const chunkCount = view.getUint32(stco.content + 4);
+      const chunkOffsets = [];
+      for (let i = 0; i < chunkCount; i += 1) {
+        chunkOffsets.push(stco.type === "co64"
+          ? Number(view.getBigUint64(stco.content + 8 + i * 8))
+          : view.getUint32(stco.content + 8 + i * 4));
+      }
+      const stscCount = view.getUint32(stsc.content + 4);
+      const stscEntries = [];
+      for (let i = 0; i < stscCount; i += 1) {
+        stscEntries.push({
+          firstChunk: view.getUint32(stsc.content + 8 + i * 12),
+          samplesPerChunk: view.getUint32(stsc.content + 12 + i * 12)
+        });
+      }
+      const offsets = [];
+      let sampleIndex = 0;
+      for (let chunk = 1; chunk <= chunkCount && sampleIndex < sampleCount; chunk += 1) {
+        let perChunk = stscEntries[0] ? stscEntries[0].samplesPerChunk : 1;
+        for (const entry of stscEntries) {
+          if (entry.firstChunk <= chunk) perChunk = entry.samplesPerChunk;
+        }
+        let offset = chunkOffsets[chunk - 1];
+        for (let i = 0; i < perChunk && sampleIndex < sampleCount; i += 1) {
+          offsets.push(offset);
+          offset += sizes[sampleIndex];
+          sampleIndex += 1;
+        }
+      }
+      if (offsets.length !== sampleCount) continue;
+      /* AAC LC 44,1 kHz stereo (configurazione del loop pioggia):
+         header ADTS per campione, frame indipendenti ripetibili. */
+      const frames = offsets.map((offset, i) => {
+        const payload = new Uint8Array(buffer, offset, sizes[i]);
+        const frameLength = payload.length + 7;
+        const frame = new Uint8Array(frameLength);
+        frame[0] = 0xff;
+        frame[1] = 0xf1;
+        frame[2] = 0x50;
+        frame[3] = 0x80 | ((frameLength >> 11) & 0x03);
+        frame[4] = (frameLength >> 3) & 0xff;
+        frame[5] = ((frameLength & 0x07) << 5) | 0x1f;
+        frame[6] = 0xfc;
+        frame.set(payload, 7);
+        return frame;
+      });
+      if (frames.length) return frames;
+    }
+    throw new Error("traccia audio pioggia non trovata");
+  })().catch((error) => {
+    focusRainFramesPromise = null;
+    throw error;
+  });
+  return focusRainFramesPromise;
+}
+async function focusLiveResponse() {
+  const frames = await loadFocusRainFrames();
+  const frameMs = 1024 / 44.1;
+  let index = 0;
+  let sent = 0;
+  let startedAt = Date.now();
+  let cancelled = false;
+  const stream = new ReadableStream({
+    async pull(controller) {
+      if (cancelled) return;
+      /* Ritmo reale con circa mezzo secondo di anticipo: mai
+         scaricare tutto subito (Safari lo leggerebbe come file
+         finito) e toggle pioggia/silenzio rapido. */
+      const target = Math.floor((Date.now() - startedAt) / frameMs) + 22;
+      if (sent >= target) {
+        await new Promise((resolve) => setTimeout(resolve, 90));
+        if (cancelled) return;
+      }
+      const batchCount = Math.max(4, Math.min(26, target - sent));
+      let total = 0;
+      const batch = [];
+      for (let i = 0; i < batchCount; i += 1) {
+        const frame = focusLiveSilent
+          ? FOCUS_SILENT_FRAME
+          : frames[index % frames.length];
+        index += 1;
+        sent += 1;
+        batch.push(frame);
+        total += frame.length;
+      }
+      const chunk = new Uint8Array(total);
+      let at = 0;
+      for (const frame of batch) {
+        chunk.set(frame, at);
+        at += frame.length;
+      }
+      try { controller.enqueue(chunk); } catch (_) { cancelled = true; }
+    },
+    cancel() { cancelled = true; }
+  }, { highWaterMark: 1 });
+  return new Response(stream, {
+    status: 200,
+    headers: {
+      "Content-Type": "audio/aac",
+      "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff"
+    }
+  });
+}
+
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   if (request.method !== "GET") return;
@@ -311,6 +504,12 @@ self.addEventListener("fetch", (event) => {
      partire: Respiro/Focus restano usabili con fondo e testi (degrado
      elegante lato app), senza precache pesante degli mp4. */
   const url = new URL(request.url);
+  if (url.origin === self.location.origin
+      && url.pathname.endsWith("/focus-live.aac")) {
+    event.respondWith(focusLiveResponse().catch(() =>
+      new Response("", { status: 503 })));
+    return;
+  }
   /* Il loop Focus va servito intero dalla cache anche alle richieste
      Range degli elementi media: offline la scheda lettore deve
      partire comunque. Gli altri video restano non intercettati. */
