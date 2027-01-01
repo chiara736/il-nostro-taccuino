@@ -881,14 +881,6 @@
       color: var(--accent);
     }
 
-    .visited-dropdown-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-top: 10px;
-    }
 
     .visited-chips-row {
       display: flex;
@@ -2143,6 +2135,8 @@
     .composer-panel input[type="text"], .composer-panel textarea { background:var(--bg-paper-alt); }
     .composer-panel textarea { min-height:150px; }
     .composer-primary-btns { display:flex; flex-wrap:nowrap; gap:7px; align-items:center; }
+    #saveDraftBtn[aria-expanded="true"] { background:var(--forest); color:#f7f3ea; border-color:var(--forest); }
+    body[data-theme="dark"] #saveDraftBtn[aria-expanded="true"] { background:#f3ebd8; color:#173626; border-color:#f3ebd8; }
     .composer-primary-btns .btn { flex:1; min-width:0; white-space:nowrap; }
     @media (max-width:430px) { .composer-panel { padding:13px; } .composer-primary-btns { gap:5px; } .composer-primary-btns .btn { padding-left:8px; padding-right:8px; font-size:.78rem; } }
 
@@ -3658,7 +3652,7 @@
     body { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
     .side-floating-dock { bottom: calc(68px + env(safe-area-inset-bottom)); }
     .toast-notice { bottom: calc(80px + env(safe-area-inset-bottom)); }
-body[data-view="piano"] .hero-card,body[data-view="piano"] #todayCard,body[data-view="piano"] #preferencesSection,body[data-view="piano"] #widgetsContainer{display:none!important}
+body[data-view="piano"] .hero-card,body[data-view="piano"] #preferencesSection,body[data-view="piano"] #widgetsContainer{display:none!important}
     body[data-view="home"] .widgets-stack > [data-widget="study"], body[data-view="home"] .widgets-stack > [data-widget="workouts"] { display: none; }
     body[data-view="study"] .widgets-stack > :not([data-widget="study"]), body[data-view="workouts"] .widgets-stack > :not([data-widget="workouts"]) { display: none; }
     .sync-badge[data-state="pending"] { color: #8c6628; background: var(--gold-soft); }
@@ -4204,8 +4198,6 @@ body[data-view="piano"] .hero-card,body[data-view="piano"] #todayCard,body[data-
     .trip-box { background:transparent; border:0; padding:0; }
     .trip-destination { font-size:16px; font-weight:700; color:var(--ink); }
     .trip-countdown { font-size:13.5px; color:var(--ink-muted); margin-top:2px; }
-    .visited-dropdown-toggle { margin-top:10px; border:1px solid var(--border); background:#fff; border-radius:999px;
-      padding:6px 12px; font:inherit; font-size:13px; font-weight:600; color:var(--ink); cursor:pointer; }
 
     /* Pagine del taccuino */
     .write-pill-btn { border-radius:999px; padding:7px 16px; font-weight:600; }
@@ -4535,8 +4527,6 @@ body[data-view="piano"] .hero-card,body[data-view="piano"] #todayCard,body[data-
     .trip-destination{font-size:15.5px}
     .trip-countdown{font-size:13px;margin-top:1px}
     .trips-nav-bar{display:none!important}
-    .visited-dropdown-bar{margin-top:9px}
-    #toggleVisitedDropdownBtn,.visited-dropdown-toggle{margin-top:0;padding:5px 11px;font-size:12px;font-weight:500;border-radius:999px;background:#fff}
     .selected-place-card{margin-top:10px}
 
     /* Pagine */
@@ -4807,8 +4797,7 @@ body[data-view="piano"] .hero-card,body[data-view="piano"] #todayCard,body[data-
     body[data-theme="dark"] .btn-sage{background:#a9c99b!important;color:#173626!important;border-color:#a9c99b!important}
     body[data-theme="dark"] .btn-secondary,body[data-theme="dark"] .title-action-btn,
     body[data-theme="dark"] .title-icon-btn,body[data-theme="dark"] .write-pill-btn,
-    body[data-theme="dark"] .uni-mini-btn,body[data-theme="dark"] .visited-dropdown-toggle,
-    body[data-theme="dark"] #editTripsBtn,body[data-theme="dark"] .filter-chip{
+    body[data-theme="dark"] .uni-mini-btn,    body[data-theme="dark"] #editTripsBtn,body[data-theme="dark"] .filter-chip{
       background:#1b3327;color:var(--ink);border-color:var(--border);box-shadow:none}
     body[data-theme="dark"] .filter-chip.active{background:#a9c99b;color:#173626;border-color:#a9c99b}
     body[data-theme="dark"] .btn-danger{background:rgba(220,120,90,.22);color:#f0b49a;border-color:rgba(240,180,154,.4)}
@@ -4991,7 +4980,7 @@ body[data-view="piano"] .hero-card,body[data-view="piano"] #todayCard,body[data-
     .uni-strip-day.is-selected{background:#e7ecd9;color:var(--forest)}
     .uni-strip-day.is-today.is-selected{background:#f3ddc4}
 
-    body[data-theme="dark"] .visited-dropdown-toggle,body[data-theme="dark"] #toggleVisitedDropdownBtn{
+    body[data-theme="dark"] .place-chip{
       background:#213d2f!important;color:var(--ink)!important;border-color:var(--border)!important}
     body[data-theme="dark"] .university-schedule-drawer{background:transparent!important;border:0;box-shadow:none}
 
@@ -5166,7 +5155,6 @@ body[data-view="piano"] .hero-card,body[data-view="piano"] #todayCard,body[data-
       display:flex;align-items:center}
     .trip-countdown{margin-top:1px}
     .world-card{padding:11px 14px 12px}
-    .visited-dropdown-bar{margin-top:8px}
     .trips-carousel-track{align-items:flex-start;overflow-y:hidden;
       transition:height .25s ease}
 
@@ -5175,17 +5163,14 @@ body[data-view="piano"] .hero-card,body[data-view="piano"] #todayCard,body[data-
     #openComposerBtn.write-pill-btn{background:var(--forest)!important;color:#f7f3ea!important;
       border:1px solid var(--forest)!important;font-weight:650}
     #openComposerBtn.write-pill-btn:hover{background:#26573f!important}
-    .filter-chip,.place-chip,#toggleVisitedDropdownBtn,.visited-dropdown-toggle,.pref-seg-btn{
+    .filter-chip,.place-chip,.pref-seg-btn{
       background:#e4e9d2;color:var(--forest);border:1px solid #a9bd97;font-weight:600}
-    .filter-chip:hover,.place-chip:hover,#toggleVisitedDropdownBtn:hover,
-    .visited-dropdown-toggle:hover,.pref-seg-btn:hover{background:#d8e2c2}
+    .filter-chip:hover,.place-chip:hover,.pref-seg-btn:hover{background:#d8e2c2}
     .filter-chip.active,.place-chip.active,.pref-seg-btn.active{
       background:var(--forest);color:#f7f3ea;border-color:var(--forest)}
     body[data-theme="dark"] #openComposerBtn.write-pill-btn{
       background:#a9c99b!important;color:#173626!important;border-color:#a9c99b!important}
     body[data-theme="dark"] .filter-chip,body[data-theme="dark"] .place-chip,
-    body[data-theme="dark"] #toggleVisitedDropdownBtn,
-    body[data-theme="dark"] .visited-dropdown-toggle,
     body[data-theme="dark"] .pref-seg-btn{
       background:#2c4a38!important;color:#e9f0dc!important;border:1px solid rgba(169,201,155,.55)!important}
     body[data-theme="dark"] .filter-chip.active,body[data-theme="dark"] .place-chip.active,
@@ -5208,26 +5193,6 @@ body[data-view="piano"] .hero-card,body[data-view="piano"] #todayCard,body[data-
     .profile-photo-preview img{width:100%;height:100%;object-fit:cover;display:block}
     .profile-photo-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
     body[data-theme="dark"] .profile-photo-preview{background:#2c4a38;color:#cfe3c2}
-
-    /* 7 Riquadro Oggi sotto la dedica (solo Home, solo chi guarda) */
-    .today-card{margin-top:14px;background:var(--card);border:1px solid var(--border);
-      border-radius:15px;padding:12px 15px 10px}
-    body:not([data-view="home"]) .today-card{display:none!important}
-    .today-card-label{font-size:10.5px;font-weight:700;letter-spacing:.16em;
-      color:var(--terra);margin-bottom:6px}
-    .today-row{display:flex;align-items:center;gap:10px;width:100%;text-align:left;
-      background:transparent;border:0;padding:4px 0;font:inherit;font-size:14.5px;
-      line-height:1.35;color:var(--ink);cursor:pointer}
-    .today-row b{font-weight:700}
-    .today-row .today-sub{color:var(--ink-muted)}
-    .today-ico{flex:0 0 27px;width:27px;height:27px;border-radius:50%;background:#e4e9d2;
-      display:grid;place-items:center}
-    .today-ico svg{width:15px;height:15px;stroke:var(--forest);fill:none;stroke-width:1.8;
-      stroke-linecap:round;stroke-linejoin:round}
-    .today-chev{margin-left:auto;color:#b6a888;font-size:17px;flex:0 0 auto}
-    body[data-theme="dark"] .today-card{background:#1b3327}
-    body[data-theme="dark"] .today-ico{background:#2c4a38}
-    body[data-theme="dark"] .today-ico svg{stroke:#cfe3c2}
 
     /* 5 Margini topografici A + colonna 880 su schermi larghi orizzontali.
        Telefono (anche orizzontale) e tablet verticale: nessun cambiamento. */
@@ -7768,7 +7733,6 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
     .memory-date{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--sage)}
     .memory-title{margin:4px 0 0;font-family:"Playfair Display",serif;font-size:25px;line-height:1.08;color:var(--ink)}
     .memory-note{margin:8px 0 0;color:var(--ink-muted);font-size:14px;line-height:1.45;white-space:pre-line}
-    .memory-meta{margin-top:9px;color:var(--ink-muted);font-size:12.5px}
     .memories-none{grid-column:1/-1;border:1px dashed var(--border);border-radius:20px;padding:28px 20px;text-align:center;color:var(--ink-muted);line-height:1.5;background:var(--bg-paper)}
     .memory-editor{display:grid;gap:13px;text-align:left}
     .memory-editor h3{margin:0;font-family:"Playfair Display",serif;font-size:28px}
@@ -7779,13 +7743,74 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
     .memory-cover-preview{position:relative;aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:linear-gradient(145deg,#315843,#1e4634);color:#f7f3ea;display:flex;align-items:center;justify-content:center;text-align:center;padding:16px}
     .memory-cover-preview img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
     .memory-cover-preview span{position:relative;z-index:1;font-weight:700}
-    .memory-visibility{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-    .memory-visibility label{display:flex;align-items:center;gap:8px;border:1px solid var(--border);border-radius:13px;padding:11px;cursor:pointer}
-    .memory-visibility input{width:auto}
+    .memories-storage-note{margin:-4px 0 16px;border:1px solid var(--border);border-radius:16px;background:var(--bg-paper);color:var(--ink-muted);padding:12px 14px;font-size:13.5px;line-height:1.45}
     .memory-form-error{min-height:20px;color:#a33b2e;font-size:13.5px;font-weight:700}
+    .memory-editor button:disabled{opacity:.55;cursor:wait}
     body[data-theme="dark"] .memory-form-error{color:#ffb4a2}
     @media(max-width:640px){.memories-grid{grid-template-columns:1fr}.memory-editor-row{grid-template-columns:1fr}.memories-recent{grid-template-columns:repeat(2,minmax(0,1fr))}.memory-mini{min-height:104px}.memories-home-actions .btn{padding-left:11px;padding-right:11px}}
     @media(min-width:900px){.memories-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+
+    /* ===== v131 gerarchia Home uniforme =====
+       Titoli sezione stessa dimensione/peso/linea, testate allineate
+       al centro, pulsanti e controlli Pagine stessa altezza. */
+    body[data-view="home"] [data-widget="birthdays"] .widget-title,
+    body[data-view="home"] [data-widget="worldTour"] .widget-title,
+    body[data-view="home"] [data-widget="memories"] .widget-title,
+    body[data-view="home"] [data-widget="entries"] .widget-title{
+      font-family:'Playfair Display',Georgia,serif;font-size:22px;
+      font-weight:550;line-height:1.15;letter-spacing:0;margin:0;
+      white-space:nowrap}
+    body[data-view="home"] [data-widget="worldTour"] .widget-head,
+    body[data-view="home"] [data-widget="entries"] .widget-head,
+    body[data-view="home"] [data-widget="memories"] .memories-home-head{
+      display:flex;align-items:center;justify-content:space-between;
+      gap:10px;min-height:36px;margin:0 0 10px}
+    body[data-view="home"] [data-widget="memories"] .memories-home-actions{
+      display:flex;align-items:center;gap:7px;flex-wrap:nowrap;
+      justify-content:flex-end;flex:0 0 auto}
+    body[data-view="home"] [data-widget="memories"] .memories-home-actions .btn,
+    body[data-view="home"] [data-widget="entries"] #openComposerBtn{
+      height:36px;min-height:36px;padding:0 14px;font-size:13px;
+      font-weight:650;line-height:1;border-radius:999px;white-space:nowrap}
+    body[data-view="home"] [data-widget="worldTour"] #editTripsBtn{
+      width:36px;height:36px;min-height:36px;flex:0 0 36px;border-radius:50%}
+    body[data-view="home"] [data-widget="memories"] .memories-recent{margin-top:0}
+    body[data-view="home"] [data-widget="memories"] .memories-empty{margin-top:0}
+    body[data-view="home"] [data-widget="entries"] .feed-toolbar{
+      display:flex;align-items:center;justify-content:space-between;
+      gap:8px;margin:0 0 12px}
+    body[data-view="home"] [data-widget="entries"] .entries-quick-filters{
+      display:flex;align-items:center;gap:7px;flex-wrap:nowrap;flex:0 0 auto}
+    body[data-view="home"] [data-widget="entries"] .filter-chip{
+      height:34px;min-height:34px;padding:0 13px;font-size:13px;
+      font-weight:600;line-height:1;border-radius:999px;white-space:nowrap}
+    body[data-view="home"] [data-widget="entries"] .entries-search-wrap{
+      position:relative;flex:1 1 0;min-width:0;max-width:260px;margin-left:auto}
+    body[data-view="home"] [data-widget="entries"] .entries-search-wrap input[type="search"]{
+      width:100%;height:34px;min-height:34px;box-sizing:border-box;
+      padding:0 30px 0 13px;font-size:13px;line-height:1.2;border-radius:999px}
+    body[data-view="home"] [data-widget="entries"] .entries-search-wrap input[type="search"]::placeholder{font-size:13px}
+    body[data-view="home"] [data-widget="entries"] #clearSearchBtn{
+      position:absolute;right:3px;top:50%;transform:translateY(-50%);
+      width:28px;height:28px;min-height:28px;padding:0;font-size:15px;
+      line-height:1;border-radius:50%}
+    @media(max-width:430px){
+      body[data-view="home"] [data-widget="memories"] .memories-home-actions .btn,
+      body[data-view="home"] [data-widget="entries"] #openComposerBtn{
+        padding:0 11px}
+      body[data-view="home"] [data-widget="entries"] .filter-chip{padding:0 11px}
+    }
+    @media(min-width:700px){
+      body[data-view="home"] [data-widget="birthdays"] .widget-title,
+      body[data-view="home"] [data-widget="worldTour"] .widget-title,
+      body[data-view="home"] [data-widget="memories"] .widget-title,
+      body[data-view="home"] [data-widget="entries"] .widget-title{font-size:24px}
+      body[data-view="home"] [data-widget="memories"] .memories-home-actions .btn,
+      body[data-view="home"] [data-widget="entries"] #openComposerBtn{height:38px;min-height:38px}
+      body[data-view="home"] [data-widget="entries"] .filter-chip{height:36px;min-height:36px}
+      body[data-view="home"] [data-widget="entries"] .entries-search-wrap input[type="search"]{height:36px;min-height:36px}
+    }
 
 </style>
 </head>
@@ -7886,8 +7911,6 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         </div>
       </div>
     </section>
-
-    <section id="todayCard" class="today-card hidden" aria-label="Oggi"></section>
 
     <section id="preferencesSection" class="preferences-bar-wrap" aria-label="Le mie preferenze">
       <button
@@ -8308,7 +8331,8 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       deleteDoc,
       query,
       where,
-      orderBy
+      orderBy,
+      arrayUnion
     } from "./firebase/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -8685,6 +8709,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       dedication: "Buon 20° compleanno Samu! Ho creato questo spazio perché vorrei che ogni singolo giorno di questi tuoi vent'anni avesse un posto speciale dove restare. Che siano giornate al top o giornate no, io ci sono sempre. Scrivi qui quando vuoi!",
       widgetOrder: ["birthdays", "worldTour", "workouts", "study", "memories", "entries"],
       memoriesShared: {},
+      memoriesYears: [],
       placeMemories: {},
       universitySchedules: {
         chiara: { lun: [], mar: [], mer: [], gio: [], ven: [] },
@@ -9002,7 +9027,6 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
     let renderAppDeferred = false;
     let dedicationExpanded = false;
     let selectedPlaceId = null;
-    let visitedDropdownOpen = false;
     let leafletMapInstance = null;
     let leafletMarkersById = {};
     let visitedMapIntroDone = false;
@@ -9080,23 +9104,35 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
     let authorFilter = "all";
     let entryDateFilter = "";
     let entryFiltersOpen = false;
-    let entrySortOrder = "newest";
     let searchQuery = "";
-    /* v129 Pagine a blocchi: prime 3, poi altre 10 alla volta. */
-    const ENTRIES_INITIAL_LIMIT = 3;
+    /* v131 Pagine a blocchi: prime 2 in Home, poi altre 10 alla volta. */
+    const ENTRIES_INITIAL_LIMIT = 2;
     const ENTRIES_PAGE_STEP = 10;
     let entriesVisibleLimit = ENTRIES_INITIAL_LIMIT;
     let entriesFilteredTotal = 0;
     let entriesFilterSignature = "";
     let expandedEntryIds = new Set();
-    /* v130 Ricordi: condivisi in main_state.memoriesShared, Solo io
-       nel documento privato del proprietario (memoriesPrivate). */
+    /* v131 Ricordi: sempre condivisi Chia/Samu, nessuna scelta
+       di visibilita'. Si prova un documento separato per ricordo
+       in taccuino_memories con le regole esistenti; se negato,
+       memoriesShared resta rete di sicurezza con copertina
+       leggera. memoriesPrivate e' solo sorgente di migrazione
+       per eventuali vecchie card Solo io. */
     let ownMemoriesPrivate = {};
+    let memoriesDocs = {};
+    let memoriesPrivateYears = [];
+    let memoriesCollectionStatus = "unknown"; /* unknown|ready|unavailable */
+    let memoriesSubscribedYears = [];
+    let unsubMemoriesYearListeners = [];
+    let memoriesMigrationRunning = false;
+    let memoriesMigrationLastAttempt = 0;
+    let memoriesMigrationTimer = null;
     let memoriesOpen = false;
     let memoriesYear = null;
     let memoriesFilter = "all";
     let openMemoryMenuId = null;
     let memoryEditorDraft = null;
+    let memoryEditorSaving = false;
     let openReactionEntryIds = new Set();
     let reactionsPanelKeysBound = false;
     let draftBody = "";
@@ -9104,10 +9140,10 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
     let draftGoals = [];
     let privateDrafts = [];
     let activeEditingDraftId = null;
-    let draftsDrawerOpen = false;
     let armedDeleteDraftId = null;
     let draftSavedNotice = false;
     let composerOpen = false;
+    let draftsDrawerOpen = false;
     let timeCapsules = [];
     let stickyClearArmed = false;
     let stickyClearArmTimer = null;
@@ -9182,6 +9218,10 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         }
         if (Array.isArray(d.privateEntries)) privateEntries = d.privateEntries;
         if (d.memoriesPrivate) ownMemoriesPrivate = normalizeMemoriesMap(d.memoriesPrivate);
+        if (d.memoriesDocs) memoriesDocs = normalizeMemoriesMap(d.memoriesDocs);
+        if (Array.isArray(d.memoriesPrivateYears)) {
+          memoriesPrivateYears = normalizeMemoryYears(d.memoriesPrivateYears);
+        }
         if (Array.isArray(d.privateDrafts)) {
           privateDrafts = sanitizeDraftsList(d.privateDrafts);
         }
@@ -9203,20 +9243,36 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         return false;
       }
     }
+    function snapshotMemoriesMap(map, includeCover) {
+      const normalized = normalizeMemoriesMap(map);
+      if (includeCover) return normalized;
+      const out = {};
+      Object.keys(normalized).forEach((id) => {
+        out[id] = normalized[id].deleted
+          ? normalized[id] : { ...normalized[id], cover: "" };
+      });
+      return out;
+    }
     function buildOfflineSnapshot(entryCap = 250, includePhotos = true) {
+      const snapshotState = includePhotos ? state : {
+        ...state,
+        memoriesShared: snapshotMemoriesMap(state.memoriesShared, false)
+      };
       return {
         version: OFFLINE_SNAPSHOT_VERSION,
         uid: currentAuthUid,
         profile: currentUser,
         savedAt: Date.now(),
         data: {
-          state,
+          state: snapshotState,
           entries: Array.isArray(entries) ? entries.slice(0, entryCap) : [],
           studyData,
           userPreferences,
           profilePhotos: includePhotos ? profilePhotos : { chiara: "", samuele: "" },
           privateEntries,
-          memoriesPrivate: ownMemoriesPrivate,
+          memoriesPrivate: snapshotMemoriesMap(ownMemoriesPrivate, includePhotos),
+          memoriesDocs: snapshotMemoriesMap(memoriesDocs, includePhotos),
+          memoriesPrivateYears,
           privateDrafts,
           timeCapsules,
           personalData,
@@ -10247,7 +10303,6 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       entryDateFilter = "";
       entryFiltersOpen = false;
       searchQuery = "";
-      entrySortOrder = "newest";
       /* Chiudi eventuali livelli aperti: la pagina evidenziata deve
          vedersi subito, non restare sotto modali/composer/menu. */
       try { closeModal(); } catch (_) {}
@@ -14271,6 +14326,12 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
           ownMemoriesPrivate = mergeMemoriesMaps(ownMemoriesPrivate, noteData.memoriesPrivate);
           refreshMemoriesUi();
         }
+        if (Array.isArray(noteData.memoriesPrivateYears)) {
+          memoriesPrivateYears = normalizeMemoryYears(noteData.memoriesPrivateYears);
+          syncMemoriesCollectionListeners();
+          refreshMemoriesUi();
+        }
+        scheduleMemoriesMigration();
         if (currentUser === "chiara" && noteData.periodData) {
           const beforePeriod = JSON.stringify(periodData);
           if (applyIncomingPeriodData(noteData.periodData)
@@ -15276,6 +15337,8 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
           syncOwnWorkoutCalendar(personalData.workouts);
           if (Array.isArray(ownRaw.privateEntries)) privateEntries = ownRaw.privateEntries;
           if (ownRaw.memoriesPrivate) ownMemoriesPrivate = mergeMemoriesMaps(ownMemoriesPrivate, ownRaw.memoriesPrivate);
+        if (Array.isArray(ownRaw.memoriesPrivateYears)) memoriesPrivateYears = normalizeMemoryYears(ownRaw.memoriesPrivateYears);
+          if (Array.isArray(ownRaw.memoriesPrivateYears)) memoriesPrivateYears = normalizeMemoryYears(ownRaw.memoriesPrivateYears);
           if (metaSnap.exists() && serverConfirmedRead) {
             await updateDoc(metaDocRef, {
               [`universitySchedules.${currentUser}`]: deleteField(),
@@ -15297,6 +15360,8 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
             privateEntries = ownRaw.privateEntries;
           }
           if (ownRaw.memoriesPrivate) ownMemoriesPrivate = mergeMemoriesMaps(ownMemoriesPrivate, ownRaw.memoriesPrivate);
+        if (Array.isArray(ownRaw.memoriesPrivateYears)) memoriesPrivateYears = normalizeMemoryYears(ownRaw.memoriesPrivateYears);
+          if (Array.isArray(ownRaw.memoriesPrivateYears)) memoriesPrivateYears = normalizeMemoryYears(ownRaw.memoriesPrivateYears);
           renderApp();
           return;
         }
@@ -15321,6 +15386,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         await syncOwnWorkoutCalendar(personalData.workouts);
         if (ownRaw.privateEntries && Array.isArray(ownRaw.privateEntries)) privateEntries = ownRaw.privateEntries;
         if (ownRaw.memoriesPrivate) ownMemoriesPrivate = mergeMemoriesMaps(ownMemoriesPrivate, ownRaw.memoriesPrivate);
+        if (Array.isArray(ownRaw.memoriesPrivateYears)) memoriesPrivateYears = normalizeMemoryYears(ownRaw.memoriesPrivateYears);
 
         // Rimuove dal documento condiviso soltanto i dati del profilo che ha appena migrato.
         if (metaSnap.exists()) {
@@ -15422,6 +15488,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         },
         entryReactions: data.entryReactions && typeof data.entryReactions === "object" ? data.entryReactions : {},
         memoriesShared: normalizeMemoriesMap(data.memoriesShared),
+        memoriesYears: normalizeMemoryYears(data.memoriesYears),
         gymSheets: { chiara: [], samuele: [] },
         trips: { ...DEFAULT_STATE.trips, ...(data.trips || {}) }
       };
@@ -16142,9 +16209,12 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       } catch (_) {}
     }
 
-    async function saveUserDraftsToCloud(nextList) {
+    async function saveUserDraftsToCloud(nextList, options = {}) {
       if (!currentUser || !currentAuthUid) return false;
       const sanitized = sanitizeDraftsList(nextList);
+      /* Stato locale subito: anche se la rete fallisce, la bozza
+         resta visibile in Scrivi e nello snapshot offline. */
+      privateDrafts = sanitized;
       const draftsDocRef = doc(db, "taccuino_drafts", currentUser);
       const saved = await safeCloudSave({
         saveFn: async () => {
@@ -16157,14 +16227,47 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         },
         backupTag: `drafts_${currentUser}`,
         backupPayload: sanitized,
-        successMessage: "Bozza salvata ✓",
+        successMessage: options.silent ? "" : "Bozza salvata ✓",
         errorMessage: "Salvataggio bozza non riuscito"
       });
-      if (saved) {
-        privateDrafts = sanitized;
-        renderApp();
-      }
+      if (saved && options.render !== false) renderApp();
       return saved;
+    }
+
+    /* Bozze direttamente in Scrivi: cambiando bozza, creandone una
+       nuova o chiudendo, il testo corrente non si perde. L'input
+       e' gia' autosalvato in locale a ogni battitura; qui viene
+       anche messo nella lista bozze dell'account. */
+    async function preserveCurrentComposerDraft(exceptId = "") {
+      if (!currentUser) return true;
+      const hasContent = Boolean(draftTitle.trim() || draftBody.trim()
+        || draftGoals.length > 0);
+      if (!hasContent) return true;
+      const targetId = activeEditingDraftId || `draft_${Date.now()}`;
+      if (targetId === exceptId) return true;
+      const goals = draftGoals.map((g) => ({ text: g.text, done: Boolean(g.done) }));
+      const existing = getUserDrafts(currentUser)
+        .find((d) => d.id === targetId);
+      if (existing && existing.title === draftTitle
+          && existing.body === draftBody
+          && JSON.stringify(existing.goals || []) === JSON.stringify(goals)) {
+        return true;
+      }
+      const record = { id: targetId, title: draftTitle, body: draftBody,
+        goals, updatedAt: Date.now() };
+      activeEditingDraftId = targetId;
+      persistDraftForUser();
+      return saveUserDraftsToCloud(
+        [record, ...getUserDrafts(currentUser).filter((d) => d.id !== targetId)],
+        { silent: true, render: false });
+    }
+    async function closeComposerPreservingDraft() {
+      await preserveCurrentComposerDraft();
+      composerOpen = false;
+      draftsDrawerOpen = false;
+      armedDeleteDraftId = null;
+      document.getElementById("composerOverlay")?.classList.add("hidden");
+      renderApp();
     }
 
     function syncPrivateDraftsListener() {
@@ -16439,7 +16542,6 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
     let lastGymRestKey = "";
     setInterval(() => {
       if (!currentUser) return;
-      renderTodayCard();
       const summary = getOwnWeekWorkoutSummary();
       const rest = getGymScheduleState(summary);
       const key = `${getTodayIsoKey()}|${rest.isRest}|${summary.trainedToday}|${summary.trainedCount}`;
@@ -17469,6 +17571,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
     }
 
     function stopListeners() {
+      stopMemoriesCollectionListeners();
       stopFocusTicker();
       clearFocusMediaSession(true);
       closeFocusFullscreen();
@@ -17528,10 +17631,11 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
           incomingMeta.memoriesShared = mergeMemoriesMaps(
             state.memoriesShared, incomingMeta.memoriesShared);
           state = normalizeIncomingMetaState(incomingMeta);
+          syncMemoriesCollectionListeners();
+          scheduleMemoriesMigration();
           if (personalDataLoaded) applyOwnPersonalData(personalData);
           const nextDraftsCount = getUserDrafts(currentUser).length;
           if (prevDraftsCount > 0 && nextDraftsCount === 0) {
-            draftsDrawerOpen = false;
           }
           renderApp();
           resolveMissingTripCoordinatesInBackground();
@@ -17565,6 +17669,8 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       if (typeof resetPianoFrameIfUserChanged === "function") {
         try { resetPianoFrameIfUserChanged(); } catch (_) {}
       }
+      syncMemoriesCollectionListeners(true);
+      scheduleMemoriesMigration();
       syncPreferencesListeners();
       syncPrivateDraftsListener();
       syncStickyNoteForCurrentUser();
@@ -17607,6 +17713,10 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
           composerOpen = false;
           privateEntries = [];
           ownMemoriesPrivate = {};
+          memoriesDocs = {};
+          memoriesPrivateYears = [];
+          memoriesCollectionStatus = "unknown";
+          memoriesMigrationLastAttempt = 0;
           closeMemories();
           periodData = { days: {}, settings: null, updatedAt: 0 };
           periodLoaded = false;
@@ -17616,9 +17726,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
           authorFilter = "all";
           entryDateFilter = "";
           entryFiltersOpen = false;
-          entrySortOrder = "newest";
-          searchQuery = "";
-          draftsDrawerOpen = false;
+              searchQuery = "";
         }
         currentUser = nextProfile;
         currentAuthUid = user.uid || null;
@@ -17644,6 +17752,10 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         privateDrafts = [];
         privateEntries = [];
         ownMemoriesPrivate = {};
+        memoriesDocs = {};
+        memoriesPrivateYears = [];
+        memoriesCollectionStatus = "unknown";
+        memoriesMigrationLastAttempt = 0;
         closeMemories();
         periodData = { days: {}, settings: null, updatedAt: 0 };
         periodLoaded = false;
@@ -17660,16 +17772,13 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         profilePhotos = { chiara: "", samuele: "" };
         updateProfilePhotoUi();
         hideCapsuleUnlockCelebration();
-        renderTodayCard();
-        selectedPlaceId = null;
-        visitedDropdownOpen = false;
+          selectedPlaceId = null;
         gymSelectedDateKey = null;
         gymMonthOpen = false;
         uniScheduleOpen = false;
         editingUniDay = null;
         editingUniLessonId = null;
         activeEditingDraftId = null;
-        draftsDrawerOpen = false;
         armedDeleteDraftId = null;
         timeCapsules = [];
         const freshRome = getRomeDateParts();
@@ -17684,8 +17793,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         authorFilter = "all";
         entryDateFilter = "";
         entryFiltersOpen = false;
-        entrySortOrder = "newest";
-        appScreen.classList.add("hidden");
+          appScreen.classList.add("hidden");
         loginScreen.classList.remove("hidden");
         if (!navigator.onLine) {
           setLoginMessage("Sei offline. Per il primo accesso su questo dispositivo serve Internet; dopo il login potrai aprire il Taccuino anche senza connessione.");
@@ -17820,8 +17928,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         } else if (!calmFullscreen.classList.contains("hidden")) {
           closeCalmFullscreen();
         } else if (composerOpen) {
-          composerOpen = false;
-          document.getElementById("composerOverlay")?.classList.add("hidden");
+          closeComposerPreservingDraft();
         }
       }
     });
@@ -18528,72 +18635,15 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
     }
 
     function renderSelectedPlaceCardInnerHtml() {
-      const allPlaces = getAllVisitedPlacesCombined();
-      if (!selectedPlaceId) return "";
-      const place = allPlaces.find((p) => p.id === selectedPlaceId);
-      if (!place) return "";
-
-      const savedMem = (state.placeMemories && state.placeMemories[place.id]) || {};
-      const noteText = typeof savedMem.note === "string" ? savedMem.note.trim() : "";
-      const highlightText = typeof savedMem.highlight === "string" ? savedMem.highlight.trim() : "";
-
-      return `
-        <div class="selected-place-card">
-          <div class="selected-place-top">
-            <div>
-              <div class="selected-place-name">📍 ${escapeHtml(place.city)}</div>
-              <div class="selected-place-period">${escapeHtml(place.period)}</div>
-            </div>
-            <div style="display:flex; gap:6px; align-items:center;">
-              <button type="button" id="editPlaceMemoryBtn" class="btn btn-secondary btn-sm" data-place-id="${place.id}">
-                ${noteText || highlightText ? "Modifica ricordo" : "Scrivi ricordo"}
-              </button>
-              <button type="button" id="closePlaceCardBtn" class="btn btn-secondary btn-sm" title="Chiudi scheda">✕</button>
-            </div>
-          </div>
-          ${noteText
-            ? `<div class="selected-place-memory">${escapeHtml(noteText)}</div>`
-            : `<div class="selected-place-memory is-empty">Nessun ricordo scritto ancora per ${escapeHtml(place.city)}. Clicca "Scrivi ricordo" per aggiungere un pensiero o un aneddoto.</div>`
-          }
-          ${highlightText ? `<div class="selected-place-highlight">✨ ${escapeHtml(highlightText)}</div>` : ""}
-        </div>
-      `;
-    }
-
-    function renderVisitedChipsInnerHtml() {
-      const allPlaces = getAllVisitedPlacesCombined();
-      return `
-        <div class="visited-dropdown-bar">
-          <button type="button" id="toggleVisitedDropdownBtn" class="btn btn-secondary btn-sm" aria-expanded="${visitedDropdownOpen ? "true" : "false"}">
-            <span id="visitedPlacesCountSpan">${allPlaces.length}</span> Posti visitati insieme ${visitedDropdownOpen ? "▴" : "▾"}
-          </button>
-        </div>
-        ${visitedDropdownOpen ? `
-          <div class="visited-chips-row">
-            ${allPlaces.map((p) => {
-              const hasMem = Boolean(
-                state.placeMemories &&
-                state.placeMemories[p.id] &&
-                (state.placeMemories[p.id].note || state.placeMemories[p.id].highlight)
-              );
-              return `
-                <button
-                  type="button"
-                  class="place-chip ${selectedPlaceId === p.id ? "active" : ""}"
-                  data-select-place="${p.id}"
-                >
-                  ${escapeHtml(p.city)}${hasMem ? " ✦" : ""}
-                </button>
-              `;
-            }).join("")}
-          </div>
-        ` : ""}
-      `;
+      /* v131: cliccando una citta' si vede solo l'etichetta sulla
+         mappa (posto + data). Nessuna scheda ricordo sotto.
+         I dati placeMemories restano salvati, non vengono cancellati;
+         le tappe si modificano dall'editor mappa esistente (matita). */
+      return "";
     }
 
     function renderWorldTourWidget(index, total) {
       const canEditTrips = currentUser === "chiara" || currentUser === "samuele";
-      const allPlacesCount = getAllVisitedPlacesCombined().length;
       return `
         <section class="widget-card" data-widget="worldTour">
           <div class="widget-head">
@@ -18611,8 +18661,6 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
           </div>
           <div class="world-card">
             <div id="tripsBoxesContainer">${renderTripsBoxesInnerHtml()}</div>
-            <div id="selectedPlaceContainer">${renderSelectedPlaceCardInnerHtml()}</div>
-            <div id="visitedChipsContainer">${renderVisitedChipsInnerHtml()}</div>
           </div>
         </section>
       `;
@@ -18651,12 +18699,6 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       const allPlaces = getAllVisitedPlacesCombined();
       selectedPlaceId = placeId;
       const place = allPlaces.find((p) => p.id === placeId);
-
-      const selContainer = document.getElementById("selectedPlaceContainer");
-      if (selContainer) selContainer.innerHTML = renderSelectedPlaceCardInnerHtml();
-
-      const chipsContainer = document.getElementById("visitedChipsContainer");
-      if (chipsContainer) chipsContainer.innerHTML = renderVisitedChipsInnerHtml();
 
       attachWorldTourSubListeners();
 
@@ -18949,15 +18991,6 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       const tripsContainer = document.getElementById("tripsBoxesContainer");
       if (tripsContainer) tripsContainer.innerHTML = renderTripsBoxesInnerHtml();
 
-      const countSpan = document.getElementById("visitedPlacesCountSpan");
-      if (countSpan) countSpan.textContent = String(getAllVisitedPlacesCombined().length);
-
-      const selContainer = document.getElementById("selectedPlaceContainer");
-      if (selContainer) selContainer.innerHTML = renderSelectedPlaceCardInnerHtml();
-
-      const chipsContainer = document.getElementById("visitedChipsContainer");
-      if (chipsContainer) chipsContainer.innerHTML = renderVisitedChipsInnerHtml();
-
       initOrRefreshVisitedMap();
       attachWorldTourSubListeners();
     }
@@ -19035,40 +19068,6 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         requestAnimationFrame(updateTripsArrowsState);
       }
 
-      const toggleVisitedBtn = document.getElementById("toggleVisitedDropdownBtn");
-      if (toggleVisitedBtn) {
-        toggleVisitedBtn.onclick = () => {
-          visitedDropdownOpen = !visitedDropdownOpen;
-          const chipsContainer = document.getElementById("visitedChipsContainer");
-          if (chipsContainer) chipsContainer.innerHTML = renderVisitedChipsInnerHtml();
-          attachWorldTourSubListeners();
-        };
-      }
-
-      document.querySelectorAll("[data-select-place]").forEach((btn) => {
-        btn.onclick = () => selectVisitedPlace(btn.dataset.selectPlace, true);
-      });
-
-      const editMemBtn = document.getElementById("editPlaceMemoryBtn");
-      if (editMemBtn) {
-        editMemBtn.onclick = () => openPlaceMemoryModal(editMemBtn.dataset.placeId);
-      }
-
-      const closePlaceBtn = document.getElementById("closePlaceCardBtn");
-      if (closePlaceBtn) {
-        closePlaceBtn.onclick = () => {
-          selectedPlaceId = null;
-          const selContainer = document.getElementById("selectedPlaceContainer");
-          if (selContainer) selContainer.innerHTML = "";
-          const chipsContainer = document.getElementById("visitedChipsContainer");
-          if (chipsContainer) chipsContainer.innerHTML = renderVisitedChipsInnerHtml();
-          attachWorldTourSubListeners();
-          Object.entries(leafletMarkersById).forEach(([id, marker]) => {
-            if (window.L) marker.setIcon(createPinDivIcon(id));
-          });
-          if (leafletMapInstance) leafletMapInstance.closePopup();
-        };
-      }
     }
 
     function openEditTripsModal(mode = "") {
@@ -19123,6 +19122,18 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
           </div>
         </div>
 
+        <div style="margin-top:14px; padding-top:12px; border-top:1px dashed var(--border);">
+          <label>Posti visitati insieme (${getAllVisitedPlacesCombined().length})</label>
+          <div class="visited-chips-row" style="margin-top:6px;">
+            ${getAllVisitedPlacesCombined().map((place) => `
+              <button type="button" class="place-chip ${selectedPlaceId === place.id ? "active" : ""}"
+                data-editor-select-place="${place.id}"
+                aria-label="Mostra ${escapeAttr(place.city)}, ${escapeAttr(place.period)} sulla mappa"
+                title="${escapeAttr(place.period)}">${escapeHtml(place.city)}</button>
+            `).join("")}
+          </div>
+        </div>
+
         <div class="modal-actions">
           <button type="button" id="cancelTripsBtn" class="btn btn-secondary btn-sm">Annulla</button>
           <button type="button" id="saveTripsBtn" class="btn btn-sm">Salva</button>
@@ -19143,6 +19154,15 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       }
 
       bindExtraListEvents();
+      document.querySelectorAll("[data-editor-select-place]").forEach((btn) => {
+        btn.onclick = () => {
+          const placeId = btn.dataset.editorSelectPlace;
+          closeModal();
+          const mapSection = document.querySelector('[data-widget="worldTour"]');
+          if (mapSection) mapSection.scrollIntoView({ block: "start", behavior: "smooth" });
+          selectVisitedPlace(placeId, true);
+        };
+      });
 
       if (mode === "add") {
         const addTitleEl = document.getElementById("newExtraTripTitle");
@@ -20131,104 +20151,6 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         nextDayLabel: nextDay ? nextDay.full.toLowerCase() : "" };
     }
 
-    /* Riquadro Oggi (modifica 7): sotto la dedica, solo dati di chi guarda,
-       lezione in corso/prossima + allenamento. Niente esame in Home. */
-    function renderTodayCard() {
-      const card = document.getElementById("todayCard");
-      if (!card) return;
-      if (!currentUser) { card.classList.add("hidden"); card.innerHTML = ""; return; }
-
-      const todayKey = getTodayDayKey();
-      const schedule = getPersonUniversitySchedule(currentUser);
-      const lessons = (Array.isArray(schedule[todayKey]) ? [...schedule[todayKey]] : [])
-        .map((lesson) => ({ lesson, slot: parseLessonSlot(lesson.slot) }))
-        .sort((a, b) => (a.slot ? a.slot.start : 9999) - (b.slot ? b.slot.start : 9999));
-      const nowMins = getRomeNowMinutes();
-      const currentIdx = lessons.findIndex(({ slot }) =>
-        slot && slot.end !== null && nowMins >= slot.start && nowMins < slot.end);
-      const nextIdx = lessons.findIndex(({ slot }) => slot && slot.start > nowMins);
-
-      let lessonMain = "";
-      let lessonSub = "";
-      const lessonMeta = (lesson) => [lesson.professor, lesson.classroom].filter(Boolean).join(" · ");
-      if (!lessons.length) {
-        lessonMain = "Nessuna lezione oggi";
-        lessonSub = "giornata libera";
-      } else if (currentIdx >= 0) {
-        const { lesson } = lessons[currentIdx];
-        lessonMain = `Ora: ${lesson.subject}`;
-        const after = lessons[currentIdx + 1];
-        lessonSub = [lessonMeta(lesson),
-          after ? `dopo ${after.slot ? after.slot.label + " " : ""}${after.lesson.subject}` : ""]
-          .filter(Boolean).join(" — ");
-      } else if (nextIdx >= 0) {
-        const { lesson, slot } = lessons[nextIdx];
-        lessonMain = `${slot ? `Alle ${slot.startLabel}: ` : ""}${lesson.subject}`;
-        const after = lessons[nextIdx + 1];
-        lessonSub = [lessonMeta(lesson),
-          after ? `dopo ${after.slot ? after.slot.label + " " : ""}${after.lesson.subject}` : ""]
-          .filter(Boolean).join(" — ");
-      } else {
-        const last = lessons[lessons.length - 1];
-        lessonMain = "Lezioni finite per oggi";
-        lessonSub = last ? `ultima: ${last.lesson.subject}${last.slot ? ` · ${last.slot.label}` : ""}` : "";
-      }
-
-      const summary = getOwnWeekWorkoutSummary();
-      const gymState = getGymScheduleState(summary);
-      let workoutMain = "";
-      let workoutSub = "";
-      if (!summary.sheetDays.length) {
-        workoutMain = summary.trainedToday ? "Allenamento fatto" : "Riposo";
-        workoutSub = summary.trainedToday ? "" : "nessuna scheda inserita";
-      } else if (summary.trainedToday) {
-        const doneIdx = ((summary.trainedCount - 1) % summary.sheetDays.length
-          + summary.sheetDays.length) % summary.sheetDays.length;
-        const doneName = cleanSheetDayName(summary.sheetDays[doneIdx].name);
-        const shortName = doneName.includes(":")
-          ? doneName.split(":").slice(1).join(":").trim() : doneName;
-        workoutMain = "Allenamento fatto";
-        workoutSub = shortName;
-      } else if (gymState.isRest) {
-        workoutMain = "Riposo";
-        workoutSub = gymState.nextDayLabel
-          ? `prossima scheda ${gymState.nextDayLabel}` : "";
-      } else {
-        const todayIdx = summary.trainedCount % summary.sheetDays.length;
-        workoutMain = cleanSheetDayName(summary.sheetDays[todayIdx].name);
-        workoutSub = "";
-      }
-
-      card.innerHTML = `
-        <div class="today-card-label">OGGI</div>
-        <button type="button" class="today-row" id="todayLessonRow" aria-label="Apri l'orario delle lezioni">
-          <span class="today-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V4H6.5A2.5 2.5 0 0 0 4 6.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg></span>
-          <span><b>${escapeHtml(lessonMain)}</b>${lessonSub ? ` <span class="today-sub">· ${escapeHtml(lessonSub)}</span>` : ""}</span>
-          <span class="today-chev" aria-hidden="true">›</span>
-        </button>
-        <button type="button" class="today-row" id="todayWorkoutRow" aria-label="Apri gli allenamenti">
-          <span class="today-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6.5 6.5v11M3.5 9v6M17.5 6.5v11M20.5 9v6M6.5 12h11"/></svg></span>
-          <span><b>${escapeHtml(workoutMain)}</b>${workoutSub ? ` <span class="today-sub">· ${escapeHtml(workoutSub)}</span>` : ""}</span>
-          <span class="today-chev" aria-hidden="true">›</span>
-        </button>`;
-      card.classList.remove("hidden");
-
-      const goView = (view) => {
-        const btn = document.querySelector(`#bottomNav button[data-view="${view}"]`);
-        if (btn) btn.click();
-      };
-      const lessonRow = document.getElementById("todayLessonRow");
-      if (lessonRow) lessonRow.onclick = () => {
-        goView("study");
-        if (!uniScheduleOpen) {
-          const toggle = document.getElementById("toggleUniScheduleBtn");
-          if (toggle) toggle.click();
-        }
-      };
-      const workoutRow = document.getElementById("todayWorkoutRow");
-      if (workoutRow) workoutRow.onclick = () => goView("workouts");
-    }
-
     function renderWorkoutsInnerHtml() {
       const weekDates = getCurrentWeekDates();
       const todayIso = getTodayIsoKey();
@@ -20381,7 +20303,6 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
     }
 
     function refreshWorkoutsWidgetOnly() {
-      renderTodayCard();
       const container = document.getElementById("workoutsWidgetBody");
       if (!container) return;
       container.innerHTML = renderWorkoutsInnerHtml();
@@ -23808,7 +23729,6 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
     }
 
     function refreshStudyWidgetOnly() {
-      renderTodayCard();
       const container = document.getElementById("studyWidgetBody");
       if (!container) return;
       const keep = {};
@@ -24157,7 +24077,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
             <div class="composer-overlay-head">
               <div class="composer-overlay-title">Scrivi una pagina</div>
               <div style="display:flex;align-items:center;gap:7px;">
-                <button type="button" id="toggleDraftsDrawerBtn" class="btn btn-secondary btn-sm">Bozze (${draftsCount}) ${draftsDrawerOpen ? "▴" : "▾"}</button>
+                <button type="button" id="newDraftBtn" class="btn btn-secondary btn-sm">Nuova bozza</button>
                 <button type="button" id="closeComposerBtn" class="composer-close" aria-label="Chiudi">×</button>
               </div>
             </div>
@@ -24170,7 +24090,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
                   <label for="entryBodyInput" style="margin-bottom:0;">${activeEditingDraftId ? "Modifica bozza in corso" : "Come va oggi? Pensieri, sfoghi, cose belle"}</label>
                   <div class="composer-status-group">
                     <span id="entryWordCountBadge" class="word-count-badge">${formatWordCounterText(draftBody)}</span>
-                    <span id="draftStatusNote" class="draft-status-note ${draftSavedNotice ? "" : "hidden"}">${activeEditingDraftId ? "Bozza aperta" : "Bozza locale salvata"}</span>
+                    <span id="draftStatusNote" class="draft-status-note ${draftSavedNotice ? "" : "hidden"}">${activeEditingDraftId ? "Bozza aperta · salvata automaticamente" : "Salvata automaticamente"}</span>
                   </div>
                 </div>
                 <textarea id="entryBodyInput" placeholder="Scrivi qui...">${escapeHtml(draftBody)}</textarea>
@@ -24187,17 +24107,17 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
                 <div class="composer-primary-btns">
                   <button type="submit" id="publishEntryBtn" class="btn">Pubblica</button>
                   <button type="button" id="savePrivateEntryBtn" class="btn btn-secondary">Privata</button>
-                  <button type="button" id="saveDraftBtn" class="btn btn-secondary">Bozza</button>
+                  <button type="button" id="saveDraftBtn" class="btn btn-secondary" aria-expanded="${draftsDrawerOpen ? "true" : "false"}" aria-controls="draftsDrawer" title="Salva come bozza e mostra le bozze">Bozza</button>
                 </div>
               </div>
             </form>
-            ${draftsDrawerOpen ? `
-              <div class="drafts-drawer">
+            ${draftsCount > 0 && draftsDrawerOpen ? `
+              <div id="draftsDrawer" class="drafts-drawer" aria-label="Le tue bozze">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-                  <strong style="font-size:.86rem;color:var(--ink);">Le tue bozze salvate (${draftsCount})</strong>
+                  <strong style="font-size:.86rem;color:var(--ink);">Le tue bozze (${draftsCount})</strong>
                   <span style="font-size:.74rem;color:var(--ink-muted);">Private · solo sul tuo account</span>
                 </div>
-                ${draftsCount === 0 ? `<div class="empty-state" style="padding:14px 6px;font-size:.92rem;">Nessuna bozza salvata al momento.</div>` : `<div class="drafts-list">
+                <div class="drafts-list">
                   ${userDrafts.map((d) => {
                     const wordsCount = countWordsInText(d.body);
                     const isArmedDel = armedDeleteDraftId === d.id;
@@ -24208,12 +24128,12 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
                       ${d.body.trim() ? `<div class="draft-item-preview">${escapeHtml(d.body)}</div>` : !d.title ? `<div class="draft-item-preview" style="font-style:italic;color:var(--ink-muted);">(Solo obiettivi salvati)</div>` : ""}
                       ${d.goals?.length ? `<div class="draft-item-goals">✓ ${d.goals.length} ${d.goals.length === 1 ? "obiettivo allegato" : "obiettivi allegati"}</div>` : ""}
                       <div class="draft-item-actions">
-                        <button type="button" class="btn btn-sage btn-sm" data-open-draft="${escapeAttr(d.id)}">Riprendi</button>
+                        <button type="button" class="btn btn-sage btn-sm" data-open-draft="${escapeAttr(d.id)}" ${isCurrentlyLoaded ? "disabled" : ""}>${isCurrentlyLoaded ? "Aperta" : "Apri"}</button>
                         ${isArmedDel ? `<button type="button" class="btn btn-danger btn-sm" data-confirm-del-draft="${escapeAttr(d.id)}">Conferma elimina</button><button type="button" class="btn btn-secondary btn-sm" data-cancel-del-draft="${escapeAttr(d.id)}">Annulla</button>` : `<button type="button" class="btn btn-secondary btn-sm" data-arm-del-draft="${escapeAttr(d.id)}">Elimina</button>`}
                       </div>
                     </div>`;
                   }).join("")}
-                </div>`}
+                </div>
               </div>` : ""}
           </div>
         </div>
@@ -24221,14 +24141,26 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
     }
 
 
-    /* ===== v130 Ricordi: Festività e viaggi (Drive) =====
-       Foto restano su Drive: qui solo link, copertina scelta e nota.
-       Condivisi: main_state.memoriesShared (mappa per id, scritture
-       mirate sul singolo ricordo). Solo io: memoriesPrivate nel
-       documento privato del proprietario, mai letto dal partner.
-       Eliminazioni = tombstone con updatedAt, cosi' una copia
-       offline vecchia non risuscita il ricordo. Conflitto sullo
-       stesso ricordo: vince updatedAt piu' recente. */
+    /* ===== v131 Ricordi sempre condivisi =====
+       Nessuna opzione Solo io: ogni ricordo e' per Chia e Samu.
+       Si prova un documento separato taccuino_memories/<id>
+       (metadata + copertina leggera) con le regole esistenti,
+       senza cambiarle. Home carica gli anni piu' recenti, la
+       raccolta l'anno selezionato, ordine cronologico.
+       Se la nuova collection viene negata, la card resta in
+       memoriesShared con copertina leggera e snapshot locale:
+       nessuna perdita, ma quella sede condivisa puo' riempirsi
+       nel tempo. Eventuali vecchie card memoriesPrivate vengono
+       convertite a condivise e ripulite solo dopo salvataggio
+       condiviso riuscito o migrazione verificata. */
+    const MEMORIES_COLLECTION = "taccuino_memories";
+    const MEMORY_COVER_TARGET = 60000;
+    function normalizeMemoryYears(raw) {
+      const years = Array.isArray(raw) ? raw : [];
+      return [...new Set(years.map((y) => Number(y))
+        .filter((y) => Number.isInteger(y) && y >= 1900 && y <= 2200))]
+        .sort((a, b) => b - a);
+    }
     function sanitizeMemoryCover(raw) {
       const value = typeof raw === "string" ? raw.trim() : "";
       if (!value || value.length > 220000) return "";
@@ -24260,10 +24192,23 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       const id = String(raw.id || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 80);
       if (!id) return null;
       const updatedAt = Number(raw.updatedAt || 0) || 0;
+      const owner = raw.owner === "samuele" ? "samuele" : "chiara";
+      const visibility = "shared";
+      const ownerUid = String(raw.ownerUid || "").slice(0, 128);
       if (raw.deleted) {
-        return { id, deleted: true, updatedAt,
-          owner: raw.owner === "samuele" ? "samuele" : "chiara",
-          visibility: raw.visibility === "private" ? "private" : "shared" };
+        const startDate = isValidMemoryDate(raw.startDate) ? raw.startDate : "";
+        return { id, deleted: true, updatedAt, owner, visibility, ownerUid,
+          title: String(raw.title || "").trim().slice(0, 90),
+          category: raw.category === "viaggio" ? "viaggio" : "festivita",
+          startDate,
+          endDate: isValidMemoryDate(raw.endDate) ? raw.endDate : "",
+          year: startDate ? Number(startDate.slice(0, 4))
+            : (Number(raw.year) || 0),
+          driveUrl: validateMemoryDriveLink(raw.driveUrl).ok
+            ? validateMemoryDriveLink(raw.driveUrl).value : "",
+          cover: "", note: String(raw.note || "").trim().slice(0, 280),
+          createdAt: Number(raw.createdAt || updatedAt || 0) || 0,
+          schemaVersion: 1 };
       }
       const startDate = isValidMemoryDate(raw.startDate) ? raw.startDate : "";
       if (!startDate) return null;
@@ -24280,17 +24225,17 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         driveUrl: link.value,
         cover: sanitizeMemoryCover(raw.cover),
         note: String(raw.note || "").trim().slice(0, 280),
-        visibility: raw.visibility === "private" || fallbackVisibility === "private"
-          ? "private" : "shared",
-        owner: raw.owner === "samuele" ? "samuele" : "chiara",
+        visibility, owner, ownerUid,
         createdAt: Number(raw.createdAt || updatedAt || 0) || 0,
-        updatedAt
+        updatedAt, deleted: false,
+        schemaVersion: 1,
+        ...(raw.migratedTo ? { migratedTo: String(raw.migratedTo).slice(0, 40) } : {})
       };
     }
     function normalizeMemoriesMap(raw, fallbackVisibility) {
       const out = {};
       if (!raw || typeof raw !== "object") return out;
-      Object.keys(raw).slice(0, 400).forEach((key) => {
+      Object.keys(raw).slice(0, 2000).forEach((key) => {
         const rec = normalizeMemoryRecord(
           { ...(raw[key] || {}), id: (raw[key] && raw[key].id) || key },
           fallbackVisibility);
@@ -24298,30 +24243,124 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       });
       return out;
     }
+    function memoryRecordScore(rec) {
+      return (rec.cover ? 4 : 0) + (rec.note ? 1 : 0)
+        + (rec.endDate ? 1 : 0);
+    }
     function mergeMemoriesMaps(localRaw, incomingRaw) {
       const out = normalizeMemoriesMap(localRaw);
       const incoming = normalizeMemoriesMap(incomingRaw);
       Object.keys(incoming).forEach((id) => {
-        if (!out[id] || incoming[id].updatedAt >= out[id].updatedAt) {
-          out[id] = incoming[id];
+        const prev = out[id], next = incoming[id];
+        if (!prev || next.updatedAt > prev.updatedAt
+            || (next.updatedAt === prev.updatedAt
+              && memoryRecordScore(next) >= memoryRecordScore(prev))) {
+          out[id] = next;
         }
       });
       return out;
     }
-    function getVisibleMemories() {
-      const byId = {};
-      const add = (map) => Object.values(normalizeMemoriesMap(map)).forEach((rec) => {
-        const prev = byId[rec.id];
-        if (!prev || rec.updatedAt > prev.updatedAt
-            || (rec.updatedAt === prev.updatedAt && rec.visibility === "private")) {
-          byId[rec.id] = rec;
+    function memoryFingerprint(rec) {
+      const clean = (v) => String(v || "").trim().toLowerCase()
+        .replace(/\s+/g, " ");
+      return [clean(rec.title), rec.category, rec.startDate,
+        rec.endDate || "", clean(rec.driveUrl), clean(rec.note),
+        rec.owner].join("|");
+    }
+    function memoryCoverIdentity(rec) {
+      if (!rec.cover) return "";
+      return rec.cover.length + ":" + rec.cover.slice(0, 96)
+        + ":" + rec.cover.slice(-96);
+    }
+    /* Doppioni da salvataggi ripetuti: stesso titolo/data/link/
+       nota/categoria/proprietario e copertina uguale
+       oppure assente in una copia. Copertine diverse non vuote
+       restano ricordi distinti: niente cancellazioni a intuito. */
+    function findDuplicateMemoryGroups(records) {
+      const byPrint = {};
+      records.filter((r) => r && !r.deleted).forEach((rec) => {
+        const key = memoryFingerprint(rec);
+        (byPrint[key] = byPrint[key] || []).push(rec);
+      });
+      const groups = [];
+      Object.values(byPrint).forEach((list) => {
+        if (list.length < 2) return;
+        const byCover = {};
+        list.forEach((rec) => {
+          const ck = memoryCoverIdentity(rec) || "__empty__";
+          (byCover[ck] = byCover[ck] || []).push(rec);
+        });
+        const coverKeys = Object.keys(byCover)
+          .filter((k) => k !== "__empty__");
+        const empty = byCover.__empty__ || [];
+        if (coverKeys.length <= 1) {
+          groups.push(list);
+        } else {
+          coverKeys.forEach((k, idx) => {
+            const group = idx === 0 ? [...byCover[k], ...empty] : byCover[k];
+            if (group.length > 1) groups.push(group);
+          });
         }
       });
-      add(state.memoriesShared);
-      add(ownMemoriesPrivate);
-      return Object.values(byId).filter((r) => !r.deleted)
-        .sort((a, b) => b.startDate.localeCompare(a.startDate)
-          || b.updatedAt - a.updatedAt);
+      return groups.map((list) => {
+        const sorted = [...list].sort((a, b) =>
+          memoryRecordScore(b) - memoryRecordScore(a)
+          || b.updatedAt - a.updatedAt
+          || String(a.id).localeCompare(String(b.id)));
+        return { canonical: sorted[0], duplicates: sorted.slice(1) };
+      }).filter((g) => g.duplicates.length);
+    }
+    function dedupeMemoryRecords(records) {
+      const duplicateIds = new Set();
+      findDuplicateMemoryGroups(records).forEach((g) =>
+        g.duplicates.forEach((r) => duplicateIds.add(r.id)));
+      return records.filter((r) => !duplicateIds.has(r.id));
+    }
+    function allMemoryRecordsById() {
+      const byId = {};
+      const add = (map, priority) => {
+        Object.values(normalizeMemoriesMap(map)).forEach((rec) => {
+          const prev = byId[rec.id];
+          if (!prev || rec.updatedAt > prev.rec.updatedAt
+              || (rec.updatedAt === prev.rec.updatedAt
+                && (memoryRecordScore(rec) > memoryRecordScore(prev.rec)
+                  || (memoryRecordScore(rec) === memoryRecordScore(prev.rec)
+                    && priority >= prev.priority)))) {
+            byId[rec.id] = { rec, priority };
+          }
+        });
+      };
+      add(ownMemoriesPrivate, 1);
+      add(state.memoriesShared, 2);
+      add(memoriesDocs, 3);
+      return Object.values(byId).map((x) => x.rec);
+    }
+    function compareMemoriesChronological(a, b) {
+      return a.startDate.localeCompare(b.startDate)
+        || String(a.endDate || a.startDate)
+          .localeCompare(String(b.endDate || b.startDate))
+        || a.createdAt - b.createdAt
+        || a.title.localeCompare(b.title, "it");
+    }
+    function getVisibleMemories() {
+      const active = allMemoryRecordsById().filter((r) => !r.deleted);
+      return dedupeMemoryRecords(active)
+        .sort(compareMemoriesChronological);
+    }
+    function getRecentMemories(limit) {
+      return [...getVisibleMemories()].sort((a, b) =>
+        b.startDate.localeCompare(a.startDate)
+        || String(b.endDate || b.startDate)
+          .localeCompare(String(a.endDate || a.startDate))
+        || b.updatedAt - a.updatedAt).slice(0, limit || 2);
+    }
+    function getMemoryYears() {
+      const years = new Set([
+        ...normalizeMemoryYears(state.memoriesYears),
+        ...normalizeMemoryYears(memoriesPrivateYears),
+        ...getVisibleMemories().map((r) => r.year)
+      ]);
+      return [...years].sort((a, b) => b - a);
     }
     function memoryDateLabel(rec) {
       const fmt = (iso, withYear) => {
@@ -24340,13 +24379,11 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         : `<span class="memory-cover-label">${escapeHtml(label || rec.title)}</span>`;
     }
     function renderMemoriesWidget(index, total) {
-      const all = getVisibleMemories();
-      const recent = all.slice(0, 2);
+      const recent = getRecentMemories(2);
       return `
         <section class="widget-card" data-widget="memories">
           <div class="memories-home-head">
             <div>
-              <div class="memories-kicker">Festività e viaggi</div>
               <h2 class="widget-title">Ricordi</h2>
             </div>
             <div class="memories-home-actions">
@@ -24388,10 +24425,11 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
     }
     function openMemories(year) {
       memoriesOpen = true;
-      const years = [...new Set(getVisibleMemories().map((r) => r.year))]
-        .sort((a, b) => b - a);
+      const years = getMemoryYears();
       memoriesYear = years.includes(year) ? year
         : (years[0] || new Date().getFullYear());
+      syncMemoriesCollectionListeners();
+      scheduleMemoriesMigration();
       renderMemoriesOverlay();
     }
     function closeMemories() {
@@ -24400,12 +24438,13 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       memoryEditorDraft = null;
       const ov = document.getElementById("memoriesOverlay");
       if (ov) { ov.classList.add("hidden"); ov.innerHTML = ""; }
+      syncMemoriesCollectionListeners();
     }
     function renderMemoriesOverlay() {
       const ov = document.getElementById("memoriesOverlay");
       if (!ov || !memoriesOpen) return;
       const all = getVisibleMemories();
-      const years = [...new Set(all.map((r) => r.year))].sort((a, b) => b - a);
+      const years = getMemoryYears();
       if (!years.includes(memoriesYear)) {
         memoriesYear = years[0] || new Date().getFullYear();
       }
@@ -24421,6 +24460,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
             <h2>Ricordi ${memoriesYear}</h2></div>
             <button type="button" id="closeMemoriesBtn" class="memories-close" aria-label="Chiudi Ricordi">✕</button>
           </div>
+          ${memoriesCollectionStatus === "unavailable" ? `<div class="memories-storage-note">Lo spazio separato per ricordo non è disponibile con le regole attuali. Card e copertine restano nella raccolta condivisa precedente: non si perde nulla, ma nel tempo quella sede può riempirsi.</div>` : ""}
           <div class="memories-toolbar">
             <div class="memories-years" aria-label="Anno">
               ${years.map((y) => `<button type="button" class="memories-year ${y === memoriesYear ? "active" : ""}" data-memory-year="${y}">${y}</button>`).join("")}
@@ -24451,7 +24491,6 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
                   <div class="memory-date">${escapeHtml(memoryDateLabel(rec))}</div>
                   <h3 class="memory-title">${escapeHtml(rec.title)}</h3>
                   ${rec.note ? `<p class="memory-note">${escapeHtml(rec.note)}</p>` : ""}
-                  <div class="memory-meta">${rec.visibility === "private" ? "Solo io" : "Chia e Samu"} · aggiunto da ${rec.owner === "samuele" ? "Samu" : "Chia"}</div>
                 </div>
               </article>`).join("")
             : `<div class="memories-none">Nessun ricordo ${memoriesFilter === "viaggio" ? "di viaggio" : memoriesFilter === "festivita" ? "di festività" : ""} nel ${memoriesYear}.<br>Aggiungi il primo Drive con “+ Aggiungi ricordo”.</div>`}
@@ -24479,6 +24518,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         b.onclick = () => {
           openMemoryMenuId = null;
           memoriesYear = Number(b.dataset.memoryYear);
+          syncMemoriesCollectionListeners();
           renderMemoriesOverlay();
         };
       });
@@ -24568,6 +24608,390 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         }
       }
     });
+
+    /* ===== Nuova collection: query, scritture, migrazione ===== */
+    function memoryDocRef(id) {
+      return doc(db, MEMORIES_COLLECTION, id);
+    }
+    function memoryOwnerUidFor(rec) {
+      if (rec.ownerUid && !String(rec.ownerUid).startsWith("profile:")) {
+        return rec.ownerUid;
+      }
+      if (rec.owner === currentUser && currentAuthUid) return currentAuthUid;
+      return rec.ownerUid || ("profile:" + rec.owner);
+    }
+    function memoryDocPayload(rec) {
+      const base = {
+        id: rec.id,
+        title: rec.title || "Ricordo",
+        category: rec.category === "viaggio" ? "viaggio" : "festivita",
+        startDate: rec.startDate || "",
+        endDate: rec.endDate || "",
+        year: Number(rec.year) || (rec.startDate
+          ? Number(rec.startDate.slice(0, 4)) : 0),
+        driveUrl: rec.driveUrl || "",
+        cover: rec.deleted ? "" : sanitizeMemoryCover(rec.cover),
+        note: rec.note || "",
+        visibility: "shared",
+        owner: rec.owner === "samuele" ? "samuele" : "chiara",
+        ownerUid: memoryOwnerUidFor(rec),
+        createdAt: Number(rec.createdAt || rec.updatedAt || Date.now()),
+        updatedAt: Number(rec.updatedAt || Date.now()),
+        deleted: !!rec.deleted,
+        schemaVersion: 1
+      };
+      return base;
+    }
+    function memoryYearQueries(year) {
+      const col = collection(db, MEMORIES_COLLECTION);
+      return [{
+        kind: "shared",
+        q: query(col, where("visibility", "==", "shared"),
+          where("year", "==", year))
+      }];
+    }
+    function stopMemoriesCollectionListeners() {
+      unsubMemoriesYearListeners.forEach((unsub) => {
+        try { unsub(); } catch (_) {}
+      });
+      unsubMemoriesYearListeners = [];
+      memoriesSubscribedYears = [];
+    }
+    function syncMemoriesCollectionListeners(force) {
+      if (!currentUser || !currentAuthUid) return;
+      const desired = [];
+      if (memoriesOpen && memoriesYear) desired.push(memoriesYear);
+      getMemoryYears().slice(0, 2).forEach((y) => {
+        if (!desired.includes(y)) desired.push(y);
+      });
+      if (!desired.length) desired.push(new Date().getFullYear());
+      const years = desired.slice(0, 3);
+      if (!force && years.join(",") === memoriesSubscribedYears.join(",")
+          && unsubMemoriesYearListeners.length) return;
+      stopMemoriesCollectionListeners();
+      memoriesSubscribedYears = years;
+      years.forEach((year) => {
+        memoryYearQueries(year).forEach(({ kind, q }) => {
+          const unsub = onSnapshot(q,
+            { includeMetadataChanges: true }, (snap) => {
+              noteFirestoreSnapshotMetadata(snap);
+              const incoming = {};
+              snap.docs.forEach((d) => {
+                const rec = normalizeMemoryRecord(
+                  { ...(d.data() || {}), id: d.id }, "shared");
+                if (rec) incoming[rec.id] = rec;
+              });
+              memoriesDocs = mergeMemoriesMaps(memoriesDocs, incoming);
+              if (memoriesCollectionStatus !== "ready") {
+                memoriesCollectionStatus = "ready";
+              }
+              refreshMemoriesUi();
+            }, (err) => {
+              if (err && err.code === "permission-denied") {
+                memoriesCollectionStatus = "unavailable";
+              }
+              console.warn("Ricordi nuovo spazio non disponibile:",
+                err && err.code ? err.code : err);
+              refreshMemoriesUi();
+            });
+          unsubMemoriesYearListeners.push(unsub);
+        });
+      });
+    }
+    async function writeMemoryCollectionDoc(rec) {
+      const payload = memoryDocPayload(rec);
+      let writePromise;
+      try {
+        writePromise = Promise.resolve(setDoc(memoryDocRef(rec.id), payload));
+      } catch (err) {
+        writePromise = Promise.reject(err);
+      }
+      writePromise.catch((err) => {
+        if (err && err.code === "permission-denied") {
+          memoriesCollectionStatus = "unavailable";
+          refreshMemoriesUi();
+        }
+      });
+      const outcome = await Promise.race([
+        writePromise.then(() => ({ ok: true, confirmed: true }),
+          (err) => ({ ok: false, error: err })),
+        new Promise((resolve) => setTimeout(
+          () => resolve({ ok: true, queued: true }), 2500))
+      ]);
+      if (outcome.ok) {
+        memoriesDocs = { ...memoriesDocs, [rec.id]: rec };
+      }
+      if (outcome.ok && outcome.confirmed) {
+        memoriesCollectionStatus = "ready";
+      } else if (!outcome.ok && outcome.error
+          && outcome.error.code === "permission-denied") {
+        memoriesCollectionStatus = "unavailable";
+      }
+      return outcome;
+    }
+    async function verifyMemoryCollectionDoc(rec) {
+      if (!navigator.onLine) return false;
+      try {
+        const snap = await getDocFromServer(memoryDocRef(rec.id));
+        if (!snap.exists()) return false;
+        const saved = normalizeMemoryRecord(
+          { ...(snap.data() || {}), id: snap.id }, rec.visibility);
+        if (!saved) return false;
+        const ok = !!saved.deleted === !!rec.deleted
+          && saved.visibility === rec.visibility
+          && saved.owner === rec.owner
+          && (rec.deleted || (saved.title === rec.title
+            && saved.startDate === rec.startDate
+            && saved.driveUrl === rec.driveUrl
+            && saved.cover.length === sanitizeMemoryCover(rec.cover).length));
+        if (ok) memoriesCollectionStatus = "ready";
+        return ok;
+      } catch (err) {
+        if (err && err.code === "permission-denied") {
+          memoriesCollectionStatus = "unavailable";
+        }
+        return false;
+      }
+    }
+    async function writeMemoryLegacyLocation(rec, stripCover) {
+      const legacy = { ...normalizeMemoryRecord(rec, "shared"),
+        cover: stripCover ? "" : rec.cover,
+        ...(stripCover && !rec.deleted
+          ? { migratedTo: MEMORIES_COLLECTION } : {}) };
+      delete legacy.ownerUid;
+      delete legacy.schemaVersion;
+      const okShared = await safeCloudSave({
+        saveFn: () => setDoc(metaDocRef, {
+          memoriesShared: { [rec.id]: legacy }
+        }, { merge: true }),
+        backupTag: "memoriesShared",
+        backupPayload: { id: rec.id, title: rec.title },
+        successMessage: "", errorMessage: "Salvataggio ricordo non riuscito",
+        quiet: true, suppressErrorToast: true, background: true
+      });
+      if (okShared) {
+        state.memoriesShared = {
+          ...(state.memoriesShared || {}), [rec.id]: legacy
+        };
+      }
+      return okShared;
+    }
+    /* Vecchia sede Solo io: campo rimosso solo dopo che la
+       copia condivisa e' salvata o la migrazione e' verificata.
+       Niente tombstone con lo stesso id: oscurerebbe la card
+       condivisa nel merge locale. */
+    async function clearLegacyPrivateMemory(rec) {
+      if (!ownMemoriesPrivate || !ownMemoriesPrivate[rec.id]) return true;
+      const ref = getOwnPrivateNoteDocRef();
+      if (!ref) return false;
+      const ok = await safeCloudSave({
+        saveFn: () => setDoc(ref, {
+          ownerUid: currentAuthUid || null, profile: currentUser,
+          memoriesPrivate: { [rec.id]: deleteField() },
+          updatedAt: Date.now()
+        }, { merge: true }),
+        backupTag: "memoriesPrivate_" + currentUser,
+        backupPayload: { id: rec.id, title: rec.title },
+        successMessage: "", errorMessage: "Salvataggio ricordo non riuscito",
+        quiet: true, suppressErrorToast: true, background: true
+      });
+      if (ok) {
+        ownMemoriesPrivate = { ...ownMemoriesPrivate };
+        delete ownMemoriesPrivate[rec.id];
+      }
+      return ok;
+    }
+    async function updateMemoryYearIndex(rec) {
+      const year = Number(rec.year)
+        || (rec.startDate ? Number(rec.startDate.slice(0, 4)) : 0);
+      if (!year) return;
+      if (!normalizeMemoryYears(state.memoriesYears).includes(year)) {
+        state.memoriesYears = normalizeMemoryYears(
+          [...(state.memoriesYears || []), year]);
+      }
+      try {
+        await Promise.race([
+          setDoc(metaDocRef, { memoriesYears: arrayUnion(year) },
+            { merge: true }),
+          new Promise((r) => setTimeout(r, 1200))
+        ]);
+      } catch (_) {}
+    }
+    function upsertMemoryLocal(rec) {
+      const shared = normalizeMemoryRecord(rec, "shared") || rec;
+      memoriesDocs = { ...memoriesDocs, [shared.id]: shared };
+      state.memoriesShared = { ...(state.memoriesShared || {}),
+        [shared.id]: shared };
+      refreshMemoriesUi();
+      saveOfflineSnapshotNow();
+    }
+    async function cleanupDuplicateMemories() {
+      const groups = findDuplicateMemoryGroups(
+        allMemoryRecordsById().filter((r) => !r.deleted));
+      if (!groups.length) return 0;
+      let cleaned = 0;
+      for (const group of groups) {
+        for (const dup of group.duplicates) {
+          const tomb = normalizeMemoryRecord({
+            ...dup, deleted: true, cover: "",
+            updatedAt: Math.max(Date.now(), dup.updatedAt + 1)
+          }, dup.visibility);
+          upsertMemoryLocal(tomb);
+          const legacyOk = await writeMemoryLegacyLocation(tomb, true);
+          if (legacyOk) await clearLegacyPrivateMemory(tomb);
+          if (memoriesCollectionStatus !== "unavailable") {
+            await writeMemoryCollectionDoc(tomb);
+          }
+          cleaned += 1;
+        }
+      }
+      refreshMemoriesUi();
+      return cleaned;
+    }
+    function scheduleMemoriesMigration() {
+      if (!currentUser || !currentAuthUid || memoriesMigrationTimer
+          || memoriesMigrationRunning) return;
+      memoriesMigrationTimer = setTimeout(() => {
+        memoriesMigrationTimer = null;
+        runMemoriesMigration().catch((err) =>
+          console.warn("Migrazione Ricordi non riuscita:", err));
+      }, 900);
+    }
+    async function runMemoriesMigration() {
+      if (!currentUser || !currentAuthUid || !navigator.onLine
+          || memoriesMigrationRunning) return false;
+      if (Date.now() - memoriesMigrationLastAttempt < 30000) return false;
+      memoriesMigrationRunning = true;
+      memoriesMigrationLastAttempt = Date.now();
+      try {
+        await cleanupDuplicateMemories();
+        const legacyById = {};
+        const addLegacy = (map) => {
+          Object.values(normalizeMemoriesMap(map)).forEach((r) => {
+            const prev = legacyById[r.id];
+            if (!prev || r.updatedAt > prev.updatedAt
+                || (r.updatedAt === prev.updatedAt
+                  && memoryRecordScore(r) >= memoryRecordScore(prev))) {
+              legacyById[r.id] = r;
+            }
+          });
+        };
+        addLegacy(ownMemoriesPrivate);
+        addLegacy(state.memoriesShared);
+        const legacy = Object.values(legacyById);
+        const canonicalIds = new Set(getVisibleMemories().map((r) => r.id));
+        let migrated = 0;
+        for (const raw of legacy) {
+          if (!raw.deleted && !canonicalIds.has(raw.id)) continue;
+          let rec = { ...raw };
+          const existing = memoriesDocs[rec.id];
+          if (!rec.deleted && rec.cover
+              && rec.cover.length > MEMORY_COVER_TARGET) {
+            try {
+              const light = await recompressMemoryCoverDataUrl(rec.cover);
+              if (light && light.length <= 90000) rec.cover = light;
+            } catch (_) {}
+          }
+          rec.ownerUid = memoryOwnerUidFor(
+            existing && existing.updatedAt >= rec.updatedAt
+              ? { ...rec, ownerUid: existing.ownerUid } : rec);
+          const already = existing
+            && existing.updatedAt >= rec.updatedAt
+            && (existing.cover || !rec.cover);
+          let verified = false;
+          if (memoriesCollectionStatus !== "unavailable") {
+            if (already) {
+              verified = await verifyMemoryCollectionDoc(
+                { ...existing, cover: existing.cover || rec.cover });
+            } else {
+              const outcome = await writeMemoryCollectionDoc(rec);
+              if (outcome.ok && !outcome.queued) {
+                verified = await verifyMemoryCollectionDoc(rec);
+              }
+            }
+          }
+          if (verified) {
+            memoriesDocs = { ...memoriesDocs,
+              [rec.id]: normalizeMemoryRecord(rec, "shared") };
+            if (!rec.deleted) {
+              await writeMemoryLegacyLocation(rec, true);
+              await updateMemoryYearIndex(rec);
+            } else {
+              await writeMemoryLegacyLocation(rec, true);
+            }
+            await clearLegacyPrivateMemory(rec);
+            migrated += 1;
+            continue;
+          }
+          /* Fallback senza nuove regole: se la collection e'
+             negata o non verificata, la copia condivisa legacy
+             conserva card + copertina leggera. Si scrive solo se
+             serve conversione da Solo io, copertina da alleggerire
+             o copia condivisa assente/incompleta. */
+          if (!rec.deleted) {
+            const sharedLegacy = normalizeMemoriesMap(
+              state.memoriesShared)[rec.id];
+            const needsFallback = !!ownMemoriesPrivate[rec.id]
+              && !ownMemoriesPrivate[rec.id].deleted
+              || !sharedLegacy || sharedLegacy.deleted
+              || (!!rec.cover && !sharedLegacy.cover)
+              || (sharedLegacy.cover
+                && sharedLegacy.cover.length > 100000);
+            if (needsFallback) {
+              const fallbackOk = await writeMemoryLegacyLocation(rec, false);
+              if (fallbackOk) {
+                await updateMemoryYearIndex(rec);
+                await clearLegacyPrivateMemory(rec);
+                migrated += 1;
+              }
+            }
+          }
+        }
+        if (migrated) refreshMemoriesUi();
+        return migrated > 0;
+      } finally {
+        memoriesMigrationRunning = false;
+      }
+    }
+    window.addEventListener("online", () => {
+      memoriesMigrationLastAttempt = 0;
+      syncMemoriesCollectionListeners(true);
+      scheduleMemoriesMigration();
+    });
+
+    async function compressMemoryCoverSource(source) {
+      const srcW = source.width || source.naturalWidth;
+      const srcH = source.height || source.naturalHeight;
+      if (!srcW || !srcH) throw new Error("bad-image");
+      const attempts = [[720, 450, .72], [720, 450, .60],
+        [640, 400, .58], [560, 350, .52], [480, 300, .48]];
+      let smallest = "";
+      for (const [w, h, q] of attempts) {
+        const scale = Math.max(w / srcW, h / srcH);
+        const sw = w / scale, sh = h / scale;
+        const sx = Math.max(0, (srcW - sw) / 2);
+        const sy = Math.max(0, (srcH - sh) / 2);
+        const canvas = document.createElement("canvas");
+        canvas.width = w; canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#1e4634"; ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(source, sx, sy, sw, sh, 0, 0, w, h);
+        const blob = await new Promise((r) =>
+          canvas.toBlob(r, "image/jpeg", q));
+        if (!blob) continue;
+        const dataUrl = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result || ""));
+          reader.onerror = reject; reader.readAsDataURL(blob);
+        });
+        if (!smallest || dataUrl.length < smallest.length) {
+          smallest = dataUrl;
+        }
+        if (dataUrl.length <= MEMORY_COVER_TARGET) return dataUrl;
+      }
+      if (smallest && smallest.length <= 90000) return smallest;
+      throw new Error("too-large");
+    }
     async function compressMemoryCoverFile(file) {
       if (!file || !String(file.type || "").startsWith("image/")) {
         throw new Error("not-image");
@@ -24580,46 +25004,40 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         objectUrl = URL.createObjectURL(file);
         source = await new Promise((resolve, reject) => {
           const img = new Image();
-          img.onload = () => resolve(img); img.onerror = reject; img.src = objectUrl;
+          img.onload = () => resolve(img); img.onerror = reject;
+          img.src = objectUrl;
         });
       }
       try {
-        const srcW = source.width || source.naturalWidth;
-        const srcH = source.height || source.naturalHeight;
-        if (!srcW || !srcH) throw new Error("bad-image");
-        const attempts = [[960, 600, .78], [800, 500, .72], [640, 400, .66]];
-        for (const [w, h, q] of attempts) {
-          const scale = Math.max(w / srcW, h / srcH);
-          const sw = w / scale, sh = h / scale;
-          const sx = Math.max(0, (srcW - sw) / 2), sy = Math.max(0, (srcH - sh) / 2);
-          const canvas = document.createElement("canvas");
-          canvas.width = w; canvas.height = h;
-          const ctx = canvas.getContext("2d");
-          ctx.fillStyle = "#1e4634"; ctx.fillRect(0, 0, w, h);
-          ctx.drawImage(source, sx, sy, sw, sh, 0, 0, w, h);
-          const blob = await new Promise((r) => canvas.toBlob(r, "image/jpeg", q));
-          if (!blob) continue;
-          const dataUrl = await new Promise((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onload = () => resolve(String(reader.result || ""));
-            reader.onerror = reject; reader.readAsDataURL(blob);
-          });
-          if (dataUrl.length <= 190000) return dataUrl;
-        }
-        throw new Error("too-large");
+        return await compressMemoryCoverSource(source);
       } finally {
         if (bitmap && bitmap.close) bitmap.close();
         if (objectUrl) URL.revokeObjectURL(objectUrl);
       }
     }
+    async function recompressMemoryCoverDataUrl(dataUrl) {
+      const img = await new Promise((resolve, reject) => {
+        const image = new Image();
+        image.onload = () => resolve(image);
+        image.onerror = reject;
+        image.src = dataUrl;
+      });
+      return compressMemoryCoverSource(img);
+    }
     function openMemoryEditor(existing) {
       const today = new Date();
       const iso = (d) => d.toISOString().slice(0, 10);
+      /* Id assegnato all'apertura: ogni Salva/riprova aggiorna
+         lo stesso ricordo, mai una copia nuova. */
       memoryEditorDraft = existing ? { ...existing } : {
-        id: "", title: "", category: "festivita",
+        id: "m" + Date.now().toString(36)
+          + Math.random().toString(36).slice(2, 9),
+        title: "", category: "festivita",
         startDate: iso(today), endDate: "", driveUrl: "", cover: "",
-        note: "", visibility: "shared", owner: currentUser
+        note: "", visibility: "shared", owner: currentUser,
+        ownerUid: currentAuthUid || "", createdAt: Date.now()
       };
+      memoryEditorSaving = false;
       const d = memoryEditorDraft;
       openModal(`
         <form id="memoryEditorForm" class="memory-editor">
@@ -24657,13 +25075,6 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
           <label>Nota o tappe (facoltativa)
             <textarea id="memoryNoteInput" maxlength="280" placeholder="Es. tappe del viaggio, in ordine">${escapeHtml(d.note || "")}</textarea>
           </label>
-          <div>
-            <div style="font-size:13px;font-weight:800;margin-bottom:6px">Chi può vederlo</div>
-            <div class="memory-visibility">
-              <label><input type="radio" name="memoryVisibility" value="shared" ${d.visibility !== "private" ? "checked" : ""} /> Chia e Samu</label>
-              <label><input type="radio" name="memoryVisibility" value="private" ${d.visibility === "private" ? "checked" : ""} /> Solo io</label>
-            </div>
-          </div>
           <div id="memoryFormError" class="memory-form-error" role="alert"></div>
           <div class="modal-actions">
             <button type="button" id="cancelMemoryBtn" class="btn btn-secondary btn-sm">Annulla</button>
@@ -24671,25 +25082,28 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
           </div>
         </form>`);
       const err = (msg) => {
-        document.getElementById("memoryFormError").textContent = msg || "";
+        const el = document.getElementById("memoryFormError");
+        if (el) el.textContent = msg || "";
       };
       document.getElementById("cancelMemoryBtn").onclick = () => {
+        if (memoryEditorSaving) return;
         memoryEditorDraft = null; closeModal();
       };
       const coverInput = document.getElementById("memoryCoverInput");
       coverInput.onchange = async () => {
         const file = coverInput.files && coverInput.files[0];
-        if (!file) return;
+        if (!file || memoryEditorSaving) return;
         err("Preparo la copertina…");
         try {
           memoryEditorDraft.cover = await compressMemoryCoverFile(file);
           const prev = document.getElementById("memoryCoverPreview");
-          prev.innerHTML = `<img src="${memoryEditorDraft.cover}" alt="" />`;
+          if (prev) prev.innerHTML = `<img src="${memoryEditorDraft.cover}" alt="" />`;
           err("");
         } catch (_) { err("Non riesco a usare questa foto come copertina."); }
       };
       const removeCover = document.getElementById("removeMemoryCoverBtn");
       if (removeCover) removeCover.onclick = () => {
+        if (memoryEditorSaving) return;
         memoryEditorDraft.cover = "";
         document.getElementById("memoryCoverPreview").innerHTML =
           "<span>Copertina facoltativa<br>Le foto restano su Drive</span>";
@@ -24697,6 +25111,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       };
       document.getElementById("memoryEditorForm").onsubmit = async (e) => {
         e.preventDefault();
+        if (memoryEditorSaving) return;
         const title = document.getElementById("memoryTitleInput").value.trim();
         const startDate = document.getElementById("memoryStartInput").value;
         const endDate = document.getElementById("memoryEndInput").value;
@@ -24708,87 +25123,97 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
           return err("La fine periodo deve essere dopo la data iniziale.");
         }
         if (!link.ok) return err(link.error);
-        const visibility = document.querySelector(
-          'input[name="memoryVisibility"]:checked')?.value === "private"
-          ? "private" : "shared";
-        const now = Date.now();
-        const rec = normalizeMemoryRecord({
-          ...memoryEditorDraft,
-          id: memoryEditorDraft.id
-            || ("m" + now.toString(36) + Math.random().toString(36).slice(2, 9)),
-          title,
-          category: document.getElementById("memoryCategoryInput").value,
-          startDate, endDate, driveUrl: link.value,
-          note: document.getElementById("memoryNoteInput").value.trim(),
-          visibility,
-          owner: memoryEditorDraft.owner || currentUser,
-          createdAt: memoryEditorDraft.createdAt || now,
-          updatedAt: now
-        });
-        if (!rec) return err("Controlla i campi e riprova.");
-        const previous = existing
-          ? getVisibleMemories().find((r) => r.id === rec.id) : null;
+        const visibility = "shared";
+        memoryEditorSaving = true;
         const saveBtn = document.getElementById("saveMemoryBtn");
+        const cancelBtn = document.getElementById("cancelMemoryBtn");
         saveBtn.disabled = true;
-        const ok = await saveMemoryRecord(rec, previous);
-        saveBtn.disabled = false;
-        if (!ok) return err("Salvataggio non riuscito. La copia locale è tenuta: riprova.");
-        memoryEditorDraft = null;
-        closeModal();
-        memoriesYear = rec.year;
-        memoriesFilter = "all";
-        refreshMemoriesUi();
-        if (!memoriesOpen) openMemories(rec.year);
+        saveBtn.setAttribute("aria-busy", "true");
+        saveBtn.textContent = "Salvataggio…";
+        cancelBtn.disabled = true;
+        coverInput.disabled = true;
+        try {
+          let cover = memoryEditorDraft.cover || "";
+          if (cover.length > MEMORY_COVER_TARGET) {
+            try {
+              const light = await recompressMemoryCoverDataUrl(cover);
+              if (light && light.length <= 90000) cover = light;
+            } catch (_) {}
+          }
+          if (cover.length > 100000) {
+            err("Questa copertina è troppo pesante: scegline un'altra o rimuovila.");
+            return;
+          }
+          const now = Date.now();
+          const rec = normalizeMemoryRecord({
+            ...memoryEditorDraft,
+            id: memoryEditorDraft.id,
+            title,
+            category: document.getElementById("memoryCategoryInput").value,
+            startDate, endDate, driveUrl: link.value, cover,
+            note: document.getElementById("memoryNoteInput").value.trim(),
+            visibility,
+            owner: memoryEditorDraft.owner || currentUser,
+            ownerUid: memoryEditorDraft.ownerUid || currentAuthUid || "",
+            createdAt: memoryEditorDraft.createdAt || now,
+            updatedAt: now
+          });
+          if (!rec) { err("Controlla i campi e riprova."); return; }
+          const previous = existing
+            ? allMemoryRecordsById().find((r) => r.id === rec.id) : null;
+          const ok = await saveMemoryRecord(rec, previous);
+          if (!ok) {
+            err("Salvataggio non riuscito. La copia locale è tenuta: riprova.");
+            return;
+          }
+          memoryEditorDraft = null;
+          closeModal();
+          memoriesYear = rec.year;
+          memoriesFilter = "all";
+          syncMemoriesCollectionListeners();
+          refreshMemoriesUi();
+          if (!memoriesOpen) openMemories(rec.year);
+        } finally {
+          memoryEditorSaving = false;
+          const btn = document.getElementById("saveMemoryBtn");
+          if (btn) {
+            btn.disabled = false;
+            btn.removeAttribute("aria-busy");
+            btn.textContent = "Salva ricordo";
+          }
+          const cancel = document.getElementById("cancelMemoryBtn");
+          if (cancel) cancel.disabled = false;
+          const input = document.getElementById("memoryCoverInput");
+          if (input) input.disabled = false;
+        }
       };
       setTimeout(() => document.getElementById("memoryTitleInput")?.focus(), 50);
     }
-    async function writeMemoryToLocation(rec) {
-      if (rec.visibility === "private") {
-        const ref = getOwnPrivateNoteDocRef();
-        if (!ref) return false;
-        return safeCloudSave({
-          saveFn: () => setDoc(ref, {
-            ownerUid: currentAuthUid || null, profile: currentUser,
-            memoriesPrivate: { [rec.id]: rec }, updatedAt: Date.now()
-          }, { merge: true }),
-          backupTag: "memoriesPrivate_" + currentUser,
-          backupPayload: { id: rec.id, title: rec.title },
-          successMessage: "", errorMessage: "Salvataggio ricordo non riuscito",
-          quiet: true
-        });
-      }
-      return safeCloudSave({
-        saveFn: () => setDoc(metaDocRef, {
-          memoriesShared: { [rec.id]: rec }
-        }, { merge: true }),
-        backupTag: "memoriesShared",
-        backupPayload: { id: rec.id, title: rec.title },
-        successMessage: "", errorMessage: "Salvataggio ricordo non riuscito",
-        quiet: true
-      });
-    }
     async function saveMemoryRecord(rec, previous) {
-      if (rec.visibility === "private") {
-        ownMemoriesPrivate = { ...ownMemoriesPrivate, [rec.id]: rec };
-      } else {
-        state.memoriesShared = { ...(state.memoriesShared || {}), [rec.id]: rec };
+      rec = normalizeMemoryRecord(rec, "shared") || rec;
+      upsertMemoryLocal(rec);
+      const outcome = await writeMemoryCollectionDoc(rec);
+      const collectionOk = !!outcome.ok;
+      /* Solo una scrittura collection confermata permette di
+         togliere la copertina dalla sede condivisa precedente.
+         Se negata o in coda, legacy conserva card + copertina
+         leggera: nessuna perdita, anche se puo' riempirsi. */
+      const legacyOk = await writeMemoryLegacyLocation(rec,
+        !!(outcome.ok && outcome.confirmed));
+      if (legacyOk || (outcome.ok && outcome.confirmed)) {
+        await clearLegacyPrivateMemory(rec);
       }
+      await updateMemoryYearIndex(rec);
       refreshMemoriesUi();
-      const ok = await writeMemoryToLocation(rec);
-      if (!ok) return false;
-      if (previous && previous.visibility !== rec.visibility) {
-        const tomb = { id: rec.id, deleted: true, updatedAt: rec.updatedAt,
-          owner: rec.owner, visibility: previous.visibility };
-        if (previous.visibility === "private") {
-          ownMemoriesPrivate = { ...ownMemoriesPrivate, [rec.id]: tomb };
-        } else {
-          state.memoriesShared = { ...(state.memoriesShared || {}), [rec.id]: tomb };
-        }
-        refreshMemoriesUi();
-        await writeMemoryToLocation(tomb);
+      saveOfflineSnapshotNow();
+      if (!collectionOk && !legacyOk) return false;
+      if (!collectionOk) {
+        showToast("Ricordo salvato nella raccolta condivisa. Lo spazio separato non è disponibile con le regole attuali.");
+      } else if (outcome.queued) {
+        showToast("Ricordo salvato sul telefono · si sincronizza appena torna la connessione");
+      } else {
+        showToast("Ricordo salvato ✓");
       }
-      showToast(navigator.onLine ? "Ricordo salvato ✓"
-        : "Ricordo salvato sul telefono · si sincronizza appena torna la connessione");
       return true;
     }
     function confirmDeleteMemory(id) {
@@ -24803,20 +25228,24 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         </div>`);
       document.getElementById("cancelDeleteMemoryBtn").onclick = closeModal;
       document.getElementById("confirmDeleteMemoryBtn").onclick = async () => {
-        const tomb = { id: rec.id, deleted: true, updatedAt: Date.now(),
-          owner: rec.owner, visibility: rec.visibility };
-        if (rec.visibility === "private") {
-          ownMemoriesPrivate = { ...ownMemoriesPrivate, [rec.id]: tomb };
-        } else {
-          state.memoriesShared = { ...(state.memoriesShared || {}), [rec.id]: tomb };
-        }
+        const btn = document.getElementById("confirmDeleteMemoryBtn");
+        if (btn.disabled) return;
+        btn.disabled = true;
+        const tomb = normalizeMemoryRecord({
+          ...rec, deleted: true, cover: "", updatedAt: Date.now()
+        }, rec.visibility);
+        upsertMemoryLocal(tomb);
         closeModal();
         refreshMemoriesUi();
-        const ok = await writeMemoryToLocation(tomb);
-        showToast(ok ? "Ricordo eliminato dalla raccolta"
+        const outcome = await writeMemoryCollectionDoc(tomb);
+        const legacyOk = await writeMemoryLegacyLocation(tomb, true);
+        if (legacyOk) await clearLegacyPrivateMemory(tomb);
+        showToast(outcome.ok || legacyOk
+          ? "Ricordo eliminato dalla raccolta"
           : "Eliminazione tenuta sul telefono · riprova a sincronizzare");
       };
     }
+
 
     function renderEntriesWidget(index, total) {
       return `
@@ -24832,9 +25261,11 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
             <div class="entries-quick-filters">
               <button type="button" id="toggleEntryFiltersBtn" class="filter-chip ${entryFiltersOpen || authorFilter === "chiara" || authorFilter === "samuele" || entryDateFilter ? "active" : ""}" aria-expanded="${entryFiltersOpen ? "true" : "false"}">Filtri</button>
               <button type="button" id="showPrivateEntriesBtn" class="filter-chip ${authorFilter === "private" ? "active" : ""}">Priv.</button>
-              <button type="button" id="showDraftEntriesBtn" class="filter-chip ${authorFilter === "drafts" ? "active" : ""}">Bozze</button>
             </div>
-            <span id="entriesCountLabel" style="font-size:0.82rem;color:var(--ink-muted);"></span>
+            <div class="entries-search-wrap">
+              <input type="search" id="entriesSearchInput" placeholder="Cerca una parola" value="${escapeAttr(searchQuery)}" aria-label="Cerca nelle pagine del taccuino" />
+              <button type="button" id="clearSearchBtn" class="btn btn-secondary btn-sm ${searchQuery.trim() ? "" : "hidden"}" aria-label="Pulisci ricerca">×</button>
+            </div>
           </div>
           ${entryFiltersOpen ? `
             <div class="entry-filter-panel">
@@ -24851,14 +25282,6 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
               <button type="button" id="clearEntryFiltersBtn" class="btn btn-secondary btn-sm">Azzera</button>
             </div>
           ` : ""}
-          <div class="search-box-row">
-            <input type="search" id="entriesSearchInput" placeholder="Cerca una parola nei pensieri o negli obiettivi..." value="${escapeAttr(searchQuery)}" aria-label="Cerca nelle pagine del taccuino" />
-            <select id="entriesSortSelect" aria-label="Ordina pagine" class="entries-sort-select">
-              <option value="newest" ${entrySortOrder === "newest" ? "selected" : ""}>Più recenti</option>
-              <option value="oldest" ${entrySortOrder === "oldest" ? "selected" : ""}>Meno recenti</option>
-            </select>
-            <button type="button" id="clearSearchBtn" class="btn btn-secondary btn-sm ${searchQuery.trim() ? "" : "hidden"}">Pulisci</button>
-          </div>
           <div id="entriesList" class="entries-list"></div>
           ${renderComposerWidget()}
         </section>
@@ -24869,7 +25292,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       const orderSig = ["home", "study", "workouts"]
         .map((section) => getSectionOrder(section).join(".")).join("|");
       const draftCount = getUserDrafts(currentUser).length;
-      return `${currentUser}|${orderSig}|${draftsDrawerOpen}|${draftCount}|${activeEditingDraftId || ""}|${armedDeleteDraftId || ""}|${entryFiltersOpen}|${authorFilter}|${entryDateFilter}`;
+      return `${currentUser}|${orderSig}|${draftCount}|${activeEditingDraftId || ""}|${armedDeleteDraftId || ""}|${draftsDrawerOpen}|${entryFiltersOpen}|${authorFilter}|${entryDateFilter}`;
     }
 
     function renderApp() {
@@ -24877,7 +25300,6 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       scheduleOfflineSnapshotSave();
       if (widgetDragActive) { renderAppDeferred = true; return; }
       renderDedication();
-      renderTodayCard();
       updateProfilePhotoUi();
 
       const nextSig = computeAppStructureSignature();
@@ -24930,18 +25352,17 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       const closeComposerBtn = document.getElementById("closeComposerBtn");
       if (openComposerBtn && composerOverlay) openComposerBtn.onclick = () => {
         composerOpen = true;
-        composerOverlay.classList.remove("hidden");
+        draftsDrawerOpen = false;
+        armedDeleteDraftId = null;
+        renderApp();
+        document.getElementById("composerOverlay")?.classList.remove("hidden");
         setTimeout(() => document.getElementById("entryBodyInput")?.focus(), 40);
       };
       if (closeComposerBtn && composerOverlay) closeComposerBtn.onclick = () => {
-        composerOpen = false;
-        composerOverlay.classList.add("hidden");
+        closeComposerPreservingDraft();
       };
       if (composerOverlay) composerOverlay.onclick = (event) => {
-        if (event.target === composerOverlay) {
-          composerOpen = false;
-          composerOverlay.classList.add("hidden");
-        }
+        if (event.target === composerOverlay) closeComposerPreservingDraft();
       };
       attachWidgetDragReorder();
 
@@ -24952,12 +25373,15 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       attachWorkoutsSubListeners();
       attachStudySubListeners();
 
-      const toggleDraftsBtn = document.getElementById("toggleDraftsDrawerBtn");
-      if (toggleDraftsBtn) {
-        toggleDraftsBtn.onclick = () => {
-          draftsDrawerOpen = !draftsDrawerOpen;
+      const newDraftBtn = document.getElementById("newDraftBtn");
+      if (newDraftBtn) {
+        newDraftBtn.onclick = async () => {
+          newDraftBtn.disabled = true;
+          await preserveCurrentComposerDraft();
+          clearDraftForUser();
           armedDeleteDraftId = null;
           renderApp();
+          document.getElementById("entryTitleInput")?.focus();
         };
       }
 
@@ -24972,7 +25396,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         }
         const hasAny = Boolean(draftTitle.trim() || draftBody.trim() || draftGoals.length > 0 || activeEditingDraftId);
         if (draftStatusNote) {
-          draftStatusNote.textContent = activeEditingDraftId ? "Bozza aperta" : "Bozza locale salvata";
+          draftStatusNote.textContent = activeEditingDraftId ? "Bozza aperta · salvata automaticamente" : "Salvata automaticamente";
           draftStatusNote.classList.toggle("hidden", !hasAny);
         }
         if (clearComposerBtn) {
@@ -25048,6 +25472,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
             privateEntries = nextPrivateEntries;
             clearDraftForUser();
             composerOpen = false;
+            draftsDrawerOpen = false;
             document.getElementById("composerOverlay")?.classList.add("hidden");
             authorFilter = "private";
             renderApp();
@@ -25058,19 +25483,37 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
 
       const saveDraftBtn = document.getElementById("saveDraftBtn");
       if (saveDraftBtn) {
+        /* La pillola Bozza esistente fa entrambe le cose, senza un
+           secondo pulsante: con testo nuovo/modificato salva (o
+           aggiorna) la bozza e apre l'elenco; senza modifiche da
+           salvare apre/chiude l'elenco. L'autosalvataggio locale a
+           ogni battitura resta invariato. */
         saveDraftBtn.onclick = async () => {
           if (!currentUser) return;
           const cleanTitle = draftTitle.trim();
           const cleanBody = draftBody.trim();
           const cleanGoals = draftGoals.map((g) => ({ text: g.text, done: Boolean(g.done) }));
-          if (!cleanTitle && !cleanBody && cleanGoals.length === 0) {
-            showToast("Scrivi qualcosa prima di salvare una bozza");
+          const hasContent = Boolean(cleanTitle || cleanBody || cleanGoals.length);
+          const currentList = getUserDrafts(currentUser);
+          const activeDraft = activeEditingDraftId
+            ? currentList.find((d) => d.id === activeEditingDraftId) : null;
+          const alreadySaved = hasContent && activeDraft
+            && activeDraft.title === draftTitle
+            && activeDraft.body === draftBody
+            && JSON.stringify(activeDraft.goals || []) === JSON.stringify(cleanGoals);
+          if (!hasContent || alreadySaved) {
+            if (!currentList.length) {
+              showToast("Scrivi qualcosa prima di salvare una bozza");
+              return;
+            }
+            draftsDrawerOpen = !draftsDrawerOpen;
+            if (!draftsDrawerOpen) armedDeleteDraftId = null;
+            renderApp();
+            document.getElementById("saveDraftBtn")?.focus();
             return;
           }
-
           saveDraftBtn.disabled = true;
           try {
-            const currentList = getUserDrafts(currentUser);
             const targetId = activeEditingDraftId || `draft_${Date.now()}`;
             const updatedDraftObj = {
               id: targetId,
@@ -25079,17 +25522,16 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
               goals: cleanGoals,
               updatedAt: Date.now()
             };
-
             const nextList = [
               updatedDraftObj,
               ...currentList.filter((d) => d.id !== targetId)
             ];
-
             const ok = await saveUserDraftsToCloud(nextList);
             if (ok) {
               clearDraftForUser();
               draftsDrawerOpen = true;
               renderApp();
+              document.getElementById("saveDraftBtn")?.focus();
             }
           } finally {
             if (document.body.contains(saveDraftBtn)) {
@@ -25107,8 +25549,9 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       }
 
       document.querySelectorAll("[data-open-draft]").forEach((btn) => {
-        btn.onclick = () => {
+        btn.onclick = async () => {
           const dId = btn.dataset.openDraft;
+          await preserveCurrentComposerDraft(dId);
           const found = getUserDrafts(currentUser).find((d) => d.id === dId);
           if (!found) return;
           draftTitle = found.title || "";
@@ -25118,6 +25561,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
             : [];
           activeEditingDraftId = found.id;
           armedDeleteDraftId = null;
+          draftsDrawerOpen = false;
           persistDraftForUser();
           renderApp();
           const area = document.getElementById("entryBodyInput");
@@ -25143,10 +25587,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         btn.onclick = async () => {
           const delId = btn.dataset.confirmDelDraft;
           const nextList = getUserDrafts(currentUser).filter((d) => d.id !== delId);
-          if (activeEditingDraftId === delId) {
-            activeEditingDraftId = null;
-            persistDraftForUser();
-          }
+          if (activeEditingDraftId === delId) clearDraftForUser();
           armedDeleteDraftId = null;
           await saveUserDraftsToCloud(nextList);
           renderApp();
@@ -25192,11 +25633,6 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
 
             const newEntryRef = doc(entriesColRef);
             publishedEntryId = newEntryRef.id;
-            const publishAuthor = currentUser;
-            /* v129: notifica in coda persistente PRIMA del
-               salvataggio: offline/app chiusa prima della sync
-               non la perdono; parte solo a pagina sul server. */
-            enqueuePushNotification(publishAuthor, publishedEntryId);
             const savedOk = await safeCloudSave({
               saveFn: () => {
                 const writes = [setDoc(newEntryRef, {
@@ -25226,12 +25662,13 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
               offlineMessage: "Pagina salvata sul telefono · si sincronizza appena torna la connessione",
               /* Push SOLO dopo conferma server: offline o in coda
                  non parte; alla sincronizzazione parte una volta. */
-              onConfirmed: () => notifyPartnerOfNewPage(publishedEntryId, publishAuthor)
+              onConfirmed: () => notifyPartnerOfNewPage(publishedEntryId)
             });
 
             if (savedOk) {
               clearDraftForUser();
               composerOpen = false;
+              draftsDrawerOpen = false;
               document.getElementById("composerOverlay")?.classList.add("hidden");
               renderApp();
               /* v36+v37: notifica in onConfirmed qui sopra, solo a
@@ -25263,15 +25700,6 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
           renderApp();
         };
       }
-      const showDraftEntriesBtn = document.getElementById("showDraftEntriesBtn");
-      if (showDraftEntriesBtn) {
-        showDraftEntriesBtn.onclick = () => {
-          authorFilter = authorFilter === "drafts" ? "all" : "drafts";
-          entryDateFilter = "";
-          entryFiltersOpen = false;
-          renderApp();
-        };
-      }
       const entriesAuthorFilterSelect = document.getElementById("entriesAuthorFilterSelect");
       if (entriesAuthorFilterSelect) {
         entriesAuthorFilterSelect.onchange = () => {
@@ -25295,12 +25723,6 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
           renderApp();
         };
       }
-
-      const sortSelect = document.getElementById("entriesSortSelect");
-      if (sortSelect) sortSelect.onchange = () => {
-        entrySortOrder = sortSelect.value === "oldest" ? "oldest" : "newest";
-        renderEntriesSection();
-      };
 
       const searchInput = document.getElementById("entriesSearchInput");
       const clearSearchBtn = document.getElementById("clearSearchBtn");
@@ -25343,7 +25765,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
           const clearComposerBtn = document.getElementById("clearComposerBtn");
           const hasAny = Boolean(draftTitle.trim() || draftBody.trim() || draftGoals.length > 0 || activeEditingDraftId);
           if (draftStatusNote) {
-            draftStatusNote.textContent = activeEditingDraftId ? "Bozza aperta" : "Bozza locale salvata";
+            draftStatusNote.textContent = activeEditingDraftId ? "Bozza aperta · salvata automaticamente" : "Salvata automaticamente";
             draftStatusNote.classList.toggle("hidden", !hasAny);
           }
           if (clearComposerBtn) {
@@ -25356,9 +25778,10 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
 
     function getAllNotebookEntries() {
       const all = [...entries, ...privateEntries.map((item) => ({ ...item, private: true }))];
-      return all.sort((a, b) => entrySortOrder === "oldest"
-        ? Number(a.createdAt || 0) - Number(b.createdAt || 0)
-        : Number(b.createdAt || 0) - Number(a.createdAt || 0));
+      /* Ordine interno fisso: pagine più recenti prima, senza
+         controllo visibile di ordinamento in Home. */
+      return all.sort((a, b) =>
+        Number(b.createdAt || 0) - Number(a.createdAt || 0));
     }
 
     function findNotebookEntry(entryId) {
@@ -25430,11 +25853,11 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
 
     function entriesCurrentFilterSignature() {
       return [currentUser || "", authorFilter, entryDateFilter,
-        entrySortOrder, searchQuery.trim().toLowerCase()].join("|");
+        searchQuery.trim().toLowerCase()].join("|");
     }
     function renderEntriesSection() {
-      /* Cambio ricerca/filtri/Private/Bozze/ordinamento/utente:
-         si riparte sempre dalle prime 3 (la ricerca considera
+      /* Cambio ricerca/filtri/Private/Bozze/utente:
+         si riparte sempre dalle prime 2 (la ricerca considera
          comunque tutte le pagine). */
       const sig = entriesCurrentFilterSignature();
       if (sig !== entriesFilterSignature) {
@@ -25450,7 +25873,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       const visible = Math.min(entriesVisibleLimit, total);
       const remaining = total - visible;
       if (remaining <= 0 && visible <= ENTRIES_INITIAL_LIMIT) return;
-      const noun = authorFilter === "drafts" ? "bozze" : "pagine";
+      const noun = "pagine";
       const wrap = document.createElement("div");
       wrap.id = "entriesMore";
       wrap.className = "entries-more-wrap";
@@ -25504,51 +25927,12 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       list.insertAdjacentElement("afterend", wrap);
     }
     function renderEntriesSectionCore() {
+      if (authorFilter === "drafts") authorFilter = "all";
       entriesFilteredTotal = 0;
       const list = document.getElementById("entriesList");
-      const countLabel = document.getElementById("entriesCountLabel");
       if (!list) return;
 
       const qNorm = searchQuery.trim().toLowerCase();
-      if (authorFilter === "drafts") {
-        const drafts = getUserDrafts(currentUser).filter((draft) => {
-          if (entryDateFilter && getNotebookEntryDateKey(draft.updatedAt) !== entryDateFilter) return false;
-          if (!qNorm) return true;
-          return String(draft.title || "").toLowerCase().includes(qNorm)
-            || String(draft.body || "").toLowerCase().includes(qNorm)
-            || (Array.isArray(draft.goals) && draft.goals.some((goal) => String(goal.text || "").toLowerCase().includes(qNorm)));
-        }).sort((a, b) => entrySortOrder === "oldest"
-          ? Number(a.updatedAt || 0) - Number(b.updatedAt || 0)
-          : Number(b.updatedAt || 0) - Number(a.updatedAt || 0));
-        entriesFilteredTotal = drafts.length;
-        if (countLabel) countLabel.textContent = drafts.length === 1 ? "1 bozza" : `${drafts.length} bozze`;
-        if (!drafts.length) {
-          list.innerHTML = `<div class="empty-state">${qNorm ? `Nessuna bozza trovata per "${escapeHtml(searchQuery.trim())}".` : "Non ci sono bozze salvate."}</div>`;
-          return;
-        }
-        list.innerHTML = drafts.slice(0, entriesVisibleLimit).map((draft) => `<article class="entry-card draft-filter-card">
-          <div class="entry-top"><span class="entry-author">Bozza privata</span><span class="entry-meta">${escapeHtml(formatDraftTimestamp(draft.updatedAt))}</span></div>
-          ${draft.title ? `<div class="entry-title">${escapeHtml(draft.title)}</div>` : ""}
-          ${draft.body ? `<div class="entry-body compact">${escapeHtml(draft.body)}</div>` : ""}
-          ${draft.goals?.length ? `<div class="draft-item-goals">✓ ${draft.goals.length} ${draft.goals.length === 1 ? "obiettivo" : "obiettivi"}</div>` : ""}
-          <div class="draft-item-actions"><button type="button" class="btn btn-sage btn-sm" data-filter-open-draft="${escapeAttr(draft.id)}">Riprendi</button></div>
-        </article>`).join("");
-        list.querySelectorAll("[data-filter-open-draft]").forEach((btn) => {
-          btn.onclick = () => {
-            const found = getUserDrafts(currentUser).find((draft) => draft.id === btn.dataset.filterOpenDraft);
-            if (!found) return;
-            draftTitle = found.title || "";
-            draftBody = found.body || "";
-            draftGoals = Array.isArray(found.goals) ? found.goals.map((goal) => ({ text: goal.text, done: Boolean(goal.done) })) : [];
-            activeEditingDraftId = found.id;
-            composerOpen = true;
-            persistDraftForUser();
-            renderApp();
-            document.getElementById("entryBodyInput")?.focus();
-          };
-        });
-        return;
-      }
       const allEntries = getAllNotebookEntries();
 
       const filtered = allEntries.filter((item) => {
@@ -25564,10 +25948,6 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         const goalsMatch = Array.isArray(item.goals) && item.goals.some((g) => String(g.text || "").toLowerCase().includes(qNorm));
         return titleMatch || bodyMatch || goalsMatch;
       });
-
-      if (countLabel) {
-        countLabel.textContent = filtered.length === 1 ? "1 pagina" : `${filtered.length} pagine`;
-      }
 
       entriesFilteredTotal = filtered.length;
       /* Pagina da notifica fuori dal blocco visibile: espandi fino
