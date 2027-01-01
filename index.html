@@ -7928,6 +7928,13 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
     .page-title-actions #capsuleFabBtn.hidden{display:none!important}
     .page-title-actions #capsuleFabBtn svg{width:17px;height:17px}
 
+    /* v135: sfondo Home uniforme; Mostra precedenti discreto una riga */
+    body[data-view="home"] .widgets-stack > .widget-card:not(.widget-drag-lifted){
+      background:transparent!important;background-image:none!important;border:0!important;box-shadow:none!important}
+    .entries-more-btn{flex-direction:row!important;text-decoration:none!important}
+    .entries-more-btn .entries-more-label{text-decoration:none!important}
+    .entries-more-sub{display:none!important}
+
 </style>
 </head>
 <body>
@@ -26365,9 +26372,8 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         const next = Math.min(ENTRIES_PAGE_STEP, remaining);
         b.id = "entriesShowMoreBtn";
         b.setAttribute("aria-label",
-          `Mostra ${noun} precedenti, altre ${next}. Ne restano ${remaining} in tutto.`);
-        b.innerHTML = `<span class="entries-more-label">Mostra ${noun} precedenti · altre ${next} <span aria-hidden="true">⌄</span></span>`
-          + `<span class="entries-more-sub">ne ${remaining === 1 ? "resta 1" : `restano ${remaining}`} in tutto</span>`;
+          `Mostra ${noun} precedenti, altre ${next}.`);
+        b.innerHTML = `<span class="entries-more-label">Mostra ${noun} precedenti · altre ${next} <span aria-hidden="true">⌄</span></span>`;
         b.onclick = () => {
           const y = window.scrollY;
           entriesVisibleLimit += ENTRIES_PAGE_STEP;
