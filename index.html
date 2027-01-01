@@ -7868,8 +7868,32 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
     .entry-menu-item:hover{background:var(--sage-soft)}
     .entry-menu-item.danger{color:#a33b2e}
     body[data-theme="dark"] .entry-menu-item.danger{color:#ffb4a2}
-    .entry-goals{border-color:var(--card-border)!important}
-    .goal-check-item input[type="checkbox"]{width:18px;height:18px;flex:0 0 18px;accent-color:#7d9271;cursor:pointer}
+    /* v137 Obiettivi: stessa estetica Vent'anni, verde con linee topografiche */
+    .entry-goals{position:relative;overflow:hidden;border:1px solid rgba(243,235,216,.14)!important;
+      border-radius:16px;padding:14px 16px 12px;margin:12px 0;color:#f7f3ea;
+      background:radial-gradient(ellipse 190px 105px at 96% -28%,transparent 58%,rgba(243,235,216,.13) 59%,transparent 60%),
+        radial-gradient(ellipse 245px 140px at 100% -34%,transparent 60%,rgba(243,235,216,.09) 61%,transparent 62%),
+        radial-gradient(ellipse 300px 175px at 104% -40%,transparent 62%,rgba(243,235,216,.06) 63%,transparent 64%),
+        linear-gradient(135deg,#2e5f44,#24503a 60%,#1e4634)}
+    body[data-theme="dark"] .entry-goals{background:radial-gradient(ellipse 190px 105px at 96% -28%,transparent 58%,rgba(243,235,216,.10) 59%,transparent 60%),
+        radial-gradient(ellipse 245px 140px at 100% -34%,transparent 60%,rgba(243,235,216,.08) 61%,transparent 62%),
+        radial-gradient(ellipse 300px 175px at 104% -40%,transparent 62%,rgba(243,235,216,.05) 63%,transparent 64%),
+        linear-gradient(135deg,#28543c,#214a35 60%,#1b4030)}
+    .entry-goals-title{display:flex;align-items:center;gap:7px;color:#e2f0d5;font-size:11px;
+      font-weight:750;letter-spacing:.12em;margin-bottom:9px}
+    .entry-goals-title .ui-icon{color:#cfe3c2}
+    .goal-check-item{position:relative;z-index:1;gap:10px;padding:5px 0;color:#f7f3ea;
+      font-size:14.5px;line-height:1.35}
+    .goal-check-item input[type="checkbox"]{appearance:none;-webkit-appearance:none;width:19px;height:19px;
+      flex:0 0 19px;margin:1px 0 0;border:1.4px solid rgba(247,243,234,.82)!important;border-radius:6px;
+      background:rgba(247,243,234,.04)!important;box-shadow:none!important;cursor:pointer;display:grid;place-content:center}
+    .goal-check-item input[type="checkbox"]::before{content:"";width:10px;height:6px;
+      border-left:2px solid #1e4634;border-bottom:2px solid #1e4634;transform:rotate(-45deg) translate(1px,-1px) scale(0);
+      transition:transform .15s ease}
+    .goal-check-item input[type="checkbox"]:checked{background:#cfe3c2!important;border-color:#cfe3c2!important}
+    .goal-check-item input[type="checkbox"]:checked::before{transform:rotate(-45deg) translate(1px,-1px) scale(1)}
+    .goal-check-item input[type="checkbox"]:focus-visible{outline:2px solid #f0d9a8;outline-offset:2px}
+    .goal-check-item.done span{color:rgba(247,243,234,.68);text-decoration-color:rgba(207,227,194,.75)}
     .reactions-bar{display:flex;align-items:center;gap:7px;flex-wrap:wrap;overflow:visible}
     .reactions-chosen{display:inline-flex;align-items:center;gap:7px;flex-wrap:wrap;overflow:visible}
     .reaction-pill,.reaction-open-btn{height:32px;min-height:32px;padding:0 11px!important;display:inline-flex!important;
@@ -7941,6 +7965,29 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
     .study-today-ring{display:none!important}
     .study-cal-weekdays{border-bottom:1px solid rgba(125,146,113,.45);padding-bottom:6px;margin-bottom:8px}
     body[data-theme="dark"] .study-cal-weekdays{border-bottom-color:rgba(183,209,168,.38)}
+    /* v137 Calendario studio: verde topografico sottile come Vent'anni/Obiettivi */
+    body .study-cal-card{position:relative;overflow:hidden;color:#f7f3ea;
+      border:1px solid rgba(243,235,216,.14)!important;border-radius:16px;
+      background:radial-gradient(ellipse 230px 125px at 96% -24%,transparent 58%,rgba(243,235,216,.11) 59%,transparent 60%),
+        radial-gradient(ellipse 300px 165px at 100% -30%,transparent 60%,rgba(243,235,216,.08) 61%,transparent 62%),
+        radial-gradient(ellipse 370px 205px at 104% -36%,transparent 62%,rgba(243,235,216,.05) 63%,transparent 64%),
+        linear-gradient(135deg,#2e5f44,#24503a 60%,#1e4634)!important}
+    body[data-theme="dark"] .study-cal-card{color:#f7f3ea;background:radial-gradient(ellipse 230px 125px at 96% -24%,transparent 58%,rgba(243,235,216,.09) 59%,transparent 60%),
+        radial-gradient(ellipse 300px 165px at 100% -30%,transparent 60%,rgba(243,235,216,.07) 61%,transparent 62%),
+        radial-gradient(ellipse 370px 205px at 104% -36%,transparent 62%,rgba(243,235,216,.045) 63%,transparent 64%),
+        linear-gradient(135deg,#28543c,#214a35 60%,#1b4030)!important}
+    body .study-cal-card .study-cal-weekdays{position:relative;z-index:1;color:#e2f0d5;
+      border-bottom:1px solid rgba(207,227,194,.42)!important}
+    .study-cal-card .study-cal-grid,.study-cal-card .study-cal-legend{position:relative;z-index:1}
+    .study-cal-card .study-cal-cell{color:#f7f3ea}
+    .study-cal-card .study-cal-cell.is-future{color:rgba(247,243,234,.56)}
+    .study-cal-card .study-cal-cell.is-studied{background:#cfe3c2;color:#1e4634;font-weight:750}
+    .study-cal-card .study-cal-cell.is-today{background:transparent!important;color:#f7f3ea!important;
+      box-shadow:inset 0 0 0 1.6px #e2a67f}
+    .study-cal-card .study-cal-cell.is-studied.is-today{background:#cfe3c2!important;color:#1e4634!important}
+    .study-cal-card .study-cal-legend{color:rgba(247,243,234,.86)}
+    .study-cal-card .study-cal-dot{background:#cfe3c2}
+    .study-cal-card .study-cal-dot.today{background:transparent;box-shadow:inset 0 0 0 2px #e2a67f}
 
 </style>
 </head>
