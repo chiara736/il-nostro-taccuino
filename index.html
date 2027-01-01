@@ -7934,6 +7934,13 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
     .entries-more-btn{flex-direction:row!important;text-decoration:none!important}
     .entries-more-btn .entries-more-label{text-decoration:none!important}
     .entries-more-sub{display:none!important}
+    /* v136 Studio: Oggi senza anello, +Aggiungi accanto alle ore */
+    .study-today-card{padding-bottom:16px!important}
+    .study-today-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+    .study-today-row .study-add-today-btn{position:static}
+    .study-today-ring{display:none!important}
+    .study-cal-weekdays{border-bottom:1px solid rgba(125,146,113,.45);padding-bottom:6px;margin-bottom:8px}
+    body[data-theme="dark"] .study-cal-weekdays{border-bottom-color:rgba(183,209,168,.38)}
 
 </style>
 </head>
@@ -21751,7 +21758,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       return `<button type="button" id="openFlashcardsBtn" class="flashcard-row"
           aria-label="Apri le flashcard">
           <span class="flashcard-row-icon" aria-hidden="true">${uiIcon("cards")}</span>
-          <span><b>Flashcard</b> <span class="flashcard-row-sub">· ${escapeHtml(sub)}</span></span>
+          <span><b>Flashcard</b></span>
         </button>`;
     }
 
@@ -23265,8 +23272,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
           class="flashcard-row review-wheel-row"
           aria-label="Apri la ruota del ripasso">
           <span class="review-wheel-row-icon" aria-hidden="true">${uiIcon("wheel")}</span>
-          <span class="review-wheel-row-main"><b>Ruota del ripasso</b></span>
-          <span class="review-wheel-row-pill" aria-hidden="true">Gira</span>
+          <span class="review-wheel-row-main"><b>Ruota</b></span>
         </button>`;
     }
 
@@ -23889,11 +23895,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
             <div class="study-today-card">
               <div>
                 <div class="study-card-label">Oggi</div>
-                <div class="study-today-big">${formatDuration(ownTodayMins)}</div>
-              </div>
-              <button type="button" id="openManualStudyBtn" class="study-add-today-btn" aria-haspopup="dialog" aria-expanded="${manualStudySheetOpen}">+ Aggiungi</button>
-              <div class="study-today-ring" aria-hidden="true">
-                <svg viewBox="0 0 64 64"><circle class="gym-ring-track" cx="32" cy="32" r="26"></circle><circle class="gym-ring-progress" cx="32" cy="32" r="26" stroke-dasharray="${ringCircToday.toFixed(1)}" stroke-dashoffset="${(ringCircToday * (1 - ringPctToday / 100)).toFixed(1)}"></circle></svg>
+                <div class="study-today-row"><span class="study-today-big">${formatDuration(ownTodayMins)}</span><button type="button" id="openManualStudyBtn" class="study-add-today-btn" aria-haspopup="dialog" aria-expanded="${manualStudySheetOpen}">+ Aggiungi</button></div>
               </div>
             </div>
           </div>
