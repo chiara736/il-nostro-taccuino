@@ -8055,6 +8055,18 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
     .widget-card.uni-open .study-calendar-section > .study-cal-card,
     .widget-card.uni-open .study-calendar-section > .study-schedule-row{display:none!important}
 
+    /* v142 Studio Focus: titoli e valori delle due card sullo stesso livello */
+    .study-grid{align-items:stretch}
+    .study-focus-card,.study-today-card{display:grid!important;
+      grid-template-columns:minmax(0,1fr);grid-template-rows:20px minmax(34px,auto);
+      align-content:start;justify-content:stretch;justify-items:stretch;row-gap:9px}
+    .study-focus-card .study-card-label,.study-today-card .study-card-label{
+      display:flex;flex-direction:row!important;align-items:center;justify-content:flex-start;min-height:20px;margin:0;line-height:1.2}
+    .study-focus-main-row{grid-template-columns:auto auto;justify-content:space-between;min-height:34px;align-items:center}
+    .study-today-row{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;gap:6px;height:34px;min-height:34px;align-items:center}
+    .study-today-card>div{width:auto}
+    .study-today-row{justify-content:center}
+
 </style>
 </head>
 <body>
@@ -24071,9 +24083,8 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
               </div>
             </div>
             <div class="study-today-card" aria-label="Studio di oggi">
-              <div>
-                <div class="study-today-row"><span class="study-today-big">${formatDuration(ownTodayMins)}</span><button type="button" id="openManualStudyBtn" class="study-add-today-btn" aria-haspopup="dialog" aria-expanded="${manualStudySheetOpen}">Aggiungi</button></div>
-              </div>
+              <div class="study-card-label">Totale</div>
+              <div class="study-today-row"><span class="study-today-big">${formatDuration(ownTodayMins)}</span><button type="button" id="openManualStudyBtn" class="study-add-today-btn" aria-haspopup="dialog" aria-expanded="${manualStudySheetOpen}">Aggiungi</button></div>
             </div>
           </div>
           ${manualStudySheetOpen ? `<button type="button" id="manualStudyBackdrop" class="manual-study-backdrop" aria-label="Chiudi aggiunta studio"></button>` : ""}
