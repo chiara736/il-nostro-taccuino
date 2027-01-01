@@ -8019,9 +8019,9 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
     .study-focus-main-row .study-timer-row{flex:none;white-space:nowrap;min-height:34px}
     .study-focus-main-row .study-timer-icon{display:inline-flex;flex:0 0 auto}
     .study-focus-main-row .study-timer-icon svg{width:18px;height:18px}
-    .study-focus-main-row .study-start-btn svg{width:14px;height:14px;flex:0 0 auto}
+    .study-focus-main-row .study-start-btn svg{display:none}
     .study-focus-main-row .study-timer-text{font-size:clamp(19px,5.2vw,22px);letter-spacing:-.03em}
-    .study-focus-main-row .study-start-btn{flex:0 0 auto;align-self:center;margin:0!important;min-height:34px;width:100%;padding:0 6px!important;font-size:11px!important;gap:4px;white-space:nowrap}
+    .study-focus-main-row .study-start-btn{box-sizing:border-box;min-width:0;max-width:100%;align-self:center;justify-self:stretch;margin:0!important;min-height:34px;width:100%;padding:0 8px!important;font-size:12px!important;gap:0;white-space:nowrap;overflow:hidden}
     .study-focus-main-row .focus-controls-row{flex:1 1 auto;justify-content:flex-end;flex-wrap:wrap}
     .study-today-card{align-items:center;justify-content:center}
     .study-today-card>div{display:block;width:100%}
@@ -9417,6 +9417,14 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
     let firestoreServerConfirmed = false;
     let firestoreFromCache = true;
     let firestoreHasPendingWrites = false;
+    /* v141: metadata per sorgente. Prima ogni listener sovrascriveva
+       lo stesso flag globale: un documento con scrittura pendente e
+       gli altri gia' confermati si alternavano a ogni snapshot e il
+       badge lampeggiava Sincronizzazione/Sincronizzato in apertura. */
+    const firestoreMetadataBySource = {};
+    const firestoreExpectedSources = {};
+    let firestoreBootBarrierUntil = 0;
+    let syncLastProgressAt = 0;
     let queuedCloudWrites = 0;
     let lastServerConfirmedAt = 0;
     let needsServerConfirmation = true;
@@ -9594,18 +9602,55 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
     /* Metadata Firestore: da qui il badge sa se i dati sono solo cache
        locale, se ci sono scritture pendenti e quando il server ha
        confermato davvero. */
-    function noteFirestoreSnapshotMetadata(snap) {
+    function registerFirestoreSyncSource(source) {
+      if (!source) return;
+      if (!firestoreExpectedSources[source]) {
+        firestoreExpectedSources[source] = { seen: false, registeredAt: Date.now() };
+      }
+      /* Barriera di avvio: finche' i listener core non hanno
+         consegnato almeno uno snapshot, il badge resta stabile su
+         Sincronizzazione invece di dire Sincronizzato e poi tornare
+         indietro quando arriva una sorgente pendente. Tetto 8s: un
+         listener lento/errato non blocca il badge per sempre. */
+      firestoreBootBarrierUntil = Math.max(firestoreBootBarrierUntil,
+        Date.now() + 8000);
+    }
+    function firestoreSyncBarrierPending() {
+      const keys = Object.keys(firestoreExpectedSources);
+      if (!keys.length) return false;
+      if (keys.every((k) => firestoreExpectedSources[k].seen)) return false;
+      return Date.now() < firestoreBootBarrierUntil;
+    }
+    function noteFirestoreSnapshotMetadata(snap, source) {
       const meta = snap && snap.metadata ? snap.metadata : null;
       if (meta) {
-        firestoreFromCache = Boolean(meta.fromCache);
-        firestoreHasPendingWrites = Boolean(meta.hasPendingWrites);
+        const key = source || "generico";
+        const prev = firestoreMetadataBySource[key];
+        firestoreMetadataBySource[key] = {
+          fromCache: Boolean(meta.fromCache),
+          hasPendingWrites: Boolean(meta.hasPendingWrites),
+          at: Date.now()
+        };
+        if (firestoreExpectedSources[key]) {
+          firestoreExpectedSources[key].seen = true;
+        }
+        const sources = Object.values(firestoreMetadataBySource);
+        firestoreHasPendingWrites = sources.some((x) => x.hasPendingWrites);
+        firestoreFromCache = sources.length > 0
+          && sources.every((x) => x.fromCache);
         if (!meta.fromCache) {
           firestoreServerConfirmed = true;
           needsServerConfirmation = false;
           lastServerConfirmedAt = Date.now();
-          if (!meta.hasPendingWrites && currentUser) {
+          if (prev && prev.hasPendingWrites && !meta.hasPendingWrites) {
+            syncLastProgressAt = Date.now();
+          }
+          if (!firestoreHasPendingWrites && currentUser
+              && typeof clearAllSyncErrorsForCurrentUser === "function") {
             clearAllSyncErrorsForCurrentUser();
           }
+        } else if (prev && prev.hasPendingWrites && !meta.hasPendingWrites) {
+          syncLastProgressAt = Date.now();
         }
       }
       offlineDataReady = true;
@@ -9620,7 +9665,10 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         || code === "auth/network-request-failed"
         || code === "network-request-failed";
     }
-    function handleListenerError(label, err, permissionToast) {
+    function handleListenerError(label, err, permissionToast, source) {
+      if (source && firestoreExpectedSources[source]) {
+        firestoreExpectedSources[source].seen = true;
+      }
       if (isOfflineLikeError(err)) {
         console.warn(`${label}: offline o server non raggiungibile`, err);
         updateSyncBadge();
@@ -14453,7 +14501,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       const partnerPrefRef = doc(db, "taccuino_preferences", partnerKey);
 
       getDoc(ownPrefRef).then((snap) => {
-        noteFirestoreSnapshotMetadata(snap);
+        noteFirestoreSnapshotMetadata(snap, "preferenze-proprie");
         if (!snap.exists() && navigator.onLine
             && !(snap.metadata && snap.metadata.fromCache)) {
           setDoc(ownPrefRef, {
@@ -14465,16 +14513,18 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         }
       }).catch(() => {});
 
+      registerFirestoreSyncSource("preferenze-proprie");
       unsubOwnPreferences = onSnapshot(ownPrefRef,
         { includeMetadataChanges: true }, (snap) => {
-          noteFirestoreSnapshotMetadata(snap);
+          noteFirestoreSnapshotMetadata(snap, "preferenze-proprie");
           if (snap.exists()) applyOwnPreferencesSnapshot(snap.data());
         }, (err) => handleListenerError("Preferenze", err,
-          "Preferenze non disponibili: verifica i permessi Firestore."));
+          "Preferenze non disponibili: verifica i permessi Firestore.", "preferenze-proprie"));
 
+      registerFirestoreSyncSource("preferenze-partner");
       unsubPartnerPreferences = onSnapshot(partnerPrefRef,
         { includeMetadataChanges: true }, (snap) => {
-        noteFirestoreSnapshotMetadata(snap);
+        noteFirestoreSnapshotMetadata(snap, "preferenze-partner");
         if (snap.exists()) {
           profilePhotos[partnerKey] = sanitizeProfilePhoto(snap.data().profilePhoto);
           userPreferences[partnerKey] = normalizePreferencesObj(snap.data());
@@ -14494,7 +14544,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         refreshCalmSupportPhrasesIfChanged();
       }, (err) => {
         /* Offline: tieni le ultime preferenze note, non azzerarle. */
-        handleListenerError("Preferenze partner", err, "");
+        handleListenerError("Preferenze partner", err, "", "preferenze-partner");
       });
     }
 
@@ -14590,9 +14640,10 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       } catch (_) {}
 
       const noteDocRef = doc(db, "taccuino_private_notes", ownerId);
+      registerFirestoreSyncSource("nota-privata");
       unsubStickyNote = onSnapshot(noteDocRef,
         { includeMetadataChanges: true }, (snap) => {
-        noteFirestoreSnapshotMetadata(snap);
+        noteFirestoreSnapshotMetadata(snap, "nota-privata");
         const noteData = snap.exists() ? snap.data() : {};
         const cloudText = typeof noteData.content === "string" ? noteData.content : "";
         if (Array.isArray(noteData.privateEntries)) {
@@ -14687,7 +14738,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         }
       }, (err) => {
         handleListenerError("Nota privata", err,
-          "Nota privata non disponibile: verifica i permessi Firestore.");
+          "Nota privata non disponibile: verifica i permessi Firestore.", "nota-privata");
       });
     }
 
@@ -14840,7 +14891,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       updateCapsuleReadyIndicator();
 
       const handleCapsulesSnap = (snap) => {
-        noteFirestoreSnapshotMetadata(snap);
+        noteFirestoreSnapshotMetadata(snap, "capsule");
         const cloudItems = snap.docs
           .map((d) => ({ id: d.id, ...d.data() }))
           .filter((c) => c.ownerUid === currentAuthUid || c.ownerProfile === currentUser);
@@ -14865,10 +14916,11 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         where("ownerProfile", "==", currentUser)
       );
 
+      registerFirestoreSyncSource("capsule");
       unsubCapsules = onSnapshot(qCapsules,
         { includeMetadataChanges: true }, handleCapsulesSnap, (err) => {
           handleListenerError("Capsule del tempo", err,
-            "Capsule non disponibili: verifica i permessi Firestore.");
+            "Capsule non disponibili: verifica i permessi Firestore.", "capsule");
         });
     }
 
@@ -15476,7 +15528,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
           let serverData = null;
           try {
             const serverSnap = await getDocFromServer(capturedRef);
-            noteFirestoreSnapshotMetadata(serverSnap);
+            noteFirestoreSnapshotMetadata(serverSnap, "nota-privata");
             serverData = serverSnap.exists() ? serverSnap.data() : null;
           } catch (err) {
             if (isOfflineLikeError(err)) return false;
@@ -15622,8 +15674,8 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
 
       try {
         const [ownSnap, metaSnap] = await Promise.all([getDoc(ownRef), getDoc(metaDocRef)]);
-        noteFirestoreSnapshotMetadata(ownSnap);
-        noteFirestoreSnapshotMetadata(metaSnap);
+        noteFirestoreSnapshotMetadata(ownSnap, "nota-privata");
+        noteFirestoreSnapshotMetadata(metaSnap, "condivisi");
         const ownRaw = ownSnap.exists() ? ownSnap.data() : {};
         if (currentUser === "chiara" && ownRaw.periodData) {
           applyIncomingPeriodData(ownRaw.periodData);
@@ -16580,9 +16632,10 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       if (!currentUser || !currentAuthUid) { privateDrafts = []; return; }
 
       const draftsDocRef = doc(db, "taccuino_drafts", currentUser);
+      registerFirestoreSyncSource("bozze");
       unsubDrafts = onSnapshot(draftsDocRef,
         { includeMetadataChanges: true }, (snap) => {
-        noteFirestoreSnapshotMetadata(snap);
+        noteFirestoreSnapshotMetadata(snap, "bozze");
         if (!snap.exists()) {
           privateDrafts = [];
         } else {
@@ -16598,7 +16651,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         renderApp();
       }, (err) => {
         handleListenerError("Bozze private", err,
-          "Bozze private non disponibili: verifica i permessi Firestore.");
+          "Bozze private non disponibili: verifica i permessi Firestore.", "bozze");
       });
     }
 
@@ -16976,7 +17029,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
     async function ensureStateDoc() {
       try {
         const snap = await getDoc(metaDocRef);
-        noteFirestoreSnapshotMetadata(snap);
+        noteFirestoreSnapshotMetadata(snap, "condivisi");
         if (!snap.exists()) {
           if (navigator.onLine
               && !(snap.metadata && snap.metadata.fromCache)) {
@@ -16998,7 +17051,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       try {
         const ownRef = currentUser === "chiara" ? studyChiaraDocRef : studySamuDocRef;
         const snap = await getDoc(ownRef);
-        noteFirestoreSnapshotMetadata(snap);
+        noteFirestoreSnapshotMetadata(snap, "studio-" + currentUser);
         if (!snap.exists() && navigator.onLine
             && !(snap.metadata && snap.metadata.fromCache)) {
           await setDoc(ownRef, {
@@ -17923,7 +17976,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
     }
 
     function handleStudySnapshot(personKey, docRef, snap) {
-      noteFirestoreSnapshotMetadata(snap);
+      noteFirestoreSnapshotMetadata(snap, "studio-" + personKey);
       if (!snap.exists()) {
         studyData[personKey] = createEmptyStudyPerson();
       } else {
@@ -17953,11 +18006,21 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
 
     function startListeners() {
       stopListeners();
+      Object.keys(firestoreMetadataBySource).forEach((k) =>
+        delete firestoreMetadataBySource[k]);
+      Object.keys(firestoreExpectedSources).forEach((k) =>
+        delete firestoreExpectedSources[k]);
+      firestoreHasPendingWrites = false;
+      firestoreServerConfirmed = false;
+      needsServerConfirmation = true;
+      syncLastProgressAt = 0;
+      ["condivisi","studio-chiara","studio-samuele","pagine"]
+        .forEach(registerFirestoreSyncSource);
       renderApp();
 
       unsubMeta = onSnapshot(metaDocRef,
         { includeMetadataChanges: true }, (snap) => {
-        noteFirestoreSnapshotMetadata(snap);
+        noteFirestoreSnapshotMetadata(snap, "condivisi");
         if (snap.exists()) {
           const prevDraftsCount = getUserDrafts(currentUser).length;
           const incomingMeta = snap.data();
@@ -17976,28 +18039,28 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         }
       }, (err) => {
         handleListenerError("Dati condivisi", err,
-          "Avviso sincronizzazione: controllo permessi Firestore");
+          "Avviso sincronizzazione: controllo permessi Firestore", "condivisi");
       });
 
       unsubStudySamu = onSnapshot(studySamuDocRef,
         { includeMetadataChanges: true }, (snap) => {
           handleStudySnapshot("samuele", studySamuDocRef, snap);
-        }, (err) => handleListenerError("Studio Samu", err, ""));
+        }, (err) => handleListenerError("Studio Samu", err, "", "studio-samuele"));
 
       unsubStudyChiara = onSnapshot(studyChiaraDocRef,
         { includeMetadataChanges: true }, (snap) => {
           handleStudySnapshot("chiara", studyChiaraDocRef, snap);
-        }, (err) => handleListenerError("Studio Chia", err, ""));
+        }, (err) => handleListenerError("Studio Chia", err, "", "studio-chiara"));
 
       const q = query(entriesColRef, orderBy("createdAt", "desc"));
       unsubEntries = onSnapshot(q, { includeMetadataChanges: true },
         (snapshot) => {
-          noteFirestoreSnapshotMetadata(snapshot);
+          noteFirestoreSnapshotMetadata(snapshot, "pagine");
           entries = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
           renderEntriesSection();
           maybeShowWrappedDec31();
         }, (err) => handleListenerError("Pagine", err,
-          "Pagine non disponibili: verifica i permessi Firestore."));
+          "Pagine non disponibili: verifica i permessi Firestore.", "pagine"));
 
       if (typeof resetPianoFrameIfUserChanged === "function") {
         try { resetPianoFrameIfUserChanged(); } catch (_) {}
@@ -24004,7 +24067,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
                   <button type="button" id="togglePauseFocusBtn" class="btn btn-secondary btn-sm" ${studyActionBusy ? "disabled" : ""}>${ownPaused ? "Riprendi" : "Pausa"}</button>
                   <button type="button" id="stopFocusBtn" class="btn btn-sage btn-sm" ${studyActionBusy ? "disabled" : ""}>Termina</button>
                 </div>` : `
-                <button type="button" id="startFocusBtn" class="btn btn-sage btn-sm study-start-btn" ${studyActionBusy ? "disabled" : ""}>${uiIcon("play")} Avvia focus</button>`}
+                <button type="button" id="startFocusBtn" class="btn btn-sage btn-sm study-start-btn" ${studyActionBusy ? "disabled" : ""}>Avvia</button>`}
               </div>
             </div>
             <div class="study-today-card" aria-label="Studio di oggi">
@@ -25195,9 +25258,10 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       years.forEach((year) => {
         memoryYearQueries(year).forEach(({ kind, q }) => {
           const entry = { year, failed: false, unsub: null };
+          registerFirestoreSyncSource("ricordi-" + year);
           const unsub = onSnapshot(q,
             { includeMetadataChanges: true }, (snap) => {
-              noteFirestoreSnapshotMetadata(snap);
+              noteFirestoreSnapshotMetadata(snap, "ricordi-" + year);
               const incoming = {};
               snap.docs.forEach((d) => {
                 const rec = normalizeMemoryRecord(
@@ -26918,6 +26982,10 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
     function hasSyncErrors() { const pre = (currentUser || "") + "|"; return Object.keys(readSyncErrors()).some((k) => k.startsWith(pre)); }
     let lastGymQueueRetryAt = 0;
     let syncPendingSince = 0;
+    let syncClearSince = 0;
+    let syncHasShownSynced = false;
+    let syncBadgeSettleTimer = null;
+    let syncBootSettleUntil = 0;
     function updateSyncBadge() {
       const badge = document.getElementById("syncBadge"), text = document.getElementById("syncBadgeText");
       if (!badge || !text) return;
@@ -26928,6 +26996,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       const queued = hasQueuedLocalWrites();
       let st, label;
       if (!navigator.onLine) {
+        syncClearSince = 0;
         st = "offline";
         label = queued ? "Offline · modifiche in attesa" : "Offline";
       } else if (window.__pianoSyncError && !queuedCloudWrites
@@ -26937,9 +27006,15 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         st = "error";
         label = "Errore di sincronizzazione";
       } else if (queued || pendingCloudSaves > 0
-          || needsServerConfirmation || !firestoreServerConfirmed) {
+          || needsServerConfirmation || !firestoreServerConfirmed
+          || firestoreSyncBarrierPending()) {
+        if (firestoreSyncBarrierPending()) {
+          syncBootSettleUntil = Date.now() + 900;
+        }
+        syncClearSince = 0;
         if (!syncPendingSince) syncPendingSince = Date.now();
-        if (Date.now() - syncPendingSince > 60000) {
+        if (Date.now() - Math.max(syncPendingSince, syncLastProgressAt) > 60000
+            && !firestoreSyncBarrierPending()) {
           /* v132: online senza alcun progresso/conferma da oltre un
              minuto non e' piu' "Sincronizzazione…" infinita su Chia
              e Samu: stato onesto di errore, dati locali tenuti e
@@ -26954,11 +27029,29 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         st = "error";
         label = "Errore di sincronizzazione";
       } else {
-        st = "ok";
-        label = "Sincronizzato";
+        /* Prima transizione a Sincronizzato solo dopo 900ms di
+           stato pulito continuo: gli snapshot di avvio che arrivano
+           a raffica non fanno lampeggiare il badge. */
+        if (!syncClearSince) syncClearSince = Date.now();
+        if (!syncHasShownSynced && Date.now() < syncBootSettleUntil
+            && Date.now() - syncClearSince < 900) {
+          st = "pending";
+          label = "Sincronizzazione…";
+          if (!syncBadgeSettleTimer) {
+            syncBadgeSettleTimer = setTimeout(() => {
+              syncBadgeSettleTimer = null;
+              updateSyncBadge();
+            }, 950);
+          }
+        } else {
+          st = "ok";
+          label = "Sincronizzato";
+          syncHasShownSynced = true;
+        }
       }
       if (!queued && pendingCloudSaves === 0
-          && !needsServerConfirmation && firestoreServerConfirmed) {
+          && !needsServerConfirmation && firestoreServerConfirmed
+          && !firestoreSyncBarrierPending()) {
         syncPendingSince = 0;
       }
       if (badge.dataset.state !== st) badge.dataset.state = st;
