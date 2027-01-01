@@ -9452,6 +9452,15 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
     const firestoreMetadataBySource = {};
     const firestoreExpectedSources = {};
     let firestoreBootBarrierUntil = 0;
+    /* v146: barriera di avvio corta e a scadenza fissa. Prima ogni
+       registrazione di sorgente (preferenze, nota privata, bozze,
+       capsule, Ricordi per anno: ri-registrati a ogni snapshot dei
+       dati condivisi e a ogni retry) allungava la barriera di altri
+       8s, e una sorgente non-core lenta o in errore (es. Ricordi)
+       teneva il badge su Sincronizzazione a lungo anche con tutto
+       il resto gia' confermato dal server. */
+    const SYNC_BOOT_BARRIER_MS = 3000;
+    const SYNC_BOOT_SETTLE_MS = 300;
     let syncLastProgressAt = 0;
     let queuedCloudWrites = 0;
     let lastServerConfirmedAt = 0;
@@ -9630,18 +9639,24 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
     /* Metadata Firestore: da qui il badge sa se i dati sono solo cache
        locale, se ci sono scritture pendenti e quando il server ha
        confermato davvero. */
+    /* Solo i core minimi bloccano il primo Sincronizzato: dati
+       condivisi, pagine e studio proprio. Le altre sorgenti non
+       entrano nella barriera (una lenta/in errore non tiene il
+       badge), ma le loro scritture pendenti reali contano appena
+       il loro listener le segnala, come prima. */
+    function isCoreSyncSource(source) {
+      return source === "condivisi" || source === "pagine"
+        || (Boolean(currentUser) && source === "studio-" + currentUser);
+    }
     function registerFirestoreSyncSource(source) {
-      if (!source) return;
+      if (!source || !isCoreSyncSource(source)) return;
       if (!firestoreExpectedSources[source]) {
         firestoreExpectedSources[source] = { seen: false, registeredAt: Date.now() };
       }
-      /* Barriera di avvio: finche' i listener core non hanno
-         consegnato almeno uno snapshot, il badge resta stabile su
-         Sincronizzazione invece di dire Sincronizzato e poi tornare
-         indietro quando arriva una sorgente pendente. Tetto 8s: un
-         listener lento/errato non blocca il badge per sempre. */
-      firestoreBootBarrierUntil = Math.max(firestoreBootBarrierUntil,
-        Date.now() + 8000);
+      /* La scadenza si fissa una volta in startListeners e NON si
+         allunga a ogni registrazione: tetto 3s dall'avvio, poi il
+         badge decide sui pending reali noti e sulla conferma
+         server, senza restare appeso a un listener lento. */
     }
     function firestoreSyncBarrierPending() {
       const keys = Object.keys(firestoreExpectedSources);
@@ -18060,7 +18075,15 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       firestoreServerConfirmed = false;
       needsServerConfirmation = true;
       syncLastProgressAt = 0;
-      ["condivisi","studio-chiara","studio-samuele","pagine"]
+      firestoreBootBarrierUntil = Date.now() + SYNC_BOOT_BARRIER_MS;
+      syncHasShownSynced = false;
+      syncClearSince = 0;
+      syncPendingSince = 0;
+      if (syncBadgeSettleTimer) {
+        clearTimeout(syncBadgeSettleTimer);
+        syncBadgeSettleTimer = null;
+      }
+      ["condivisi","pagine","studio-" + currentUser]
         .forEach(registerFirestoreSyncSource);
       renderApp();
 
@@ -21079,7 +21102,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       openModal(`
         <h3 style="margin-bottom: 4px;">Nota studio di ${escapeHtml(getDisplayName(currentUser))}</h3>
         <p style="font-size:0.84rem; color:var(--ink-muted); margin-bottom:6px; text-transform:capitalize;">${escapeHtml(dateTitle)}</p>
-        <p style="font-size:0.78rem; color:var(--ink-muted); margin-bottom:14px;">Le note seguono la condivisione attuale dello Studio · Tempo registrato: <strong>${formatDuration(ownLog.minutes)}</strong></p>
+        <p style="font-size:0.78rem; color:var(--ink-muted); margin-bottom:14px;">Tempo registrato: <strong>${formatDuration(ownLog.minutes)}</strong></p>
 
         <div>
           <label for="studyDayNoteInput">Materia, argomento o riassunto del giorno</label>
@@ -27050,7 +27073,6 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
     let syncClearSince = 0;
     let syncHasShownSynced = false;
     let syncBadgeSettleTimer = null;
-    let syncBootSettleUntil = 0;
     function updateSyncBadge() {
       const badge = document.getElementById("syncBadge"), text = document.getElementById("syncBadgeText");
       if (!badge || !text) return;
@@ -27073,8 +27095,13 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       } else if (queued || pendingCloudSaves > 0
           || needsServerConfirmation || !firestoreServerConfirmed
           || firestoreSyncBarrierPending()) {
-        if (firestoreSyncBarrierPending()) {
-          syncBootSettleUntil = Date.now() + 900;
+        if (firestoreSyncBarrierPending() && !syncBadgeSettleTimer) {
+          /* Ricontrollo puntuale alla scadenza della barriera: senza,
+             la transizione aspettava l'intervallo da 1,5s del badge. */
+          syncBadgeSettleTimer = setTimeout(() => {
+            syncBadgeSettleTimer = null;
+            updateSyncBadge();
+          }, Math.max(30, firestoreBootBarrierUntil - Date.now() + 30));
         }
         syncClearSince = 0;
         if (!syncPendingSince) syncPendingSince = Date.now();
@@ -27094,19 +27121,20 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         st = "error";
         label = "Errore di sincronizzazione";
       } else {
-        /* Prima transizione a Sincronizzato solo dopo 900ms di
-           stato pulito continuo: gli snapshot di avvio che arrivano
-           a raffica non fanno lampeggiare il badge. */
+        /* Prima transizione a Sincronizzato solo dopo 300ms di
+           stato pulito continuo: basta a coprire la raffica di
+           snapshot di avvio (l'aggregazione per sorgente impedisce
+           gia' l'oscillazione) senza aggiungere quasi un secondo. */
         if (!syncClearSince) syncClearSince = Date.now();
-        if (!syncHasShownSynced && Date.now() < syncBootSettleUntil
-            && Date.now() - syncClearSince < 900) {
+        if (!syncHasShownSynced
+            && Date.now() - syncClearSince < SYNC_BOOT_SETTLE_MS) {
           st = "pending";
           label = "Sincronizzazione…";
           if (!syncBadgeSettleTimer) {
             syncBadgeSettleTimer = setTimeout(() => {
               syncBadgeSettleTimer = null;
               updateSyncBadge();
-            }, 950);
+            }, SYNC_BOOT_SETTLE_MS + 30);
           }
         } else {
           st = "ok";
