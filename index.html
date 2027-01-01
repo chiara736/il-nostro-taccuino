@@ -6330,7 +6330,7 @@ body[data-view="piano"] .hero-card,body[data-view="piano"] #todayCard,body[data-
     #gymSheetOverlay,#composerOverlay,#modalBackdrop,
     #capsuleUnlockOverlay,#wrappedOverlay,#periodOverlay,
     #bodyMeasuresOverlay,#bodyCircOverlay,#bodyTimelineOverlay,
-    #muscleMapOverlay{
+    #muscleMapOverlay,#memoriesOverlay{
       isolation:isolate;overscroll-behavior:contain}
     .modal-backdrop,.composer-overlay{overflow:hidden!important}
     .modal-card,.composer-panel,.profile-menu-scroll,
@@ -7724,6 +7724,69 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
     .bm-body-noweight{margin-top:10px;padding-top:6px}
     .bm-body-noweight .bm-circ-toggle:first-child{margin-top:0}
 
+
+    /* ===== v130 Ricordi: Festività e viaggi Drive ===== */
+    [data-widget="memories"] .memories-home-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+    .memories-kicker{font-size:11px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--sage)}
+    .memories-home-actions{display:flex;gap:7px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+    .memories-recent{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+    .memory-mini{position:relative;display:block;min-height:118px;border:1px solid var(--border);border-radius:18px;overflow:hidden;background:linear-gradient(145deg,#315843,#1e4634);color:#f7f3ea;text-align:left;padding:0;cursor:pointer;text-decoration:none}
+    .memory-mini:focus-visible,.memory-card-open:focus-visible,.memory-menu-btn:focus-visible,.memory-menu-item:focus-visible{outline:3px solid var(--sage);outline-offset:2px}
+    .memory-mini img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+    .memory-mini::after{content:"";position:absolute;inset:42% 0 0;background:linear-gradient(transparent,rgba(10,28,19,.82))}
+    .memory-mini-text{position:absolute;z-index:1;left:13px;right:13px;bottom:11px}
+    .memory-mini-text strong{display:block;font-family:"Playfair Display",serif;font-size:19px;line-height:1.08}
+    .memory-mini-text span{display:block;margin-top:3px;font-size:12px;opacity:.9}
+    .memories-empty{margin-top:14px;border:1px dashed var(--border);border-radius:16px;padding:16px;color:var(--ink-muted);font-size:14px;line-height:1.45}
+    .memories-overlay{position:fixed;inset:0;z-index:2350;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:var(--bg-desk);color:var(--ink);padding:calc(18px + env(safe-area-inset-top,0px)) 16px calc(28px + env(safe-area-inset-bottom,0px))}
+    .memories-shell{max-width:880px;margin:0 auto}
+    .memories-top{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin:4px 0 18px}
+    .memories-top h2{margin:2px 0 0;font-family:"Playfair Display",serif;font-size:clamp(34px,7vw,52px);line-height:1;color:var(--forest)}
+    body[data-theme="dark"] .memories-top h2{color:#f3ebd8}
+    .memories-close{flex:0 0 auto;width:44px;height:44px;border-radius:50%;border:1px solid var(--border);background:var(--bg-paper);color:var(--ink);font-size:18px;cursor:pointer}
+    .memories-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+    .memories-years,.memories-filters{display:flex;gap:7px;flex-wrap:wrap}
+    .memories-year,.memories-filter{min-height:40px;border-radius:999px;border:1px solid var(--border);background:var(--bg-paper);color:var(--ink);padding:8px 14px;font-weight:700;cursor:pointer}
+    .memories-year.active,.memories-filter.active{background:var(--forest);border-color:var(--forest);color:#f7f3ea}
+    body[data-theme="dark"] .memories-year.active,body[data-theme="dark"] .memories-filter.active{background:#a9c99b;border-color:#a9c99b;color:#173626}
+    .memories-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+    .memory-card{position:relative;overflow:hidden;border:1px solid var(--border);border-radius:22px;background:var(--bg-paper);box-shadow:0 8px 24px rgba(30,50,35,.08);cursor:pointer}
+    .memory-card-open{position:absolute;inset:0;z-index:1;border-radius:22px}
+    .memory-menu-wrap{position:absolute;z-index:3;top:8px;right:8px}
+    .memory-menu-btn{display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:50%;background:rgba(16,38,27,.34);color:#fff;font-size:22px;line-height:1;cursor:pointer;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+    .memory-menu-btn:hover,.memory-menu-btn[aria-expanded="true"]{background:rgba(16,38,27,.58)}
+    .memory-menu{position:absolute;top:48px;right:0;min-width:154px;padding:6px;border:1px solid var(--border);border-radius:15px;background:var(--bg-paper);box-shadow:0 14px 34px rgba(18,38,27,.24)}
+    .memory-menu-item{display:block;width:100%;min-height:44px;border:0;border-radius:10px;background:transparent;color:var(--ink);padding:10px 12px;text-align:left;font:inherit;font-weight:700;cursor:pointer}
+    .memory-menu-item:hover{background:rgba(125,146,113,.16)}
+    .memory-menu-item.danger{color:#a33b2e}
+    body[data-theme="dark"] .memory-menu-item.danger{color:#ffb4a2}
+    .memory-cover{position:relative;aspect-ratio:16/10;background:linear-gradient(145deg,#315843,#1e4634);color:#f7f3ea;display:flex;align-items:flex-end;padding:16px;overflow:hidden}
+    .memory-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+    .memory-cover::after{content:"";position:absolute;inset:45% 0 0;background:linear-gradient(transparent,rgba(10,28,19,.72))}
+    .memory-cover-label{position:relative;z-index:1;font-size:11px;font-weight:800;letter-spacing:.15em;text-transform:uppercase}
+    .memory-body{padding:15px 16px 16px}
+    .memory-date{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--sage)}
+    .memory-title{margin:4px 0 0;font-family:"Playfair Display",serif;font-size:25px;line-height:1.08;color:var(--ink)}
+    .memory-note{margin:8px 0 0;color:var(--ink-muted);font-size:14px;line-height:1.45;white-space:pre-line}
+    .memory-meta{margin-top:9px;color:var(--ink-muted);font-size:12.5px}
+    .memories-none{grid-column:1/-1;border:1px dashed var(--border);border-radius:20px;padding:28px 20px;text-align:center;color:var(--ink-muted);line-height:1.5;background:var(--bg-paper)}
+    .memory-editor{display:grid;gap:13px;text-align:left}
+    .memory-editor h3{margin:0;font-family:"Playfair Display",serif;font-size:28px}
+    .memory-editor label{display:grid;gap:6px;font-size:13px;font-weight:800;color:var(--ink)}
+    .memory-editor input,.memory-editor select,.memory-editor textarea{width:100%;box-sizing:border-box;border:1px solid var(--border);border-radius:13px;background:var(--bg-paper);color:var(--ink);padding:11px 12px;font:inherit;font-weight:500}
+    .memory-editor textarea{min-height:74px;resize:vertical}
+    .memory-editor-row{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+    .memory-cover-preview{position:relative;aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:linear-gradient(145deg,#315843,#1e4634);color:#f7f3ea;display:flex;align-items:center;justify-content:center;text-align:center;padding:16px}
+    .memory-cover-preview img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+    .memory-cover-preview span{position:relative;z-index:1;font-weight:700}
+    .memory-visibility{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .memory-visibility label{display:flex;align-items:center;gap:8px;border:1px solid var(--border);border-radius:13px;padding:11px;cursor:pointer}
+    .memory-visibility input{width:auto}
+    .memory-form-error{min-height:20px;color:#a33b2e;font-size:13.5px;font-weight:700}
+    body[data-theme="dark"] .memory-form-error{color:#ffb4a2}
+    @media(max-width:640px){.memories-grid{grid-template-columns:1fr}.memory-editor-row{grid-template-columns:1fr}.memories-recent{grid-template-columns:repeat(2,minmax(0,1fr))}.memory-mini{min-height:104px}.memories-home-actions .btn{padding-left:11px;padding-right:11px}}
+    @media(min-width:900px){.memories-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
 </style>
 </head>
 <body>
@@ -8046,6 +8109,8 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       <div class="wrapped-hint" id="wrappedHint">TOCCA PER CONTINUARE ›</div>
     </div>
   </div>
+
+  <section id="memoriesOverlay" class="memories-overlay hidden" role="dialog" aria-modal="true" aria-label="Ricordi"></section>
 
   <div id="modalBackdrop" class="modal-backdrop hidden">
     <div id="modalCard" class="modal-card"></div>
@@ -8618,7 +8683,8 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
 
     const DEFAULT_STATE = {
       dedication: "Buon 20° compleanno Samu! Ho creato questo spazio perché vorrei che ogni singolo giorno di questi tuoi vent'anni avesse un posto speciale dove restare. Che siano giornate al top o giornate no, io ci sono sempre. Scrivi qui quando vuoi!",
-      widgetOrder: ["birthdays", "worldTour", "workouts", "study", "entries"],
+      widgetOrder: ["birthdays", "worldTour", "workouts", "study", "memories", "entries"],
+      memoriesShared: {},
       placeMemories: {},
       universitySchedules: {
         chiara: { lun: [], mar: [], mer: [], gio: [], ven: [] },
@@ -9023,6 +9089,14 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
     let entriesFilteredTotal = 0;
     let entriesFilterSignature = "";
     let expandedEntryIds = new Set();
+    /* v130 Ricordi: condivisi in main_state.memoriesShared, Solo io
+       nel documento privato del proprietario (memoriesPrivate). */
+    let ownMemoriesPrivate = {};
+    let memoriesOpen = false;
+    let memoriesYear = null;
+    let memoriesFilter = "all";
+    let openMemoryMenuId = null;
+    let memoryEditorDraft = null;
     let openReactionEntryIds = new Set();
     let reactionsPanelKeysBound = false;
     let draftBody = "";
@@ -9107,6 +9181,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
           };
         }
         if (Array.isArray(d.privateEntries)) privateEntries = d.privateEntries;
+        if (d.memoriesPrivate) ownMemoriesPrivate = normalizeMemoriesMap(d.memoriesPrivate);
         if (Array.isArray(d.privateDrafts)) {
           privateDrafts = sanitizeDraftsList(d.privateDrafts);
         }
@@ -9141,6 +9216,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
           userPreferences,
           profilePhotos: includePhotos ? profilePhotos : { chiara: "", samuele: "" },
           privateEntries,
+          memoriesPrivate: ownMemoriesPrivate,
           privateDrafts,
           timeCapsules,
           personalData,
@@ -9383,7 +9459,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
        gia' salvato (come themeMode/shortcuts), cosi' i salvataggi con
        spread+merge non lo azzerano mai da un altro dispositivo. */
     const SECTION_BLOCK_IDS = {
-      home: ["birthdays", "worldTour", "workouts", "study", "entries"],
+      home: ["birthdays", "worldTour", "workouts", "study", "memories", "entries"],
       study: ["exam", "focus", "week", "ripasso", "calendar"],
       /* "archive" (Apri calendario) non e' piu' un blocco a se':
          vive dentro "week", sotto la striscia settimanale. Gli
@@ -9400,7 +9476,9 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         if (out.includes(id)) return;
         /* v24: chi aveva gia' un ordine Studio salvato trova il nuovo
            blocco ripasso subito sotto Totale settimanale, non in fondo. */
-        if (section === "study" && id === "ripasso" && out.includes("week")) {
+        if (section === "home" && id === "memories" && out.includes("entries")) {
+          out.splice(out.indexOf("entries"), 0, id);
+        } else if (section === "study" && id === "ripasso" && out.includes("week")) {
           out.splice(out.indexOf("week") + 1, 0, id);
         } else if (section === "workouts" && id === "measures" && out.includes("today")) {
           out.splice(out.indexOf("today") + 1, 0, id);
@@ -14189,6 +14267,10 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         } else if (snap.exists() && privateEntries.length === 0) {
           privateEntries = [];
         }
+        if (Object.prototype.hasOwnProperty.call(noteData, "memoriesPrivate")) {
+          ownMemoriesPrivate = mergeMemoriesMaps(ownMemoriesPrivate, noteData.memoriesPrivate);
+          refreshMemoriesUi();
+        }
         if (currentUser === "chiara" && noteData.periodData) {
           const beforePeriod = JSON.stringify(periodData);
           if (applyIncomingPeriodData(noteData.periodData)
@@ -15193,6 +15275,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
           if (navigator.onLine && readPendingGymSheetSync()) flushPendingGymSheetSync();
           syncOwnWorkoutCalendar(personalData.workouts);
           if (Array.isArray(ownRaw.privateEntries)) privateEntries = ownRaw.privateEntries;
+          if (ownRaw.memoriesPrivate) ownMemoriesPrivate = mergeMemoriesMaps(ownMemoriesPrivate, ownRaw.memoriesPrivate);
           if (metaSnap.exists() && serverConfirmedRead) {
             await updateDoc(metaDocRef, {
               [`universitySchedules.${currentUser}`]: deleteField(),
@@ -15213,6 +15296,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
           if (Array.isArray(ownRaw.privateEntries)) {
             privateEntries = ownRaw.privateEntries;
           }
+          if (ownRaw.memoriesPrivate) ownMemoriesPrivate = mergeMemoriesMaps(ownMemoriesPrivate, ownRaw.memoriesPrivate);
           renderApp();
           return;
         }
@@ -15236,6 +15320,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         if (navigator.onLine && readPendingGymSheetSync()) flushPendingGymSheetSync();
         await syncOwnWorkoutCalendar(personalData.workouts);
         if (ownRaw.privateEntries && Array.isArray(ownRaw.privateEntries)) privateEntries = ownRaw.privateEntries;
+        if (ownRaw.memoriesPrivate) ownMemoriesPrivate = mergeMemoriesMaps(ownMemoriesPrivate, ownRaw.memoriesPrivate);
 
         // Rimuove dal documento condiviso soltanto i dati del profilo che ha appena migrato.
         if (metaSnap.exists()) {
@@ -15312,6 +15397,9 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         : [...DEFAULT_STATE.widgetOrder];
       const normalizedOrder = rawOrder.filter((id) => id !== "sos" && id !== "composer");
       if (!normalizedOrder.includes("entries")) normalizedOrder.push("entries");
+      if (!normalizedOrder.includes("memories")) {
+        normalizedOrder.splice(normalizedOrder.indexOf("entries"), 0, "memories");
+      }
       if (!normalizedOrder.includes("workouts")) {
         const studyIdx = normalizedOrder.indexOf("study");
         if (studyIdx >= 0) normalizedOrder.splice(studyIdx, 0, "workouts");
@@ -15333,6 +15421,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
           samuele: data.workoutCalendar?.samuele && typeof data.workoutCalendar.samuele === "object" ? data.workoutCalendar.samuele : {}
         },
         entryReactions: data.entryReactions && typeof data.entryReactions === "object" ? data.entryReactions : {},
+        memoriesShared: normalizeMemoriesMap(data.memoriesShared),
         gymSheets: { chiara: [], samuele: [] },
         trips: { ...DEFAULT_STATE.trips, ...(data.trips || {}) }
       };
@@ -17435,7 +17524,10 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         noteFirestoreSnapshotMetadata(snap);
         if (snap.exists()) {
           const prevDraftsCount = getUserDrafts(currentUser).length;
-          state = normalizeIncomingMetaState(snap.data());
+          const incomingMeta = snap.data();
+          incomingMeta.memoriesShared = mergeMemoriesMaps(
+            state.memoriesShared, incomingMeta.memoriesShared);
+          state = normalizeIncomingMetaState(incomingMeta);
           if (personalDataLoaded) applyOwnPersonalData(personalData);
           const nextDraftsCount = getUserDrafts(currentUser).length;
           if (prevDraftsCount > 0 && nextDraftsCount === 0) {
@@ -17514,6 +17606,8 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
           closeGymSheet();
           composerOpen = false;
           privateEntries = [];
+          ownMemoriesPrivate = {};
+          closeMemories();
           periodData = { days: {}, settings: null, updatedAt: 0 };
           periodLoaded = false;
           closePeriod();
@@ -17549,6 +17643,8 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         lastAutomaticDateKey = "";
         privateDrafts = [];
         privateEntries = [];
+        ownMemoriesPrivate = {};
+        closeMemories();
         periodData = { days: {}, settings: null, updatedAt: 0 };
         periodLoaded = false;
         closePeriod();
@@ -24124,6 +24220,604 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       `;
     }
 
+
+    /* ===== v130 Ricordi: Festività e viaggi (Drive) =====
+       Foto restano su Drive: qui solo link, copertina scelta e nota.
+       Condivisi: main_state.memoriesShared (mappa per id, scritture
+       mirate sul singolo ricordo). Solo io: memoriesPrivate nel
+       documento privato del proprietario, mai letto dal partner.
+       Eliminazioni = tombstone con updatedAt, cosi' una copia
+       offline vecchia non risuscita il ricordo. Conflitto sullo
+       stesso ricordo: vince updatedAt piu' recente. */
+    function sanitizeMemoryCover(raw) {
+      const value = typeof raw === "string" ? raw.trim() : "";
+      if (!value || value.length > 220000) return "";
+      return /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(value) ? value : "";
+    }
+    function isValidMemoryDate(value) {
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value || ""));
+      if (!m) return false;
+      const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+      return d.getUTCFullYear() === +m[1] && d.getUTCMonth() === +m[2] - 1
+        && d.getUTCDate() === +m[3];
+    }
+    function validateMemoryDriveLink(raw) {
+      const value = String(raw || "").trim();
+      if (!value) return { ok: false, error: "Incolla il link del Drive." };
+      let url;
+      try { url = new URL(value); } catch (_) {
+        return { ok: false, error: "Questo non sembra un link valido." };
+      }
+      const host = url.hostname.toLowerCase();
+      if (url.protocol !== "https:"
+          || !["drive.google.com", "docs.google.com"].includes(host)) {
+        return { ok: false, error: "Usa un link Google Drive (drive.google.com)." };
+      }
+      return { ok: true, value: url.href };
+    }
+    function normalizeMemoryRecord(raw, fallbackVisibility) {
+      if (!raw || typeof raw !== "object") return null;
+      const id = String(raw.id || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 80);
+      if (!id) return null;
+      const updatedAt = Number(raw.updatedAt || 0) || 0;
+      if (raw.deleted) {
+        return { id, deleted: true, updatedAt,
+          owner: raw.owner === "samuele" ? "samuele" : "chiara",
+          visibility: raw.visibility === "private" ? "private" : "shared" };
+      }
+      const startDate = isValidMemoryDate(raw.startDate) ? raw.startDate : "";
+      if (!startDate) return null;
+      const endDate = isValidMemoryDate(raw.endDate) && raw.endDate >= startDate
+        ? raw.endDate : "";
+      const link = validateMemoryDriveLink(raw.driveUrl);
+      if (!link.ok) return null;
+      return {
+        id,
+        title: String(raw.title || "").trim().slice(0, 90) || "Ricordo",
+        category: raw.category === "viaggio" ? "viaggio" : "festivita",
+        startDate, endDate,
+        year: Number(startDate.slice(0, 4)),
+        driveUrl: link.value,
+        cover: sanitizeMemoryCover(raw.cover),
+        note: String(raw.note || "").trim().slice(0, 280),
+        visibility: raw.visibility === "private" || fallbackVisibility === "private"
+          ? "private" : "shared",
+        owner: raw.owner === "samuele" ? "samuele" : "chiara",
+        createdAt: Number(raw.createdAt || updatedAt || 0) || 0,
+        updatedAt
+      };
+    }
+    function normalizeMemoriesMap(raw, fallbackVisibility) {
+      const out = {};
+      if (!raw || typeof raw !== "object") return out;
+      Object.keys(raw).slice(0, 400).forEach((key) => {
+        const rec = normalizeMemoryRecord(
+          { ...(raw[key] || {}), id: (raw[key] && raw[key].id) || key },
+          fallbackVisibility);
+        if (rec) out[rec.id] = rec;
+      });
+      return out;
+    }
+    function mergeMemoriesMaps(localRaw, incomingRaw) {
+      const out = normalizeMemoriesMap(localRaw);
+      const incoming = normalizeMemoriesMap(incomingRaw);
+      Object.keys(incoming).forEach((id) => {
+        if (!out[id] || incoming[id].updatedAt >= out[id].updatedAt) {
+          out[id] = incoming[id];
+        }
+      });
+      return out;
+    }
+    function getVisibleMemories() {
+      const byId = {};
+      const add = (map) => Object.values(normalizeMemoriesMap(map)).forEach((rec) => {
+        const prev = byId[rec.id];
+        if (!prev || rec.updatedAt > prev.updatedAt
+            || (rec.updatedAt === prev.updatedAt && rec.visibility === "private")) {
+          byId[rec.id] = rec;
+        }
+      });
+      add(state.memoriesShared);
+      add(ownMemoriesPrivate);
+      return Object.values(byId).filter((r) => !r.deleted)
+        .sort((a, b) => b.startDate.localeCompare(a.startDate)
+          || b.updatedAt - a.updatedAt);
+    }
+    function memoryDateLabel(rec) {
+      const fmt = (iso, withYear) => {
+        const d = new Date(iso + "T12:00:00");
+        return d.toLocaleDateString("it-IT", withYear
+          ? { day: "numeric", month: "long", year: "numeric" }
+          : { day: "numeric", month: "long" });
+      };
+      if (!rec.endDate || rec.endDate === rec.startDate) return fmt(rec.startDate, true);
+      const sameYear = rec.startDate.slice(0, 4) === rec.endDate.slice(0, 4);
+      return fmt(rec.startDate, !sameYear) + " – " + fmt(rec.endDate, true);
+    }
+    function memoryCoverHtml(rec, label) {
+      return rec.cover
+        ? `<img src="${rec.cover}" alt="" />`
+        : `<span class="memory-cover-label">${escapeHtml(label || rec.title)}</span>`;
+    }
+    function renderMemoriesWidget(index, total) {
+      const all = getVisibleMemories();
+      const recent = all.slice(0, 2);
+      return `
+        <section class="widget-card" data-widget="memories">
+          <div class="memories-home-head">
+            <div>
+              <div class="memories-kicker">Festività e viaggi</div>
+              <h2 class="widget-title">Ricordi</h2>
+            </div>
+            <div class="memories-home-actions">
+              <button type="button" id="addMemoryHomeBtn" class="btn btn-secondary btn-sm">+ Aggiungi</button>
+              <button type="button" id="openMemoriesBtn" class="btn btn-sm">Apri raccolta</button>
+              ${renderWidgetControls("memories", index, total)}
+            </div>
+          </div>
+          ${recent.length ? `<div class="memories-recent">
+            ${recent.map((rec) => `
+              <a class="memory-mini" href="${escapeAttr(rec.driveUrl)}" target="_blank" rel="noopener noreferrer" aria-label="Apri Drive: ${escapeAttr(rec.title)}">
+                ${memoryCoverHtml(rec)}
+                <span class="memory-mini-text"><strong>${escapeHtml(rec.title)}</strong>
+                <span>${escapeHtml(memoryDateLabel(rec))}</span></span>
+              </a>`).join("")}
+          </div>` : `<div class="memories-empty">Nessun ricordo ancora. Aggiungi il primo Drive di una festività o di un viaggio, con una copertina scelta da te.</div>`}
+        </section>`;
+    }
+    function refreshMemoriesWidgetOnly() {
+      const section = document.querySelector('[data-widget="memories"]');
+      if (!section || !currentUser) return;
+      const order = getSectionOrder("home");
+      const idx = order.indexOf("memories");
+      const tmp = document.createElement("div");
+      tmp.innerHTML = renderMemoriesWidget(idx, order.length);
+      section.replaceWith(tmp.firstElementChild);
+      attachMemoriesWidgetListeners();
+    }
+    function refreshMemoriesUi() {
+      refreshMemoriesWidgetOnly();
+      if (memoriesOpen) renderMemoriesOverlay();
+      scheduleOfflineSnapshotSave();
+    }
+    function attachMemoriesWidgetListeners() {
+      const open = document.getElementById("openMemoriesBtn");
+      if (open) open.onclick = () => openMemories();
+      const add = document.getElementById("addMemoryHomeBtn");
+      if (add) add.onclick = () => openMemoryEditor(null);
+    }
+    function openMemories(year) {
+      memoriesOpen = true;
+      const years = [...new Set(getVisibleMemories().map((r) => r.year))]
+        .sort((a, b) => b - a);
+      memoriesYear = years.includes(year) ? year
+        : (years[0] || new Date().getFullYear());
+      renderMemoriesOverlay();
+    }
+    function closeMemories() {
+      memoriesOpen = false;
+      openMemoryMenuId = null;
+      memoryEditorDraft = null;
+      const ov = document.getElementById("memoriesOverlay");
+      if (ov) { ov.classList.add("hidden"); ov.innerHTML = ""; }
+    }
+    function renderMemoriesOverlay() {
+      const ov = document.getElementById("memoriesOverlay");
+      if (!ov || !memoriesOpen) return;
+      const all = getVisibleMemories();
+      const years = [...new Set(all.map((r) => r.year))].sort((a, b) => b - a);
+      if (!years.includes(memoriesYear)) {
+        memoriesYear = years[0] || new Date().getFullYear();
+      }
+      if (!years.length) years.push(memoriesYear);
+      const shown = all.filter((r) => r.year === memoriesYear
+        && (memoriesFilter === "all" || r.category === memoriesFilter));
+      const filterBtn = (key, label) =>
+        `<button type="button" class="memories-filter ${memoriesFilter === key ? "active" : ""}" data-memory-filter="${key}">${label}</button>`;
+      ov.innerHTML = `
+        <div class="memories-shell">
+          <div class="memories-top">
+            <div><div class="memories-kicker">Festività e viaggi · Drive</div>
+            <h2>Ricordi ${memoriesYear}</h2></div>
+            <button type="button" id="closeMemoriesBtn" class="memories-close" aria-label="Chiudi Ricordi">✕</button>
+          </div>
+          <div class="memories-toolbar">
+            <div class="memories-years" aria-label="Anno">
+              ${years.map((y) => `<button type="button" class="memories-year ${y === memoriesYear ? "active" : ""}" data-memory-year="${y}">${y}</button>`).join("")}
+            </div>
+            <button type="button" id="addMemoryBtn" class="btn btn-sm">+ Aggiungi ricordo</button>
+          </div>
+          <div class="memories-toolbar">
+            <div class="memories-filters" aria-label="Filtro">
+              ${filterBtn("all", "Tutti")}${filterBtn("festivita", "Festività")}${filterBtn("viaggio", "Viaggi")}
+            </div>
+          </div>
+          <div class="memories-grid">
+            ${shown.length ? shown.map((rec) => `
+              <article class="memory-card">
+                <a class="memory-card-open" href="${escapeAttr(rec.driveUrl)}" target="_blank" rel="noopener noreferrer" aria-label="Apri Drive: ${escapeAttr(rec.title)}"></a>
+                <div class="memory-menu-wrap" data-memory-menu-wrap="${rec.id}">
+                  <button type="button" class="memory-menu-btn" data-memory-menu="${rec.id}" aria-label="Opzioni per ${escapeAttr(rec.title)}" aria-haspopup="menu" aria-expanded="${openMemoryMenuId === rec.id ? "true" : "false"}" aria-controls="memory-menu-${rec.id}">⋯</button>
+                  ${openMemoryMenuId === rec.id ? `
+                  <div class="memory-menu" id="memory-menu-${rec.id}" role="menu" aria-label="Opzioni per ${escapeAttr(rec.title)}">
+                    <button type="button" class="memory-menu-item" role="menuitem" data-edit-memory="${rec.id}">Modifica</button>
+                    <button type="button" class="memory-menu-item danger" role="menuitem" data-delete-memory="${rec.id}">Elimina</button>
+                  </div>` : ""}
+                </div>
+                <div class="memory-cover">${memoryCoverHtml(rec, rec.category === "viaggio" ? "Viaggio" : "Festività")}
+                  ${rec.cover ? `<span class="memory-cover-label">${rec.category === "viaggio" ? "Viaggio" : "Festività"}</span>` : ""}
+                </div>
+                <div class="memory-body">
+                  <div class="memory-date">${escapeHtml(memoryDateLabel(rec))}</div>
+                  <h3 class="memory-title">${escapeHtml(rec.title)}</h3>
+                  ${rec.note ? `<p class="memory-note">${escapeHtml(rec.note)}</p>` : ""}
+                  <div class="memory-meta">${rec.visibility === "private" ? "Solo io" : "Chia e Samu"} · aggiunto da ${rec.owner === "samuele" ? "Samu" : "Chia"}</div>
+                </div>
+              </article>`).join("")
+            : `<div class="memories-none">Nessun ricordo ${memoriesFilter === "viaggio" ? "di viaggio" : memoriesFilter === "festivita" ? "di festività" : ""} nel ${memoriesYear}.<br>Aggiungi il primo Drive con “+ Aggiungi ricordo”.</div>`}
+          </div>
+        </div>`;
+      ov.classList.remove("hidden");
+      const closeMenu = (focusId) => {
+        if (!openMemoryMenuId) return;
+        openMemoryMenuId = null;
+        renderMemoriesOverlay();
+        if (focusId) {
+          document.querySelector(`[data-memory-menu="${focusId}"]`)?.focus();
+        }
+      };
+      ov.onclick = (e) => {
+        if (openMemoryMenuId && !e.target.closest("[data-memory-menu-wrap]")) {
+          e.preventDefault();
+          e.stopPropagation();
+          closeMenu(openMemoryMenuId);
+        }
+      };
+      document.getElementById("closeMemoriesBtn").onclick = closeMemories;
+      document.getElementById("addMemoryBtn").onclick = () => openMemoryEditor(null);
+      ov.querySelectorAll("[data-memory-year]").forEach((b) => {
+        b.onclick = () => {
+          openMemoryMenuId = null;
+          memoriesYear = Number(b.dataset.memoryYear);
+          renderMemoriesOverlay();
+        };
+      });
+      ov.querySelectorAll("[data-memory-filter]").forEach((b) => {
+        b.onclick = () => {
+          openMemoryMenuId = null;
+          memoriesFilter = b.dataset.memoryFilter;
+          renderMemoriesOverlay();
+        };
+      });
+      ov.querySelectorAll("[data-memory-menu]").forEach((b) => {
+        b.onclick = (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const id = b.dataset.memoryMenu;
+          openMemoryMenuId = openMemoryMenuId === id ? null : id;
+          renderMemoriesOverlay();
+          const next = openMemoryMenuId
+            ? document.querySelector(`#memory-menu-${id} [role="menuitem"]`)
+            : document.querySelector(`[data-memory-menu="${id}"]`);
+          next?.focus();
+        };
+        b.onkeydown = (e) => {
+          if (e.key === "ArrowDown" && openMemoryMenuId !== b.dataset.memoryMenu) {
+            e.preventDefault();
+            b.click();
+          }
+        };
+      });
+      ov.querySelectorAll(".memory-menu").forEach((menu) => {
+        menu.onkeydown = (e) => {
+          const items = [...menu.querySelectorAll('[role="menuitem"]')];
+          const idx = items.indexOf(document.activeElement);
+          if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+            e.preventDefault();
+            const next = e.key === "ArrowDown"
+              ? items[(idx + 1) % items.length]
+              : items[(idx - 1 + items.length) % items.length];
+            next?.focus();
+          } else if (e.key === "Home") {
+            e.preventDefault(); items[0]?.focus();
+          } else if (e.key === "End") {
+            e.preventDefault(); items[items.length - 1]?.focus();
+          } else if (e.key === "Tab") {
+            const id = openMemoryMenuId;
+            openMemoryMenuId = null;
+            menu.remove();
+            const btn = document.querySelector(`[data-memory-menu="${id}"]`);
+            if (btn) {
+              btn.setAttribute("aria-expanded", "false");
+              btn.focus();
+            }
+          }
+        };
+      });
+      ov.querySelectorAll("[data-edit-memory]").forEach((b) => {
+        b.onclick = (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const rec = getVisibleMemories().find((r) => r.id === b.dataset.editMemory);
+          openMemoryMenuId = null;
+          renderMemoriesOverlay();
+          if (rec) openMemoryEditor(rec);
+        };
+      });
+      ov.querySelectorAll("[data-delete-memory]").forEach((b) => {
+        b.onclick = (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const id = b.dataset.deleteMemory;
+          openMemoryMenuId = null;
+          renderMemoriesOverlay();
+          confirmDeleteMemory(id);
+        };
+      });
+    }
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && memoriesOpen
+          && document.getElementById("modalBackdrop")?.classList.contains("hidden")) {
+        if (openMemoryMenuId) {
+          const id = openMemoryMenuId;
+          openMemoryMenuId = null;
+          renderMemoriesOverlay();
+          document.querySelector(`[data-memory-menu="${id}"]`)?.focus();
+        } else {
+          closeMemories();
+        }
+      }
+    });
+    async function compressMemoryCoverFile(file) {
+      if (!file || !String(file.type || "").startsWith("image/")) {
+        throw new Error("not-image");
+      }
+      let bitmap = null;
+      try { bitmap = await createImageBitmap(file, { imageOrientation: "from-image" }); }
+      catch (_) { try { bitmap = await createImageBitmap(file); } catch (_) {} }
+      let source = bitmap, objectUrl = "";
+      if (!source) {
+        objectUrl = URL.createObjectURL(file);
+        source = await new Promise((resolve, reject) => {
+          const img = new Image();
+          img.onload = () => resolve(img); img.onerror = reject; img.src = objectUrl;
+        });
+      }
+      try {
+        const srcW = source.width || source.naturalWidth;
+        const srcH = source.height || source.naturalHeight;
+        if (!srcW || !srcH) throw new Error("bad-image");
+        const attempts = [[960, 600, .78], [800, 500, .72], [640, 400, .66]];
+        for (const [w, h, q] of attempts) {
+          const scale = Math.max(w / srcW, h / srcH);
+          const sw = w / scale, sh = h / scale;
+          const sx = Math.max(0, (srcW - sw) / 2), sy = Math.max(0, (srcH - sh) / 2);
+          const canvas = document.createElement("canvas");
+          canvas.width = w; canvas.height = h;
+          const ctx = canvas.getContext("2d");
+          ctx.fillStyle = "#1e4634"; ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(source, sx, sy, sw, sh, 0, 0, w, h);
+          const blob = await new Promise((r) => canvas.toBlob(r, "image/jpeg", q));
+          if (!blob) continue;
+          const dataUrl = await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(String(reader.result || ""));
+            reader.onerror = reject; reader.readAsDataURL(blob);
+          });
+          if (dataUrl.length <= 190000) return dataUrl;
+        }
+        throw new Error("too-large");
+      } finally {
+        if (bitmap && bitmap.close) bitmap.close();
+        if (objectUrl) URL.revokeObjectURL(objectUrl);
+      }
+    }
+    function openMemoryEditor(existing) {
+      const today = new Date();
+      const iso = (d) => d.toISOString().slice(0, 10);
+      memoryEditorDraft = existing ? { ...existing } : {
+        id: "", title: "", category: "festivita",
+        startDate: iso(today), endDate: "", driveUrl: "", cover: "",
+        note: "", visibility: "shared", owner: currentUser
+      };
+      const d = memoryEditorDraft;
+      openModal(`
+        <form id="memoryEditorForm" class="memory-editor">
+          <h3>${existing ? "Modifica ricordo" : "Aggiungi ricordo"}</h3>
+          <div class="memory-cover-preview" id="memoryCoverPreview">
+            ${d.cover ? `<img src="${d.cover}" alt="" />` : "<span>Copertina facoltativa<br>Le foto restano su Drive</span>"}
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <label class="btn btn-secondary btn-sm" style="display:inline-flex;cursor:pointer">
+              ${d.cover ? "Cambia copertina" : "Scegli copertina"}
+              <input id="memoryCoverInput" type="file" accept="image/*" hidden />
+            </label>
+            ${d.cover ? `<button type="button" id="removeMemoryCoverBtn" class="btn btn-secondary btn-sm">Rimuovi copertina</button>` : ""}
+          </div>
+          <label>Titolo
+            <input id="memoryTitleInput" maxlength="90" value="${escapeAttr(d.title)}" placeholder="Es. Pasquetta, Interrail" autocomplete="off" />
+          </label>
+          <div class="memory-editor-row">
+            <label>Categoria
+              <select id="memoryCategoryInput">
+                <option value="festivita" ${d.category === "festivita" ? "selected" : ""}>Festività</option>
+                <option value="viaggio" ${d.category === "viaggio" ? "selected" : ""}>Viaggio</option>
+              </select>
+            </label>
+            <label>Data
+              <input id="memoryStartInput" type="date" value="${escapeAttr(d.startDate)}" />
+            </label>
+          </div>
+          <label>Fine periodo (facoltativa)
+            <input id="memoryEndInput" type="date" value="${escapeAttr(d.endDate || "")}" />
+          </label>
+          <label>Link Drive
+            <input id="memoryDriveInput" type="url" inputmode="url" value="${escapeAttr(d.driveUrl)}" placeholder="https://drive.google.com/…" autocomplete="off" />
+          </label>
+          <label>Nota o tappe (facoltativa)
+            <textarea id="memoryNoteInput" maxlength="280" placeholder="Es. tappe del viaggio, in ordine">${escapeHtml(d.note || "")}</textarea>
+          </label>
+          <div>
+            <div style="font-size:13px;font-weight:800;margin-bottom:6px">Chi può vederlo</div>
+            <div class="memory-visibility">
+              <label><input type="radio" name="memoryVisibility" value="shared" ${d.visibility !== "private" ? "checked" : ""} /> Chia e Samu</label>
+              <label><input type="radio" name="memoryVisibility" value="private" ${d.visibility === "private" ? "checked" : ""} /> Solo io</label>
+            </div>
+          </div>
+          <div id="memoryFormError" class="memory-form-error" role="alert"></div>
+          <div class="modal-actions">
+            <button type="button" id="cancelMemoryBtn" class="btn btn-secondary btn-sm">Annulla</button>
+            <button type="submit" id="saveMemoryBtn" class="btn btn-sm">Salva ricordo</button>
+          </div>
+        </form>`);
+      const err = (msg) => {
+        document.getElementById("memoryFormError").textContent = msg || "";
+      };
+      document.getElementById("cancelMemoryBtn").onclick = () => {
+        memoryEditorDraft = null; closeModal();
+      };
+      const coverInput = document.getElementById("memoryCoverInput");
+      coverInput.onchange = async () => {
+        const file = coverInput.files && coverInput.files[0];
+        if (!file) return;
+        err("Preparo la copertina…");
+        try {
+          memoryEditorDraft.cover = await compressMemoryCoverFile(file);
+          const prev = document.getElementById("memoryCoverPreview");
+          prev.innerHTML = `<img src="${memoryEditorDraft.cover}" alt="" />`;
+          err("");
+        } catch (_) { err("Non riesco a usare questa foto come copertina."); }
+      };
+      const removeCover = document.getElementById("removeMemoryCoverBtn");
+      if (removeCover) removeCover.onclick = () => {
+        memoryEditorDraft.cover = "";
+        document.getElementById("memoryCoverPreview").innerHTML =
+          "<span>Copertina facoltativa<br>Le foto restano su Drive</span>";
+        removeCover.remove();
+      };
+      document.getElementById("memoryEditorForm").onsubmit = async (e) => {
+        e.preventDefault();
+        const title = document.getElementById("memoryTitleInput").value.trim();
+        const startDate = document.getElementById("memoryStartInput").value;
+        const endDate = document.getElementById("memoryEndInput").value;
+        const link = validateMemoryDriveLink(
+          document.getElementById("memoryDriveInput").value);
+        if (!title) return err("Dai un titolo al ricordo.");
+        if (!isValidMemoryDate(startDate)) return err("Scegli la data.");
+        if (endDate && (!isValidMemoryDate(endDate) || endDate < startDate)) {
+          return err("La fine periodo deve essere dopo la data iniziale.");
+        }
+        if (!link.ok) return err(link.error);
+        const visibility = document.querySelector(
+          'input[name="memoryVisibility"]:checked')?.value === "private"
+          ? "private" : "shared";
+        const now = Date.now();
+        const rec = normalizeMemoryRecord({
+          ...memoryEditorDraft,
+          id: memoryEditorDraft.id
+            || ("m" + now.toString(36) + Math.random().toString(36).slice(2, 9)),
+          title,
+          category: document.getElementById("memoryCategoryInput").value,
+          startDate, endDate, driveUrl: link.value,
+          note: document.getElementById("memoryNoteInput").value.trim(),
+          visibility,
+          owner: memoryEditorDraft.owner || currentUser,
+          createdAt: memoryEditorDraft.createdAt || now,
+          updatedAt: now
+        });
+        if (!rec) return err("Controlla i campi e riprova.");
+        const previous = existing
+          ? getVisibleMemories().find((r) => r.id === rec.id) : null;
+        const saveBtn = document.getElementById("saveMemoryBtn");
+        saveBtn.disabled = true;
+        const ok = await saveMemoryRecord(rec, previous);
+        saveBtn.disabled = false;
+        if (!ok) return err("Salvataggio non riuscito. La copia locale è tenuta: riprova.");
+        memoryEditorDraft = null;
+        closeModal();
+        memoriesYear = rec.year;
+        memoriesFilter = "all";
+        refreshMemoriesUi();
+        if (!memoriesOpen) openMemories(rec.year);
+      };
+      setTimeout(() => document.getElementById("memoryTitleInput")?.focus(), 50);
+    }
+    async function writeMemoryToLocation(rec) {
+      if (rec.visibility === "private") {
+        const ref = getOwnPrivateNoteDocRef();
+        if (!ref) return false;
+        return safeCloudSave({
+          saveFn: () => setDoc(ref, {
+            ownerUid: currentAuthUid || null, profile: currentUser,
+            memoriesPrivate: { [rec.id]: rec }, updatedAt: Date.now()
+          }, { merge: true }),
+          backupTag: "memoriesPrivate_" + currentUser,
+          backupPayload: { id: rec.id, title: rec.title },
+          successMessage: "", errorMessage: "Salvataggio ricordo non riuscito",
+          quiet: true
+        });
+      }
+      return safeCloudSave({
+        saveFn: () => setDoc(metaDocRef, {
+          memoriesShared: { [rec.id]: rec }
+        }, { merge: true }),
+        backupTag: "memoriesShared",
+        backupPayload: { id: rec.id, title: rec.title },
+        successMessage: "", errorMessage: "Salvataggio ricordo non riuscito",
+        quiet: true
+      });
+    }
+    async function saveMemoryRecord(rec, previous) {
+      if (rec.visibility === "private") {
+        ownMemoriesPrivate = { ...ownMemoriesPrivate, [rec.id]: rec };
+      } else {
+        state.memoriesShared = { ...(state.memoriesShared || {}), [rec.id]: rec };
+      }
+      refreshMemoriesUi();
+      const ok = await writeMemoryToLocation(rec);
+      if (!ok) return false;
+      if (previous && previous.visibility !== rec.visibility) {
+        const tomb = { id: rec.id, deleted: true, updatedAt: rec.updatedAt,
+          owner: rec.owner, visibility: previous.visibility };
+        if (previous.visibility === "private") {
+          ownMemoriesPrivate = { ...ownMemoriesPrivate, [rec.id]: tomb };
+        } else {
+          state.memoriesShared = { ...(state.memoriesShared || {}), [rec.id]: tomb };
+        }
+        refreshMemoriesUi();
+        await writeMemoryToLocation(tomb);
+      }
+      showToast(navigator.onLine ? "Ricordo salvato ✓"
+        : "Ricordo salvato sul telefono · si sincronizza appena torna la connessione");
+      return true;
+    }
+    function confirmDeleteMemory(id) {
+      const rec = getVisibleMemories().find((r) => r.id === id);
+      if (!rec) return;
+      openModal(`
+        <h3 style="margin:0 0 10px">Eliminare “${escapeHtml(rec.title)}”?</h3>
+        <p style="color:var(--ink-muted);line-height:1.5">Si toglie dalla raccolta Ricordi. Le foto su Drive non vengono cancellate.</p>
+        <div class="modal-actions">
+          <button type="button" id="cancelDeleteMemoryBtn" class="btn btn-secondary btn-sm">Annulla</button>
+          <button type="button" id="confirmDeleteMemoryBtn" class="btn btn-danger btn-sm">Elimina</button>
+        </div>`);
+      document.getElementById("cancelDeleteMemoryBtn").onclick = closeModal;
+      document.getElementById("confirmDeleteMemoryBtn").onclick = async () => {
+        const tomb = { id: rec.id, deleted: true, updatedAt: Date.now(),
+          owner: rec.owner, visibility: rec.visibility };
+        if (rec.visibility === "private") {
+          ownMemoriesPrivate = { ...ownMemoriesPrivate, [rec.id]: tomb };
+        } else {
+          state.memoriesShared = { ...(state.memoriesShared || {}), [rec.id]: tomb };
+        }
+        closeModal();
+        refreshMemoriesUi();
+        const ok = await writeMemoryToLocation(tomb);
+        showToast(ok ? "Ricordo eliminato dalla raccolta"
+          : "Eliminazione tenuta sul telefono · riprova a sincronizzare");
+      };
+    }
+
     function renderEntriesWidget(index, total) {
       return `
         <section class="widget-card ${entryFiltersOpen ? "entries-filters-open" : ""}" data-widget="entries">
@@ -24191,6 +24885,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         refreshWorldTourSectionOnly();
         refreshWorkoutsWidgetOnly();
         refreshStudyWidgetOnly();
+        refreshMemoriesWidgetOnly();
         renderEntriesSection();
         return;
       }
@@ -24205,6 +24900,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         if (wid === "workouts") return renderWorkoutsWidget(idx, total);
         if (wid === "study") return renderStudyWidget(idx, total);
         if (wid === "composer") return "";
+        if (wid === "memories") return renderMemoriesWidget(idx, total);
         if (wid === "entries") return renderEntriesWidget(idx, total);
         return "";
       });
@@ -24222,6 +24918,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         if (placeholder) placeholder.replaceWith(preservedMapFrame);
       }
       attachWidgetListeners();
+      attachMemoriesWidgetListeners();
       initOrRefreshVisitedMap();
       renderDraftGoals();
       renderEntriesSection();
@@ -26151,7 +26848,8 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         { id: "bodyMeasuresOverlay", focus: "container" },
         { id: "bodyCircOverlay", focus: "container" },
         { id: "bodyTimelineOverlay", focus: "container" },
-        { id: "muscleMapOverlay", focus: "container" }
+        { id: "muscleMapOverlay", focus: "container" },
+        { id: "memoriesOverlay", focus: "container" }
       ];
       var stack = [];        /* [{id, el, opener}] in ordine di apertura */
       var inerted = [];      /* [{el, inert, aria}] da ripristinare */
