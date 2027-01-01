@@ -9311,6 +9311,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
     };
     let selectedDayKey = null;
     let uniScheduleOpen = false;
+    let studyCalMonthOffset = 0;
     let uniScheduleEditing = false;
     let selectedUniDayKey = null; // v4: giorno selezionato nella striscia orario (null = oggi)
     let editingUniDay = null;
@@ -11483,7 +11484,20 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
               <title>Vent’anni Wrapped ${stats.year}</title>
               <style>body{margin:0;padding:20px;background:#14301f;color:#faf7f0;
               font:600 17px -apple-system,BlinkMacSystemFont,sans-serif;text-align:center}
-              img{display:block;width:100%;height:auto;border-radius:18px;margin-top:16px}</style>
+              img{display:block;width:100%;height:auto;border-radius:18px;margin-top:16px}
+    /* v143 Calendario studio: navigazione mesi */
+    .study-cal-month-row{display:flex;align-items:center;gap:8px;margin:-4px 0 8px}
+    .study-cal-month-row .study-cal-month{margin:0;min-width:118px;text-align:center}
+    .study-cal-nav{width:32px;height:32px;border-radius:50%;border:1px solid rgba(125,146,113,.45);background:transparent;color:var(--ink);font-size:20px;line-height:1;display:grid;place-items:center;cursor:pointer}
+    .study-cal-today-btn{border:0;background:transparent;color:var(--ink-muted);font:inherit;font-size:12.5px;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:6px 2px}
+    body[data-theme="dark"] .study-cal-nav{border-color:rgba(183,209,168,.4);color:#f3ebd8}
+
+    .study-cal-month-row .study-cal-month{min-width:0;text-align:left}
+    .study-cal-footer{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px}
+    .study-cal-footer .study-cal-legend{margin-top:0;justify-content:flex-start}
+    .study-cal-navs{display:flex;gap:8px;margin-left:auto}
+    .study-cal-card .study-cal-nav{border-color:rgba(243,235,216,.38);color:#f7f3ea}
+</style>
               </head><body>Tieni premuto sull’immagine e scegli “Salva in Foto”.
               <img src="${url}" alt="Card Vent’anni Wrapped ${stats.year}">
 </body></html>`);
@@ -24050,8 +24064,8 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       ];
       const maxTotalMins = Math.max(1, ...totalRows.map((r) => r.visible ? r.mins : 0));
       const romeNow = getRomeDateParts();
-      const calYear = romeNow.year, calMonth = romeNow.month - 1;
-      const calFirst = new Date(calYear, calMonth, 1);
+      const calFirst = new Date(romeNow.year, romeNow.month - 1 + studyCalMonthOffset, 1);
+      const calYear = calFirst.getFullYear(), calMonth = calFirst.getMonth();
       const calOffset = (calFirst.getDay() + 6) % 7;
       const calDays = new Date(calYear, calMonth + 1, 0).getDate();
       const calMonthLabel = calFirst.toLocaleDateString("it-IT", { month: "long", year: "numeric" });
@@ -24120,11 +24134,11 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         calendar: `
         <section class="study-calendar-section" data-block="calendar" aria-label="Calendario studio">
           <div class="study-section-kicker">Calendario studio</div>
-          <div class="study-cal-month">${escapeHtml(calMonthLabel)}</div>
+          <div class="study-cal-month-row"><span class="study-cal-month">${escapeHtml(calMonthLabel)}</span>${studyCalMonthOffset !== 0 ? `<button type="button" class="study-cal-today-btn" id="studyCalTodayBtn">Oggi</button>` : ""}</div>
           <div class="study-cal-card">
             <div class="study-cal-weekdays">${["L","M","M","G","V","S","D"].map((d) => `<span>${d}</span>`).join("")}</div>
             <div class="study-cal-grid">${calCells.join("")}</div>
-            <div class="study-cal-legend"><span><span class="study-cal-dot studied"></span> Studiato</span><span><span class="study-cal-dot today"></span> Oggi</span></div>
+            <div class="study-cal-footer"><div class="study-cal-legend"><span><span class="study-cal-dot studied"></span> Studiato</span><span><span class="study-cal-dot today"></span> Oggi</span></div><div class="study-cal-navs"><button type="button" class="study-cal-nav" id="studyCalPrevBtn" aria-label="Mese precedente">‹</button><button type="button" class="study-cal-nav" id="studyCalNextBtn" aria-label="Mese successivo">›</button></div></div>
           </div>
           <div class="study-schedule-row">
             <button type="button" id="toggleUniScheduleBtn" class="btn btn-secondary btn-sm" aria-expanded="${uniScheduleOpen ? "true" : "false"}">
@@ -24170,6 +24184,26 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       document.querySelectorAll("[data-cal-iso]").forEach((btn) => {
         btn.onclick = () => openStudyNoteModal(btn.dataset.calIso);
       });
+      const studyCalPrevBtn = document.getElementById("studyCalPrevBtn");
+      if (studyCalPrevBtn) studyCalPrevBtn.onclick = () => { studyCalMonthOffset -= 1; refreshStudyWidgetOnly(); };
+      const studyCalNextBtn = document.getElementById("studyCalNextBtn");
+      if (studyCalNextBtn) studyCalNextBtn.onclick = () => { studyCalMonthOffset += 1; refreshStudyWidgetOnly(); };
+      const studyCalTodayBtn = document.getElementById("studyCalTodayBtn");
+      if (studyCalTodayBtn) studyCalTodayBtn.onclick = () => { studyCalMonthOffset = 0; refreshStudyWidgetOnly(); };
+      const studyCalCard = document.querySelector(".study-cal-card");
+      if (studyCalCard) {
+        let calTouchX = null, calTouchY = null;
+        studyCalCard.addEventListener("touchstart", (e) => { const t=e.changedTouches[0]; calTouchX=t.clientX; calTouchY=t.clientY; }, { passive:true });
+        studyCalCard.addEventListener("touchend", (e) => {
+          if (calTouchX === null) return;
+          const t=e.changedTouches[0], dx=t.clientX-calTouchX, dy=t.clientY-calTouchY;
+          calTouchX=null;
+          if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.6) {
+            studyCalMonthOffset += dx < 0 ? 1 : -1;
+            refreshStudyWidgetOnly();
+          }
+        }, { passive:true });
+      }
       const uniBackBtn = document.getElementById("uniBackBtn");
       if (uniBackBtn) uniBackBtn.onclick = () => document.getElementById("toggleUniScheduleBtn")?.click();
       const editNextExamBtn = document.getElementById("editNextExamBtn");
