@@ -1,7 +1,7 @@
 /* Taccuino - cache offline della pagina, dei moduli Firebase e delle
    risorse essenziali. v37 offline + v36 push: shell servita subito
    dalla cache e aggiornata in background. */
-const CACHE_NAME = "taccuino-offline-shell-v131";
+const CACHE_NAME = "taccuino-offline-shell-v132";
 const APP_SHELL = new URL("./index.html", self.registration.scope).href;
 const PIANO_PAGE = new URL("./piano.html", self.registration.scope).href;
 const SCOPE_PATH = new URL(self.registration.scope).pathname;
@@ -101,6 +101,11 @@ async function missingCriticalEntries(cache) {
   const missing = [];
   if (!await cache.match(APP_SHELL, { ignoreSearch: true })) {
     missing.push(APP_SHELL);
+  }
+  for (const rel of ["./piano.html", "./jspdf.umd.min.js", "./smplr.mjs",
+      "./pdfjs/pdf.min.mjs", "./pdfjs/pdf.worker.min.mjs"]) {
+    const url = new URL(rel, self.registration.scope).href;
+    if (!await cache.match(url)) missing.push(url);
   }
   const visited = new Set();
   const queue = [...FIREBASE_MODULES];

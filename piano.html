@@ -5301,6 +5301,10 @@ async function handleUploadedFile(file) {
     fileInfo.textContent = 'Le foto non sono più supportate: serve un PDF vettoriale, un MIDI o un MusicXML.';
     return;
   }
+  if (file.size > 30 * 1024 * 1024) {
+    fileInfo.textContent = 'Questo file è troppo grande per il telefono. Serve uno spartito più leggero.';
+    return;
+  }
   if (!isPdf && !isXml && !isMidi) {
     fileInfo.textContent = 'Formato non supportato. Scegli un PDF vettoriale, un MIDI (.mid) oppure un MusicXML.';
     return;
@@ -5345,6 +5349,7 @@ async function handleUploadedFile(file) {
       const text = await file.text();
       /* Valida/analizza prima di toccare lo stato corrente. */
       const parsed = parseMusicXmlString(text);
+      if (!parsed.notes.length) throw new Error('nessuna nota');
       beginNewScore('musicxml');
       applyParsedMusicXml(parsed, file.name);
       persistLibrary();
@@ -5358,7 +5363,8 @@ async function handleUploadedFile(file) {
     try {
       const buf = await file.arrayBuffer();
       const check = parseMidiArrayBuffer(buf); /* valida prima */
-      beginNewScore('musicxml');
+      if (!check.notes || !check.notes.length) throw new Error('nessuna nota');
+      beginNewScore('midi');
       loadFromMidiArrayBuffer(buf, file.name, check);
       persistLibrary();
     } catch (err) {
@@ -6158,7 +6164,18 @@ function parseMusicXmlString(xmlText) {
       ? 'MusicXML score-timewise non supportato (serve score-partwise)'
       : 'non è un file MusicXML (manca score-partwise)');
   }
-  const parts = [...doc.querySelectorAll('part')];
+  let parts = [...doc.querySelectorAll('part')];
+  if (parts.length > 1) {
+    const names = [...doc.querySelectorAll('score-part')].map((sp) =>
+      ((sp.querySelector('part-name')?.textContent || '') + ' ' +
+       (sp.querySelector('part-abbreviation')?.textContent || '')).toLowerCase());
+    const pianoIdx = parts.findIndex((partEl, i) =>
+      /piano|pianoforte|keyboard|tastiera/.test(names[i] || '')
+      || partEl.querySelectorAll('staff').length >= 2
+      || [...partEl.querySelectorAll('clef')].some((c) => Number(c.getAttribute('number') || 1) >= 2));
+    if (pianoIdx < 0) throw new Error('MusicXML con più strumenti: serve la sola parte pianoforte');
+    parts = [parts[pianoIdx]];
+  }
   if (!parts.length || !doc.querySelector('measure')) throw new Error('nessuna parte/battuta MusicXML');
 
   const TPQN = 480;
