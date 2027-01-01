@@ -7814,6 +7814,114 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       body[data-view="home"] [data-widget="entries"] .entries-search-wrap input[type="search"]{height:36px;min-height:36px}
     }
 
+    /* ===== v133 estetica raccolta: meno scatole, icone vettoriali ===== */
+    :root{--card-border:rgba(30,70,52,.09);--card-surface:rgba(255,253,247,.72)}
+    body[data-theme="dark"]{--card-border:rgba(255,255,255,.06);--card-surface:rgba(255,255,255,.035)}
+    .ui-icon{width:18px;height:18px;flex:0 0 18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+    .ui-icon-sm{width:16px;height:16px;flex-basis:16px}
+    body .widget-card:not([data-widget="workouts"]),body .entry-card,body .exam-card,body .study-focus-card,body .study-today-card,
+    body .study-total-card,body .study-cal-card,
+    body .memory-card,body .memory-mini,body .flashcard-row,body .composer-panel,body .modal-card{
+      border-color:var(--card-border)!important;box-shadow:none!important}
+    body[data-theme="dark"] .widget-card:not([data-widget="workouts"]),body[data-theme="dark"] .entry-card,
+    body[data-theme="dark"] .exam-card,body[data-theme="dark"] .study-focus-card,
+    body[data-theme="dark"] .study-today-card,body[data-theme="dark"] .study-total-card,
+    body[data-theme="dark"] .study-cal-card,body[data-theme="dark"] .flashcard-row{
+      background-color:var(--card-surface)}
+    .widgets-stack{gap:18px}
+    #studyWidgetBody{gap:18px!important}
+    .study-section-kicker{margin-bottom:11px}
+    .bottom-nav{border-top-color:var(--card-border)!important}
+    .bottom-nav svg{width:21px;height:21px;stroke-width:1.6}
+    /* Pagine */
+    body[data-view="home"] [data-widget="entries"] .feed-toolbar{display:block;margin:0 0 14px}
+    body[data-view="home"] [data-widget="entries"] .entries-search-wrap{position:relative;width:100%;max-width:none;margin:0}
+    body[data-view="home"] [data-widget="entries"] .entries-search-wrap input[type="search"]{
+      height:42px;min-height:42px;padding:0 88px 0 42px;border:1px solid var(--card-border);
+      background:var(--card-surface);font-size:14px}
+    .entries-search-icon{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--ink-muted);display:grid;place-items:center;pointer-events:none}
+    .entries-filter-icon-btn{position:absolute;right:5px;top:50%;transform:translateY(-50%);
+      width:34px;height:34px;border:0;border-radius:50%;background:transparent;color:var(--ink-muted);
+      display:grid;place-items:center;cursor:pointer;padding:0}
+    .entries-filter-icon-btn.active{background:var(--sage-soft);color:var(--forest)}
+    body[data-theme="dark"] .entries-filter-icon-btn.active{color:#cfe3c2}
+    body[data-view="home"] [data-widget="entries"] #clearSearchBtn{right:42px;width:30px;height:30px;min-height:30px;background:transparent;border:0}
+    .entry-card{border:1px solid var(--card-border)}
+    .entry-top{align-items:flex-start;gap:10px}
+    .entry-author-row{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap}
+    .entry-avatar{width:28px;height:28px;flex:0 0 28px;border-radius:50%;display:grid;place-items:center;
+      overflow:hidden;background:#e4e9d2;color:var(--forest);font-size:12px;font-weight:750}
+    .entry-avatar.samuele{background:#f3ddc9;color:#9a5a33}
+    body[data-theme="dark"] .entry-avatar{background:#2c4a38;color:#cfe3c2}
+    body[data-theme="dark"] .entry-avatar.samuele{background:rgba(226,166,127,.28);color:#eec39f}
+    .entry-avatar.has-photo img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
+    .entry-menu-wrap{position:relative;flex:0 0 auto;margin-left:auto}
+    .entry-menu-btn{width:38px;height:38px;border:0;border-radius:50%;background:transparent;color:var(--ink-muted);
+      display:grid;place-items:center;cursor:pointer;padding:0}
+    .entry-menu-btn:hover,.entry-menu-btn[aria-expanded="true"]{background:var(--sage-soft);color:var(--forest)}
+    body[data-theme="dark"] .entry-menu-btn:hover,body[data-theme="dark"] .entry-menu-btn[aria-expanded="true"]{color:#cfe3c2}
+    .entry-menu{position:absolute;top:42px;right:0;z-index:40;min-width:168px;padding:6px;
+      border:1px solid var(--card-border);border-radius:15px;background:var(--bg-paper);
+      box-shadow:0 14px 34px rgba(18,38,27,.20)}
+    .entry-menu-item{display:flex;align-items:center;gap:9px;width:100%;min-height:42px;border:0;border-radius:10px;
+      background:transparent;color:var(--ink);padding:9px 11px;text-align:left;font:inherit;font-weight:650;cursor:pointer}
+    .entry-menu-item:hover{background:var(--sage-soft)}
+    .entry-menu-item.danger{color:#a33b2e}
+    body[data-theme="dark"] .entry-menu-item.danger{color:#ffb4a2}
+    .entry-goals{border-color:var(--card-border)!important}
+    .goal-check-item input[type="checkbox"]{width:18px;height:18px;flex:0 0 18px;accent-color:#7d9271;cursor:pointer}
+    .reactions-bar{display:flex;align-items:center;gap:7px;flex-wrap:wrap;overflow:visible}
+    .reactions-chosen{display:inline-flex;align-items:center;gap:7px;flex-wrap:wrap;overflow:visible}
+    .reaction-pill,.reaction-open-btn{height:32px;min-height:32px;padding:0 11px!important;display:inline-flex!important;
+      align-items:center;justify-content:center;gap:5px;border:1px solid var(--card-border)!important;
+      border-radius:999px;background:transparent!important;color:var(--ink)!important;font-size:12.5px;line-height:1;box-shadow:none!important}
+    .reaction-open-btn{min-width:32px;padding:0!important;font-size:16px}
+    .reaction-pill.active{border-color:rgba(125,146,113,.75)!important;font-weight:800}
+    body[data-theme="dark"] .reaction-pill.active{border-color:rgba(183,209,168,.75)!important}
+    .entry-read-all{margin-left:auto;min-height:32px;padding:0 2px;border:0;background:transparent;color:var(--ink-muted);
+      font:inherit;font-size:13px;font-weight:650;cursor:pointer;display:inline-flex;align-items:center;gap:3px}
+    .entries-more-btn{color:#7d9271!important;text-decoration:underline;text-decoration-color:rgba(125,146,113,.65);
+      text-underline-offset:4px}
+    body[data-theme="dark"] .entries-more-btn{color:#b7d1a8!important;text-decoration-color:rgba(183,209,168,.65)}
+    .entries-more-label{text-decoration:inherit}
+    .composer-private-toggle.active{background:var(--forest)!important;color:#f7f3ea!important;border-color:var(--forest)!important}
+    body[data-theme="dark"] .composer-private-toggle.active{background:#a9c99b!important;color:#173626!important;border-color:#a9c99b!important}
+    .composer-primary-btns{flex-wrap:wrap}
+    /* Studio */
+    .exam-history-row{display:block;width:100%;text-align:left}
+    .exam-cfu-progress{display:block;height:5px;margin-top:9px;border-radius:999px;overflow:hidden;background:rgba(125,146,113,.20)}
+    .exam-cfu-progress>span{display:block;height:100%;border-radius:inherit;background:#9db48c}
+    body[data-theme="dark"] .exam-cfu-progress{background:rgba(183,209,168,.16)}
+    body[data-theme="dark"] .exam-cfu-progress>span{background:#b7d1a8}
+    .study-timer-text,.study-today-big,.exam-cfu-progress{font-variant-numeric:tabular-nums}
+    .study-timer-icon{display:inline-grid;place-items:center;color:var(--ink-muted)}
+    .study-start-btn{display:inline-flex;align-items:center;gap:7px}
+    .study-today-card{position:relative;padding-bottom:52px!important}
+    .study-add-today-btn{position:absolute;left:16px;bottom:13px;min-height:32px;padding:0 12px;border:1px solid var(--card-border);
+      border-radius:999px;background:transparent;color:var(--ink);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+    .study-add-today-btn:hover{background:var(--sage-soft)}
+    .manual-study-backdrop{position:fixed;inset:0;z-index:1540;background:rgba(10,25,16,.38);border:0;padding:0;cursor:pointer}
+    .manual-study-sheet:not(.is-open){display:none!important}
+    .manual-study-sheet.is-open{display:flex!important;position:fixed;z-index:1550;left:12px;right:12px;
+      bottom:calc(68px + env(safe-area-inset-bottom,0px));max-width:520px;margin:0 auto;align-items:center;gap:8px;flex-wrap:wrap;
+      padding:16px;border:1px solid var(--card-border);border-radius:20px;background:var(--bg-paper);color:var(--ink);
+      box-shadow:0 18px 44px rgba(10,25,16,.30)}
+    .manual-study-sheet .study-manual-label{flex:1 0 100%;font-weight:750;color:var(--ink)}
+    .manual-study-sheet input{width:72px;height:40px}
+    .manual-study-close{margin-left:auto;border:0;background:transparent;color:var(--ink-muted);font:inherit;font-weight:700;cursor:pointer;padding:8px}
+    .uni-row-icon{display:inline-grid;place-items:center;vertical-align:-3px;margin-right:6px}
+    .study-review-section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+    .study-review-section .flashcard-row{width:100%;min-height:66px;margin:0!important;align-items:center;gap:10px;text-align:left}
+    .flashcard-row-icon,.review-wheel-row-icon{display:grid;place-items:center;width:34px;height:34px;flex:0 0 34px;
+      border-radius:50%;background:var(--sage-soft);color:var(--forest)}
+    body[data-theme="dark"] .flashcard-row-icon,body[data-theme="dark"] .review-wheel-row-icon{color:#cfe3c2}
+    .review-wheel-row-icon{background:var(--sage-soft)!important}
+    .review-wheel-row-pill{display:none}
+    @media(max-width:430px){.study-review-section .flashcard-row{padding:11px 12px}.flashcard-row-sub{display:block;margin-top:2px;font-size:11.5px}}
+    /* Home/Piano coerenza (Allenamenti: solo titoli schede) */
+    .memory-menu-btn{font-size:0}
+    @media(min-width:700px){.manual-study-sheet.is-open{bottom:28px}}
+
 </style>
 </head>
 <body>
@@ -7901,7 +8009,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
     <section class="hero-card">
       <div class="hero-header">
         <h1 class="hero-title">Vent'anni</h1>
-        <button id="editDedicationBtn" type="button" class="icon-edit-btn hidden" aria-label="Modifica dedica" title="Modifica dedica">✎</button>
+        <button id="editDedicationBtn" type="button" class="icon-edit-btn hidden" aria-label="Modifica dedica" title="Modifica dedica"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19l-4 1z"/></svg></button>
       </div>
 
       <div class="dedication-stage">
@@ -9106,6 +9214,8 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
     let authorFilter = "all";
     let entryDateFilter = "";
     let entryFiltersOpen = false;
+    let openEntryMenuId = "";
+    let manualStudySheetOpen = false;
     let searchQuery = "";
     /* v131 Pagine a blocchi: prime 2 in Home, poi altre 10 alla volta. */
     const ENTRIES_INITIAL_LIMIT = 2;
@@ -10552,6 +10662,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       const owner = currentUser;
       profilePhotos[owner] = sanitizeProfilePhoto(dataUrl);
       updateProfilePhotoUi();
+      renderEntriesSection();
       refreshStudyWidgetOnly();
       renderPreferencesPanel();
       return safeCloudSave({
@@ -16358,6 +16469,37 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       });
     }
 
+
+    function uiIcon(name, cls = "") {
+      const paths = {
+        search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
+        sliders: '<path d="M5 7h9M18 7h1M5 12h3M12 12h7M5 17h11M20 17h-1"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="17" r="2"/>',
+        dots: '<circle cx="5" cy="12" r="1.15" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.15" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.15" fill="currentColor" stroke="none"/>',
+        pencil: '<path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19l-4 1z"/>',
+        trash: '<path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/>',
+        play: '<path d="M8 5.5v13l11-6.5z"/>',
+        clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+        grid: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9.3 5v15M14.7 5v15"/>',
+        cards: '<rect x="5" y="6" width="13" height="14" rx="2"/><path d="M8.5 3.5h9A2.5 2.5 0 0 1 20 6v9.5M9 10h5M9 14h3"/>',
+        wheel: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="1.4"/><path d="M12 3.5v7M19.4 16.2 13.2 12.7M4.6 16.2l6.2-3.5M5 8.2l6 2.6M19 8.2l-6 2.6"/>',
+        list: '<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor" stroke="none"/><circle cx="4.5" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="4.5" cy="18" r="1" fill="currentColor" stroke="none"/>',
+        target: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/>'
+      };
+      return `<svg class="ui-icon ${cls}" viewBox="0 0 24 24" aria-hidden="true">${paths[name] || ""}</svg>`;
+    }
+    function formatGymSheetTitle(rawName) {
+      let name = String(rawName || "").trim().replace(/^Scheda [A-Z] · /, "");
+      const giorno = name.match(/^giorno\s+(\d+)\s*[:·-]\s*(.+)$/i);
+      let rest = giorno ? giorno[2] : name;
+      rest = rest.replace(/\s*[/-]\s*/g, "§").split("§").map((part) => part.trim()).filter(Boolean);
+      let label = rest.length > 1
+        ? rest.slice(0, -1).join(", ") + " e " + rest[rest.length - 1]
+        : (rest[0] || "");
+      label = label.replace(/\s*&\s*/g, " e ").replace(/\s+/g, " ").trim();
+      if (label) label = label.charAt(0).toUpperCase() + label.slice(1);
+      return giorno ? `Giorno ${giorno[1]} · ${label}` : label;
+    }
+
     function getDisplayName(userKey) {
       return userKey === "samuele" ? "Samu" : "Chia";
     }
@@ -19550,12 +19692,12 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
             <button type="button" id="gymDetailBackBtn" class="gym-detail-back">← Allenamenti</button>
           </div>
           <div class="gym-detail-title-row" style="display:flex;align-items:center;justify-content:space-between;gap:10px">
-            <h3 class="gym-detail-title">${escapeHtml(day.name)}</h3>
+            <h3 class="gym-detail-title">${escapeHtml(formatGymSheetTitle(day.name))}</h3>
             <button type="button" id="gymDetailEditBtn" class="gym-detail-edit-btn">[ Modifica ]</button>
           </div>
           <section class="gym-detail-hero" aria-label="Dettagli scheda">
             <div class="gym-detail-hero-kicker">Dettagli Scheda</div>
-            <div class="gym-detail-hero-name">${escapeHtml(day.name)}</div>
+            <div class="gym-detail-hero-name">${escapeHtml(formatGymSheetTitle(day.name))}</div>
             <div class="gym-detail-hero-meta">${day.exercises.length} ${day.exercises.length === 1 ? "esercizio" : "esercizi"}</div>
             ${day.exercises.length ? `<button type="button" class="gym-muscles-btn" data-gym-muscles="${escapeAttr(day.id)}" style="margin-top:10px">Muscoli ›</button>` : ""}
             <div class="gym-detail-watermark" aria-hidden="true">${letter}</div>
@@ -19605,7 +19747,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
             </div>
             <div style="display:flex;align-items:center;gap:6px;">
               <div class="gym-sheet-menu-wrap">
-                <button type="button" class="gym-sheet-menu-btn" data-gym-sheet-menu="sheet:main" aria-label="Opzioni scheda" aria-expanded="${gymSheetOpenMenu === "sheet:main" ? "true" : "false"}">⋯</button>
+                <button type="button" class="gym-sheet-menu-btn" data-gym-sheet-menu="sheet:main" aria-label="Opzioni scheda" aria-expanded="${gymSheetOpenMenu === "sheet:main" ? "true" : "false"}">${uiIcon("dots")}</button>
                 ${gymSheetOpenMenu === "sheet:main" ? `<div class="gym-sheet-menu"><button type="button" data-gym-sheet-action="add-day">Aggiungi giornata</button></div>` : ""}
               </div>
               <button type="button" class="gym-sheet-close" id="closeGymSheetBtn" aria-label="Chiudi scheda">×</button>
@@ -19616,10 +19758,10 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
             const isReordering = gymSheetReorderDayId === day.id;
             return `<section class="gym-sheet-day">
               <div class="gym-sheet-day-head">
-                <div class="gym-sheet-day-name">${escapeHtml(day.name)}</div>
+                <div class="gym-sheet-day-name">${escapeHtml(formatGymSheetTitle(day.name))}</div>
               ${day.exercises.length ? `<button type="button" class="gym-muscles-btn" data-gym-muscles="${escapeAttr(day.id)}">Muscoli ›</button>` : ""}
                 <div class="gym-sheet-menu-wrap">
-                  <button type="button" class="gym-sheet-menu-btn" data-gym-sheet-menu="day:${escapeAttr(day.id)}" aria-label="Menu ${escapeAttr(day.name)}" aria-expanded="${dayMenuOpen ? "true" : "false"}">⋯</button>
+                  <button type="button" class="gym-sheet-menu-btn" data-gym-sheet-menu="day:${escapeAttr(day.id)}" aria-label="Menu ${escapeAttr(formatGymSheetTitle(day.name))}" aria-expanded="${dayMenuOpen ? "true" : "false"}">⋯</button>
                   ${dayMenuOpen ? `<div class="gym-sheet-menu">
                     <button type="button" data-gym-sheet-action="rename-day" data-day-id="${escapeAttr(day.id)}">Modifica nome</button>
                     <button type="button" data-gym-sheet-action="add-exercise" data-day-id="${escapeAttr(day.id)}">Aggiungi esercizio</button>
@@ -19795,7 +19937,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         return renderGymSheet();
       }
       if (action === "delete-day") {
-        openModal(`<h3>Eliminare ${escapeHtml(day.name)}?</h3><p>Il giorno e tutti i suoi esercizi verranno rimossi dalla tua scheda.</p><div class="modal-actions"><button type="button" id="cancelGymSheetDelete" class="btn btn-secondary btn-sm">Annulla</button><button type="button" id="confirmGymSheetDelete" class="btn btn-danger btn-sm">Elimina</button></div>`);
+        openModal(`<h3>Eliminare ${escapeHtml(formatGymSheetTitle(day.name))}?</h3><p>Il giorno e tutti i suoi esercizi verranno rimossi dalla tua scheda.</p><div class="modal-actions"><button type="button" id="cancelGymSheetDelete" class="btn btn-secondary btn-sm">Annulla</button><button type="button" id="confirmGymSheetDelete" class="btn btn-danger btn-sm">Elimina</button></div>`);
         document.getElementById("cancelGymSheetDelete").onclick = closeModal;
         document.getElementById("confirmGymSheetDelete").onclick = async () => { days.splice(dayIdx, 1); await saveOwnGymSheet(days); closeModal(); };
         return;
@@ -19984,7 +20126,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       const wantSex=currentUser==="samuele"?"male":"female";
       ov.innerHTML=`<div class="muscle-map-shell">
         <div class="muscle-map-head"><div style="flex:1;min-width:0">
-          <h3>Muscoli</h3><div class="muscle-map-sub">${escapeHtml(day.name)}</div></div>
+          <h3>Muscoli</h3><div class="muscle-map-sub">${escapeHtml(formatGymSheetTitle(day.name))}</div></div>
           <button type="button" class="period-close" id="muscleMapCloseBtn" aria-label="Chiudi Muscoli">×</button></div>
         <div class="muscle-map-stage" id="muscleMapStage" data-sex="${wantSex}" data-view="${muscleMapView}"
           data-primary="${info.primaries.join(",")}" data-secondary="${info.secondary.join(",")}">
@@ -20314,7 +20456,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         </section>` : todaySheet ? `
         <section class="gym-today-card ${trainedToday ? "is-done" : ""}" data-block="today" aria-label="${trainedToday ? "Scheda fatta oggi" : "Scheda di oggi"}">
           <div class="gym-today-top"><div class="gym-today-kicker">${trainedToday ? "Scheda fatta oggi ✓" : "Scheda di oggi"}</div><span class="gym-today-count">☰ ${todaySheet.exercises.length} esercizi</span></div>
-          <div class="gym-today-name">${escapeHtml(todaySheet.name.replace(/^Scheda [A-Z] · /, ""))}</div>
+          <div class="gym-today-name">${escapeHtml(formatGymSheetTitle(todaySheet.name))}</div>
           ${todaySheet.exercises.length ? `<div class="gym-today-chips">${todaySheet.exercises.map((ex) => `<span class="gym-today-chip">${escapeHtml(ex.name || "Esercizio")}</span>`).join("")}</div>` : `<div class="gym-today-empty">Nessun esercizio inserito.</div>`}
           <div class="gym-today-watermark" aria-hidden="true">${todaySheetLetter}</div>
         </section>` : "",
@@ -20337,10 +20479,10 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
             <button type="button" id="viewAllGymSheetsBtn" class="gym-view-all-btn">Vedi tutte ›</button>
           </div>
           ${sheetDays.length ? `<div class="gym-sheet-rows">${sheetDays.map((day, idx) => `
-            <button type="button" class="gym-sheet-row" data-gym-detail-day="${escapeAttr(day.id)}" aria-label="Apri ${escapeAttr(day.name)}">
+            <button type="button" class="gym-sheet-row" data-gym-detail-day="${escapeAttr(day.id)}" aria-label="Apri ${escapeAttr(formatGymSheetTitle(day.name))}">
               <span class="gym-sheet-medallion">${String.fromCharCode(65 + (idx % 26))}</span>
               <span class="gym-sheet-row-main">
-                <span class="gym-sheet-row-name">${escapeHtml(day.name.replace(/^Scheda [A-Z] · /, ""))}</span>
+                <span class="gym-sheet-row-name">${escapeHtml(formatGymSheetTitle(day.name))}</span>
                 <span class="gym-sheet-row-meta">${day.exercises.length} ${day.exercises.length === 1 ? "esercizio" : "esercizi"}</span>
               </span>
               ${gymState.isRest
@@ -21134,8 +21276,10 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         : stats.totalCfu > 0
           ? `Esami superati <span class="exam-history-cfu">· ${formatItNumber(stats.cfuReached, stats.cfuReached % 1 ? 1 : 0)}/${stats.totalCfu} CFU</span>`
           : `Esami superati <span class="exam-history-cfu">· ${formatItNumber(stats.cfuReached, stats.cfuReached % 1 ? 1 : 0)} CFU</span>`;
+      const cfuPct = stats.totalCfu > 0
+        ? Math.max(0, Math.min(100, stats.cfuReached / stats.totalCfu * 100)) : 0;
       return `<button type="button" id="openExamHistoryBtn" class="exam-history-row"
-        aria-label="Apri lo storico degli esami superati">${label}</button>`;
+        aria-label="Apri lo storico degli esami superati">${label}${stats.totalCfu > 0 ? `<span class="exam-cfu-progress" role="progressbar" aria-label="Avanzamento CFU" aria-valuemin="0" aria-valuemax="${stats.totalCfu}" aria-valuenow="${stats.cfuReached}"><span style="width:${cfuPct}%"></span></span>` : ""}</button>`;
     }
 
     async function saveExamHistory(nextHistory, successMessage) {
@@ -21165,7 +21309,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         </div>
         <div class="exam-course-line">
           <h3 class="v10-title" style="margin-bottom:0">Esami superati</h3>
-          <button type="button" class="exam-course-edit" id="editExamCourseBtn">${escapeHtml(stats.course || "Imposta corso")} ✎</button>
+          <button type="button" class="exam-course-edit" id="editExamCourseBtn">${escapeHtml(stats.course || "Imposta corso")} ${uiIcon("pencil", "ui-icon-sm")}</button>
         </div>
         <section class="exam-hero" aria-label="Medie e voto di partenza">
           <div class="exam-hero-kicker">VOTO DI PARTENZA LAUREA</div>
@@ -21593,7 +21737,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         : `${decks.length} ${decks.length === 1 ? "mazzo" : "mazzi"} · ${toReview} da ripassare`;
       return `<button type="button" id="openFlashcardsBtn" class="flashcard-row"
           aria-label="Apri le flashcard">
-          <span class="flashcard-row-icon" aria-hidden="true">?</span>
+          <span class="flashcard-row-icon" aria-hidden="true">${uiIcon("cards")}</span>
           <span><b>Flashcard</b> <span class="flashcard-row-sub">· ${escapeHtml(sub)}</span></span>
         </button>`;
     }
@@ -21971,7 +22115,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
           return `<button type="button" class="flash-deck" data-open-deck="${escapeAttr(deck.id)}"
               aria-label="Apri il mazzo ${escapeAttr(deck.name)}">
             <span class="flash-deck-top">
-              <span class="flashcard-row-icon" aria-hidden="true">?</span>
+              <span class="flashcard-row-icon" aria-hidden="true">${uiIcon("cards")}</span>
               <span style="flex:1;min-width:0">
                 <span class="flash-deck-name">${escapeHtml(deck.name)}</span>
                 <span class="flash-deck-meta" style="display:block">${deck.cards.length} carte · <b>${todo} da ripassare</b></span>
@@ -23107,7 +23251,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       return `<button type="button" id="openReviewWheelBtn"
           class="flashcard-row review-wheel-row"
           aria-label="Apri la ruota del ripasso">
-          <span class="review-wheel-row-icon" aria-hidden="true"></span>
+          <span class="review-wheel-row-icon" aria-hidden="true">${uiIcon("wheel")}</span>
           <span class="review-wheel-row-main"><b>Ruota del ripasso</b></span>
           <span class="review-wheel-row-pill" aria-hidden="true">Gira</span>
         </button>`;
@@ -23668,7 +23812,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
                 <span class="manual-unit">h</span>
                 <input type="number" id="manualMinsInput" min="0" max="59" step="1" placeholder="0" aria-label="Minuti" />
                 <span class="manual-unit">m</span>
-                <button type="submit" class="btn btn-secondary btn-sm">+ Oggi</button>
+                <button type="submit" class="btn btn-secondary btn-sm">Aggiungi</button><button type="button" id="closeManualStudyBtn" class="manual-study-close">Annulla</button>
               </form>
             ` : ""}
           </div>
@@ -23720,26 +23864,28 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
           <div class="study-grid">
             <div class="study-focus-card">
               <div class="study-card-label">Cronometro</div>
-              <div class="study-timer-row"><span class="study-timer-icon" aria-hidden="true">◷</span><span class="study-timer-text" data-focus-person="${ownKey}">${ownFocusActive || ownPaused ? formatDurationMs(ownElapsed) : "00:00:00"}</span></div>
+              <div class="study-timer-row"><span class="study-timer-icon" aria-hidden="true">${uiIcon("clock")}</span><span class="study-timer-text" data-focus-person="${ownKey}">${ownFocusActive || ownPaused ? formatDurationMs(ownElapsed) : "00:00:00"}</span></div>
               ${ownFocusActive || ownPaused ? `
                 <div class="focus-controls-row">
                   <button type="button" id="openFocusFullscreenBtn" class="btn btn-secondary btn-sm">Schermo intero</button>
                   <button type="button" id="togglePauseFocusBtn" class="btn btn-secondary btn-sm" ${studyActionBusy ? "disabled" : ""}>${ownPaused ? "Riprendi" : "Pausa"}</button>
                   <button type="button" id="stopFocusBtn" class="btn btn-sage btn-sm" ${studyActionBusy ? "disabled" : ""}>Termina</button>
                 </div>` : `
-                <button type="button" id="startFocusBtn" class="btn btn-sage btn-sm study-start-btn" ${studyActionBusy ? "disabled" : ""}>▶ Avvia focus</button>`}
+                <button type="button" id="startFocusBtn" class="btn btn-sage btn-sm study-start-btn" ${studyActionBusy ? "disabled" : ""}>${uiIcon("play")} Avvia focus</button>`}
             </div>
             <div class="study-today-card">
               <div>
                 <div class="study-card-label">Oggi</div>
                 <div class="study-today-big">${formatDuration(ownTodayMins)}</div>
               </div>
+              <button type="button" id="openManualStudyBtn" class="study-add-today-btn" aria-haspopup="dialog" aria-expanded="${manualStudySheetOpen}">+ Aggiungi</button>
               <div class="study-today-ring" aria-hidden="true">
                 <svg viewBox="0 0 64 64"><circle class="gym-ring-track" cx="32" cy="32" r="26"></circle><circle class="gym-ring-progress" cx="32" cy="32" r="26" stroke-dasharray="${ringCircToday.toFixed(1)}" stroke-dashoffset="${(ringCircToday * (1 - ringPctToday / 100)).toFixed(1)}"></circle></svg>
               </div>
             </div>
           </div>
-          <form id="manualStudyForm" class="manual-study-row study-manual-row">
+          ${manualStudySheetOpen ? `<button type="button" id="manualStudyBackdrop" class="manual-study-backdrop" aria-label="Chiudi aggiunta studio"></button>` : ""}
+          <form id="manualStudyForm" class="manual-study-row study-manual-row manual-study-sheet ${manualStudySheetOpen ? "is-open" : ""}" role="dialog" aria-modal="true" aria-label="Aggiungi studio a oggi" ${manualStudySheetOpen ? "" : "hidden"}>
             <span class="study-manual-label">Aggiungi a oggi</span>
             <input type="number" id="manualHoursInput" min="0" max="24" step="1" placeholder="0" aria-label="Ore" />
             <span class="manual-unit">h</span>
@@ -23764,7 +23910,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
           </div>
           <div class="study-archive-toggle-row">
             <button type="button" id="toggleUniScheduleBtn" class="btn btn-secondary btn-sm">
-              <span class="uni-row-icon" aria-hidden="true">▦</span> ${uniScheduleOpen ? "Chiudi orario" : "Orario delle lezioni"}
+              <span class="uni-row-icon" aria-hidden="true">${uiIcon("grid")}</span> ${uniScheduleOpen ? "Chiudi orario" : "Orario delle lezioni"}
             </button>
           </div>
           ${renderUniversityScheduleDrawerHtml()}
@@ -23872,6 +24018,25 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       const stopFocusBtn = document.getElementById("stopFocusBtn");
       if (stopFocusBtn) stopFocusBtn.onclick = stopFocusSession;
 
+      const openManualBtn = document.getElementById("openManualStudyBtn");
+      if (openManualBtn) openManualBtn.onclick = () => {
+        manualStudySheetOpen = true; refreshStudyWidgetOnly();
+        setTimeout(() => document.getElementById("manualHoursInput")?.focus(), 40);
+      };
+      const closeManual = () => { manualStudySheetOpen = false; refreshStudyWidgetOnly();
+        setTimeout(() => document.getElementById("openManualStudyBtn")?.focus(), 20); };
+      const closeManualBtn = document.getElementById("closeManualStudyBtn");
+      if (closeManualBtn) closeManualBtn.onclick = closeManual;
+      const manualBackdrop = document.getElementById("manualStudyBackdrop");
+      if (manualBackdrop) manualBackdrop.onclick = closeManual;
+      if (manualStudySheetOpen && !window.__manualStudyEscBound) {
+        window.__manualStudyEscBound = true;
+        document.addEventListener("keydown", (e) => {
+          if (e.key === "Escape" && manualStudySheetOpen) {
+            manualStudySheetOpen = false; refreshStudyWidgetOnly();
+          }
+        });
+      }
       const manualForm = document.getElementById("manualStudyForm");
       if (manualForm) {
         manualForm.onsubmit = async (e) => {
@@ -23882,6 +24047,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
           if (totalDeltaMins <= 0) return;
           document.getElementById("manualHoursInput").value = "";
           document.getElementById("manualMinsInput").value = "";
+          manualStudySheetOpen = false;
           await mutateOwnDailyStudyLog(getTodayIsoKey(), totalDeltaMins);
         };
       }
@@ -24182,6 +24348,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
                 <div class="composer-primary-btns">
                   <button type="submit" id="publishEntryBtn" class="btn">Pubblica</button>
                   <button type="button" id="savePrivateEntryBtn" class="btn btn-secondary">Privata</button>
+                  <button type="button" id="showPrivateEntriesBtn" class="btn btn-secondary composer-private-toggle ${authorFilter === "private" ? "active" : ""}" aria-pressed="${authorFilter === "private"}" title="Mostra le tue pagine private">Priv.</button>
                   <button type="button" id="saveDraftBtn" class="btn btn-secondary" aria-expanded="${draftsDrawerOpen ? "true" : "false"}" aria-controls="draftsDrawer" title="Salva come bozza e mostra le bozze">Bozza</button>
                 </div>
               </div>
@@ -24609,7 +24776,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
               <article class="memory-card">
                 <a class="memory-card-open" href="${escapeAttr(rec.driveUrl)}" target="_blank" rel="noopener noreferrer" aria-label="Apri Drive: ${escapeAttr(rec.title)}"></a>
                 <div class="memory-menu-wrap" data-memory-menu-wrap="${rec.id}">
-                  <button type="button" class="memory-menu-btn" data-memory-menu="${rec.id}" aria-label="Opzioni per ${escapeAttr(rec.title)}" aria-haspopup="menu" aria-expanded="${openMemoryMenuId === rec.id ? "true" : "false"}" aria-controls="memory-menu-${rec.id}">⋯</button>
+                  <button type="button" class="memory-menu-btn" data-memory-menu="${rec.id}" aria-label="Opzioni per ${escapeAttr(rec.title)}" aria-haspopup="menu" aria-expanded="${openMemoryMenuId === rec.id ? "true" : "false"}" aria-controls="memory-menu-${rec.id}">${uiIcon("dots")}</button>
                   ${openMemoryMenuId === rec.id ? `
                   <div class="memory-menu" id="memory-menu-${rec.id}" role="menu" aria-label="Opzioni per ${escapeAttr(rec.title)}">
                     <button type="button" class="memory-menu-item" role="menuitem" data-edit-memory="${rec.id}">Modifica</button>
@@ -25556,13 +25723,11 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
             </div>
           </div>
           <div class="feed-toolbar">
-            <div class="entries-quick-filters">
-              <button type="button" id="toggleEntryFiltersBtn" class="filter-chip ${entryFiltersOpen || authorFilter === "chiara" || authorFilter === "samuele" || entryDateFilter ? "active" : ""}" aria-expanded="${entryFiltersOpen ? "true" : "false"}">Filtri</button>
-              <button type="button" id="showPrivateEntriesBtn" class="filter-chip ${authorFilter === "private" ? "active" : ""}">Priv.</button>
-            </div>
             <div class="entries-search-wrap">
+              <span class="entries-search-icon" aria-hidden="true">${uiIcon("search")}</span>
               <input type="search" id="entriesSearchInput" placeholder="Cerca una parola" value="${escapeAttr(searchQuery)}" aria-label="Cerca nelle pagine del taccuino" />
               <button type="button" id="clearSearchBtn" class="btn btn-secondary btn-sm ${searchQuery.trim() ? "" : "hidden"}" aria-label="Pulisci ricerca">×</button>
+              <button type="button" id="toggleEntryFiltersBtn" class="entries-filter-icon-btn ${entryFiltersOpen || authorFilter === "chiara" || authorFilter === "samuele" || entryDateFilter ? "active" : ""}" aria-expanded="${entryFiltersOpen ? "true" : "false"}" aria-label="Filtri" title="Filtri">${uiIcon("sliders")}</button>
             </div>
           </div>
           ${entryFiltersOpen ? `
@@ -26004,7 +26169,10 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
           authorFilter = authorFilter === "private" ? "all" : "private";
           entryDateFilter = "";
           entryFiltersOpen = false;
+          composerOpen = false;
+          draftsDrawerOpen = false;
           renderApp();
+          document.querySelector('[data-widget="entries"]')?.scrollIntoView({ behavior: "smooth", block: "start" });
         };
       }
       const entriesAuthorFilterSelect = document.getElementById("entriesAuthorFilterSelect");
@@ -26293,7 +26461,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         const goalsHtml = Array.isArray(entry.goals) && entry.goals.length > 0
           ? `
             <div class="entry-goals">
-              <div class="entry-goals-title">Obiettivi di questa pagina</div>
+              <div class="entry-goals-title">${uiIcon("target", "ui-icon-sm")} Obiettivi di questa pagina</div>
               ${entry.goals.map((g, gIdx) => `
                 <label class="goal-check-item ${g.done ? "done" : ""}">
                   <input type="checkbox" data-entry-id="${escapeAttr(entry.id)}" data-goal-idx="${gIdx}" ${g.done ? "checked" : ""} />
@@ -26329,31 +26497,28 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         return `
           <article class="entry-card ${entry.id === highlightedEntryId ? "entry-push-highlight" : ""}" data-entry-card-id="${escapeAttr(entry.id)}">
             <div class="entry-top">
-              <div>
+              <div class="entry-author-row">
+                <span class="entry-avatar ${entry.author === "samuele" ? "samuele" : ""} ${sanitizeProfilePhoto(profilePhotos[entry.author]) ? "has-photo" : ""}" aria-hidden="true">${avatarInnerHtml(entry.author)}</span>
                 <span class="entry-author">${getDisplayName(entry.author)}</span>
                 ${entry.private ? `<span class="private-inline-tag">Privata</span>` : ""}
                 <span class="entry-meta"> · ${dateStr}</span>
               </div>
               ${entry.author === currentUser ? `
-                <div style="display:flex; gap:6px; align-items:center;">
-                  <button type="button" class="btn btn-secondary btn-sm" data-edit-entry="${escapeAttr(entry.id)}" title="Modifica">Modifica</button>
-                  <button type="button" class="btn btn-secondary btn-sm" data-del-entry="${escapeAttr(entry.id)}" title="Elimina">Elimina</button>
+                <div class="entry-menu-wrap">
+                  <button type="button" class="entry-menu-btn" data-entry-menu="${escapeAttr(entry.id)}" aria-haspopup="menu" aria-expanded="${openEntryMenuId === entry.id}" aria-label="Azioni pagina" title="Azioni pagina">${uiIcon("dots")}</button>
+                  ${openEntryMenuId === entry.id ? `<div class="entry-menu" role="menu">
+                    <button type="button" class="entry-menu-item" role="menuitem" data-edit-entry="${escapeAttr(entry.id)}">${uiIcon("pencil")}Modifica</button>
+                    <button type="button" class="entry-menu-item danger" role="menuitem" data-del-entry="${escapeAttr(entry.id)}">${uiIcon("trash")}Elimina</button>
+                  </div>` : ""}
                 </div>
               ` : ""}
             </div>
             ${entry.title ? `<div class="entry-title">${formatHighlightedText(entry.title, searchQuery)}</div>` : ""}
             ${entry.body ? `
               <div class="entry-body ${long && !expanded ? "compact" : ""}">${formatHighlightedText(entry.body, searchQuery)}</div>
-              ${long && !qNorm ? `
-                <div class="entry-expand-row">
-                  <button type="button" class="link-toggle" data-toggle-entry="${entry.id}">
-                    ${expanded ? "Mostra meno" : "Leggi tutto"}
-                  </button>
-                </div>
-              ` : ""}
             ` : ""}
             ${goalsHtml}
-            <div class="reactions-bar">${reactionsHtml}</div>${reactionsPanelHtml}
+            <div class="reactions-bar">${reactionsHtml}${long && !qNorm ? `<button type="button" class="entry-read-all" data-toggle-entry="${escapeAttr(entry.id)}">${expanded ? "Mostra meno" : "Leggi tutto"} <span aria-hidden="true">›</span></button>` : ""}</div>${reactionsPanelHtml}
           </article>
         `;
       }).join("");
@@ -26409,6 +26574,27 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         };
       });
 
+      list.querySelectorAll("[data-entry-menu]").forEach((btn) => {
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          const id = btn.dataset.entryMenu;
+          openEntryMenuId = openEntryMenuId === id ? "" : id;
+          renderEntriesSection();
+          const again = list.querySelector(`[data-entry-menu="${CSS.escape(id)}"]`);
+          if (again) again.focus();
+        };
+      });
+      if (!window.__entryMenuKeysBound) {
+        window.__entryMenuKeysBound = true;
+        document.addEventListener("keydown", (e) => {
+          if (e.key === "Escape" && openEntryMenuId) { openEntryMenuId = ""; renderEntriesSection(); }
+        });
+        document.addEventListener("click", (e) => {
+          if (openEntryMenuId && !e.target.closest(".entry-menu-wrap")) {
+            openEntryMenuId = ""; renderEntriesSection();
+          }
+        });
+      }
       list.querySelectorAll("[data-react-entry]").forEach((btn) => {
         btn.onclick = async () => {
           const entryId = btn.dataset.reactEntry;

@@ -1089,7 +1089,7 @@ html[data-theme="light"] .pdf-preview-status{color:#e8dcc8}
           <g stroke="#2e2620" stroke-width="2"><line x1="272" y1="104" x2="272" y2="46"/><line x1="422" y1="92" x2="422" y2="38"/><line x1="562" y1="80" x2="562" y2="30"/><line x1="672" y1="68" x2="672" y2="26"/></g>
         </svg>
       </div>
-      <div class="home-scores-row"><h2 class="home-scores-head">I miei spartiti</h2><input id="librarySearchInput" class="library-search home-search" type="search" placeholder="🔍 Cerca…" aria-label="Cerca brano nell'archivio"></div>
+      <div class="home-scores-row"><h2 class="home-scores-head">I miei spartiti</h2><input id="librarySearchInput" class="library-search home-search" type="search" placeholder="Cerca…" aria-label="Cerca brano nell'archivio"></div>
       <div id="pianoSaveStatus" class="piano-save-status" role="status" aria-live="polite"></div>
       <div id="homeScoreList">
       <div class="library-bar" id="libraryBar" style="display:none">
@@ -1172,7 +1172,7 @@ html[data-theme="light"] .pdf-preview-status{color:#e8dcc8}
             <div>
               <div class="score-title-row">
                 <h2 id="loadedFileName" style="margin-bottom:4px">Spartito caricato</h2>
-                <button id="renameScoreBtn" type="button" title="Rinomina brano" aria-label="Rinomina brano">✎</button>
+                <button id="renameScoreBtn" type="button" title="Rinomina brano" aria-label="Rinomina brano"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19l-4 1z"/></svg></button>
                 <button class="song-close-btn" id="closeSongBtn" type="button" title="Torna alla panoramica" aria-label="Chiudi brano e torna alla panoramica">✕</button>
               </div>
               <p id="loadedFileMeta" style="margin:0">Pronto per l'analisi</p>
@@ -1379,7 +1379,7 @@ html[data-theme="light"] .pdf-preview-status{color:#e8dcc8}
               </label>
               <button class="btn secondary small" id="prevStudyNoteBtn" type="button">← Prec.</button>
               <button class="btn secondary small" id="nextStudyNoteBtn" type="button">Succ. →</button>
-              <button class="btn small" id="playScoreSeqBtn" type="button">▶ Riproduci</button>
+              <button class="btn small" id="playScoreSeqBtn" type="button"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>Riproduci</button>
               <button class="btn secondary small" id="stopScoreSeqBtn" type="button">■ Stop</button>
               <span class="ab-loop">
                 <button class="btn secondary small" id="loopSetABtn" type="button">A qui</button>
@@ -1411,7 +1411,7 @@ html[data-theme="light"] .pdf-preview-status{color:#e8dcc8}
         </div>
         <div class="learn-main-controls">
           <button class="btn secondary" id="learnPrevMainBtn" type="button">‹ Prec.</button>
-          <button class="btn" id="learnPlayMainBtn" type="button">▶ Suona</button>
+          <button class="btn" id="learnPlayMainBtn" type="button"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>Suona</button>
           <button class="btn secondary" id="learnNextMainBtn" type="button">Succ. ›</button>
         </div>
 
@@ -1503,7 +1503,7 @@ html[data-theme="light"] .pdf-preview-status{color:#e8dcc8}
   </div>
   <div class="staff-fs-controls">
     <button id="staffFsPrevBtn" type="button">‹ Prec.</button>
-    <button id="staffFsPlayBtn" type="button" aria-pressed="false">▶ Suona</button>
+    <button id="staffFsPlayBtn" type="button" aria-pressed="false"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>Suona</button>
     <button id="staffFsNextBtn" type="button">Succ. ›</button>
   </div>
 </div>
@@ -6802,6 +6802,13 @@ function openStandalonePrintView() {
 
 
 
+
+    :root{--card-border:rgba(30,70,52,.09)}
+    body[data-theme="dark"]{--card-border:rgba(255,255,255,.06)}
+    .card,.score-card,.home-card,.song-card,.learn-card,.staff-card{border-color:var(--card-border)!important;box-shadow:none!important}
+    .ui-icon{width:17px;height:17px;vertical-align:-3px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+    button .ui-icon{margin-right:6px}
+    .library-search{border-color:var(--card-border)!important}
 </style>
 </head>
 <body>
@@ -7364,17 +7371,17 @@ function updatePlayButtons() {
   notifyParentPianoAudio();
   const main = document.getElementById('learnPlayMainBtn');
   if (main) {
-    main.textContent = studyPlaybackState === 'playing' ? '❚❚ Pausa' : (studyPlaybackState === 'paused' ? '▶ Riprendi' : '▶ Suona');
+    main.innerHTML = studyPlaybackState === 'playing' ? '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>Pausa' : (studyPlaybackState === 'paused' ? '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>Riprendi' : '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>Suona');
     main.setAttribute('aria-pressed', studyPlaybackState === 'playing' ? 'true' : 'false');
   }
   const fsPlay = document.getElementById('staffFsPlayBtn');
   if (fsPlay) {
-    fsPlay.textContent = studyPlaybackState === 'playing' ? '❚❚ Pausa' : (studyPlaybackState === 'paused' ? '▶ Riprendi' : '▶ Suona');
+    fsPlay.innerHTML = studyPlaybackState === 'playing' ? '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>Pausa' : (studyPlaybackState === 'paused' ? '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>Riprendi' : '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>Suona');
     fsPlay.setAttribute('aria-pressed', studyPlaybackState === 'playing' ? 'true' : 'false');
   }
   const seq = document.getElementById('playScoreSeqBtn');
   if (seq) {
-    seq.textContent = studyPlaybackState === 'playing' ? '❚❚ Pausa' : (studyPlaybackState === 'paused' ? '▶ Riprendi' : '▶ Riproduci');
+    seq.innerHTML = studyPlaybackState === 'playing' ? '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>Pausa' : (studyPlaybackState === 'paused' ? '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>Riprendi' : '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>Riproduci');
     seq.setAttribute('aria-pressed', studyPlaybackState === 'playing' ? 'true' : 'false');
   }
 }
