@@ -7988,6 +7988,28 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
     .study-cal-card .study-cal-legend{color:rgba(247,243,234,.86)}
     .study-cal-card .study-cal-dot{background:#cfe3c2}
     .study-cal-card .study-cal-dot.today{background:transparent;box-shadow:inset 0 0 0 2px #e2a67f}
+    /* v138 audit bande: contenitori sezione trasparenti in ogni schermata,
+       fondo uniforme; card interne e pannelli solidi restano. */
+    body .widgets-stack > .widget-card:not(.widget-drag-lifted),
+    body[data-theme="dark"] .widgets-stack > .widget-card:not(.widget-drag-lifted){
+      background:transparent!important;background-image:none!important;border:0!important;box-shadow:none!important}
+    .widgets-stack,.study-day-section,.study-week-section,.study-calendar-section,
+    .study-review-section,.entries-list,.memories-home-list{background:transparent!important;background-image:none!important}
+    /* v138 Studio: Cronometro più largo, Oggi compatta senza vuoto */
+    .study-grid{grid-template-columns:minmax(0,1.45fr) minmax(118px,.75fr);gap:10px;align-items:stretch}
+    .study-focus-card,.study-today-card{min-height:0!important;padding:13px 14px!important}
+    .study-focus-card{display:flex;flex-direction:column;justify-content:center;gap:7px}
+    .study-focus-card .study-card-label,.study-today-card .study-card-label{margin:0}
+    .study-timer-row{display:flex;align-items:center;gap:8px;min-width:0}
+    .study-timer-text{font-size:clamp(25px,7vw,32px);line-height:1;white-space:nowrap}
+    .study-start-btn{align-self:flex-start;min-height:34px}
+    .study-today-card{display:flex;align-items:center;padding-bottom:13px!important}
+    .study-today-card>div{width:100%;display:flex;flex-direction:column;gap:8px}
+    .study-today-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+    .study-today-big{font-size:27px;line-height:1}
+    .study-today-row .study-add-today-btn{position:static;min-height:32px;padding:0 11px;white-space:nowrap}
+    @media(max-width:380px){.study-grid{grid-template-columns:minmax(0,1.35fr) minmax(108px,.72fr);gap:8px}
+      .study-focus-card,.study-today-card{padding:12px!important}.study-timer-text{font-size:24px}}
 
 </style>
 </head>

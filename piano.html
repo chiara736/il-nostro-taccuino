@@ -1042,6 +1042,12 @@ html[data-theme="light"] .pdf-preview{background:#e9e0cf;color:#2b2119}
 .pdf-preview-status:empty{display:none}
 html[data-theme="light"] .pdf-preview-status{color:#e8dcc8}
 @media print{.pdf-preview{display:none!important}}
+/* v138 audit bande: fondo Piano uguale Taccuino, contenitori trasparenti */
+:root{--paper:#f7f3ea}
+html[data-theme="dark"]{--paper:#0f1f17}
+html,body{background:var(--paper)}
+.app,.layout,main,.view,.sidebar,.topbar{background:transparent!important;background-image:none!important}
+@media print{html,body{background:#fff!important}}
 </style>
 </head>
 <body data-piano-view="home">
