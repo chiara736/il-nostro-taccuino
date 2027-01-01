@@ -5766,7 +5766,7 @@ body[data-view="piano"] .hero-card,body[data-view="piano"] #preferencesSection,b
       color:#b9cba6;margin-top:7px}
     .wrapped-dedication{border-top:1px solid rgba(233,240,220,.3);margin-top:24px;
       padding-top:20px;font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;
-      font-size:clamp(20px,5.6vw,24px);line-height:1.32;color:#f3ebd8}
+      font-size:clamp(19px,5.2vw,22px);line-height:1.32;color:#f3ebd8}
     .wrapped-save{margin-top:24px;width:100%;padding:17px;border:none;border-radius:999px;
       background:#faf7f0;color:#1e4634;font:800 16.5px 'Plus Jakarta Sans',sans-serif;
       cursor:pointer}
@@ -8010,6 +8010,28 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
     .study-today-row .study-add-today-btn{position:static;min-height:32px;padding:0 11px;white-space:nowrap}
     @media(max-width:380px){.study-grid{grid-template-columns:minmax(0,1.35fr) minmax(108px,.72fr);gap:8px}
       .study-focus-card,.study-today-card{padding:12px!important}.study-timer-text{font-size:24px}}
+
+    /* v139 Studio Focus orizzontale come riferimento Chiara */
+    .study-grid{grid-template-columns:minmax(0,1.66fr) minmax(126px,1fr);gap:9px}
+    .study-focus-card{justify-content:center;gap:9px;padding:13px 12px!important}
+    .study-today-card{padding:13px 10px!important}
+    .study-focus-main-row{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:7px;min-width:0}
+    .study-focus-main-row .study-timer-row{flex:none;white-space:nowrap;min-height:34px}
+    .study-focus-main-row .study-timer-icon{display:inline-flex;flex:0 0 auto}
+    .study-focus-main-row .study-timer-icon svg{width:18px;height:18px}
+    .study-focus-main-row .study-start-btn svg{width:14px;height:14px;flex:0 0 auto}
+    .study-focus-main-row .study-timer-text{font-size:clamp(19px,5.2vw,22px);letter-spacing:-.03em}
+    .study-focus-main-row .study-start-btn{flex:0 0 auto;align-self:center;margin:0!important;min-height:34px;width:100%;padding:0 6px!important;font-size:11px!important;gap:4px;white-space:nowrap}
+    .study-focus-main-row .focus-controls-row{flex:1 1 auto;justify-content:flex-end;flex-wrap:wrap}
+    .study-today-card{align-items:center;justify-content:center}
+    .study-today-card>div{display:block;width:100%}
+    .study-today-row{flex-wrap:nowrap;justify-content:center;gap:8px}
+    .study-today-big{font-size:25px;white-space:nowrap}
+    .study-today-row .study-add-today-btn{min-height:32px;padding:0 8px!important;font-size:12px!important}
+    @media(max-width:380px){.study-grid{grid-template-columns:minmax(0,1.62fr) minmax(118px,1fr);gap:8px}
+      .study-focus-main-row{gap:6px}.study-focus-main-row .study-timer-text{font-size:21px}
+      .study-focus-main-row .study-start-btn{padding:0 8px;font-size:12px}
+      .study-today-big{font-size:25px}.study-today-row{gap:6px}.study-today-row .study-add-today-btn{padding:0 8px;font-size:12px}}
 
 </style>
 </head>
@@ -19423,7 +19445,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
             <input type="text" id="newExtraTripDates" placeholder="Periodo (es. 12–16 Ottobre 2027)" />
             <div style="display:flex; gap:6px; align-items:center;">
               <input type="date" id="newExtraTripTarget" />
-              <button type="button" id="addExtraTripBtn" class="btn btn-secondary btn-sm" style="white-space:nowrap;">+ Aggiungi</button>
+              <button type="button" id="addExtraTripBtn" class="btn btn-secondary btn-sm" style="white-space:nowrap;">Aggiungi</button>
             </div>
           </div>
         </div>
@@ -23952,7 +23974,8 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
           <div class="study-grid">
             <div class="study-focus-card">
               <div class="study-card-label">Cronometro</div>
-              <div class="study-timer-row"><span class="study-timer-icon" aria-hidden="true">${uiIcon("clock")}</span><span class="study-timer-text" data-focus-person="${ownKey}">${ownFocusActive || ownPaused ? formatDurationMs(ownElapsed) : "00:00:00"}</span></div>
+              <div class="study-focus-main-row">
+                <div class="study-timer-row"><span class="study-timer-icon" aria-hidden="true">${uiIcon("clock")}</span><span class="study-timer-text" data-focus-person="${ownKey}">${ownFocusActive || ownPaused ? formatDurationMs(ownElapsed) : "00:00:00"}</span></div>
               ${ownFocusActive || ownPaused ? `
                 <div class="focus-controls-row">
                   <button type="button" id="openFocusFullscreenBtn" class="btn btn-secondary btn-sm">Schermo intero</button>
@@ -23960,11 +23983,11 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
                   <button type="button" id="stopFocusBtn" class="btn btn-sage btn-sm" ${studyActionBusy ? "disabled" : ""}>Termina</button>
                 </div>` : `
                 <button type="button" id="startFocusBtn" class="btn btn-sage btn-sm study-start-btn" ${studyActionBusy ? "disabled" : ""}>${uiIcon("play")} Avvia focus</button>`}
+              </div>
             </div>
-            <div class="study-today-card">
+            <div class="study-today-card" aria-label="Studio di oggi">
               <div>
-                <div class="study-card-label">Oggi</div>
-                <div class="study-today-row"><span class="study-today-big">${formatDuration(ownTodayMins)}</span><button type="button" id="openManualStudyBtn" class="study-add-today-btn" aria-haspopup="dialog" aria-expanded="${manualStudySheetOpen}">+ Aggiungi</button></div>
+                <div class="study-today-row"><span class="study-today-big">${formatDuration(ownTodayMins)}</span><button type="button" id="openManualStudyBtn" class="study-add-today-btn" aria-haspopup="dialog" aria-expanded="${manualStudySheetOpen}">Aggiungi</button></div>
               </div>
             </div>
           </div>
@@ -24424,7 +24447,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
                 <label for="goalInput">Obiettivi (facoltativi)</label>
                 <div class="goals-input-row">
                   <input type="text" id="goalInput" placeholder="Aggiungi un obiettivo..." />
-                  <button type="button" id="addGoalBtn" class="btn btn-secondary btn-sm">+ Aggiungi</button>
+                  <button type="button" id="addGoalBtn" class="btn btn-secondary btn-sm">Aggiungi</button>
                 </div>
                 <ul id="draftGoalsList" class="draft-goals-list"></ul>
               </div>
@@ -24765,7 +24788,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
               <h2 class="widget-title">Ricordi</h2>
             </div>
             <div class="memories-home-actions">
-              <button type="button" id="addMemoryHomeBtn" class="btn btn-secondary btn-sm">+ Aggiungi</button>
+              <button type="button" id="addMemoryHomeBtn" class="btn btn-secondary btn-sm">Aggiungi</button>
               <button type="button" id="openMemoriesBtn" class="btn btn-sm">Apri raccolta</button>
               ${renderWidgetControls("memories", index, total)}
             </div>
@@ -26756,7 +26779,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
               <label for="editModalGoalInput">Obiettivi di questa pagina</label>
               <div class="goals-input-row">
                 <input type="text" id="editModalGoalInput" placeholder="Aggiungi un obiettivo..." />
-                <button type="button" id="editModalAddGoalBtn" class="btn btn-secondary btn-sm">+ Aggiungi</button>
+                <button type="button" id="editModalAddGoalBtn" class="btn btn-secondary btn-sm">Aggiungi</button>
               </div>
               <ul id="editModalGoalsList" class="draft-goals-list"></ul>
             </div>
