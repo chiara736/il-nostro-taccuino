@@ -4219,6 +4219,17 @@ body[data-view="piano"] .hero-card,body[data-view="piano"] #todayCard,body[data-
     .entry-body { font-size:14.5px; line-height:1.45; margin-top:6px; }
     .entry-body.compact { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
     .link-toggle { background:none; border:0; padding:0; font:inherit; font-size:13px; font-weight:600; color:var(--forest); cursor:pointer; }
+    /* v129 Pagine a blocchi: pulsante discreto A (testo sottolineato) */
+    .entries-more-wrap { text-align:center; margin:2px 0 6px; }
+    .entries-more-btn { display:inline-flex; flex-direction:column; align-items:center; justify-content:center;
+      gap:1px; min-height:44px; min-width:44px; padding:6px 14px; background:none; border:0;
+      font:inherit; cursor:pointer; color:var(--sage); -webkit-tap-highlight-color:transparent; }
+    .entries-more-btn .entries-more-label { font-size:13.5px; font-weight:650; line-height:1.25;
+      text-decoration:underline; text-underline-offset:3px; text-decoration-thickness:1px; }
+    .entries-more-btn .entries-more-sub { font-size:11.5px; font-weight:500; line-height:1.25;
+      color:var(--ink-muted); text-decoration:none; }
+    .entries-more-btn:focus-visible { outline:2px solid var(--sage); outline-offset:2px; border-radius:10px; }
+    body[data-theme="dark"] .entries-more-btn { color:#b7c99b; }
     .reactions-bar { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
     .reaction-pill { border:1px solid var(--border); border-radius:999px; padding:5px 10px; font:inherit; font-size:12.5px; cursor:pointer; background:#f3ead9; color:var(--ink); }
     .reaction-pill:nth-child(2) { background:#e9efe0; }
@@ -9005,6 +9016,12 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
     let entryFiltersOpen = false;
     let entrySortOrder = "newest";
     let searchQuery = "";
+    /* v129 Pagine a blocchi: prime 3, poi altre 10 alla volta. */
+    const ENTRIES_INITIAL_LIMIT = 3;
+    const ENTRIES_PAGE_STEP = 10;
+    let entriesVisibleLimit = ENTRIES_INITIAL_LIMIT;
+    let entriesFilteredTotal = 0;
+    let entriesFilterSignature = "";
     let expandedEntryIds = new Set();
     let openReactionEntryIds = new Set();
     let reactionsPanelKeysBound = false;
@@ -9208,6 +9225,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
     function hasQueuedLocalWrites() {
       return queuedCloudWrites > 0
         || firestoreHasPendingWrites
+        || Boolean(window.__pianoSyncPending)
         || Boolean(readPendingGymSheetSync());
     }
     async function requestPersistentStorage() {
@@ -9594,16 +9612,42 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
           return pushUiState;
         }
         try {
+          await adoptPendingPushSubscription();
           const registration = await getPushRegistration(false);
           const subscription = registration
             ? await registration.pushManager.getSubscription() : null;
+          /* Auto-riparazione destinatario: questo dispositivo era
+             attivo per questo account ma l'endpoint e' cambiato
+             (scaduto/rinnovato): aggiorna la propria mappa. */
+          if (subscription && currentUser) {
+            const ownMap = getPushSubscriptions(currentUser);
+            const deviceEntry = ownMap[getPushDeviceId()];
+            if (deviceEntry && deviceEntry.endpoint !== subscription.endpoint) {
+              const stored = storedPushSubscription(subscription);
+              if (normalizePushSubscriptions({ [getPushDeviceId()]: stored })) {
+                const map = { ...(await latestPushSubscriptions(currentUser)),
+                  [getPushDeviceId()]: stored };
+                await savePushSubscriptions(map);
+              }
+            }
+          }
           if (subscription) {
+            /* v129 cambio account stesso dispositivo: la subscription
+               del browser puo' appartenere all'account precedente.
+               Per l'account corrente conta solo se il suo endpoint
+               e' salvato nella SUA mappa: altrimenti toggle Disattive
+               e il tocco la registra per questo account (senza
+               disiscriverla). */
             const saved = Object.values(getPushSubscriptions(currentUser))
               .some((item) => item.endpoint === subscription.endpoint);
-            setPushUiState("on",
-              saved ? "Attive su questo dispositivo."
-                : "Attive su questo dispositivo; salvataggio da verificare.",
-              false, subscription.endpoint);
+            if (saved) {
+              setPushUiState("on", "Attive su questo dispositivo.",
+                false, subscription.endpoint);
+            } else {
+              setPushUiState("off",
+                "Spente per questo account su questo dispositivo.",
+                false, subscription.endpoint);
+            }
           } else {
             setPushUiState("off", "Spente su questo dispositivo.", false, "");
           }
@@ -9640,6 +9684,26 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       };
     }
 
+    /* v128+v129: prima di riscrivere/inviare, rileggi la mappa
+       dispositivi dal server. Lettura riuscita = autorevole anche
+       se vuota: una mappa cloud vuota (notifiche spente ovunque)
+       NON deve resuscitare copie locali vecchie. Solo se la
+       lettura fallisce (offline/errore) si usa la copia locale. */
+    async function readLatestPushSubscriptions(owner) {
+      try {
+        if (typeof getDocFromServer !== "function") throw new Error("no-server-read");
+        const snap = await getDocFromServer(doc(db, "taccuino_preferences", owner));
+        const map = snap.exists()
+          ? (normalizePushSubscriptions(snap.data().pushSubscriptions) || {})
+          : {};
+        return { map, authoritative: true };
+      } catch (_) {
+        return { map: { ...getPushSubscriptions(owner) }, authoritative: false };
+      }
+    }
+    async function latestPushSubscriptions(owner) {
+      return (await readLatestPushSubscriptions(owner)).map;
+    }
     async function savePushSubscriptions(map, successMessage) {
       if (!currentUser) return false;
       const owner = currentUser;
@@ -9692,6 +9756,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         const registration = await getPushRegistration(true);
         if (!registration) throw new Error("service-worker");
         let subscription = await registration.pushManager.getSubscription();
+        const subscriptionWasExisting = Boolean(subscription);
         if (!subscription) {
           subscription = await registration.pushManager.subscribe({
             userVisibleOnly: true,
@@ -9702,12 +9767,16 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         if (!normalizePushSubscriptions({ [getPushDeviceId()]: stored })) {
           throw new Error("subscription");
         }
-        const map = { ...getPushSubscriptions(currentUser),
+        const map = { ...(await latestPushSubscriptions(currentUser)),
           [getPushDeviceId()]: stored };
         const ok = await savePushSubscriptions(map,
           "Notifiche attive su questo dispositivo ✓");
         if (!ok) {
-          await subscription.unsubscribe().catch(() => {});
+          /* v129: se la subscription esisteva gia' (altro account
+             sullo stesso dispositivo) non disiscriverla: e' sua. */
+          if (!subscriptionWasExisting) {
+            await subscription.unsubscribe().catch(() => {});
+          }
           setPushUiState("error",
             "Attivazione non salvata: riprova tra poco.", false, "");
           return;
@@ -9730,8 +9799,17 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         const subscription = registration
           ? await registration.pushManager.getSubscription() : null;
         const endpoint = subscription?.endpoint || pushUiState.endpoint || "";
-        if (subscription) await subscription.unsubscribe().catch(() => {});
-        const map = { ...getPushSubscriptions(currentUser) };
+        /* v129: stesso dispositivo, due account: se l'endpoint e'
+           salvato anche per il partner, spegnere per questo account
+           rimuove solo la propria mappa, senza disiscrivere la
+           subscription del browser che serve ancora all'altro. */
+        const partnerKey = currentUser === "chiara" ? "samuele" : "chiara";
+        const partnerHasEndpoint = endpoint && Object.values(
+          getPushSubscriptions(partnerKey)).some((item) => item.endpoint === endpoint);
+        if (subscription && !partnerHasEndpoint) {
+          await subscription.unsubscribe().catch(() => {});
+        }
+        const map = await latestPushSubscriptions(currentUser);
         delete map[getPushDeviceId()];
         Object.keys(map).forEach((deviceId) => {
           if (endpoint && map[deviceId].endpoint === endpoint) delete map[deviceId];
@@ -9764,50 +9842,296 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         body: JSON.stringify(payload)
       });
       const data = await response.json().catch(() => ({}));
+      /* v129: esiti per-endpoint (anche 404/410 scaduti) servono al
+         chiamante per pulizia e decisione retry: ritornali anche
+         quando nessun invio e' riuscito. */
+      if (Array.isArray(data.results)) return data;
       if (!response.ok || !data.ok) {
         throw new Error(`worker-${response.status}`);
       }
       return data;
     }
 
-    /* Raggruppamento: pagine pubblicate entro 10 minuti dalla prima
-       del gruppo diventano una sola notifica con conteggio (stesso
-       tag lato telefono). Conteggio locale al dispositivo che
-       pubblica: da due dispositivi diversi puo' sottostimare. */
-    function nextPushGroupCount(author) {
-      const key = `taccuino_push_group_${author}`;
+    /* v129 Coda persistente notifiche da inviare.
+       La pagina condivisa entra in coda (autore+entryId) PRIMA del
+       salvataggio: pubblicazione offline e app chiusa prima della
+       sincronizzazione non perdono la notifica. L'invio parte solo
+       quando la pagina risulta sul server con autore coerente e
+       l'account autenticato e' l'autore; la voce si rimuove solo
+       dopo OK del Worker (o endpoint tutti scaduti 404/410).
+       Mai titolo/contenuto in coda o nel payload. */
+    const PUSH_NOTIFY_QUEUE_KEY = "taccuino_push_notify_queue_v1";
+    const PUSH_GONE_ENDPOINTS_KEY = "taccuino_push_gone_endpoints_v1";
+    const PUSH_NOTIFY_TTL_MS = 12 * 60 * 60 * 1000;
+    let pushNotifyFlushPromise = null;
+    let pushNotifyRetryTimer = null;
+
+    function readPushNotifyQueue() {
+      let raw = [];
+      try { raw = JSON.parse(localStorage.getItem(PUSH_NOTIFY_QUEUE_KEY) || "[]"); }
+      catch (_) { raw = []; }
+      if (!Array.isArray(raw)) return [];
       const now = Date.now();
-      let group = null;
-      try { group = JSON.parse(localStorage.getItem(key) || "null"); } catch (_) {}
-      if (!group || now - Number(group.firstAt || 0) > PUSH_GROUP_WINDOW_MS) {
-        group = { count: 1, firstAt: now, lastAt: now };
-      } else {
-        group = { count: Math.min(50, Number(group.count || 1) + 1),
-          firstAt: Number(group.firstAt), lastAt: now };
+      const seen = new Set();
+      return raw.filter((item) => {
+        if (!item || (item.author !== "chiara" && item.author !== "samuele")) return false;
+        if (!/^[A-Za-z0-9_-]{1,128}$/.test(String(item.entryId || ""))) return false;
+        const key = item.author + "|" + item.entryId;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        /* Oltre 12 ore la notifica e' vecchia (TTL push): scarta. */
+        return now - Number(item.queuedAt || 0) <= PUSH_NOTIFY_TTL_MS;
+      }).map((item) => ({
+        author: item.author,
+        entryId: String(item.entryId),
+        queuedAt: Number(item.queuedAt || now),
+        attempts: Math.max(0, Number(item.attempts || 0))
+      })).slice(-50);
+    }
+    function writePushNotifyQueue(queue) {
+      try {
+        if (queue.length) localStorage.setItem(PUSH_NOTIFY_QUEUE_KEY, JSON.stringify(queue));
+        else localStorage.removeItem(PUSH_NOTIFY_QUEUE_KEY);
+      } catch (_) {}
+    }
+    function enqueuePushNotification(author, entryId) {
+      if ((author !== "chiara" && author !== "samuele")
+          || !/^[A-Za-z0-9_-]{1,128}$/.test(String(entryId || ""))) return false;
+      const queue = readPushNotifyQueue();
+      if (queue.some((item) => item.author === author && item.entryId === entryId)) {
+        return true; /* gia' in coda: niente duplicati */
       }
-      try { localStorage.setItem(key, JSON.stringify(group)); } catch (_) {}
-      return group.count;
+      queue.push({ author, entryId, queuedAt: Date.now(), attempts: 0 });
+      writePushNotifyQueue(queue);
+      return true;
+    }
+    function schedulePushNotifyRetry(ms) {
+      if (pushNotifyRetryTimer) clearTimeout(pushNotifyRetryTimer);
+      pushNotifyRetryTimer = setTimeout(() => {
+        pushNotifyRetryTimer = null;
+        flushPushNotifyQueue();
+      }, Math.max(1000, ms || 15000));
+    }
+    function readPushGoneEndpoints() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(PUSH_GONE_ENDPOINTS_KEY) || "{}");
+        if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+        const cutoff = Date.now() - 30 * 24 * 60 * 60 * 1000;
+        const out = {};
+        Object.entries(raw).slice(-50).forEach(([endpoint, at]) => {
+          if (endpoint && Number(at) > cutoff) out[endpoint] = Number(at);
+        });
+        return out;
+      } catch (_) { return {}; }
+    }
+    function rememberPushGoneEndpoints(endpoints) {
+      if (!endpoints.length) return;
+      const map = readPushGoneEndpoints();
+      endpoints.forEach((endpoint) => { map[endpoint] = Date.now(); });
+      try { localStorage.setItem(PUSH_GONE_ENDPOINTS_KEY, JSON.stringify(map)); }
+      catch (_) {}
+    }
+    function pushAuthAuthor() {
+      const email = String(auth?.currentUser?.email || "").trim().toLowerCase();
+      if (email === "chiara@taccuino.it") return "chiara";
+      if (email === "samu@taccuino.it") return "samuele";
+      return "";
+    }
+    /* Gruppo 10 minuti: conteggio delle notifiche gia' inviate nel
+       gruppo + pagine in coda ora. Aggiornato solo dopo OK Worker,
+       cosi' un retry non conta due volte la stessa pagina. */
+    function readPushGroup(author) {
+      try {
+        const group = JSON.parse(
+          localStorage.getItem(`taccuino_push_group_${author}`) || "null");
+        if (group && Date.now() - Number(group.firstAt || 0) <= PUSH_GROUP_WINDOW_MS) {
+          return { firstAt: Number(group.firstAt), count: Math.max(0, Number(group.count || 0)) };
+        }
+      } catch (_) {}
+      return null;
+    }
+    function writePushGroup(author, firstAt, count) {
+      try {
+        localStorage.setItem(`taccuino_push_group_${author}`,
+          JSON.stringify({ firstAt, count: Math.min(50, count), lastAt: Date.now() }));
+      } catch (_) {}
     }
 
-    /* Chiamata SOLO dopo addDoc riuscito di una pagina condivisa.
-       Un fallimento qui non tocca la pubblicazione gia' salvata. */
-    async function notifyPartnerOfNewPage(entryId) {
-      try {
-        if (!PUSH_WORKER_URL || !currentUser || !entryId) return;
+    async function flushPushNotifyQueue() {
+      if (pushNotifyFlushPromise) return pushNotifyFlushPromise;
+      pushNotifyFlushPromise = (async () => {
+        if (!PUSH_WORKER_URL || !currentUser) return;
+        /* Invia solo l'autore autenticato: la coda dell'altro
+           account sullo stesso dispositivo aspetta il suo login. */
+        if (pushAuthAuthor() !== currentUser) return;
+        const queue = readPushNotifyQueue();
+        const batch = queue.filter((item) => item.author === currentUser)
+          .sort((a, b) => a.queuedAt - b.queuedAt);
+        if (!batch.length) { writePushNotifyQueue(queue); return; }
+
+        const removeBatch = (items) => {
+          const keys = new Set(items.map((i) => i.author + "|" + i.entryId));
+          writePushNotifyQueue(readPushNotifyQueue()
+            .filter((i) => !keys.has(i.author + "|" + i.entryId)));
+        };
+        const failBatch = (items) => {
+          const keys = new Set(items.map((i) => i.author + "|" + i.entryId));
+          const next = readPushNotifyQueue().map((i) =>
+            keys.has(i.author + "|" + i.entryId)
+              ? { ...i, attempts: i.attempts + 1 } : i);
+          writePushNotifyQueue(next);
+          const attempts = Math.max(...items.map((i) => i.attempts + 1), 1);
+          schedulePushNotifyRetry(Math.min(5 * 60 * 1000, 15000 * attempts));
+        };
+
+        /* La pagina deve essere sul server (pubblicazione offline
+           non ancora sincronizzata: aspetta, non inviare prima). */
+        let confirmed = [];
+        const missing = [];
+        try {
+          if (typeof getDocFromServer !== "function") throw new Error("no-server-read");
+          for (const item of batch) {
+            const snap = await getDocFromServer(
+              doc(db, "taccuino_entries", item.entryId));
+            if (snap.exists() && snap.data().author === item.author) {
+              confirmed.push(item);
+            } else if (snap.exists()) {
+              /* Autore diverso sul server: voce non valida, scarta. */
+            } else {
+              missing.push(item);
+            }
+          }
+        } catch (_) {
+          failBatch(batch); /* offline/errore lettura: retry */
+          return;
+        }
+        if (missing.length) {
+          const young = missing.filter(
+            (i) => Date.now() - i.queuedAt < 2 * 60 * 1000);
+          if (young.length) {
+            /* Scrittura forse ancora in sincronizzazione: riprova
+               tra poco senza contare come fallimento invio. */
+            schedulePushNotifyRetry(8000);
+            return;
+          }
+          /* Mai arrivata sul server o eliminata prima dell'invio. */
+          removeBatch(missing);
+          if (!confirmed.length) return;
+        }
+        if (!confirmed.length) { removeBatch(batch); return; }
+
+        /* Subscription partner rilette dal server prima dell'invio;
+           mappa vuota autorevole = notifiche spente: chiudi la voce
+           senza resuscitare copie locali. Lettura fallita: locale. */
         const partnerKey = currentUser === "chiara" ? "samuele" : "chiara";
-        const subscriptions = Object.values(getPushSubscriptions(partnerKey));
-        if (!subscriptions.length) return;
-        const count = nextPushGroupCount(currentUser);
-        await postPushNotify({
-          kind: "page",
-          author: currentUser,
-          count,
-          entryId,
-          subscriptions
+        const latest = await readLatestPushSubscriptions(partnerKey);
+        const gone = readPushGoneEndpoints();
+        let ownEndpoint = "";
+        try {
+          const registration = await getPushRegistration(false);
+          const own = registration
+            ? await registration.pushManager.getSubscription() : null;
+          ownEndpoint = own?.endpoint || "";
+        } catch (_) {}
+        const subscriptions = Object.values(latest.map).filter((item) =>
+          !gone[item.endpoint]
+          /* Stesso dispositivo due account: non auto-notificarsi
+             sull'endpoint che l'autore sta usando ora. */
+          && item.endpoint !== ownEndpoint);
+        if (!subscriptions.length) {
+          if (latest.authoritative) {
+            removeBatch(confirmed);
+          } else {
+            failBatch(confirmed);
+          }
+          return;
+        }
+
+        const group = readPushGroup(currentUser);
+        const count = Math.min(50, (group ? group.count : 0) + confirmed.length);
+        const latestEntry = confirmed[confirmed.length - 1];
+        let data;
+        try {
+          data = await postPushNotify({
+            kind: "page",
+            author: currentUser,
+            count,
+            entryId: latestEntry.entryId,
+            subscriptions
+          });
+        } catch (err) {
+          console.warn("Notifica nuova pagina non inviata, resta in coda:", err);
+          failBatch(confirmed);
+          return;
+        }
+        const results = Array.isArray(data?.results) ? data.results : [];
+        const goneEndpoints = results.filter((r) => r.gone).map((r) => r.endpoint);
+        /* Pulizia scadute lato mittente: endpoint ricordati e mai
+           piu' usati da qui. NESSUNA scrittura nel documento del
+           partner (regole non verificate): sara' il destinatario,
+           aprendo l'app, a ripulire/riregistrare la propria mappa. */
+        rememberPushGoneEndpoints(goneEndpoints);
+        const sent = Number(data?.sent || 0);
+        const allGone = results.length > 0
+          && results.every((r) => r.gone);
+        if (sent > 0 || allGone) {
+          removeBatch(confirmed);
+          if (sent > 0) {
+            writePushGroup(currentUser,
+              group ? group.firstAt : confirmed[0].queuedAt, count);
+          }
+          if (readPushNotifyQueue().some((i) => i.author === currentUser)) {
+            schedulePushNotifyRetry(2000);
+          }
+        } else {
+          failBatch(confirmed);
+        }
+      })();
+      try { return await pushNotifyFlushPromise; }
+      finally { pushNotifyFlushPromise = null; }
+    }
+
+    /* Chiamata SOLO dopo conferma server di una pagina condivisa:
+       la voce e' gia' in coda da prima del salvataggio, qui si
+       prova subito l'invio. Un fallimento lascia la voce in coda. */
+    async function notifyPartnerOfNewPage(entryId, author = currentUser) {
+      enqueuePushNotification(author, entryId);
+      await flushPushNotifyQueue();
+    }
+
+    /* v129 Destinatario: subscription rinnovata dal browser
+       (pushsubscriptionchange nel SW, salvata in cache dedicata).
+       Solo l'account proprietario della vecchia subscription la
+       adotta nella propria mappa; per l'altro account resta in
+       attesa del suo login. Nessuna scrittura sul partner. */
+    async function adoptPendingPushSubscription() {
+      if (!currentUser || !window.caches) return;
+      try {
+        const cache = await caches.open("taccuino-push-pending-v1");
+        const key = new URL("./__push_pending_subscription", location.href).href;
+        const res = await cache.match(key);
+        if (!res) return;
+        const pending = await res.json().catch(() => null);
+        if (!pending || !pending.subscription) { await cache.delete(key); return; }
+        const ownMap = getPushSubscriptions(currentUser);
+        const ownsOld = Object.values(ownMap)
+          .some((item) => item.endpoint === pending.oldEndpoint)
+          || Boolean(ownMap[getPushDeviceId()]);
+        if (!ownsOld) return; /* dell'altro account: lascia in attesa */
+        const stored = storedPushSubscription(pending.subscription);
+        if (!normalizePushSubscriptions({ [getPushDeviceId()]: stored })) {
+          await cache.delete(key);
+          return;
+        }
+        const map = { ...(await latestPushSubscriptions(currentUser)),
+          [getPushDeviceId()]: stored };
+        Object.keys(map).forEach((deviceId) => {
+          if (map[deviceId].endpoint === pending.oldEndpoint
+              && deviceId !== getPushDeviceId()) delete map[deviceId];
         });
-      } catch (err) {
-        console.warn("Notifica nuova pagina non inviata:", err);
-      }
+        const ok = await savePushSubscriptions(map);
+        if (ok) await cache.delete(key);
+      } catch (_) {}
     }
 
     function pushPreferencesRowHtml() {
@@ -9854,7 +10178,8 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       composerOpen = false;
       document.getElementById("composerOverlay")?.classList.add("hidden");
       try { window.__closeProfileMenu?.(); } catch (_) {}
-      try { entriesVisibleLimit = Math.max(entriesVisibleLimit, 200); } catch (_) {}
+      /* v129: renderEntriesSection espande il blocco fino a includere
+         la pagina evidenziata, anche se fuori dalle prime 3. */
       try {
         if (typeof setView === "function" && document.body.dataset.view !== "home") {
           setView("home");
@@ -9903,6 +10228,17 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
 
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.addEventListener("message", (event) => {
+        if (event.data?.type === "taccuino-focus-action") {
+          const action = String(event.data.action || "");
+          if (["play", "pause", "nexttrack"].includes(action)) {
+            runFocusMediaAction(action);
+          }
+          return;
+        }
+        if (event.data?.type === "taccuino-push-subscription-changed") {
+          refreshPushUiState();
+          return;
+        }
         if (event.data?.type !== "taccuino-open-entry") return;
         const entryId = String(event.data.entryId || "");
         if (!/^[A-Za-z0-9_-]{1,128}$/.test(entryId)) return;
@@ -10107,6 +10443,21 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       const value = ["small", "normal", "large"].includes(size) ? size : "normal";
       document.body.dataset.textSize = value;
       return value;
+    }
+    /* v128: grandezza testo per dispositivo e per account su quel
+       dispositivo; mai sincronizzata (telefono e PC possono avere
+       grandezze diverse, Chia e Samu sullo stesso browser pure). */
+    function readLocalTextSize(personKey) {
+      try {
+        const own = localStorage.getItem("taccuino_text_size_" + personKey);
+        if (["small", "normal", "large"].includes(own)) return own;
+        const cached = JSON.parse(
+          localStorage.getItem(getPreferencesLocalStorageKey(personKey)) || "null");
+        if (cached && ["small", "normal", "large"].includes(cached.textSize)) {
+          return cached.textSize;
+        }
+      } catch (_) {}
+      return "normal";
     }
     try {
       applyTextSizePreference(localStorage.getItem("taccuino_text_size_guest") || "normal");
@@ -10796,12 +11147,14 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       profilePhotos[currentUser] = sanitizeProfilePhoto(data.profilePhoto);
       updateProfilePhotoUi();
       userPreferences[currentUser] = normalizePreferencesObj(data);
-      applyTextSizePreference(userPreferences[currentUser].textSize);
+      /* v128: grandezza testo per dispositivo (decisione 41): il
+         valore cloud non sovrascrive quello scelto su questo
+         telefono/PC; vale la copia locale di questo account. */
+      const localTextSize = readLocalTextSize(currentUser);
+      userPreferences[currentUser] = normalizePreferencesObj({
+        ...userPreferences[currentUser], textSize: localTextSize });
+      applyTextSizePreference(localTextSize);
       cacheOwnPreferencesLocally();
-      try {
-        localStorage.setItem("taccuino_text_size_guest",
-          userPreferences[currentUser].textSize);
-      } catch (_) {}
       const syncedTheme = userPreferences[currentUser].themeMode;
       if (syncedTheme) {
         if (typeof window.__applySyncedThemeMode === "function") {
@@ -13603,12 +13956,15 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       if (removePhotoBtn) removePhotoBtn.onclick = () => saveProfilePhoto("");
 
       preferencesPanelBody.querySelectorAll("[data-text-size-btn]").forEach((btn) => {
-        btn.onclick = async () => {
+        btn.onclick = () => {
           if (!currentUser) return;
+          /* v128: solo questo dispositivo, niente cloud. */
           const textSize = applyTextSizePreference(btn.dataset.textSizeBtn);
-          try { localStorage.setItem("taccuino_text_size_guest", textSize); } catch (_) {}
+          try {
+            localStorage.setItem("taccuino_text_size_" + currentUser, textSize);
+          } catch (_) {}
           userPreferences[currentUser] = normalizePreferencesObj({
-            ...getPersonPreferences(currentUser), textSize, updatedAt: Date.now()
+            ...getPersonPreferences(currentUser), textSize
           });
           try {
             localStorage.setItem(
@@ -13617,20 +13973,6 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
             );
           } catch (_) {}
           renderPreferencesPanel();
-          const { pushSubscriptions: _pushSubsText, ...prefsToSaveText } =
-            userPreferences[currentUser];
-          await safeCloudSave({
-            saveFn: () => setDoc(doc(db, "taccuino_preferences", currentUser), {
-              ...prefsToSaveText,
-              ownerUid: currentAuthUid || null,
-              profile: currentUser,
-              updatedAt: Date.now()
-            }, { merge: true }),
-            backupTag: `prefs_${currentUser}`,
-            backupPayload: prefsToSaveText,
-            successMessage: "Preferenze salvate ✓",
-            errorMessage: "Salvataggio preferenze non riuscito"
-          });
         };
       });
 
@@ -13657,8 +13999,8 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
           refreshStudyWidgetOnly();
           refreshWorkoutsWidgetOnly();
 
-          const { pushSubscriptions: _pushSubsPref, ...prefsToSavePref } =
-            userPreferences[currentUser];
+          const { pushSubscriptions: _pushSubsPref, textSize: _textSizePref,
+            ...prefsToSavePref } = userPreferences[currentUser];
           await safeCloudSave({
             saveFn: () => setDoc(doc(db, "taccuino_preferences", currentUser), {
               ...prefsToSavePref,
@@ -13864,13 +14206,31 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
             muscleAssignments: normalizeMuscleAssignments(noteData.muscleAssignments),
             bodyMeasures: normalizeBodyMeasures(noteData.bodyMeasures),
             examHistory: normalizeExamHistory(noteData.examHistory),
-            flashcardDecks: normalizeFlashcardDecks(noteData.flashcardDecks)
+            flashcardDecks: normalizeFlashcardDecks(noteData.flashcardDecks),
+            /* v128: pianoStudio fa parte dello stesso documento:
+               senza, il listener lo azzerava in memoria a ogni
+               snapshot e un brano inserito su un altro dispositivo
+               non arrivava mai a Piano gia' aperto (e una
+               cancellazione altrove poteva risorgere da qui). */
+            pianoStudio: (noteData.pianoStudio
+              && typeof noteData.pianoStudio === "object")
+              ? noteData.pianoStudio : null
           };
+          const prevPianoSig = JSON.stringify(personalData.pianoStudio || null);
           if (JSON.stringify(incomingPersonalData) !== JSON.stringify(personalData)) {
             applyOwnPersonalData(incomingPersonalData);
             refreshStudyWidgetOnly();
             refreshWorkoutsWidgetOnly();
             if (gymSheetOpen) renderGymSheet();
+            /* Brani/impostazioni Piano arrivati da un altro
+               dispositivo dello stesso account: inoltrali subito
+               all'iframe se Piano e' gia' caricato per questo
+               utente. L'eco del proprio salvataggio non cambia
+               la firma, quindi niente giro infinito. */
+            if (JSON.stringify(personalData.pianoStudio || null) !== prevPianoSig
+                && typeof sendPianoLibraryToFrame === "function") {
+              try { sendPianoLibraryToFrame(); } catch (_) {}
+            }
           }
         }
         if (stickyNoteTextarea && document.activeElement !== stickyNoteTextarea) {
@@ -14771,7 +15131,14 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         bodyMeasures: normalizeBodyMeasures(raw.bodyMeasures),
         examHistory: normalizeExamHistory(raw.examHistory),
         flashcardDecks: normalizeFlashcardDecks(raw.flashcardDecks),
-        pianoStudio: (raw.pianoStudio && typeof raw.pianoStudio === "object") ? raw.pianoStudio : null
+        /* v128: raw senza campo pianoStudio (cache locale senza
+           Piano, migrazione) non deve azzerare i brani gia' noti;
+           un pianoStudio esplicito (anche vuoto con tombstone)
+           invece vince sempre. Al cambio utente personalData
+           viene azzerato prima, niente passaggio tra account. */
+        pianoStudio: Object.prototype.hasOwnProperty.call(raw, "pianoStudio")
+          ? ((raw.pianoStudio && typeof raw.pianoStudio === "object") ? raw.pianoStudio : null)
+          : (personalData.pianoStudio || null)
       };
       personalDataLoaded = true;
       writeLocalPersonalDataCache(personalData);
@@ -16334,7 +16701,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       focusMediaSourceMode = wanted;
       focusMediaAudio.loop = wanted !== "hls";
       focusMediaAudio.src = wanted === "hls"
-        ? new URL(`focus-live.m3u8?v=127&s=${Date.now()}`, location.href).href
+        ? new URL(`focus-live.m3u8?v=129&s=${Date.now()}`, location.href).href
         : wanted === "rain"
           ? new URL("pioggia-focus.mp4", location.href).href
           : focusMediaSilentBlobUrl();
@@ -16420,6 +16787,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         focusMediaSilentUrl = "";
       }
       notifyFocusLiveSilent(false);
+      closeFocusNotification();
       clearSystemMediaSession();
       requestPianoMediaRelease();
     }
@@ -16529,6 +16897,26 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       ["previoustrack", "seekbackward", "seekforward", "seekto"]
         .forEach((action) => setFocusMediaAction(action, null));
     }
+    /* v129: il lettore HLS sta circa 4 s dietro il bordo live (cosi'
+       iOS lascia la freccia avanti/Termina toccabile anche mentre
+       scorre). Al toggle pioggia/silenzio salta a circa 2 s dal
+       bordo: i segmenti gia' bufferizzati col vecchio contenuto
+       vengono scartati e il cambio si sente quasi subito, restando
+       comunque dietro il bordo. */
+    function seekFocusHlsNearLiveEdge() {
+      if (focusMediaSourceMode !== "hls" || !focusMediaAudio) return;
+      try {
+        const seekable = focusMediaAudio.seekable;
+        if (!seekable || !seekable.length) return;
+        const start = seekable.start(seekable.length - 1);
+        const end = seekable.end(seekable.length - 1);
+        if (!isFinite(end)) return;
+        const target = Math.max(start, end - 2);
+        if (target > focusMediaAudio.currentTime + 0.5) {
+          focusMediaAudio.currentTime = target;
+        }
+      } catch (_) {}
+    }
     function fallbackFromFocusLive() {
       if (focusMediaSourceMode !== "hls") return;
       focusMediaLiveFailed = true;
@@ -16603,6 +16991,56 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         focusMediaPlayPending = false;
       }
     }
+    /* v129 scelta B: su Android/PC, dove il web lo consente, una
+       notifica Focus con pulsanti Pausa/Riprendi e Termina veri
+       (azioni notifica service worker), oltre ai controlli media
+       di sistema. Solo non-Apple (iOS non ha azioni notifica web),
+       solo se il permesso notifiche e' gia' concesso (mai chiedere
+       il permesso per il Focus), silenziosa, stesso tag, aggiornata
+       a cambio stato/minuto senza nuovo suono. Al Termina si chiude. */
+    let focusNotificationKey = "";
+    function focusNotificationSupported() {
+      return !focusMediaIsApple()
+        && "Notification" in window
+        && Notification.permission === "granted"
+        && Boolean(navigator.serviceWorker
+          && navigator.serviceWorker.ready);
+    }
+    function closeFocusNotification() {
+      focusNotificationKey = "";
+      if (!navigator.serviceWorker || !navigator.serviceWorker.ready) return;
+      navigator.serviceWorker.ready.then((registration) => {
+        if (!registration.getNotifications) return;
+        return registration.getNotifications({ tag: "taccuino-focus" });
+      }).then((list) => {
+        (list || []).forEach((n) => { try { n.close(); } catch (_) {} });
+      }).catch(() => {});
+    }
+    function syncFocusNotification(isPaused, elapsedLabel, elapsedMinute) {
+      if (!focusNotificationSupported()) return;
+      const key = `${currentUser}|${isPaused ? "paused" : "playing"}|${elapsedMinute}`;
+      if (key === focusNotificationKey) return;
+      focusNotificationKey = key;
+      navigator.serviceWorker.ready.then((registration) => {
+        if (!registration.showNotification) return;
+        const actions = isPaused
+          ? [{ action: "focus-resume", title: "Riprendi" },
+             { action: "focus-stop", title: "Termina" }]
+          : [{ action: "focus-pause", title: "Pausa" },
+             { action: "focus-stop", title: "Termina" }];
+        return registration.showNotification(`${elapsedLabel} · Focus`, {
+          body: `${getDisplayName(currentUser)} · Vent'anni${isPaused ? " · in pausa" : ""}`,
+          icon: new URL("focus-cronometro.png?v=129", location.href).href,
+          badge: new URL("icon-192.PNG?v=2", location.href).href,
+          tag: "taccuino-focus",
+          renotify: false,
+          silent: true,
+          requireInteraction: false,
+          actions,
+          data: { focusNotification: true }
+        });
+      }).catch(() => { focusNotificationKey = ""; });
+    }
     function syncFocusMediaSession(forcePlay = false) {
       if (!currentUser) {
         clearFocusMediaSession(true);
@@ -16620,6 +17058,10 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       }
       cancelFocusMediaClearTimers();
       ensureFocusMediaAudioElement();
+      syncFocusNotification(
+        Boolean(ownData.focusIsPaused && !ownData.focusStartedAt),
+        formatDurationMs(getFocusSessionElapsedMs(ownData)),
+        Math.floor(Math.max(0, getFocusSessionElapsedMs(ownData)) / 60000));
       if (!focusMediaAudio) return;
       const isPaused = Boolean(ownData.focusIsPaused && !ownData.focusStartedAt);
       focusMediaOwner = true;
@@ -16644,8 +17086,12 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         const elapsedMs = getFocusSessionElapsedMs(ownData);
         const elapsedLabel = formatDurationMs(elapsedMs);
         const elapsedMinute = Math.floor(Math.max(0, elapsedMs) / 60000);
-        const metadataTitle =
-          `Focus · ${getDisplayName(currentUser)} · ${elapsedLabel}`;
+        /* v129 identita' cronometro (scelta A): tempo trascorso
+           protagonista nel titolo, niente "Sessione di studio" ne'
+           mood da lettore musicale; artwork cronometro verde
+           Vent'anni stabile (stessa URL, precaricata una volta,
+           nessuna intermittenza). */
+        const metadataTitle = `${elapsedLabel} · Focus`;
         const metadataKey =
           `${currentUser}|${getDisplayName(currentUser)}|${focusMediaSourceMode}`;
         const existingMetadata = navigator.mediaSession.metadata;
@@ -16653,29 +17099,28 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
           || !existingMetadata
           || elapsedMinute !== focusMediaMetadataMinute;
         if (replaceMetadata) {
+          const artworkCronometro =
+            new URL("focus-cronometro.png?v=129", location.href).href;
           const artwork180 =
             new URL("icon-180.PNG?v=125", location.href).href;
           if (!focusMediaArtworkPreload) {
             try {
               focusMediaArtworkPreload = new Image();
-              focusMediaArtworkPreload.src = artwork180;
+              focusMediaArtworkPreload.src = artworkCronometro;
             } catch (_) {}
           }
           try {
             navigator.mediaSession.metadata = new MediaMetadata({
               title: metadataTitle,
-              artist: "Sessione di studio",
-              album: "Vent'anni",
-              /* Artwork piccolo per primo (180x180, servito dal SW
-                 dal file .b64 pubblicato) e poi icon-192 esistente
-                 con misura reale 1254x1254. Mai file inesistenti:
-                 icon-512 live era 404 e iPhone mostrava il vuoto.
-                 URL invariati tra una sostituzione e l'altra, cosi'
-                 restano in cache e non lampeggiano. */
+              artist: `${getDisplayName(currentUser)} · Vent'anni`,
+              /* Artwork cronometro 512x512 per prima (file nuovo
+                 v129, precachato dal SW: offline inclusa), poi
+                 icon-180 servita dal SW dal .b64 pubblicato come
+                 ripiego. URL invariati tra una sostituzione e
+                 l'altra, cosi' restano in cache e non lampeggiano. */
               artwork: [
-                { src: artwork180, sizes: "180x180", type: "image/png" },
-                { src: new URL("icon-192.PNG?v=2", location.href).href,
-                  sizes: "1254x1254", type: "image/png" }
+                { src: artworkCronometro, sizes: "512x512", type: "image/png" },
+                { src: artwork180, sizes: "180x180", type: "image/png" }
               ]
             });
             focusMediaMetadataKey = metadataKey;
@@ -16685,6 +17130,13 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         } else if (existingMetadata.title !== metadataTitle) {
           try { existingMetadata.title = metadataTitle; } catch (_) {}
         }
+        /* v129: handler (soprattutto nexttrack = Termina) reinstallati
+           a ogni sincronizzazione, non solo a metadata sostituita o
+           evento playing: iOS puo' scartare quelli registrati prima
+           che la traccia diventi Now Playing e la freccia avanti deve
+           essere toccabile subito mentre il Focus scorre, senza
+           dover prima mettere in pausa. */
+        installFocusMediaHandlers();
         const positionKey =
           `${metadataKey}|${isPaused ? "paused" : "playing"}|${elapsedMinute}`;
         if ((replaceMetadata || positionKey !== focusMediaPositionKey)
@@ -16694,14 +17146,25 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
              lo rifiuta, posizione azzerata: mai una durata finita
              inventata che ridisegni linea/rimanente. In pausa rate 0:
              il tempo sistema resta fermo sull'elapsed salvato. */
-          try {
-            navigator.mediaSession.setPositionState({
-              duration: Infinity,
-              position: Math.max(0, elapsedMs / 1000),
-              playbackRate: isPaused ? 0 : 1
-            });
-          } catch (_) {
+          if (focusMediaSourceMode === "hls") {
+            /* v129: su Apple/HLS live niente setPositionState con
+               durata Infinity: la traccia e' gia' live di suo e
+               dichiarare posizione/durata infinita puo' far trattare
+               a iOS la scheda come "al bordo live", con freccia
+               avanti grigia finche' non si mette in pausa. Posizione
+               azzerata: resta --:-- senza linea ne' rimanente, e il
+               tempo vero e' nel titolo aggiornato ogni secondo. */
             try { navigator.mediaSession.setPositionState(); } catch (_) {}
+          } else {
+            try {
+              navigator.mediaSession.setPositionState({
+                duration: Infinity,
+                position: Math.max(0, elapsedMs / 1000),
+                playbackRate: isPaused ? 0 : 1
+              });
+            } catch (_) {
+              try { navigator.mediaSession.setPositionState(); } catch (_) {}
+            }
           }
         }
       }
@@ -17007,6 +17470,9 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         }, (err) => handleListenerError("Pagine", err,
           "Pagine non disponibili: verifica i permessi Firestore."));
 
+      if (typeof resetPianoFrameIfUserChanged === "function") {
+        try { resetPianoFrameIfUserChanged(); } catch (_) {}
+      }
       syncPreferencesListeners();
       syncPrivateDraftsListener();
       syncStickyNoteForCurrentUser();
@@ -17321,6 +17787,8 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       try { schedulePianoPreload(); } catch (_) {}
       /* Ultimi dati subito, badge veritiero da subito, poi listener. */
       loadOfflineSnapshotForCurrentUser();
+      /* Grandezza testo di questo dispositivo/account, subito. */
+      try { applyTextSizePreference(readLocalTextSize(currentUser)); } catch (_) {}
       updateSyncBadge();
       requestPersistentStorage();
       refreshOfflineAvailability();
@@ -17335,6 +17803,9 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       runPendingShortcutAction();
       runPendingPushEntry();
       refreshPushUiState();
+      /* v129: notifiche rimaste in coda (offline/chiusura/Worker
+         irraggiungibile) ripartono al login di questo account. */
+      flushPushNotifyQueue();
     }
 
     function openModal(htmlContent) {
@@ -23570,6 +24041,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         focusAudioEnabled = !focusAudioEnabled;
         updateFocusFullscreenUi();
         syncFocusMediaSession(true);
+        seekFocusHlsNearLiveEdge();
       });
     }
 
@@ -24023,6 +24495,11 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
 
             const newEntryRef = doc(entriesColRef);
             publishedEntryId = newEntryRef.id;
+            const publishAuthor = currentUser;
+            /* v129: notifica in coda persistente PRIMA del
+               salvataggio: offline/app chiusa prima della sync
+               non la perdono; parte solo a pagina sul server. */
+            enqueuePushNotification(publishAuthor, publishedEntryId);
             const savedOk = await safeCloudSave({
               saveFn: () => {
                 const writes = [setDoc(newEntryRef, {
@@ -24052,7 +24529,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
               offlineMessage: "Pagina salvata sul telefono · si sincronizza appena torna la connessione",
               /* Push SOLO dopo conferma server: offline o in coda
                  non parte; alla sincronizzazione parte una volta. */
-              onConfirmed: () => notifyPartnerOfNewPage(publishedEntryId)
+              onConfirmed: () => notifyPartnerOfNewPage(publishedEntryId, publishAuthor)
             });
 
             if (savedOk) {
@@ -24254,23 +24731,80 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       return `${values.year}-${values.month}-${values.day}`;
     }
 
-    let entriesVisibleLimit = 20, entriesFilteredTotal = 0;
+    function entriesCurrentFilterSignature() {
+      return [currentUser || "", authorFilter, entryDateFilter,
+        entrySortOrder, searchQuery.trim().toLowerCase()].join("|");
+    }
     function renderEntriesSection() {
+      /* Cambio ricerca/filtri/Private/Bozze/ordinamento/utente:
+         si riparte sempre dalle prime 3 (la ricerca considera
+         comunque tutte le pagine). */
+      const sig = entriesCurrentFilterSignature();
+      if (sig !== entriesFilterSignature) {
+        entriesFilterSignature = sig;
+        entriesVisibleLimit = ENTRIES_INITIAL_LIMIT;
+      }
       renderEntriesSectionCore();
       const list = document.getElementById("entriesList");
       if (!list) return;
       const old = document.getElementById("entriesMore");
       if (old) old.remove();
-      if (entriesFilteredTotal > entriesVisibleLimit) {
-        const wrap = document.createElement("div");
-        wrap.id = "entriesMore"; wrap.style.cssText = "text-align:center;margin-top:10px;";
-        const b = document.createElement("button");
-        b.type = "button"; b.className = "btn btn-secondary btn-sm";
-        b.textContent = "Mostra altre pagine (" + (entriesFilteredTotal - entriesVisibleLimit) + ")";
-        b.onclick = () => { entriesVisibleLimit += 20; renderEntriesSection(); };
-        wrap.appendChild(b);
-        list.insertAdjacentElement("afterend", wrap);
+      const total = entriesFilteredTotal;
+      const visible = Math.min(entriesVisibleLimit, total);
+      const remaining = total - visible;
+      if (remaining <= 0 && visible <= ENTRIES_INITIAL_LIMIT) return;
+      const noun = authorFilter === "drafts" ? "bozze" : "pagine";
+      const wrap = document.createElement("div");
+      wrap.id = "entriesMore";
+      wrap.className = "entries-more-wrap";
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "entries-more-btn";
+      if (remaining > 0) {
+        const next = Math.min(ENTRIES_PAGE_STEP, remaining);
+        b.id = "entriesShowMoreBtn";
+        b.setAttribute("aria-label",
+          `Mostra ${noun} precedenti, altre ${next}. Ne restano ${remaining} in tutto.`);
+        b.innerHTML = `<span class="entries-more-label">Mostra ${noun} precedenti · altre ${next} <span aria-hidden="true">⌄</span></span>`
+          + `<span class="entries-more-sub">ne ${remaining === 1 ? "resta 1" : `restano ${remaining}`} in tutto</span>`;
+        b.onclick = () => {
+          const y = window.scrollY;
+          entriesVisibleLimit += ENTRIES_PAGE_STEP;
+          renderEntriesSection();
+          /* Niente salto: la schermata resta dov'era, le nuove
+             pagine compaiono sotto. */
+          window.scrollTo(0, y);
+          const again = document.getElementById("entriesShowMoreBtn")
+            || document.getElementById("entriesShowLessBtn");
+          if (again) { try { again.focus({ preventScroll: true }); } catch (_) { again.focus(); } }
+        };
+      } else {
+        b.id = "entriesShowLessBtn";
+        b.setAttribute("aria-label",
+          `Mostra meno: torna alle prime ${ENTRIES_INITIAL_LIMIT} ${noun}.`);
+        b.innerHTML = `<span class="entries-more-label">Mostra meno <span aria-hidden="true">⌃</span></span>`;
+        b.onclick = () => {
+          /* Chiudi anche l'evidenziazione notifica: altrimenti il
+             re-render riespande subito il blocco fino a quella pagina. */
+          highlightedEntryId = "";
+          if (highlightedEntryTimer) { clearTimeout(highlightedEntryTimer); highlightedEntryTimer = null; }
+          entriesVisibleLimit = ENTRIES_INITIAL_LIMIT;
+          renderEntriesSection();
+          const again = document.getElementById("entriesShowMoreBtn");
+          if (again) { try { again.focus({ preventScroll: true }); } catch (_) { again.focus(); } }
+          /* Torna alla sezione Pagine, senza salto brusco. */
+          const section = document.querySelector('[data-widget="entries"]');
+          if (section) {
+            const reduceMotion = window.matchMedia
+              && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+            section.scrollIntoView({
+              behavior: reduceMotion ? "auto" : "smooth", block: "start"
+            });
+          }
+        };
       }
+      wrap.appendChild(b);
+      list.insertAdjacentElement("afterend", wrap);
     }
     function renderEntriesSectionCore() {
       entriesFilteredTotal = 0;
@@ -24286,13 +24820,16 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
           return String(draft.title || "").toLowerCase().includes(qNorm)
             || String(draft.body || "").toLowerCase().includes(qNorm)
             || (Array.isArray(draft.goals) && draft.goals.some((goal) => String(goal.text || "").toLowerCase().includes(qNorm)));
-        });
+        }).sort((a, b) => entrySortOrder === "oldest"
+          ? Number(a.updatedAt || 0) - Number(b.updatedAt || 0)
+          : Number(b.updatedAt || 0) - Number(a.updatedAt || 0));
+        entriesFilteredTotal = drafts.length;
         if (countLabel) countLabel.textContent = drafts.length === 1 ? "1 bozza" : `${drafts.length} bozze`;
         if (!drafts.length) {
           list.innerHTML = `<div class="empty-state">${qNorm ? `Nessuna bozza trovata per "${escapeHtml(searchQuery.trim())}".` : "Non ci sono bozze salvate."}</div>`;
           return;
         }
-        list.innerHTML = drafts.map((draft) => `<article class="entry-card draft-filter-card">
+        list.innerHTML = drafts.slice(0, entriesVisibleLimit).map((draft) => `<article class="entry-card draft-filter-card">
           <div class="entry-top"><span class="entry-author">Bozza privata</span><span class="entry-meta">${escapeHtml(formatDraftTimestamp(draft.updatedAt))}</span></div>
           ${draft.title ? `<div class="entry-title">${escapeHtml(draft.title)}</div>` : ""}
           ${draft.body ? `<div class="entry-body compact">${escapeHtml(draft.body)}</div>` : ""}
@@ -24336,6 +24873,12 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       }
 
       entriesFilteredTotal = filtered.length;
+      /* Pagina da notifica fuori dal blocco visibile: espandi fino
+         a includerla, cosi' evidenziazione e scroll la trovano. */
+      if (highlightedEntryId) {
+        const hi = filtered.findIndex((item) => item.id === highlightedEntryId);
+        if (hi >= entriesVisibleLimit) entriesVisibleLimit = hi + 1;
+      }
       if (filtered.length === 0) {
         list.innerHTML = qNorm
           ? `<div class="empty-state">Nessuna pagina trovata per "${escapeHtml(searchQuery.trim())}".</div>`
@@ -24720,6 +25263,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
     window.addEventListener("online", () => {
       needsServerConfirmation = true;
       updateSyncBadge();
+      flushPushNotifyQueue();
       flushPendingGymSheetSync();
       /* v85: le scritture Firestore in coda partono da sole; qui si
          ritentano solo le due sincronizzazioni derivate. */
@@ -24984,6 +25528,11 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
     }
     async function flushPianoCloudSave(job) {
       if (!job || !currentUser) return;
+      /* v128: il badge globale non dice "Sincronizzato" mentre un
+         brano e' ancora in coda (lo stato dettagliato resta in
+         Piano, niente toast globale). */
+      window.__pianoSyncPending = true;
+      try { updateSyncBadge(); } catch (_) {}
       if (pianoCloudInFlight) { pianoCloudQueuedJob = job; return; }
       pianoCloudInFlight = true;
       ackPianoSaveState(navigator.onLine ? "queued" : "offline");
@@ -25005,6 +25554,10 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
           suppressErrorToast: true,
           onConfirmed: async () => {
             confirmed = true;
+            if (!pianoCloudQueuedJob) {
+              window.__pianoSyncPending = false;
+              try { updateSyncBadge(); } catch (_) {}
+            }
             pianoRetryDelayMs = 15000;
             if (pianoRetryTimer) { clearTimeout(pianoRetryTimer); pianoRetryTimer = null; }
             try { clearSyncError("Salvataggio dati personali non riuscito"); } catch (_) {}
@@ -25199,7 +25752,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       const differsFromSaved = !saved
         ? Boolean(merged.library.length
           || Object.keys(merged.deletedIds).length || hasSettings)
-        : JSON.stringify(saved.library || null) !== JSON.stringify(merged)
+        : JSON.stringify(expandPianoLibrary(saved.library)) !== JSON.stringify(merged)
           || JSON.stringify(normPianoDeleted(saved.deletedIds))
             !== JSON.stringify(merged.deletedIds)
           || JSON.stringify(saved.settings || {}) !== JSON.stringify(settings || {});
@@ -25252,11 +25805,30 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         }
       } catch (_) {}
     }
-    /* Precarica Piano in idle dopo l'accesso: apertura senza lag */
-    let pianoPreloadScheduled = false;
+    /* v128: cambio utente sullo stesso dispositivo senza ricaricare
+       la pagina: l'iframe Piano dell'utente precedente va chiuso
+       subito, altrimenti il nuovo utente puo' vedere i suoi brani
+       (specie se l'uscita e' avvenuta dalla vista Piano). */
+    function resetPianoFrameIfUserChanged() {
+      const frame = document.getElementById("pianoFrame");
+      if (!frame || !pianoFrameUser || pianoFrameUser === currentUser) return;
+      pianoFrameUser = "";
+      pianoPreloadForUser = "";
+      window.__pianoSyncPending = false;
+      try { frame.removeAttribute("src"); } catch (_) {}
+      const section = document.getElementById("pianoSection");
+      if (section) section.hidden = true;
+      if (typeof currentView !== "undefined" && currentView === "piano"
+          && currentUser) {
+        initPianoSection();
+      }
+    }
+    /* Precarica Piano in idle dopo l'accesso: apertura senza lag.
+       v128: una volta per utente, non una volta per pagina. */
+    let pianoPreloadForUser = "";
     function schedulePianoPreload() {
-      if (pianoPreloadScheduled || !currentUser) return;
-      pianoPreloadScheduled = true;
+      if (!currentUser || pianoPreloadForUser === currentUser) return;
+      pianoPreloadForUser = currentUser;
       const go = () => { try { initPianoSection(true); } catch (_) {} };
       if ("requestIdleCallback" in window) requestIdleCallback(go, { timeout: 4000 });
       else setTimeout(go, 2500);

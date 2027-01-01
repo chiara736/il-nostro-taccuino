@@ -1,7 +1,7 @@
 /* Taccuino - cache offline della pagina, dei moduli Firebase e delle
    risorse essenziali. v37 offline + v36 push: shell servita subito
    dalla cache e aggiornata in background. */
-const CACHE_NAME = "taccuino-offline-shell-v127";
+const CACHE_NAME = "taccuino-offline-shell-v129";
 const APP_SHELL = new URL("./index.html", self.registration.scope).href;
 const PIANO_PAGE = new URL("./piano.html", self.registration.scope).href;
 const SCOPE_PATH = new URL(self.registration.scope).pathname;
@@ -41,6 +41,7 @@ const ESSENTIAL_ASSETS = [
   APP_SHELL,
   new URL("./icon-192.PNG?v=2", self.registration.scope).href,
   new URL("./icon-180.PNG.b64", self.registration.scope).href,
+  new URL("./focus-cronometro.png.b64", self.registration.scope).href,
   new URL("./body-female.b64", self.registration.scope).href,
   new URL("./body-male.b64", self.registration.scope).href,
   new URL("./muscles-figures.js", self.registration.scope).href,
@@ -509,13 +510,22 @@ async function focusLiveResponse() {
    ripiego silenzioso finito da 30 s ridisegnava linea/rimanente.
    Apple riceve quindi HLS live nativo generato dal service worker:
    playlist senza ENDLIST, finestra scorrevole di circa 6 s (sotto
-   la soglia DVR), segmenti AAC packed-audio da circa 2 s. I frame
-   sono gli stessi pioggia/silenzio vero; il toggle cambia i segmenti
-   successivi senza cambiare sorgente. Offline: pioggia precachata. */
-const FOCUS_HLS_FRAMES_PER_SEGMENT = 86;
+   la soglia DVR), segmenti AAC packed-audio. I frame sono gli
+   stessi pioggia/silenzio vero; il toggle cambia i segmenti
+   successivi senza cambiare sorgente. Offline: pioggia precachata.
+   v129: segmenti da circa 1 s e partenza circa 4 s dietro il bordo
+   live. Con segmenti da 2 s e partenza a -2 s il lettore iOS era
+   incollato al bordo live e disegnava la freccia avanti (nexttrack
+   = Termina) grigia/non toccabile mentre il Focus scorreva; dopo
+   la pausa, restando indietro rispetto al bordo, la stessa freccia
+   diventava toccabile (foto Chiara 2027-01-01). Stando stabilmente
+   dietro il bordo, avanti resta bianco e Termina funziona subito
+   senza pausa preliminare; il toggle pioggia/silenzio lato client
+   salta vicino al bordo per non aspettare i 4 s di margine. */
+const FOCUS_HLS_FRAMES_PER_SEGMENT = 43;
 const FOCUS_HLS_SEGMENT_SECONDS =
   FOCUS_HLS_FRAMES_PER_SEGMENT * 1024 / 44100;
-const FOCUS_HLS_WINDOW_SEGMENTS = 3;
+const FOCUS_HLS_WINDOW_SEGMENTS = 6;
 function focusHlsCurrentSequence(now = Date.now()) {
   return Math.floor(now / (FOCUS_HLS_SEGMENT_SECONDS * 1000));
 }
@@ -525,9 +535,9 @@ function focusHlsPlaylistResponse() {
   const lines = [
     "#EXTM3U",
     "#EXT-X-VERSION:3",
-    "#EXT-X-TARGETDURATION:2",
+    "#EXT-X-TARGETDURATION:1",
     `#EXT-X-MEDIA-SEQUENCE:${first}`,
-    "#EXT-X-START:TIME-OFFSET=-2.0,PRECISE=YES"
+    "#EXT-X-START:TIME-OFFSET=-4.0,PRECISE=YES"
   ];
   for (let seq = first; seq <= current; seq += 1) {
     lines.push(`#EXTINF:${FOCUS_HLS_SEGMENT_SECONDS.toFixed(3)},`);
@@ -570,9 +580,9 @@ async function focusHlsSegmentResponse(sequence) {
     }
   });
 }
-async function focusArtwork180Response() {
+async function focusArtwork180Response(b64Name) {
   const cache = await caches.open(CACHE_NAME);
-  const b64Url = new URL("./icon-180.PNG.b64", self.registration.scope).href;
+  const b64Url = new URL("./" + (b64Name || "icon-180.PNG.b64"), self.registration.scope).href;
   let encoded = await cache.match(b64Url);
   if (!encoded) {
     encoded = await fetch(b64Url, { cache: "reload" });
@@ -605,6 +615,12 @@ self.addEventListener("fetch", (event) => {
   if (url.origin === self.location.origin
       && url.pathname.endsWith("/icon-180.PNG")) {
     event.respondWith(focusArtwork180Response().catch(() =>
+      new Response("", { status: 503 })));
+    return;
+  }
+  if (url.origin === self.location.origin
+      && url.pathname.endsWith("/focus-cronometro.png")) {
+    event.respondWith(focusArtwork180Response("focus-cronometro.png.b64").catch(() =>
       new Response("", { status: 503 })));
     return;
   }
@@ -762,17 +778,88 @@ self.addEventListener("push", (event) => {
     entryId ? `./?pagina=${encodeURIComponent(entryId)}` : "./",
     self.registration.scope
   ).href;
+  /* v129 Raggruppamento: count>1 aggiorna la notifica esistente
+     (stesso tag) senza nuovo suono/vibrazione. Il count arriva dal
+     payload Worker; fallback dal testo per Worker non aggiornato. */
+  let count = Math.max(1, Math.floor(Number(data.count) || 1));
+  if (count === 1) {
+    const m = body.match(/ha pubblicato (\d+) pagine/);
+    if (m) count = Math.max(1, Number(m[1]) || 1);
+  }
   event.waitUntil(self.registration.showNotification(title, {
     body,
     icon: new URL("./icon-192.PNG?v=2", self.registration.scope).href,
     badge: new URL("./icon-192.PNG?v=2", self.registration.scope).href,
     tag: typeof data.tag === "string" && data.tag ? data.tag : "taccuino-nuova-pagina",
-    renotify: true,
-    data: { entryId, url: targetUrl }
+    renotify: count <= 1,
+    data: { entryId, url: targetUrl, count }
   }));
 });
 
+/* v129 Subscription scaduta/rinnovata dal browser: ri-sottoscrivi
+   con le stesse opzioni e lascia la nuova subscription in una
+   cache dedicata; la pagina, al prossimo ingresso dell'account
+   proprietario, la salva nella propria mappa Firestore. Il SW non
+   ha credenziali e non scrive dati di nessuno. */
+self.addEventListener("pushsubscriptionchange", (event) => {
+  event.waitUntil((async () => {
+    const oldSubscription = event.oldSubscription || null;
+    let newSubscription = event.newSubscription || null;
+    if (!newSubscription && oldSubscription?.options) {
+      try {
+        newSubscription = await self.registration.pushManager.subscribe(
+          oldSubscription.options);
+      } catch (_) { newSubscription = null; }
+    }
+    if (!newSubscription) return;
+    try {
+      const cache = await caches.open("taccuino-push-pending-v1");
+      const key = new URL("./__push_pending_subscription",
+        self.registration.scope).href;
+      await cache.put(key, new Response(JSON.stringify({
+        oldEndpoint: oldSubscription?.endpoint || "",
+        subscription: typeof newSubscription.toJSON === "function"
+          ? newSubscription.toJSON() : newSubscription,
+        at: Date.now()
+      }), { headers: { "Content-Type": "application/json" } }));
+    } catch (_) {}
+    const windows = await self.clients.matchAll({
+      type: "window", includeUncontrolled: true
+    });
+    windows.forEach((client) => client.postMessage(
+      { type: "taccuino-push-subscription-changed" }));
+  })());
+});
+
 self.addEventListener("notificationclick", (event) => {
+  /* v129 scelta B: pulsanti Pausa/Riprendi/Termina della notifica
+     Focus Android/PC. L'azione va alla finestra esistente senza
+     portarla in primo piano; il tocco sul corpo apre l'app. La
+     notifica resta finche' il Focus e' attivo (la chiude il client
+     a Termina), quindi sui pulsanti non si chiude qui. */
+  if (event.notification.data?.focusNotification) {
+    const actionMap = {
+      "focus-pause": "pause",
+      "focus-resume": "play",
+      "focus-stop": "nexttrack"
+    };
+    const action = actionMap[event.action] || "";
+    event.waitUntil((async () => {
+      const windows = await self.clients.matchAll({
+        type: "window", includeUncontrolled: true
+      });
+      const scope = self.registration.scope;
+      const existing = windows.find((client) => client.url.startsWith(scope));
+      if (existing && action) {
+        existing.postMessage({ type: "taccuino-focus-action", action });
+        return;
+      }
+      if (existing) { await existing.focus(); return; }
+      await self.clients.openWindow(
+        new URL("./", self.registration.scope).href);
+    })());
+    return;
+  }
   event.notification.close();
   const entryId = event.notification.data?.entryId || "";
   const targetUrl = event.notification.data?.url
