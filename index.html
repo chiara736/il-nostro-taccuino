@@ -8033,6 +8033,28 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       .study-focus-main-row .study-start-btn{padding:0 8px;font-size:12px}
       .study-today-big{font-size:25px}.study-today-row{gap:6px}.study-today-row .study-add-today-btn{padding:0 8px;font-size:12px}}
 
+    /* v140 Studio: Orario lezioni sotto Calendario, riga discreta */
+    .study-schedule-row{margin-top:12px}
+    body #toggleUniScheduleBtn{width:100%;height:auto;min-height:42px;padding:0 14px;
+      display:flex;align-items:center;gap:9px;justify-content:flex-start;position:relative;
+      border:1px solid var(--card-border)!important;border-radius:999px;
+      background:transparent!important;color:var(--ink-muted)!important;box-shadow:none!important;
+      font-size:13.5px;font-weight:600;line-height:1.2;text-align:left}
+    body #toggleUniScheduleBtn:hover{background:var(--sage-soft)!important;color:var(--ink)!important}
+    body #toggleUniScheduleBtn:focus-visible{outline:2px solid var(--sage);outline-offset:2px}
+    body #toggleUniScheduleBtn .uni-row-icon{display:inline-grid;place-items:center;flex:0 0 auto;margin:0;color:var(--forest)}
+    body[data-theme="dark"] #toggleUniScheduleBtn .uni-row-icon{color:#b7d1a8}
+    body #toggleUniScheduleBtn .uni-row-icon svg{width:17px;height:17px}
+    body #toggleUniScheduleBtn::after{content:"›";position:absolute;right:15px;top:50%;
+      transform:translateY(-52%);font-size:19px;line-height:1;color:var(--ink-muted)}
+    .widget-card.uni-open .study-calendar-section{display:block!important}
+    .widget-card.uni-open .study-week-section,
+    .widget-card.uni-open .study-review-section,
+    .widget-card.uni-open .study-calendar-section > .study-section-kicker,
+    .widget-card.uni-open .study-calendar-section > .study-cal-month,
+    .widget-card.uni-open .study-calendar-section > .study-cal-card,
+    .widget-card.uni-open .study-calendar-section > .study-schedule-row{display:none!important}
+
 </style>
 </head>
 <body>
@@ -24015,12 +24037,6 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
                 </div>
               </div>`).join("")}
           </div>
-          <div class="study-archive-toggle-row">
-            <button type="button" id="toggleUniScheduleBtn" class="btn btn-secondary btn-sm">
-              <span class="uni-row-icon" aria-hidden="true">${uiIcon("grid")}</span> ${uniScheduleOpen ? "Chiudi orario" : "Orario delle lezioni"}
-            </button>
-          </div>
-          ${renderUniversityScheduleDrawerHtml()}
         </section>`,
         ripasso: `
         <section class="study-review-section" data-block="ripasso" aria-label="Ripasso">
@@ -24036,6 +24052,12 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
             <div class="study-cal-grid">${calCells.join("")}</div>
             <div class="study-cal-legend"><span><span class="study-cal-dot studied"></span> Studiato</span><span><span class="study-cal-dot today"></span> Oggi</span></div>
           </div>
+          <div class="study-schedule-row">
+            <button type="button" id="toggleUniScheduleBtn" class="btn btn-secondary btn-sm" aria-expanded="${uniScheduleOpen ? "true" : "false"}">
+              <span class="uni-row-icon" aria-hidden="true">${uiIcon("grid")}</span><span>${uniScheduleOpen ? "Chiudi orario" : "Orario delle lezioni"}</span>
+            </button>
+          </div>
+          ${renderUniversityScheduleDrawerHtml()}
         </section>`
       };
       return getSectionOrder("study")
