@@ -7860,7 +7860,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       display:grid;place-items:center;cursor:pointer;padding:0}
     .entry-menu-btn:hover,.entry-menu-btn[aria-expanded="true"]{background:var(--sage-soft);color:var(--forest)}
     body[data-theme="dark"] .entry-menu-btn:hover,body[data-theme="dark"] .entry-menu-btn[aria-expanded="true"]{color:#cfe3c2}
-    .entry-menu{position:absolute;top:42px;right:0;z-index:40;min-width:168px;padding:6px;
+    .entry-menu{position:absolute;top:42px;right:0;z-index:60;min-width:168px;padding:6px;
       border:1px solid var(--card-border);border-radius:15px;background:var(--bg-paper);
       box-shadow:0 14px 34px rgba(18,38,27,.20)}
     .entry-menu-item{display:flex;align-items:center;gap:9px;width:100%;min-height:42px;border:0;border-radius:10px;
@@ -7916,7 +7916,9 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       background:#a9c99b;color:#173626;font-size:13px}
     .spotify-player-wrap{position:relative;height:80px;margin:9px 0 2px;border:1px solid var(--card-border);
       border-radius:18px;overflow:hidden;background:#121212}
-    .spotify-player-wrap iframe{display:block;width:100%;height:80px;border:0;border-radius:18px}
+    .spotify-player-portal{position:fixed;z-index:35;height:80px;border:1px solid var(--card-border);
+      border-radius:18px;overflow:hidden;background:#121212;box-shadow:0 10px 28px rgba(10,25,17,.28)}
+    .spotify-player-portal iframe{display:block;width:100%;height:80px;border:0;border-radius:18px;background:#121212}
     .spotify-player-close{position:absolute;top:5px;right:5px;z-index:2;width:26px;height:26px;border:0;border-radius:50%;
       background:rgba(18,18,18,.72);color:#fff;font:inherit;font-size:16px;line-height:1;cursor:pointer}
     .spotify-composer{margin-bottom:10px}
@@ -9449,6 +9451,8 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
     let draftGoals = [];
     let draftSpotifyTrack = null;
     let openSpotifyEntryId = "";
+    let openSpotifyTrack = null;
+    let spotifyPortalPositionQueued = false;
     let privateDrafts = [];
     let activeEditingDraftId = null;
     let armedDeleteDraftId = null;
@@ -15493,17 +15497,100 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       return `<button type="button" class="spotify-track-pill" ${entryId ? `data-spotify-play="${escapeAttr(entryId)}"` : ""} aria-expanded="${open}" aria-label="Ascolta ${escapeAttr(title)} mentre leggi">
         ${cover}<span class="spotify-track-meta"><span class="spotify-track-title">${escapeHtml(title)}</span>
         <span class="spotify-track-artist">${escapeHtml(sub)}</span></span>
-        <span class="spotify-play-btn" aria-hidden="true">${open ? "❚❚" : "▶"}</span></button>`;
+        <span class="spotify-play-btn" aria-hidden="true">▶</span></button>`;
     }
     function spotifyPlayerHtml(track, entryId) {
       const t = sanitizeSpotifyTrack(track);
       if (!t || openSpotifyEntryId !== entryId) return "";
-      const theme = document.body.dataset.theme === "dark" ? "0" : "1";
-      return `<div class="spotify-player-wrap" data-spotify-player="${escapeAttr(entryId)}">
-        <iframe title="Spotify: ${escapeAttr(t.title || "traccia")}" loading="lazy" height="80"
-          allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-          src="https://open.spotify.com/embed/track/${encodeURIComponent(t.id)}?utm_source=generator&theme=${theme}"></iframe>
-        <button type="button" class="spotify-player-close" data-spotify-close="${escapeAttr(entryId)}" aria-label="Chiudi lettore Spotify">×</button></div>`;
+      /* Solo segnaposto nella card: l'iframe vero vive fuori dalla lista
+         (portale fisso), cosi' menu/reazioni/re-render non lo staccano
+         mai dal DOM e Spotify non si ricarica diventando bianco. */
+      return `<div class="spotify-player-wrap" data-spotify-player="${escapeAttr(entryId)}" aria-hidden="true"></div>`;
+    }
+    function closeSpotifyPlayer(render = true) {
+      openSpotifyEntryId = "";
+      openSpotifyTrack = null;
+      const portal = document.getElementById("spotifyPlayerPortal");
+      if (portal) portal.remove();
+      if (render) renderEntriesSection();
+    }
+    function positionSpotifyPlayerPortal() {
+      spotifyPortalPositionQueued = false;
+      const portal = document.getElementById("spotifyPlayerPortal");
+      if (!portal || !openSpotifyEntryId) return;
+      const placeholder = document.querySelector(
+        `[data-spotify-player="${CSS.escape(openSpotifyEntryId)}"]`);
+      const rect = placeholder ? placeholder.getBoundingClientRect() : null;
+      const navHeight = 64;
+      const inPlace = rect && rect.width > 0 && rect.top >= 56
+        && rect.bottom <= window.innerHeight - navHeight;
+      if (inPlace) {
+        portal.dataset.mode = "card";
+        portal.style.zIndex = "35";
+        portal.style.left = `${rect.left}px`;
+        portal.style.top = `${rect.top}px`;
+        portal.style.width = `${rect.width}px`;
+        portal.style.bottom = "auto";
+      } else {
+        /* Card fuori schermo (scroll, altra sezione, filtro): il lettore
+           resta visibile ancorato sopra la barra inferiore finche'
+           Chiara non lo chiude con la x. */
+        const width = Math.min(430, window.innerWidth - 32);
+        portal.dataset.mode = "dock";
+        portal.style.zIndex = "170";
+        portal.style.left = `${Math.max(16, (window.innerWidth - width) / 2)}px`;
+        portal.style.top = "auto";
+        portal.style.width = `${width}px`;
+        portal.style.bottom = `calc(${navHeight + 12}px + env(safe-area-inset-bottom, 0px))`;
+      }
+    }
+    function queueSpotifyPlayerPosition() {
+      if (spotifyPortalPositionQueued) return;
+      spotifyPortalPositionQueued = true;
+      requestAnimationFrame(positionSpotifyPlayerPortal);
+    }
+    function syncSpotifyPlayerPortal(track) {
+      const t = sanitizeSpotifyTrack(track || openSpotifyTrack);
+      if (!openSpotifyEntryId || !t) {
+        const stale = document.getElementById("spotifyPlayerPortal");
+        if (stale) stale.remove();
+        return;
+      }
+      openSpotifyTrack = t;
+      let portal = document.getElementById("spotifyPlayerPortal");
+      if (!portal) {
+        portal = document.createElement("div");
+        portal.id = "spotifyPlayerPortal";
+        portal.className = "spotify-player-portal";
+        portal.innerHTML = `<iframe height="80"
+            allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe>
+          <button type="button" class="spotify-player-close" data-spotify-close=""
+            aria-label="Chiudi lettore Spotify">×</button>`;
+        portal.querySelector("[data-spotify-close]").onclick = (e) => {
+          e.stopPropagation();
+          closeSpotifyPlayer(true);
+        };
+        document.body.appendChild(portal);
+        if (!window.__spotifyPortalListenersBound) {
+          window.__spotifyPortalListenersBound = true;
+          window.addEventListener("scroll", queueSpotifyPlayerPosition, { passive: true });
+          window.addEventListener("resize", queueSpotifyPlayerPosition);
+          if (window.visualViewport) {
+            window.visualViewport.addEventListener("resize", queueSpotifyPlayerPosition);
+            window.visualViewport.addEventListener("scroll", queueSpotifyPlayerPosition);
+          }
+        }
+      }
+      const frame = portal.querySelector("iframe");
+      if (portal.dataset.entryId !== openSpotifyEntryId || portal.dataset.trackId !== t.id) {
+        const theme = document.body.dataset.theme === "dark" ? "0" : "1";
+        portal.dataset.entryId = openSpotifyEntryId;
+        portal.dataset.trackId = t.id;
+        frame.title = `Spotify: ${t.title || "traccia"}`;
+        frame.src = `https://open.spotify.com/embed/track/${encodeURIComponent(t.id)}?utm_source=generator&theme=${theme}`;
+      }
+      portal.querySelector("[data-spotify-close]").dataset.spotifyClose = openSpotifyEntryId;
+      positionSpotifyPlayerPortal();
     }
     function sanitizeDraftsList(rawList) {
       if (!Array.isArray(rawList)) return [];
@@ -18306,7 +18393,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
           timeCapsules = [];
           memoriesCoverCache = {};
           offlineSnapshotLoadedFor = "";
-          expandedEntryIds = new Set(); openSpotifyEntryId = "";
+          expandedEntryIds = new Set(); closeSpotifyPlayer(false);
           openReactionEntryIds = new Set();
           highlightedEntryId = null;
           activeEditingDraftId = null;
@@ -18367,7 +18454,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         composerOpen = false;
         memoriesCoverCache = {};
         offlineSnapshotLoadedFor = "";
-        expandedEntryIds = new Set(); openSpotifyEntryId = "";
+        expandedEntryIds = new Set(); closeSpotifyPlayer(false);
         openReactionEntryIds = new Set();
         highlightedEntryId = null;
         if (typeof closeModal === "function") closeModal();
@@ -26867,9 +26954,6 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       entriesFilteredTotal = 0;
       const list = document.getElementById("entriesList");
       if (!list) return;
-      const preservedSpotifyPlayer = openSpotifyEntryId
-        ? list.querySelector(`[data-spotify-player="${CSS.escape(openSpotifyEntryId)}"]`) : null;
-
       const qNorm = searchQuery.trim().toLowerCase();
       const allEntries = getAllNotebookEntries();
 
@@ -26899,6 +26983,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         list.innerHTML = qNorm
           ? `<div class="empty-state">Nessuna pagina trovata per "${escapeHtml(searchQuery.trim())}".</div>`
           : `<div class="empty-state">Nessuna pagina scritta ancora qui. Il foglio è pronto per voi.</div>`;
+        syncSpotifyPlayerPortal();
         return;
       }
 
@@ -26981,28 +27066,31 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
             ${entry.body ? `
               <div class="entry-body ${long && !expanded ? "compact" : ""}">${formatHighlightedText(entry.body, searchQuery)}</div>
             ` : ""}
-            ${spotifyPillHtml(entry.spotifyTrack, entry.id)}
-            ${spotifyPlayerHtml(entry.spotifyTrack, entry.id)}
+            ${openSpotifyEntryId === entry.id && entry.spotifyTrack
+              ? spotifyPlayerHtml(entry.spotifyTrack, entry.id)
+              : spotifyPillHtml(entry.spotifyTrack, entry.id)}
             ${goalsHtml}
             <div class="reactions-bar">${reactionsHtml}${long && !qNorm ? `<button type="button" class="entry-read-all" data-toggle-entry="${escapeAttr(entry.id)}">${expanded ? "Mostra meno" : "Leggi tutto"} <span aria-hidden="true">›</span></button>` : ""}</div>${reactionsPanelHtml}
           </article>
         `;
       }).join("");
 
-      if (preservedSpotifyPlayer && openSpotifyEntryId) {
-        const freshPlayer = list.querySelector(`[data-spotify-player="${CSS.escape(openSpotifyEntryId)}"]`);
-        if (freshPlayer && freshPlayer !== preservedSpotifyPlayer) freshPlayer.replaceWith(preservedSpotifyPlayer);
-      }
+      const openSpotifyEntry = openSpotifyEntryId
+        ? filtered.find((entry) => entry.id === openSpotifyEntryId) : null;
+      syncSpotifyPlayerPortal(openSpotifyEntry ? openSpotifyEntry.spotifyTrack : openSpotifyTrack);
       list.querySelectorAll("[data-spotify-play]").forEach((btn) => {
         btn.onclick = () => {
           const id = btn.dataset.spotifyPlay;
-          if (openSpotifyEntryId === id) { openSpotifyEntryId = ""; renderEntriesSection(); return; }
+          if (openSpotifyEntryId === id) { closeSpotifyPlayer(true); return; }
           if (!navigator.onLine) { showToast("Per ascoltare la traccia serve internet."); return; }
-          openSpotifyEntryId = id; renderEntriesSection();
+          const target = findNotebookEntry(id);
+          openSpotifyEntryId = id;
+          openSpotifyTrack = target ? sanitizeSpotifyTrack(target.spotifyTrack) : null;
+          renderEntriesSection();
         };
       });
       list.querySelectorAll("[data-spotify-close]").forEach((btn) => {
-        btn.onclick = () => { openSpotifyEntryId = ""; renderEntriesSection(); };
+        btn.onclick = () => closeSpotifyPlayer(true);
       });
       list.querySelectorAll("[data-toggle-entry]").forEach((btn) => {
         btn.onclick = () => {
@@ -28213,6 +28301,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         if (b.dataset.view === view) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
       });
       window.scrollTo(0, viewScroll[view] || 0);
+      queueSpotifyPlayerPosition();
       if (view === "piano") { try { initPianoSection(); } catch (_) {} }
       if (view === "home") {
         try { initOrRefreshVisitedMap(); } catch (_) {}
