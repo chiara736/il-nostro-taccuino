@@ -8630,8 +8630,10 @@ body[data-view="piano"] .side-floating-dock,
       if (geocodedCityCache[norm]) {
         return geocodedCityCache[norm];
       }
+      const normTokens = norm.split(/[^a-z0-9]+/).filter(Boolean);
       for (const [k, coords] of Object.entries(KNOWN_CITY_COORDS)) {
-        if (norm.includes(k) || k.includes(norm)) {
+        const kTokens = k.split(/[^a-z0-9]+/).filter(Boolean);
+        if (kTokens.length && kTokens.every((t) => normTokens.includes(t))) {
           return coords;
         }
       }
@@ -9237,6 +9239,7 @@ body[data-view="piano"] .side-floating-dock,
     let spotifySdkReadyWaiters = [];
     let spotifyEnsurePromise = null;
     let spotifyStartPromise = null;
+    let spotifyStartGeneration = 0;
     let spotifyStartTrackId = "";
     let spotifyWarmupTimer = null;
     let spotifyPillObserver = null;
@@ -9451,10 +9454,13 @@ body[data-view="piano"] .side-floating-dock,
     }
     function scheduleOfflineSnapshotSave() {
       if (!currentUser || !offlineDataReady) return;
+      const ownerUid = currentAuthUid, ownerProfile = currentUser;
       if (offlineSnapshotTimer) clearTimeout(offlineSnapshotTimer);
       offlineSnapshotTimer = setTimeout(() => {
         offlineSnapshotTimer = null;
-        saveOfflineSnapshotNow();
+        if (ownerUid === currentAuthUid && ownerProfile === currentUser) {
+          saveOfflineSnapshotNow();
+        }
       }, 700);
     }
     window.addEventListener("pagehide", () => { saveOfflineSnapshotNow(); });
@@ -9505,8 +9511,13 @@ body[data-view="piano"] .side-floating-dock,
         firestoreFromCache = sources.length > 0
           && sources.every((x) => x.fromCache);
         if (!meta.fromCache) {
-          firestoreServerConfirmed = true;
-          needsServerConfirmation = false;
+          /* Solo una sorgente core conferma il server per il badge:
+             uno snapshot secondario non deve coprire core in
+             errore/cache con un falso Sincronizzato. */
+          if (isCoreSyncSource(key)) {
+            firestoreServerConfirmed = true;
+            needsServerConfirmation = false;
+          }
           lastServerConfirmedAt = Date.now();
           if (prev && prev.hasPendingWrites && !meta.hasPendingWrites) {
             syncLastProgressAt = Date.now();
@@ -9534,6 +9545,18 @@ body[data-view="piano"] .side-floating-dock,
     function handleListenerError(label, err, permissionToast, source) {
       if (source && firestoreExpectedSources[source]) {
         firestoreExpectedSources[source].seen = true;
+      }
+      /* v159: un listener morto non aggiornera' mai piu' la sua
+         sorgente: un hasPendingWrites rimasto da prima restava
+         appeso nel badge (Sincronizzazione lunga -> Errore dopo
+         60s) anche con tutto confermato. La scrittura pendente
+         vera resta contata da queuedCloudWrites/pendingCloudSaves
+         e dal suo esito; qui si toglie solo il metadata stantio. */
+      if (source && firestoreMetadataBySource[source]) {
+        delete firestoreMetadataBySource[source];
+        const rest = Object.values(firestoreMetadataBySource);
+        firestoreHasPendingWrites = rest.some((x) => x.hasPendingWrites);
+        firestoreFromCache = rest.length > 0 && rest.every((x) => x.fromCache);
       }
       if (isOfflineLikeError(err)) {
         console.warn(`${label}: offline o server non raggiungibile`, err);
@@ -12542,8 +12565,7 @@ body[data-view="piano"] .side-floating-dock,
            diventa effettivo col passare dei giorni. */
         let maxIso = todayIso;
         if (updatedAt > 0) {
-          const d = new Date(updatedAt);
-          const savedIso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+          const savedIso = getTodayIsoKey(new Date(updatedAt)); /* Europe/Rome, come oggi */
           if (savedIso < maxIso) maxIso = savedIso;
         }
         Object.entries(src.days).forEach(([k, v]) => {
@@ -13268,6 +13290,13 @@ body[data-view="piano"] .side-floating-dock,
       </div>`;
       const textarea = document.getElementById("periodImportText");
       if (preview && preview.text) textarea.value = preview.text;
+      textarea.addEventListener("input", () => {
+        if (periodImportPreview && textarea.value !== periodImportPreview.text) {
+          periodImportPreview = null; renderPeriodExtra(extra);
+          const ta2 = document.getElementById("periodImportText");
+          if (ta2) { ta2.value = textarea.value; ta2.focus(); }
+        }
+      });
       document.getElementById("periodImportForm").onsubmit = (e) => {
         e.preventDefault();
         const text = textarea.value;
@@ -13351,7 +13380,7 @@ body[data-view="piano"] .side-floating-dock,
       /* v60: snapshot circonferenze con data a ogni salvataggio cambiato */
       const skipSnap=!!next.skipCircSnapshot;delete next.skipCircSnapshot;
       const circChanged=!skipSnap&&JSON.stringify(next.circumferences||{})!==JSON.stringify(prev.circumferences||{});
-      if(circChanged&&next.circumferences&&Object.keys(next.circumferences).length){
+      if(circChanged&&next.circumferences){
         const todayIso=getTodayIsoKey();
         next={...next,circumferenceHistory:[...(next.circumferenceHistory||[]).filter(e=>e.date!==todayIso),
           {date:todayIso,values:{...next.circumferences}}]};
@@ -13946,6 +13975,10 @@ body[data-view="piano"] .side-floating-dock,
         if(infoPanel)infoPanel.onclick=e=>e.stopPropagation();
         const ta=document.getElementById("bmImportText");
         if(bodyImportPreview&&bodyImportPreview.text)ta.value=bodyImportPreview.text;
+        ta.addEventListener("input",()=>{if(bodyImportPreview&&ta.value!==bodyImportPreview.text){
+          const v=ta.value;bodyImportPreview=null;renderBodyMeasures();
+          const ta2=document.getElementById("bmImportText");
+          if(ta2){ta2.value=v;ta2.focus();}}});
         document.getElementById("bmImportForm").onsubmit=e=>{e.preventDefault();
           const text=ta.value;const r=parseBodyMeasuresImport(text,m);
           let label=`${r.weights.length} pesi da importare`+((r.circEntries||[]).length?` · ${r.circEntries.length} date di circonferenze (${r.circEntries.map(e=>periodFormatDay(e.date,true)).join(", ")})`:"")+(r.heightCm?` · altezza ${String(r.heightCm).replace(".",",")} cm`:"");
@@ -14875,7 +14908,7 @@ body[data-view="piano"] .side-floating-dock,
           <form id="newCapsuleForm">
             <div class="capsule-field">
               <div class="capsule-label-row"><label for="capsuleTitleInput">Titolo della lettera</label></div>
-              <input type="text" id="capsuleTitleInput" placeholder="Es. Per me tra un anno..." required />
+              <input type="text" id="capsuleTitleInput" placeholder="Es. Per me tra un anno..." value="${escapeAttr(window.__capsuleDraftTitle || "")}" required />
             </div>
 
             <div class="capsule-field">
@@ -14883,7 +14916,7 @@ body[data-view="piano"] .side-floating-dock,
                 <label for="capsuleBodyInput">Testo della lettera</label>
                 <span id="capsuleWordCountBadge" class="word-count-badge">0 parole · 0 caratteri</span>
               </div>
-              <textarea id="capsuleBodyInput" placeholder="Scrivi ciò che vuoi ritrovare in futuro..." required></textarea>
+              <textarea id="capsuleBodyInput" placeholder="Scrivi ciò che vuoi ritrovare in futuro..." required>${escapeHtml(window.__capsuleDraftBody || "")}</textarea>
             </div>
 
             <div class="capsule-field">
@@ -14892,7 +14925,7 @@ body[data-view="piano"] .side-floating-dock,
                 <button type="button" class="btn btn-secondary btn-sm" data-cap-shortcut="${nextBdayIso}">Prossimo compleanno</button>
                 <button type="button" class="btn btn-secondary btn-sm" data-cap-shortcut="${oneYearIso}">Tra un anno</button>
               </div>
-              <input type="date" id="capsuleDateInput" min="${minDate}" value="${oneYearIso}" required />
+              <input type="date" id="capsuleDateInput" min="${minDate}" value="${escapeAttr(window.__capsuleDraftDate || oneYearIso)}" required />
             </div>
 
             <div class="capsule-seal-submit-row">
@@ -14923,9 +14956,21 @@ body[data-view="piano"] .side-floating-dock,
           capsuleBodyInput.addEventListener("input", updateCapsuleWordCount);
           updateCapsuleWordCount();
         }
+        ["capsuleTitleInput","capsuleBodyInput","capsuleDateInput"].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) el.addEventListener("input", () => {
+            window.__capsuleDraftTitle = document.getElementById("capsuleTitleInput")?.value || "";
+            window.__capsuleDraftBody = document.getElementById("capsuleBodyInput")?.value || "";
+            window.__capsuleDraftDate = document.getElementById("capsuleDateInput")?.value || "";
+          });
+        });
         if (formEl) {
           formEl.onsubmit = async (e) => {
             e.preventDefault();
+            if (window.__capsuleSubmitBusy) return;
+            window.__capsuleSubmitBusy = true;
+            const submitBtn = formEl.querySelector("[type=submit]");
+            if (submitBtn) submitBtn.disabled = true;
             if (!currentUser || !currentAuthUid) return;
             const titleVal = document.getElementById("capsuleTitleInput").value.trim();
             const bodyVal = document.getElementById("capsuleBodyInput").value.trim();
@@ -14961,10 +15006,14 @@ body[data-view="piano"] .side-floating-dock,
                   .sort((a, b) => String(a.unlockDate || "").localeCompare(String(b.unlockDate || "")));
               }
               updateCapsuleReadyIndicator();
+              window.__capsuleDraftTitle = ""; window.__capsuleDraftBody = "";
+              window.__capsuleDraftDate = "";
               if (!modalBackdrop.classList.contains("hidden")) {
                 renderModalBody();
               }
             }
+            window.__capsuleSubmitBusy = false;
+            if (submitBtn && document.contains(submitBtn)) submitBtn.disabled = false;
           };
         }
 
@@ -15263,16 +15312,28 @@ body[data-view="piano"] .side-floating-dock,
       if (!isSpotifyConnected()) return null;
       if (spotifyAuth.product && spotifyAuth.displayName) return spotifyAuth;
       if (!spotifyProfilePromise) {
+        const profileUid = currentAuthUid, profileUser = currentUser;
         spotifyProfilePromise = (async () => {
           const token = await getValidSpotifyAccessToken();
           if (!token) return null;
           const me = await fetchSpotifyMe(token);
+          if (profileUid !== currentAuthUid || profileUser !== currentUser
+              || !isSpotifyConnected()) return null;
           if (!me.product && !me.displayName && !me.userId) return spotifyAuth;
-          const next = sanitizeSpotifyAuth({ ...spotifyAuth, ...me,
+          const mergedProfile = { ...spotifyAuth, ...me,
             product:me.product || spotifyAuth.product,
             displayName:me.displayName || spotifyAuth.displayName,
-            userId:me.userId || spotifyAuth.userId, updatedAt:Date.now() });
-          if (next) { persistSpotifyAuth(next).catch(() => {});
+            userId:me.userId || spotifyAuth.userId };
+          /* v159: profilo parziale (es. display_name vuoto su
+             Spotify) non deve riscrivere il token a ogni snapshot
+             privato: era un giro persist->snapshot->refresh che
+             teneva il documento privato sempre in pending. */
+          const profileChanged = mergedProfile.product !== spotifyAuth.product
+            || mergedProfile.displayName !== spotifyAuth.displayName
+            || mergedProfile.userId !== spotifyAuth.userId;
+          const next = sanitizeSpotifyAuth({ ...mergedProfile,
+            updatedAt: profileChanged ? Date.now() : spotifyAuth.updatedAt });
+          if (next && profileChanged) { persistSpotifyAuth(next).catch(() => {});
             if (preferencesPanelOpen) renderPreferencesPanel(); }
           return next;
         })().catch(() => null).finally(() => { spotifyProfilePromise = null; });
@@ -15325,17 +15386,18 @@ body[data-view="piano"] .side-floating-dock,
       }
       return true;
     }
-    async function persistSpotifyAuth(auth) {
+    async function persistSpotifyAuth(auth, ownerUid = currentAuthUid, ownerProfile = currentUser) {
       const clean = sanitizeSpotifyAuth(auth);
-      if (!clean || !currentUser || !currentAuthUid) return false;
+      if (!clean || !ownerProfile || !ownerUid) return false;
+      if (ownerUid !== currentAuthUid || ownerProfile !== currentUser) return false;
       spotifyAuth = clean; spotifyAuthProfile = currentUser;
       writeSpotifyAuthLocal(clean);
       try {
         /* Solo documento privato del proprietario: mai preferenze
            (lette dal partner), mai snapshot condiviso. Niente
            safeCloudSave/backupPayload con token. */
-        await setDoc(doc(db, "taccuino_private_notes", currentAuthUid), {
-          ownerUid: currentAuthUid, profile: currentUser,
+        await setDoc(doc(db, "taccuino_private_notes", ownerUid), {
+          ownerUid, profile: ownerProfile,
           spotifyAuth: clean, updatedAt: Date.now()
         }, { merge:true });
         return true;
@@ -15465,17 +15527,21 @@ body[data-view="piano"] .side-floating-dock,
       }
     }
     let spotifyRefreshPromise = null;
-    async function getValidSpotifyAccessToken(refreshWithinMs = 60000) {
+    async function getValidSpotifyAccessToken(refreshWithinMs = 60000, forceRefresh = false) {
       if (!isSpotifyConnected()) return "";
-      if (spotifyAuth.accessToken
+      if (!forceRefresh && spotifyAuth.accessToken
           && Number(spotifyAuth.expiresAt || 0) > Date.now() + refreshWithinMs) {
         return spotifyAuth.accessToken;
       }
       if (!spotifyAuth.refreshToken) { spotifyAuthNeedsReconnect = true; return ""; }
       if (!spotifyRefreshPromise) {
+        const refreshUid = currentAuthUid, refreshProfile = currentUser;
+        const refreshTokenAtStart = spotifyAuth.refreshToken;
         spotifyRefreshPromise = (async () => {
           const data = await spotifyTokenRequest({
-            grant_type:"refresh_token", refresh_token:spotifyAuth.refreshToken });
+            grant_type:"refresh_token", refresh_token:refreshTokenAtStart });
+          if (refreshUid !== currentAuthUid || refreshProfile !== currentUser
+              || !isSpotifyConnected()) return "";
           const next = sanitizeSpotifyAuth({ ...spotifyAuth,
             accessToken:data.access_token,
             refreshToken:data.refresh_token || spotifyAuth.refreshToken,
@@ -15483,24 +15549,30 @@ body[data-view="piano"] .side-floating-dock,
             scope:data.scope || spotifyAuth.scope, updatedAt:Date.now() });
           /* Il token nuovo e' gia' in memoria/locale: il salvataggio
              privato Firestore non deve ritardare l'avvio della canzone. */
-          persistSpotifyAuth(next).catch(() => {});
+          persistSpotifyAuth(next, refreshUid, refreshProfile).catch(() => {});
           return next.accessToken;
         })().catch((err) => {
-          if (err && err.code === "invalid_grant") spotifyAuthNeedsReconnect = true;
+          if (err && err.code === "invalid_grant"
+              && refreshUid === currentAuthUid) spotifyAuthNeedsReconnect = true;
           return "";
         }).finally(() => { spotifyRefreshPromise = null; });
       }
       return spotifyRefreshPromise;
     }
-    async function spotifyApi(path, options = {}) {
-      const token = await getValidSpotifyAccessToken();
+    async function spotifyApi(path, options = {}, retried401 = false) {
+      const token = await getValidSpotifyAccessToken(60000, retried401);
       if (!token) { const e = new Error("spotify-not-connected"); e.status = 401; throw e; }
+      const body = options.body && typeof options.body !== "string"
+        ? JSON.stringify(options.body) : options.body;
       const res = await fetch(`https://api.spotify.com/v1${path}`, {
-        ...options,
+        ...options, body,
         headers:{ Authorization:`Bearer ${token}`,
           ...(options.body ? { "Content-Type":"application/json" } : {}),
           ...(options.headers || {}) } });
       if (res.status === 204) return null;
+      if (res.status === 401 && !retried401 && spotifyAuth && spotifyAuth.refreshToken) {
+        return spotifyApi(path, options, true);
+      }
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         const e = new Error((data.error && data.error.message) || "spotify-api");
@@ -15787,6 +15859,7 @@ body[data-view="piano"] .side-floating-dock,
       updateSpotifySdkUi();
     }
     function closeSpotifyPlayer(render = true) {
+      spotifyStartGeneration += 1;
       if (spotifyProgressTimer) { clearInterval(spotifyProgressTimer); spotifyProgressTimer = null; }
       if (spotifyPlayback.mode === "connect" && spotifyPlayback.started) {
         spotifyApi(`/me/player/pause${spotifyPlayback.deviceId
@@ -16113,6 +16186,9 @@ body[data-view="piano"] .side-floating-dock,
     async function startSpotifySdkPlaybackOnce(t) {
       const track = sanitizeSpotifyTrack(t);
       if (!track) return;
+      const generation = ++spotifyStartGeneration;
+      const stillWanted = () => generation === spotifyStartGeneration
+        && openSpotifyEntryId && openSpotifyTrack && openSpotifyTrack.id === track.id;
       spotifyPlayback = { paused:true, position:0, duration:track.durationMs || 0,
         updatedAt:Date.now(), trackId:track.id, started:false,
         mode:"sdk", deviceId:"", statusText:"" };
@@ -16121,6 +16197,7 @@ body[data-view="piano"] .side-floating-dock,
       try {
         const player = (spotifySdkPlayer && spotifySdkDeviceId)
           ? spotifySdkPlayer : await ensureSpotifySdkPlayer();
+        if (!stillWanted()) return;
         /* activateElement serve a iOS ma non deve stare in serie prima
            della chiamata play: parte nello stesso istante. */
         if (player.activateElement) {
@@ -16145,6 +16222,10 @@ body[data-view="piano"] .side-floating-dock,
         } else {
           await spotifyApi(playPath, { method:"PUT", body:playBody });
         }
+        if (!stillWanted()) {
+          if (spotifySdkPlayer) { try { spotifySdkPlayer.pause(); } catch (_) {} }
+          return;
+        }
         spotifyPlayback = { ...spotifyPlayback, paused:false, started:true,
           mode:"sdk", deviceId:spotifySdkDeviceId, statusText:"", updatedAt:Date.now() };
         window.__taccuinoSpotifyTimings = window.__taccuinoSpotifyTimings || [];
@@ -16155,8 +16236,13 @@ body[data-view="piano"] .side-floating-dock,
         /* Da collegato Premium niente Preview: se il lettore web SDK
            non parte su questo telefono, comanda l'app Spotify via
            Connect (canzone intera, controlli restano nel Taccuino). */
+        if (!stillWanted()) return;
         try {
           await playSpotifyViaConnect(track);
+          if (!stillWanted()) {
+            spotifyApi("/me/player/pause", { method:"PUT" }).catch(() => {});
+            return;
+          }
           window.__taccuinoSpotifyTimings = window.__taccuinoSpotifyTimings || [];
           window.__taccuinoSpotifyTimings.push(
             { mode:"connect", ms:Math.round(performance.now() - startedAt),
@@ -16177,10 +16263,20 @@ body[data-view="piano"] .side-floating-dock,
           }
           const noDevice = connectErr && (connectErr.status === 404
             || connectErr.reason === "NO_ACTIVE_DEVICE");
+          if (spotifySdkPlayer && !spotifySdkDeviceId) {
+            try { spotifySdkPlayer.disconnect(); } catch (_) {}
+            spotifySdkPlayer = null;
+          }
+          const needsReconnect = spotifyAuthNeedsReconnect
+            || [err, connectErr].some((e) => e && e.status === 401);
           spotifyPlayback = { ...spotifyPlayback, paused:true, started:false,
-            statusText:noDevice
-              ? "Apri Spotify sul telefono, poi tocca play"
-              : "Spotify non risponde: tocca play per riprovare" };
+            statusText:!navigator.onLine
+              ? "Sei offline: serve internet per Spotify"
+              : needsReconnect
+                ? "Ricollega Spotify da Preferenze, poi tocca play"
+                : noDevice
+                  ? "Apri Spotify sul telefono, poi tocca play"
+                  : "Tocca play per riprovare" };
           updateSpotifySdkUi();
           if (noDevice) showToast("Apri Spotify sul telefono una volta, poi tocca play nel Taccuino.");
         }
@@ -16443,7 +16539,7 @@ body[data-view="piano"] .side-floating-dock,
           let serverData = null;
           try {
             const serverSnap = await getDocFromServer(capturedRef);
-            noteFirestoreSnapshotMetadata(serverSnap, "nota-privata");
+            noteFirestoreSnapshotMetadata(serverSnap, "documento-privato");
             serverData = serverSnap.exists() ? serverSnap.data() : null;
           } catch (err) {
             if (isOfflineLikeError(err)) return false;
@@ -16451,8 +16547,10 @@ body[data-view="piano"] .side-floating-dock,
           }
           const serverSheet = Array.isArray(serverData?.gymSheet)
             ? serverData.gymSheet : null;
-          const serverUpdatedAt = Number(
-            serverData?.gymSheetUpdatedAt || serverData?.updatedAt || 0);
+          /* Solo il timestamp della scheda: updatedAt del documento
+             cambia per qualsiasi salvataggio personale e creava
+             falsi conflitti che scartavano la modifica locale. */
+          const serverUpdatedAt = Number(serverData?.gymSheetUpdatedAt || 0);
           const differs = serverSheet
             && JSON.stringify(serverSheet) !== JSON.stringify(capturedSheet);
           if (differs && serverUpdatedAt > capturedUpdatedAt) {
@@ -16570,6 +16668,8 @@ body[data-view="piano"] .side-floating-dock,
 
     async function ensureOwnPersonalData() {
       if (!currentUser) return;
+      const ownerUid = currentAuthUid, ownerProfile = currentUser;
+      const stillOwner = () => ownerUid === currentAuthUid && ownerProfile === currentUser;
       const ownRef = getOwnPrivateNoteDocRef();
       if (!ownRef) return;
 
@@ -16589,7 +16689,8 @@ body[data-view="piano"] .side-floating-dock,
 
       try {
         const [ownSnap, metaSnap] = await Promise.all([getDoc(ownRef), getDoc(metaDocRef)]);
-        noteFirestoreSnapshotMetadata(ownSnap, "nota-privata");
+        if (!stillOwner()) return;
+        noteFirestoreSnapshotMetadata(ownSnap, "documento-privato");
         noteFirestoreSnapshotMetadata(metaSnap, "condivisi");
         const ownRaw = ownSnap.exists() ? ownSnap.data() : {};
         if (Object.prototype.hasOwnProperty.call(ownRaw, "spotifyAuth")) {
@@ -16611,7 +16712,11 @@ body[data-view="piano"] .side-floating-dock,
           if (ownRaw.memoriesPrivate) ownMemoriesPrivate = mergeMemoriesMaps(ownMemoriesPrivate, ownRaw.memoriesPrivate);
         if (Array.isArray(ownRaw.memoriesPrivateYears)) memoriesPrivateYears = normalizeMemoryYears(ownRaw.memoriesPrivateYears);
           if (Array.isArray(ownRaw.memoriesPrivateYears)) memoriesPrivateYears = normalizeMemoryYears(ownRaw.memoriesPrivateYears);
-          if (metaSnap.exists() && serverConfirmedRead) {
+          const legacyMeta = metaSnap.exists() ? metaSnap.data() : {};
+          const hasLegacyPersonalFields = ["universitySchedules","workouts","gymSheets"]
+            .some((f) => legacyMeta[f] && typeof legacyMeta[f] === "object"
+              && Object.prototype.hasOwnProperty.call(legacyMeta[f], currentUser));
+          if (metaSnap.exists() && serverConfirmedRead && hasLegacyPersonalFields) {
             await updateDoc(metaDocRef, {
               [`universitySchedules.${currentUser}`]: deleteField(),
               [`workouts.${currentUser}`]: deleteField(),
@@ -16707,13 +16812,25 @@ body[data-view="piano"] .side-floating-dock,
       const next = { ...personalData, ...cleanPatch };
       applyOwnPersonalData(next);
       const ok = await safeCloudSave({
-        saveFn: () => setDoc(ownRef, {
-          ownerUid: currentAuthUid || null,
-          profile: currentUser,
-          ...cleanPatch,
-          personalDataVersion: 1,
-          updatedAt: Date.now()
-        }, { merge: true }),
+        /* updateDoc sostituisce i campi di primo livello: con
+           setDoc merge le chiavi cancellate nelle mappe annidate
+           (circonferenze, storia pesi) restavano sul server e
+           risorgevano. Fallback setDoc se il documento non esiste. */
+        saveFn: async () => {
+          const payload = {
+            ownerUid: currentAuthUid || null,
+            profile: currentUser,
+            ...cleanPatch,
+            personalDataVersion: 1,
+            updatedAt: Date.now()
+          };
+          try { await updateDoc(ownRef, payload); }
+          catch (err) {
+            if (err && err.code === "not-found") {
+              await setDoc(ownRef, payload, { merge: true });
+            } else throw err;
+          }
+        },
         backupTag: `personalData_${currentUser}_${Date.now()}`,
         backupPayload: cleanPatch,
         successMessage: options.silent ? "" : (options.successMessage || "Modifiche salvate ✓"),
@@ -19027,7 +19144,7 @@ body[data-view="piano"] .side-floating-dock,
         loginScreen.classList.remove("hidden");
         hideBootCover();
       }
-    }, 10000);
+    }, 20000);
 
     onAuthStateChanged(auth, async (user) => {
       if (user) {
@@ -19046,7 +19163,7 @@ body[data-view="piano"] .side-floating-dock,
           privateDrafts = [];
           timeCapsules = [];
           memoriesCoverCache = {};
-          offlineSnapshotLoadedFor = "";
+          offlineSnapshotLoadedFor = ""; offlineDataReady = false; if (offlineSnapshotTimer) { clearTimeout(offlineSnapshotTimer); offlineSnapshotTimer = null; }
           expandedEntryIds = new Set(); closeSpotifyPlayer(false); resetSpotifySession();
           openReactionEntryIds = new Set();
           highlightedEntryId = null;
@@ -19064,6 +19181,10 @@ body[data-view="piano"] .side-floating-dock,
           periodData = { days: {}, settings: null, updatedAt: 0 };
           periodLoaded = false;
           closePeriod();
+          try { closeWrapped(); } catch (_) {}
+          try { closeCalmFullscreen(); } catch (_) {}
+          try { closeBodyMeasures(); } catch (_) {}
+          try { closeMuscleMap(); } catch (_) {}
           personalData = { universitySchedule: normalizeSinglePersonSchedule(null), workouts: {}, gymSheet: [], gymWeightHistory: {}, muscleAssignments: {}, bodyMeasures: normalizeBodyMeasures(null), examHistory: null, flashcardDecks: [], pianoStudio: null };
           personalDataLoaded = false;
           authorFilter = "all";
@@ -19100,11 +19221,14 @@ body[data-view="piano"] .side-floating-dock,
         periodData = { days: {}, settings: null, updatedAt: 0 };
         periodLoaded = false;
         closePeriod();
+        try { closeWrapped(); } catch (_) {}
+        try { closeBodyMeasures(); } catch (_) {}
+        try { closeMuscleMap(); } catch (_) {}
         personalData = { universitySchedule: normalizeSinglePersonSchedule(null), workouts: {}, gymSheet: [], gymWeightHistory: {}, muscleAssignments: {}, bodyMeasures: normalizeBodyMeasures(null), examHistory: null, flashcardDecks: [], pianoStudio: null };
         personalDataLoaded = false;
         composerOpen = false;
         memoriesCoverCache = {};
-        offlineSnapshotLoadedFor = "";
+        offlineSnapshotLoadedFor = ""; offlineDataReady = false; if (offlineSnapshotTimer) { clearTimeout(offlineSnapshotTimer); offlineSnapshotTimer = null; }
         expandedEntryIds = new Set(); closeSpotifyPlayer(false); resetSpotifySession();
         openReactionEntryIds = new Set();
         highlightedEntryId = null;
@@ -20471,7 +20595,7 @@ body[data-view="piano"] .side-floating-dock,
           <div class="visited-chips-row" style="margin-top:6px;">
             ${getAllVisitedPlacesCombined().map((place) => `
               <button type="button" class="place-chip ${selectedPlaceId === place.id ? "active" : ""}"
-                data-editor-select-place="${place.id}"
+                data-editor-select-place="${escapeAttr(place.id)}"
                 aria-label="Mostra ${escapeAttr(place.city)}, ${escapeAttr(place.period)} sulla mappa"
                 title="${escapeAttr(place.period)}">${escapeHtml(place.city)}</button>
             `).join("")}
@@ -20539,7 +20663,10 @@ body[data-view="piano"] .side-floating-dock,
       };
 
       document.getElementById("cancelTripsBtn").onclick = closeModal;
-      document.getElementById("saveTripsBtn").onclick = async () => {
+      document.getElementById("saveTripsBtn").onclick = async (ev) => {
+        const saveBtn = ev.currentTarget;
+        if (saveBtn.disabled) return;
+        saveBtn.disabled = true;
         const pendingTitle = document.getElementById("newExtraTripTitle").value.trim();
         const pendingDates = document.getElementById("newExtraTripDates").value.trim();
         const pendingTarget = document.getElementById("newExtraTripTarget").value.trim();
@@ -20563,18 +20690,18 @@ body[data-view="piano"] .side-floating-dock,
         const t2Coords = resolveCityCoordinates(t2Title);
         const enrichedExtras = draftExtras.map((dep) => {
           const c = resolveCityCoordinates(dep.title, dep.lat, dep.lng);
-          return c ? { ...dep, lat: c.lat, lng: c.lng } : { ...dep };
+          return c ? { ...dep, lat: c.lat, lng: c.lng } : { ...dep, lat: null, lng: null };
         });
 
         const updatedTrips = {
           budapestTitle: t1Title,
           budapestDates: t1Dates,
           budapestTargetDate: t1Target,
-          ...(t1Coords ? { budapestLat: t1Coords.lat, budapestLng: t1Coords.lng } : {}),
+          budapestLat: t1Coords ? t1Coords.lat : null, budapestLng: t1Coords ? t1Coords.lng : null,
           julyTitle: t2Title,
           julyDates: t2Dates,
           julyTargetDate: t2Target,
-          ...(t2Coords ? { julyLat: t2Coords.lat, julyLng: t2Coords.lng } : {}),
+          julyLat: t2Coords ? t2Coords.lat : null, julyLng: t2Coords ? t2Coords.lng : null,
           extraDepartures: enrichedExtras
         };
 
@@ -20592,6 +20719,10 @@ body[data-view="piano"] .side-floating-dock,
 
     async function openWorkoutLogModal(dateKey) {
       if (!currentUser) return;
+      if (dateKey > getTodayIsoKey()) {
+        showToast("Non puoi segnare un allenamento futuro.");
+        return;
+      }
       if (!personalDataLoaded) await ensureOwnPersonalData();
       if (!personalDataLoaded) {
         showToast("I dati personali non sono ancora disponibili. Riprova tra poco.");
@@ -21250,7 +21381,7 @@ body[data-view="piano"] .side-floating-dock,
         : `Esercizio non riconosciuto: assegna tu i muscoli.`;
       const draft=muscleMapAssignDraft||{primary:info.primary||"chest",
         secondary:[...info.primaries.slice(1),...info.secondary]};
-      const wantSex=currentUser==="samuele"?"male":"female";
+      const wantSex="male"; /* figura maschile esatta per entrambi (scelta Chiara) */
       ov.innerHTML=`<div class="muscle-map-shell">
         <div class="muscle-map-head"><div style="flex:1;min-width:0">
           <h3>Muscoli</h3><div class="muscle-map-sub">${escapeHtml(formatGymSheetTitle(day.name))}</div></div>
@@ -21338,7 +21469,7 @@ body[data-view="piano"] .side-floating-dock,
         <div class="gym-person-line">
           <div class="gym-person-top">
             <strong>${escapeHtml(getDisplayName(key))}</strong>
-            <span class="gym-person-status ${record.trained ? "trained" : "rest"}">${record.trained ? "Allenamento registrato ✓" : "Riposo"}</span>
+            <span class="gym-person-status ${record.trained && canSeePersonWorkoutDetails(key) ? "trained" : "rest"}">${!canSeePersonWorkoutDetails(key) ? "Privato" : (record.trained ? "Allenamento registrato ✓" : "Riposo")}</span>
           </div>
           ${key === currentUser && record.trained && record.focus
             ? `<div class="gym-person-focus">${escapeHtml(record.focus)}</div>`
@@ -21393,8 +21524,8 @@ body[data-view="piano"] .side-floating-dock,
               ${hasFocusText ? `<span class="gym-detail-dot" title="Con dettagli"></span>` : ""}
             </div>
             <div class="gym-dots-row">
-              ${chiaraRec.trained ? `<span class="gym-dot chiara" title="Chia"></span>` : ""}
-              ${samuRec.trained ? `<span class="gym-dot samuele" title="Samu"></span>` : ""}
+              ${chiaraRec.trained && canSeePersonWorkoutDetails("chiara") ? `<span class="gym-dot chiara" title="Chia"></span>` : ""}
+              ${samuRec.trained && canSeePersonWorkoutDetails("samuele") ? `<span class="gym-dot samuele" title="Samu"></span>` : ""}
             </div>
           </button>
         `);
@@ -21521,8 +21652,8 @@ body[data-view="piano"] .side-floating-dock,
             <div class="gym-week-day-num">${wd.dayNum}</div>
             ${isToday && !isSunday ? `<div class="gym-week-oggi">Oggi</div>` : ""}
             <div class="gym-dots-row">
-              ${chiaraRec.trained ? `<span class="gym-dot chiara" title="Chia"></span>` : ""}
-              ${samuRec.trained ? `<span class="gym-dot samuele" title="Samu"></span>` : ""}
+              ${chiaraRec.trained && canSeePersonWorkoutDetails("chiara") ? `<span class="gym-dot chiara" title="Chia"></span>` : ""}
+              ${samuRec.trained && canSeePersonWorkoutDetails("samuele") ? `<span class="gym-dot samuele" title="Samu"></span>` : ""}
             </div>
           </button>
         `;
@@ -21762,7 +21893,14 @@ body[data-view="piano"] .side-floating-dock,
 
       const ownRef = currentUser === "chiara" ? studyChiaraDocRef : studySamuDocRef;
       return await safeCloudSave({
-        saveFn: () => setDoc(ownRef, { dailyLogs: nextDailyLogs }, { merge: true }),
+        saveFn: async () => {
+          try { await updateDoc(ownRef, { dailyLogs: nextDailyLogs }); }
+          catch (err) {
+            if (err && err.code === "not-found") {
+              await setDoc(ownRef, { dailyLogs: nextDailyLogs }, { merge: true });
+            } else throw err;
+          }
+        },
         backupTag: `study_${currentUser}_${isoKey}`,
         backupPayload: nextDailyLogs[isoKey] || null,
         successMessage: "Studio aggiornato ✓",
@@ -22204,7 +22342,15 @@ body[data-view="piano"] .side-floating-dock,
       const selectedLessons = Array.isArray(schedule[selectedKey]) ? schedule[selectedKey] : [];
       const liveLesson = selectedKey === todayKey
         ? (todayLessons.find((l) => isLessonInProgressNow(todayKey, l.slot)) || null) : null;
-      const heroLesson = selectedKey === todayKey ? (liveLesson || todayLessons[0] || null) : null;
+      const heroLesson = selectedKey === todayKey
+        ? (liveLesson || todayLessons.find((l) => {
+            const m = String(l.slot || "").match(/(\d{1,2})[:.](\d{2})/);
+            if (!m) return false;
+            const nowParts = new Intl.DateTimeFormat("it-IT", { timeZone: APP_TIMEZONE, hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(new Date());
+            const hh = Number((nowParts.find((x) => x.type === "hour") || {}).value || 0);
+            const mm = Number((nowParts.find((x) => x.type === "minute") || {}).value || 0);
+            return Number(m[1]) * 60 + Number(m[2]) > hh * 60 + mm;
+          }) || null) : null;
       const lessonRow = (d, lesson) => {
         const inProgress = isLessonInProgressNow(d.key, lesson.slot);
         const meta = [lesson.classroom, lesson.professor].filter(Boolean).join(" · ");
@@ -22406,7 +22552,7 @@ body[data-view="piano"] .side-floating-dock,
       const cfuPct = stats.totalCfu > 0
         ? Math.max(0, Math.min(100, stats.cfuReached / stats.totalCfu * 100)) : 0;
       return `<button type="button" id="openExamHistoryBtn" class="exam-history-row"
-        aria-label="Apri lo storico degli esami superati">${label}${stats.totalCfu > 0 ? `<span class="exam-cfu-progress" role="progressbar" aria-label="Avanzamento CFU" aria-valuemin="0" aria-valuemax="${stats.totalCfu}" aria-valuenow="${stats.cfuReached}"><span style="width:${cfuPct}%"></span></span>` : ""}</button>`;
+        aria-label="Apri lo storico degli esami superati">${label}${stats.totalCfu > 0 ? `<span class="exam-cfu-progress" role="progressbar" aria-label="Avanzamento CFU" aria-valuemin="0" aria-valuemax="${stats.totalCfu}" aria-valuenow="${Math.min(stats.cfuReached, stats.totalCfu)}"><span style="width:${cfuPct}%"></span></span>` : ""}</button>`;
     }
 
     async function saveExamHistory(nextHistory, successMessage) {
@@ -24289,7 +24435,8 @@ body[data-view="piano"] .side-floating-dock,
         });
         saveFlashcardDecks(decks, { silent: true });
         session.answered += 1;
-        if (knew) session.correct += 1;
+        if (knew) { session.correct += 1;
+          session.wrongIds = session.wrongIds.filter((id) => id !== card.id); }
         else if (!session.wrongIds.includes(card.id)) session.wrongIds.push(card.id);
         session.queue.shift();
         // Le sbagliate vengono riproposte nella stessa sessione (max 2 volte)
@@ -24616,7 +24763,10 @@ body[data-view="piano"] .side-floating-dock,
         const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         setTimeout(() => {
           reviewWheelSpinning = false;
-          openReviewWheel(current.name, { resultId: picked.topic.id });
+          /* Chiusa durante il giro: non si riapre da sola. */
+          if (document.getElementById("reviewWheelSpinBtn")) {
+            openReviewWheel(current.name, { resultId: picked.topic.id });
+          }
         }, reduced ? 60 : 3900);
       };
       const spinBtn = document.getElementById("reviewWheelSpinBtn");
@@ -24961,6 +25111,7 @@ body[data-view="piano"] .side-floating-dock,
       const ownPaused = Boolean(ownData.focusIsPaused && !ownData.focusStartedAt);
       const ownElapsed = getFocusSessionElapsedMs(ownData);
       const partnerFocusActive = hasActiveFocusSession(partnerData);
+      const partnerPaused = Boolean(partnerData.focusIsPaused && !partnerData.focusStartedAt);
       const ringPctToday = Math.min(100, Math.round((ownTodayMins / 240) * 100));
       const ringCircToday = 2 * Math.PI * 26;
       const totalRows = [
@@ -25015,7 +25166,7 @@ body[data-view="piano"] .side-floating-dock,
             <span class="manual-unit">m</span>
             <button type="submit" class="btn btn-secondary btn-sm">+ Oggi</button>
           </form>
-          ${partnerFocusActive && canSeePersonStudyStatus(partnerKey) ? `<div class="focus-live-pill study-partner-pill"><span class="focus-pulse"></span><span>${escapeHtml(getDisplayName(partnerKey))} in Focus</span></div>` : ""}
+          ${partnerFocusActive && canSeePersonStudyStatus(partnerKey) ? `<div class="focus-live-pill study-partner-pill"><span class="focus-pulse"></span><span>${escapeHtml(getDisplayName(partnerKey))} ${partnerPaused ? "in pausa" : "in Focus"}</span></div>` : ""}
         </section>`,
         week: `
         <section class="study-week-section" data-block="week" aria-label="Riepilogo settimanale">
@@ -26188,6 +26339,15 @@ body[data-view="piano"] .side-floating-dock,
       }];
     }
     function stopMemoriesCollectionListeners() {
+      /* v159: le sorgenti ricordi-<anno> fermate non devono lasciare
+         un pending stantio nel badge: nessuno le aggiornera' piu'. */
+      Object.keys(firestoreMetadataBySource).forEach((k) => {
+        if (k.startsWith("ricordi-")) delete firestoreMetadataBySource[k];
+      });
+      const restSources = Object.values(firestoreMetadataBySource);
+      firestoreHasPendingWrites = restSources.some((x) => x.hasPendingWrites);
+      firestoreFromCache = restSources.length > 0
+        && restSources.every((x) => x.fromCache);
       unsubMemoriesYearListeners.forEach((entry) => {
         try {
           if (typeof entry === "function") entry();
@@ -26634,15 +26794,14 @@ body[data-view="piano"] .side-floating-dock,
       return compressMemoryCoverSource(img);
     }
     function openMemoryEditor(existing) {
-      const today = new Date();
-      const iso = (d) => d.toISOString().slice(0, 10);
+      const iso = () => getTodayIsoKey();
       /* Id assegnato all'apertura: ogni Salva/riprova aggiorna
          lo stesso ricordo, mai una copia nuova. */
       memoryEditorDraft = existing ? { ...existing } : {
         id: "m" + Date.now().toString(36)
           + Math.random().toString(36).slice(2, 9),
         title: "", category: "festivita",
-        startDate: iso(today), endDate: "", driveUrl: "", cover: "",
+        startDate: iso(), endDate: "", driveUrl: "", cover: "",
         note: "", visibility: "shared", owner: currentUser,
         ownerUid: currentAuthUid || "", createdAt: Date.now()
       };
@@ -27634,7 +27793,7 @@ body[data-view="piano"] .side-floating-dock,
         list.innerHTML = qNorm
           ? `<div class="empty-state">Nessuna pagina trovata per "${escapeHtml(searchQuery.trim())}".</div>`
           : `<div class="empty-state">Nessuna pagina scritta ancora qui. Il foglio è pronto per voi.</div>`;
-        syncSpotifyPlayerPortal();
+        if (openSpotifyEntryId) closeSpotifyPlayer(false);
         return;
       }
 
@@ -27685,13 +27844,13 @@ body[data-view="piano"] .side-floating-dock,
         const panelOpen = openReactionEntryIds.has(entry.id);
         const panelId = `reactionsPanel-${entry.id}`;
         const reactionsHtml = chosenLabels.length === 0
-          ? `<button type="button" class="reaction-pill reaction-react-btn" data-toggle-reactions="${escapeAttr(entry.id)}" aria-expanded="${panelOpen}" aria-controls="${panelId}">+ Reagisci</button>`
+          ? `<button type="button" class="reaction-pill reaction-react-btn" data-toggle-reactions="${escapeAttr(entry.id)}" aria-expanded="${panelOpen}" aria-controls="${escapeAttr(panelId)}">+ Reagisci</button>`
           : `<div class="reactions-chosen">${chosenLabels.map(reactionPillHtml).join("")}</div>
-             <button type="button" class="reaction-open-btn" data-toggle-reactions="${escapeAttr(entry.id)}" aria-expanded="${panelOpen}" aria-controls="${panelId}" aria-label="Mostra tutte le reazioni" title="Tutte le reazioni">+</button>`;
+             <button type="button" class="reaction-open-btn" data-toggle-reactions="${escapeAttr(entry.id)}" aria-expanded="${panelOpen}" aria-controls="${escapeAttr(panelId)}" aria-label="Mostra tutte le reazioni" title="Tutte le reazioni">+</button>`;
         const reactionsPanelHtml = panelOpen ? `
-          <div class="reactions-panel" id="${panelId}" role="group" aria-label="Tutte le reazioni">
+          <div class="reactions-panel" id="${escapeAttr(panelId)}" role="group" aria-label="Tutte le reazioni">
             ${reactionLabels.map(reactionPillHtml).join("")}
-            <button type="button" class="reaction-pill reaction-add" data-add-reaction="${entry.id}" aria-label="Aggiungi una reazione personalizzata" title="Aggiungi emoji">+ Emoji</button>
+            <button type="button" class="reaction-pill reaction-add" data-add-reaction="${escapeAttr(entry.id)}" aria-label="Aggiungi una reazione personalizzata" title="Aggiungi emoji">+ Emoji</button>
           </div>` : "";
 
         return `
@@ -27730,8 +27889,14 @@ body[data-view="piano"] .side-floating-dock,
       restoreSpotifyPlayerWrap(list);
       bindSpotifyInlinePlayer(list);
       const openSpotifyEntry = openSpotifyEntryId
-        ? filtered.find((entry) => entry.id === openSpotifyEntryId) : null;
-      syncSpotifyPlayerPortal(openSpotifyEntry ? openSpotifyEntry.spotifyTrack : openSpotifyTrack);
+        ? filtered.slice(0, entriesVisibleLimit).find((entry) => entry.id === openSpotifyEntryId) : null;
+      if (openSpotifyEntryId && (!openSpotifyEntry || !openSpotifyEntry.spotifyTrack
+          || (openSpotifyTrack && sanitizeSpotifyTrack(openSpotifyEntry.spotifyTrack)
+            && sanitizeSpotifyTrack(openSpotifyEntry.spotifyTrack).id !== openSpotifyTrack.id))) {
+        closeSpotifyPlayer(false);
+      } else {
+        syncSpotifyPlayerPortal(openSpotifyEntry ? openSpotifyEntry.spotifyTrack : openSpotifyTrack);
+      }
       observeSpotifyPills(list);
       list.querySelectorAll("[data-spotify-play]").forEach((btn) => {
         btn.onpointerdown = () => {
@@ -28125,6 +28290,8 @@ body[data-view="piano"] .side-floating-dock,
       let st, label;
       if (!navigator.onLine) {
         syncClearSince = 0;
+        syncPendingSince = 0;
+        syncRawPendingSince = 0;
         st = "offline";
         label = queued ? "Offline · modifiche in attesa" : "Offline";
       } else if (window.__pianoSyncError && !queuedCloudWrites

@@ -2477,7 +2477,7 @@ function buildKeyboard() {
     btn.setAttribute('aria-label', `${info.fullName} (MIDI ${midi})`);
     btn.title = `${info.fullName} · MIDI ${midi}`;
     btn.addEventListener('pointerdown', e => { e.preventDefault(); if (Date.now() < pianoUiSilentUntil) return; btn.dataset.touchedAt = String(Date.now()); selectAndPlay(midi, 'tastiera'); });
-    btn.addEventListener('click', () => { if (Date.now() >= pianoUiSilentUntil && Date.now() - Number(btn.dataset.touchedAt || 0) > 600) selectAndPlay(midi, 'tastiera'); });
+    btn.addEventListener('click', e => { if (e.detail === 0 && Date.now() >= pianoUiSilentUntil) selectAndPlay(midi, 'tastiera'); });
     keyboardEl.appendChild(btn);
     keyElementsByMidi.set(midi, btn);
   }
@@ -2507,7 +2507,9 @@ const PC_KEY_TO_MIDI = {
   g: 67, y: 68, h: 69, u: 70, j: 71, k: 72
 };
 window.addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement?.tagName)) return;
+  if (document.querySelector('.modal.open, .drawer.open, [role="dialog"]:not([hidden])')) return;
   if (e.repeat) return;
   const midi = PC_KEY_TO_MIDI[e.key.toLowerCase()];
   if (midi) {
@@ -4406,7 +4408,7 @@ async function persistLibrary(opts = {}) {
         keySignature: currentScoreState.keySignature || (prevRec && prevRec.keySignature) || null,
         importQuality: currentScoreState.importQuality || (prevRec && prevRec.importQuality) || null,
         /* Brani vecchi da foto: non perdere campi gia' salvati. */
-        baseCanvasSnapshot: currentScoreState.baseCanvasSnapshot || (prevRec && prevRec.baseCanvasSnapshot) || null,
+        baseCanvasSnapshot: (typeof (currentScoreState.baseCanvasSnapshot || (prevRec && prevRec.baseCanvasSnapshot)) === 'string' ? (currentScoreState.baseCanvasSnapshot || prevRec.baseCanvasSnapshot) : null),
         staves: (currentScoreState.staves && currentScoreState.staves.length) ? currentScoreState.staves : ((prevRec && prevRec.staves) || []),
         updatedAt: touchCurrent ? Date.now() : ((savedLibrary[idx] && savedLibrary[idx].updatedAt) || Date.now()),
         notes: currentScoreState.notes
@@ -4521,7 +4523,7 @@ function syncFloatingMenuContent(anchorBtn = null) {
     e.stopPropagation();
     closeAllLibraryMenus();
     const target = savedLibrary.find(x => x.id === targetId);
-    if (target) loadSavedRecordIntoWorkspace(target);
+    if (target) { loadSavedRecordIntoWorkspace(target); switchView('scores'); }
   });
 
   menu.querySelector('[data-menu-rename]')?.addEventListener('click', e => {
@@ -4791,6 +4793,7 @@ document.getElementById('renameScoreBtn').addEventListener('click', () => {
   }
 });
 
+drop.addEventListener('click', () => { fileInput.value=''; fileInput.click(); });
 ['dragenter', 'dragover'].forEach(evt => drop.addEventListener(evt, e => { e.preventDefault(); drop.classList.add('drag'); }));
 ['dragleave', 'drop'].forEach(evt => drop.addEventListener(evt, e => { e.preventDefault(); drop.classList.remove('drag'); }));
 
@@ -5452,6 +5455,10 @@ async function parseReverifyFile(file) {
 }
 async function reverifyCurrentScore(file) {
   if (!currentScoreState.id) return;
+  if (file.size > 30 * 1024 * 1024) {
+    omrStatusText.textContent = 'Questo file è troppo grande per il telefono. Il brano attuale non è stato toccato.';
+    return;
+  }
   stopStudyPlayback();
   const prev = currentScoreState;
   let parsed;
@@ -6177,7 +6184,7 @@ function parseMusicXmlString(xmlText) {
        (sp.querySelector('part-abbreviation')?.textContent || '')).toLowerCase());
     const pianoIdx = parts.findIndex((partEl, i) =>
       /piano|pianoforte|keyboard|tastiera/.test(names[i] || '')
-      || partEl.querySelectorAll('staff').length >= 2
+      || [...partEl.querySelectorAll('staves')].some((el) => Number(el.textContent) >= 2)
       || [...partEl.querySelectorAll('clef')].some((c) => Number(c.getAttribute('number') || 1) >= 2));
     if (pianoIdx < 0) throw new Error('MusicXML con più strumenti: serve la sola parte pianoforte');
     parts = [parts[pianoIdx]];
@@ -8269,7 +8276,7 @@ document.getElementById('homeRecoverAccountBtn')?.addEventListener('click', reco
 document.getElementById('settingsAccountBtn')?.addEventListener('click', () => { closeSettings(); recoverAccountAction(); });
 syncNowBtn.addEventListener('click', async () => { try { await pullCloud(); await pushCloud(); } catch (_) { onlineStatus(); } });
 const _origPersistLibrary = persistLibrary;
-persistLibrary = function () { _origPersistLibrary(); applyVaultUIState(); if (syncUser) queueSync(); else localStorage.setItem(pendingKey, '1'); };
+persistLibrary = function (opts) { _origPersistLibrary(opts); applyVaultUIState(); if (syncUser) queueSync(); else localStorage.setItem(pendingKey, '1'); };
 window.addEventListener('online', async () => { onlineStatus(); if (syncUser) { try { await pullCloud(); } catch (_) {} await pushCloud(); } });
 window.addEventListener('offline', onlineStatus);
 (function restoreSession() {
@@ -8413,7 +8420,10 @@ window.addEventListener('message', (e) => {
     d.library.deletedIds || d.deletedIds);
   const afterSig = savedLibrary.map(r => r.id + ':' + (r.updatedAt || 0)).join('|') + '#' + JSON.stringify(deletedIds);
   if (savedLibrary.length && !currentScoreState.id) loadSavedRecordIntoWorkspace(savedLibrary[0]);
-  if (afterSig !== beforeSig) persistLibrary(); else renderLibraryBar();
+  /* Ricevere dal genitore non deve toccare il brano corrente:
+     persistLibrary() bumpava updatedAt e rimandava tutto al
+     genitore, ping-pong di scritture tra dispositivi. */
+  if (afterSig !== beforeSig) persistLibrary({ touchCurrent: false }); else renderLibraryBar();
 });
 try { if (window.parent !== window) window.parent.postMessage({ type: 'taccuino-piano-ready', user: window.__pianoUser }, location.origin); } catch (_) {}
 updateSelectionUI('iniziale');
