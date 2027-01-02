@@ -7931,13 +7931,27 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
     .spotify-player-portal.entering{opacity:0;transform:translateY(4px) scale(.995)}
     .spotify-portal-inner{position:relative;height:100%;border:1px solid var(--card-border);
       border-radius:18px;overflow:hidden;background:#121212;box-shadow:0 10px 28px rgba(10,25,17,.28)}
-    .spotify-player-portal iframe{display:block;width:100%;height:100%;border:0;border-radius:18px;background:#121212}
-    /* X nostra grande e separata, fuori dall'embed: mai sovrapposta
-       alla X di Spotify, sempre toccabile anche ancorato in basso. */
-    .spotify-player-close{position:absolute;top:-18px;right:-8px;z-index:5;width:44px;height:44px;
-      display:grid;place-items:center;border:2px solid rgba(247,243,234,.9);border-radius:50%;
-      background:#173626;color:#f7f3ea;font:inherit;font-size:22px;line-height:1;cursor:pointer;
-      box-shadow:0 6px 18px rgba(10,25,17,.4);touch-action:manipulation}
+    .spotify-player-portal iframe{display:block;width:100%;height:100%;border:0;border-radius:18px;background:#121212;
+      opacity:0;transition:opacity .45s ease}
+    .spotify-player-portal iframe.is-loaded{opacity:1}
+    /* Schermo scuro di transizione: copre il bianco dell'iframe
+       Spotify mentre carica, poi sfuma sul lettore vero. */
+    .spotify-embed-loading{position:absolute;inset:0;z-index:1;display:flex;align-items:center;gap:11px;
+      padding:9px 14px;background:linear-gradient(135deg,#1d2b21,#121212);color:#f7f3ea;
+      opacity:1;transition:opacity .45s ease;pointer-events:none}
+    .spotify-embed-loading.is-done{opacity:0}
+    .spotify-embed-loading .spotify-sdk-cover{width:52px;height:52px;flex-basis:52px}
+    .spotify-embed-loading-meta{min-width:0;flex:1}
+    .spotify-player-slot{margin:9px 0 2px}
+    .spotify-player-slot .spotify-player-wrap{margin:0}
+    .spotify-player-slot .spotify-connect-hint{margin-top:3px}
+    /* X discreta: area tocco 44px invisibile, cerchio visivo 24px. */
+    .spotify-player-close{position:absolute;top:-14px;right:-6px;z-index:5;width:44px;height:44px;
+      display:grid;place-items:center;border:0;border-radius:50%;background:transparent;
+      color:#f7f3ea;font:inherit;cursor:pointer;touch-action:manipulation;padding:0}
+    .spotify-player-close span{width:24px;height:24px;display:grid;place-items:center;border-radius:50%;
+      border:1px solid rgba(247,243,234,.38);background:rgba(23,54,38,.88);
+      font-size:14px;line-height:1;box-shadow:0 3px 10px rgba(10,25,17,.32)}
     .spotify-composer{margin-bottom:10px}
     .spotify-composer input[type="url"]{display:block;width:100%;min-height:44px;padding:10px 12px;
       border:1px solid var(--border);border-radius:12px;background:var(--bg-paper-alt);color:var(--ink);font:inherit;font-size:14px}
@@ -7967,8 +7981,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
     .spotify-sdk-progress{position:absolute;left:0;right:0;bottom:0;height:14px;cursor:pointer}
     .spotify-sdk-progress-track{position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(247,243,234,.22)}
     .spotify-sdk-progress-fill{height:100%;width:0;background:#b7d1a8;border-radius:0 3px 3px 0}
-    .spotify-connect-chip{position:absolute;left:8px;bottom:6px;z-index:2;border:0;border-radius:999px;
-      padding:4px 8px;background:rgba(18,18,18,.66);color:#fff;font:inherit;font-size:10.5px;font-weight:700;cursor:pointer}
+    /* Collega Spotify sta sotto il lettore, mai sopra copertina/Preview. */
     .spotify-pref-status{color:var(--ink-muted);font-size:.82rem;margin-top:2px}
     .reactions-bar{display:flex;align-items:center;gap:7px;flex-wrap:wrap;overflow:visible}
     .reactions-chosen{display:inline-flex;align-items:center;gap:7px;flex-wrap:wrap;overflow:visible}
@@ -15935,7 +15948,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       /* Solo segnaposto nella card: l'iframe vero vive fuori dalla lista
          (portale fisso), cosi' menu/reazioni/re-render non lo staccano
          mai dal DOM e Spotify non si ricarica diventando bianco. */
-      return `<div class="spotify-player-wrap" data-spotify-player="${escapeAttr(entryId)}" aria-hidden="true"></div>`;
+      return `<div class="spotify-player-slot"><div class="spotify-player-wrap" data-spotify-player="${escapeAttr(entryId)}" aria-hidden="true"></div>${isSpotifyConnected() ? "" : `<button type="button" class="spotify-connect-hint" data-spotify-connect="">♪ Collega Spotify per la canzone intera</button>`}</div>`;
     }
     function closeSpotifyPlayer(render = true) {
       if (spotifyProgressTimer) { clearInterval(spotifyProgressTimer); spotifyProgressTimer = null; }
@@ -16015,17 +16028,33 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       portal.classList.remove("sdk");
       portal.dataset.mode = "embed";
       const theme = document.body.dataset.theme === "dark" ? "0" : "1";
+      const cover = t.imageUrl
+        ? `<img class="spotify-sdk-cover" src="${escapeAttr(t.imageUrl)}" alt="" width="52" height="52" decoding="async" referrerpolicy="no-referrer" />`
+        : `<span class="spotify-sdk-cover spotify-sdk-fallback" aria-hidden="true">♪</span>`;
       portal.innerHTML = `<div class="spotify-portal-inner"><iframe height="80" title="Spotify: ${escapeAttr(t.title || "traccia")}"
           src="https://open.spotify.com/embed/track/${encodeURIComponent(t.id)}?utm_source=generator&theme=${theme}"
           allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe>
-        ${isSpotifyConnected() ? "" : `<button type="button" class="spotify-connect-chip" data-spotify-connect="">Collega Spotify</button>`}</div>
+        <div class="spotify-embed-loading" aria-hidden="true">${cover}
+          <span class="spotify-embed-loading-meta">
+            <span class="spotify-sdk-title">${escapeHtml(t.title || "Traccia Spotify")}</span>
+            <span class="spotify-sdk-artist">${escapeHtml([t.artist || "Spotify", formatSpotifyDuration(t.durationMs)].filter(Boolean).join(" · "))}</span>
+          </span></div></div>
         <button type="button" class="spotify-player-close" data-spotify-close=""
-          aria-label="Chiudi lettore Spotify">×</button>`;
+          aria-label="Chiudi lettore Spotify"><span aria-hidden="true">×</span></button>`;
       portal.querySelector("[data-spotify-close]").onclick = (e) => {
         e.stopPropagation(); closeSpotifyPlayer(true);
       };
-      const chip = portal.querySelector("[data-spotify-connect]");
-      if (chip) chip.onclick = (e) => { e.stopPropagation(); beginSpotifyConnect(); };
+      const frame = portal.querySelector("iframe");
+      const veil = portal.querySelector(".spotify-embed-loading");
+      let revealed = false;
+      const reveal = () => {
+        if (revealed || !frame.isConnected) return;
+        revealed = true;
+        frame.classList.add("is-loaded");
+        if (veil) { veil.classList.add("is-done"); setTimeout(() => veil.remove(), 520); }
+      };
+      frame.addEventListener("load", () => setTimeout(reveal, 140));
+      setTimeout(reveal, 4000);
     }
     function renderSpotifySdkPortal(portal, t) {
       portal.classList.add("sdk");
@@ -16045,7 +16074,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
           <div class="spotify-sdk-progress-track"><div class="spotify-sdk-progress-fill"></div></div>
         </div></div></div>
         <button type="button" class="spotify-player-close" data-spotify-close=""
-          aria-label="Chiudi lettore Spotify">×</button>`;
+          aria-label="Chiudi lettore Spotify"><span aria-hidden="true">×</span></button>`;
       portal.querySelector("[data-spotify-close]").onclick = (e) => {
         e.stopPropagation(); closeSpotifyPlayer(true);
       };
