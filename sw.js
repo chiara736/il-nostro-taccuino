@@ -1,7 +1,12 @@
 /* Taccuino - cache offline della pagina, dei moduli Firebase e delle
    risorse essenziali. v37 offline + v36 push: shell servita subito
    dalla cache e aggiornata in background. */
-const CACHE_NAME = "taccuino-offline-shell-v149";
+const CACHE_NAME = "taccuino-offline-shell-v150";
+/* Copertine Spotify in cache dedicata: sopravvivono ai cambi
+   versione della shell, cosi' pillole e anteprime non lampeggiano
+   riscaricando la foto a ogni apertura/re-render. */
+const SPOTIFY_COVER_CACHE = "taccuino-spotify-covers-v1";
+const SPOTIFY_COVER_LIMIT = 240;
 const APP_SHELL = new URL("./index.html", self.registration.scope).href;
 const PIANO_PAGE = new URL("./piano.html", self.registration.scope).href;
 const SCOPE_PATH = new URL(self.registration.scope).pathname;
@@ -283,6 +288,42 @@ self.addEventListener("activate", (event) => {
     await self.clients.claim();
   })());
 });
+
+function isSpotifyCoverUrl(url) {
+  return url.protocol === "https:"
+    && /(^|\.)scdn\.co$|(^|\.)spotifycdn\.com$/.test(url.hostname);
+}
+
+async function pruneSpotifyCoverCache(cache) {
+  try {
+    const keys = await cache.keys();
+    if (keys.length <= SPOTIFY_COVER_LIMIT) return;
+    await Promise.all(keys.slice(0, keys.length - SPOTIFY_COVER_LIMIT)
+      .map((request) => cache.delete(request)));
+  } catch (_) {}
+}
+
+async function spotifyCoverResponse(event, request) {
+  const cache = await caches.open(SPOTIFY_COVER_CACHE);
+  const cached = await cache.match(request, { ignoreSearch: true });
+  const update = fetch(request)
+    .then(async (fresh) => {
+      if (fresh && (fresh.ok || fresh.type === "opaque")) {
+        try {
+          await cache.put(request, fresh.clone());
+          await pruneSpotifyCoverCache(cache);
+        } catch (_) {}
+      }
+      return fresh;
+    })
+    .catch(() => null);
+  if (cached) {
+    event.waitUntil(update);
+    return cached;
+  }
+  const fresh = await update;
+  return fresh || Response.error();
+}
 
 function isCacheableAsset(url) {
   if (url.origin === self.location.origin) {
@@ -617,6 +658,10 @@ self.addEventListener("fetch", (event) => {
      partire: Respiro/Focus restano usabili con fondo e testi (degrado
      elegante lato app), senza precache pesante degli mp4. */
   const url = new URL(request.url);
+  if (isSpotifyCoverUrl(url)) {
+    event.respondWith(spotifyCoverResponse(event, request));
+    return;
+  }
   if (url.origin === self.location.origin
       && url.pathname.endsWith("/icon-180.PNG")) {
     event.respondWith(focusArtwork180Response().catch(() =>

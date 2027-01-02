@@ -7906,7 +7906,10 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       margin:11px 0 2px;padding:7px 10px 7px 7px;border:1px solid var(--card-border);border-radius:16px;
       background:rgba(125,146,113,.10);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
     body[data-theme="dark"] .spotify-track-pill{background:rgba(183,209,168,.08)}
-    .spotify-cover{width:44px;height:44px;flex:0 0 44px;border-radius:11px;object-fit:cover;background:var(--sage-soft)}
+    .spotify-cover{width:44px;height:44px;flex:0 0 44px;border-radius:11px;object-fit:cover;object-position:center;background:var(--sage-soft)}
+    img.spotify-cover{display:block;max-width:none;opacity:0;transition:opacity .18s ease;
+      -webkit-backface-visibility:hidden;backface-visibility:hidden}
+    img.spotify-cover.is-loaded{opacity:1}
     .spotify-cover-fallback{display:grid;place-items:center;color:var(--forest);font-size:20px}
     body[data-theme="dark"] .spotify-cover-fallback{color:#cfe3c2}
     .spotify-track-meta{min-width:0;flex:1}
@@ -7924,7 +7927,8 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
     .spotify-composer{margin-bottom:10px}
     .spotify-composer input[type="url"]{display:block;width:100%;min-height:44px;padding:10px 12px;
       border:1px solid var(--border);border-radius:12px;background:var(--bg-paper-alt);color:var(--ink);font:inherit;font-size:14px}
-    .spotify-cover-wrap{position:relative;width:44px;height:44px;flex:0 0 44px}
+    .spotify-cover-wrap{position:relative;width:44px;height:44px;flex:0 0 44px;overflow:hidden;
+      border-radius:11px;background:var(--sage-soft);isolation:isolate}
     .spotify-cover-wrap .spotify-cover{position:absolute;inset:0}
     .spotify-composer-status{margin-top:6px;color:var(--ink-muted);font-size:.82rem;line-height:1.35}
     .spotify-composer-status.error{color:#a33b2e}
@@ -15474,25 +15478,95 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       if (!sec) return "";
       return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
     }
+    /* Copertine: cache in memoria + preload/decode. Le card vengono
+       ricreate a ogni snapshot/re-render: senza questo iOS mostrava
+       fallback, foto a meta' o lampeggio a ogni ridisegno. Il service
+       worker conserva inoltre i file CDN in una cache dedicata. */
+    const spotifyMetadataCache = new Map();
+    const spotifyCoverLoaded = new Set();
+    const spotifyCoverPreloads = new Map();
+    function preloadSpotifyCover(url) {
+      if (!url || spotifyCoverLoaded.has(url) || spotifyCoverPreloads.has(url)) return;
+      const img = new Image();
+      img.decoding = "async";
+      img.referrerPolicy = "no-referrer";
+      img.onload = () => {
+        spotifyCoverLoaded.add(url);
+        spotifyCoverPreloads.delete(url);
+        document.querySelectorAll("img[data-spotify-cover]").forEach((node) => {
+          if (node.dataset.spotifyCover === url) node.classList.add("is-loaded");
+        });
+      };
+      img.onerror = () => { spotifyCoverPreloads.delete(url); };
+      spotifyCoverPreloads.set(url, img);
+      img.src = url;
+      if (img.complete && img.naturalWidth > 0) img.onload();
+    }
+    window.__taccuinoSpotifyCoverLoaded = (node) => {
+      const url = node && node.dataset ? node.dataset.spotifyCover : "";
+      if (url) spotifyCoverLoaded.add(url);
+      if (node) node.classList.add("is-loaded");
+    };
+    window.__taccuinoSpotifyCoverError = (node) => {
+      if (!node) return;
+      const url = node.dataset ? node.dataset.spotifyCover : "";
+      if (url) spotifyCoverLoaded.delete(url);
+      if (!node.dataset.retry) {
+        node.dataset.retry = "1";
+        node.classList.remove("is-loaded");
+        node.src = `${url}${url.includes("?") ? "&" : "?"}retry=1`;
+        return;
+      }
+      node.remove();
+    };
+    function mergeSpotifyTrackMetadata(next, previous) {
+      const parsed = sanitizeSpotifyTrack(next);
+      const old = sanitizeSpotifyTrack(previous);
+      if (!parsed || !old || parsed.id !== old.id) return parsed;
+      return sanitizeSpotifyTrack({ ...old, ...parsed,
+        title: parsed.title || old.title,
+        artist: parsed.artist || old.artist,
+        imageUrl: parsed.imageUrl || old.imageUrl,
+        durationMs: parsed.durationMs || old.durationMs }) || parsed;
+    }
     async function fetchSpotifyMetadata(track) {
       const t = sanitizeSpotifyTrack(track);
-      if (!t || !navigator.onLine) return t;
+      if (!t) return t;
+      const cached = spotifyMetadataCache.get(t.id);
+      if (cached) {
+        const merged = sanitizeSpotifyTrack({ ...cached, ...t,
+          title: t.title || cached.title,
+          artist: t.artist || cached.artist,
+          imageUrl: t.imageUrl || cached.imageUrl,
+          durationMs: t.durationMs || cached.durationMs }) || t;
+        preloadSpotifyCover(merged.imageUrl);
+        return merged;
+      }
+      if (!navigator.onLine) return t;
       try {
         const res = await fetch(`https://open.spotify.com/oembed?url=${encodeURIComponent(t.url)}`);
         if (!res.ok) return t;
         const data = await res.json();
-        return sanitizeSpotifyTrack({ ...t,
+        const enriched = sanitizeSpotifyTrack({ ...t,
           title: String(data.title || t.title || "").trim(),
           imageUrl: String(data.thumbnail_url || t.imageUrl || "").trim() }) || t;
+        if (enriched.title || enriched.imageUrl) {
+          spotifyMetadataCache.set(t.id, enriched);
+          preloadSpotifyCover(enriched.imageUrl);
+        }
+        return enriched;
       } catch (_) { return t; }
     }
     function spotifyPillHtml(track, entryId) {
       const t = sanitizeSpotifyTrack(track);
       if (!t) return "";
+      if (t.title || t.imageUrl) spotifyMetadataCache.set(t.id, t);
+      preloadSpotifyCover(t.imageUrl);
       const title = t.title || "Traccia Spotify";
       const sub = [t.artist || "Spotify", formatSpotifyDuration(t.durationMs)].filter(Boolean).join(" · ");
+      const coverLoaded = t.imageUrl && spotifyCoverLoaded.has(t.imageUrl);
       const cover = `<span class="spotify-cover-wrap"><span class="spotify-cover spotify-cover-fallback" aria-hidden="true">♪</span>${t.imageUrl
-        ? `<img class="spotify-cover" src="${escapeAttr(t.imageUrl)}" alt="" loading="lazy" onerror="this.remove()" />` : ""}</span>`;
+        ? `<img class="spotify-cover${coverLoaded ? " is-loaded" : ""}" src="${escapeAttr(t.imageUrl)}" data-spotify-cover="${escapeAttr(t.imageUrl)}" alt="" width="44" height="44" loading="eager" decoding="async" referrerpolicy="no-referrer" onload="window.__taccuinoSpotifyCoverLoaded&&window.__taccuinoSpotifyCoverLoaded(this)" onerror="window.__taccuinoSpotifyCoverError?window.__taccuinoSpotifyCoverError(this):this.remove()" />` : ""}</span>`;
       const open = entryId && openSpotifyEntryId === entryId;
       return `<button type="button" class="spotify-track-pill" ${entryId ? `data-spotify-play="${escapeAttr(entryId)}"` : ""} aria-expanded="${open}" aria-label="Ascolta ${escapeAttr(title)} mentre leggi">
         ${cover}<span class="spotify-track-meta"><span class="spotify-track-title">${escapeHtml(title)}</span>
@@ -26412,7 +26486,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
             paintSpotifyComposer("Questo non sembra un link Spotify valido. Controlla di aver copiato il link della traccia.", true);
             updateComposerDraftIndicators(); return;
           }
-          draftSpotifyTrack = parsed; persistDraftForUser();
+          draftSpotifyTrack = mergeSpotifyTrackMetadata(parsed, draftSpotifyTrack); persistDraftForUser();
           paintSpotifyComposer(navigator.onLine ? "Cerco titolo e copertina…" : "Sei offline: il link resta salvato, titolo e copertina arrivano quando torna internet.");
           updateComposerDraftIndicators();
           spotifyTimer = setTimeout(async () => {
@@ -27292,7 +27366,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
               if (!raw) { modalSpotifyTrack = null; paintEditSpotify(""); return; }
               const parsed = parseSpotifyTrackInput(raw);
               if (!parsed) { modalSpotifyTrack = null; paintEditSpotify("Questo non sembra un link Spotify valido. Controlla di aver copiato il link della traccia.", true); return; }
-              modalSpotifyTrack = parsed;
+              modalSpotifyTrack = mergeSpotifyTrackMetadata(parsed, modalSpotifyTrack);
               paintEditSpotify(navigator.onLine ? "Cerco titolo e copertina…" : "Sei offline: il link resta salvato, titolo e copertina arrivano quando torna internet.");
               editSpotifyTimer = setTimeout(async () => {
                 const enriched = await fetchSpotifyMetadata(parsed);
