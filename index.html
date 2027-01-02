@@ -7687,13 +7687,13 @@ body[data-view="piano"] .side-floating-dock,
     .spotify-player-slot{margin:11px 0 2px}
     .spotify-player-slot .spotify-player-wrap{margin:0}
     .spotify-player-slot .spotify-connect-hint{margin-top:3px}
-    /* X discreta: area tocco 44px invisibile, cerchio visivo 24px. */
+    /* X discreta: solo simbolo, area tocco 44px invisibile, niente cerchio. */
     .spotify-player-close{position:absolute;top:-14px;right:-6px;z-index:5;width:44px;height:44px;
-      display:grid;place-items:center;border:0;border-radius:50%;background:transparent;
+      display:grid;place-items:center;border:0;background:transparent;
       color:#f7f3ea;font:inherit;cursor:pointer;touch-action:manipulation;padding:0}
-    .spotify-player-close span{width:24px;height:24px;display:grid;place-items:center;border-radius:50%;
-      border:1px solid rgba(247,243,234,.38);background:rgba(23,54,38,.88);
-      font-size:14px;line-height:1;box-shadow:0 3px 10px rgba(10,25,17,.32)}
+    body:not([data-theme="dark"]) .spotify-player-close{color:#3d5c48}
+    .spotify-player-close span{display:grid;place-items:center;border:0;background:transparent;
+      font-size:17px;line-height:1;box-shadow:none}
     .spotify-composer{margin-bottom:10px}
     .spotify-composer input[type="url"]{display:block;width:100%;min-height:44px;padding:10px 12px;
       border:1px solid var(--border);border-radius:12px;background:var(--bg-paper-alt);color:var(--ink);font:inherit;font-size:14px}
