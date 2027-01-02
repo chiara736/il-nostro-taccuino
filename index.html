@@ -9460,7 +9460,9 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
        teneva il badge su Sincronizzazione a lungo anche con tutto
        il resto gia' confermato dal server. */
     const SYNC_BOOT_BARRIER_MS = 3000;
-    const SYNC_BOOT_SETTLE_MS = 300;
+    const SYNC_BOOT_SETTLE_MS = 900;
+    const SYNC_PENDING_HYSTERESIS_MS = 3000;
+    const SYNC_RESYNC_SETTLE_MS = 600;
     let syncLastProgressAt = 0;
     let queuedCloudWrites = 0;
     let lastServerConfirmedAt = 0;
@@ -18079,6 +18081,10 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       syncHasShownSynced = false;
       syncClearSince = 0;
       syncPendingSince = 0;
+      syncDisplayedState = "pending";
+      syncRawPendingSince = 0;
+      syncUserWriteUntil = 0;
+      syncBootStartedAt = Date.now();
       if (syncBadgeSettleTimer) {
         clearTimeout(syncBadgeSettleTimer);
         syncBadgeSettleTimer = null;
@@ -18606,7 +18612,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       /* background (Piano): non conta nel badge globale e un suo
          errore non marca Errore di sincronizzazione nelle altre
          sezioni; lo stato vive solo dentro Piano. */
-      if (!background) pendingCloudSaves += 1;
+      if (!background) { pendingCloudSaves += 1; syncUserWriteUntil = Date.now() + 15000; }
       updateSyncBadge();
       let savePromise;
       try {
@@ -27073,6 +27079,29 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
     let syncClearSince = 0;
     let syncHasShownSynced = false;
     let syncBadgeSettleTimer = null;
+    /* v147: stato MOSTRATO separato dallo stato grezzo. Le sorgenti
+       secondarie (Ricordi per anno, Piano, preferenze, capsule,
+       bozze, nota privata) e le scritture automatiche di avvio
+       arrivano spesso DOPO il primo Sincronizzato (core gia'
+       confermati in v146): il badge tornava a Sincronizzazione e
+       poi indietro, l'alternanza vista da Chiara. Ora un pending
+       transitorio non degrada il badge se si chiude entro
+       l'isteresi; se persiste oltre, degrada una volta sola
+       (veritiero). Le scritture esplicite dell'utente degradano
+       subito. Il primo Sincronizzato richiede 1,2s di pulito
+       continuo, cosi' la raffica tardiva resta dentro la fase
+       Sincronizzazione invece di farla oscillare. */
+    let syncDisplayedState = "pending";
+    let syncRawPendingSince = 0;
+    let syncUserWriteUntil = 0;
+    let syncBootStartedAt = 0;
+    function scheduleSyncBadgeRecheck(ms) {
+      if (syncBadgeSettleTimer) return;
+      syncBadgeSettleTimer = setTimeout(() => {
+        syncBadgeSettleTimer = null;
+        updateSyncBadge();
+      }, Math.max(30, ms));
+    }
     function updateSyncBadge() {
       const badge = document.getElementById("syncBadge"), text = document.getElementById("syncBadgeText");
       if (!badge || !text) return;
@@ -27081,6 +27110,14 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
          zione finche' il server non conferma, Sincronizzato solo dopo
          conferma server (metadata Firestore / salvataggi confermati). */
       const queued = hasQueuedLocalWrites();
+      const rawPending = queued || pendingCloudSaves > 0
+        || needsServerConfirmation || !firestoreServerConfirmed
+        || firestoreSyncBarrierPending();
+      if (rawPending && navigator.onLine) {
+        if (!syncRawPendingSince) syncRawPendingSince = Date.now();
+      } else if (!rawPending) {
+        syncRawPendingSince = 0;
+      }
       let st, label;
       if (!navigator.onLine) {
         syncClearSince = 0;
@@ -27092,6 +27129,19 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
            restare "Sincronizzazione…" all'infinito nel badge Samu. */
         st = "error";
         label = "Errore di sincronizzazione";
+      } else if ((queued || pendingCloudSaves > 0
+          || needsServerConfirmation || !firestoreServerConfirmed
+          || firestoreSyncBarrierPending())
+          && syncDisplayedState === "ok"
+          && Date.now() > syncUserWriteUntil
+          && syncRawPendingSince
+          && Date.now() - syncRawPendingSince < SYNC_PENDING_HYSTERESIS_MS) {
+        /* Pending transitorio/background dopo Sincronizzato: resta
+           stabile; ricontrollo alla scadenza dell'isteresi. */
+        scheduleSyncBadgeRecheck(
+          SYNC_PENDING_HYSTERESIS_MS - (Date.now() - syncRawPendingSince) + 30);
+        st = "ok";
+        label = "Sincronizzato";
       } else if (queued || pendingCloudSaves > 0
           || needsServerConfirmation || !firestoreServerConfirmed
           || firestoreSyncBarrierPending()) {
@@ -27126,16 +27176,14 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
            snapshot di avvio (l'aggregazione per sorgente impedisce
            gia' l'oscillazione) senza aggiungere quasi un secondo. */
         if (!syncClearSince) syncClearSince = Date.now();
-        if (!syncHasShownSynced
-            && Date.now() - syncClearSince < SYNC_BOOT_SETTLE_MS) {
+        const settleMs = syncHasShownSynced
+          ? SYNC_RESYNC_SETTLE_MS : SYNC_BOOT_SETTLE_MS;
+        if (syncDisplayedState !== "ok"
+            && Date.now() - syncClearSince < settleMs) {
           st = "pending";
           label = "Sincronizzazione…";
-          if (!syncBadgeSettleTimer) {
-            syncBadgeSettleTimer = setTimeout(() => {
-              syncBadgeSettleTimer = null;
-              updateSyncBadge();
-            }, SYNC_BOOT_SETTLE_MS + 30);
-          }
+          scheduleSyncBadgeRecheck(
+            settleMs - (Date.now() - syncClearSince) + 30);
         } else {
           st = "ok";
           label = "Sincronizzato";
@@ -27147,6 +27195,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
           && !firestoreSyncBarrierPending()) {
         syncPendingSince = 0;
       }
+      syncDisplayedState = st;
       if (badge.dataset.state !== st) badge.dataset.state = st;
       if (text.textContent !== label) text.textContent = label;
       badge.title = !navigator.onLine
