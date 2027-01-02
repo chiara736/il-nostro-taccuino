@@ -1,7 +1,7 @@
 /* Taccuino - cache offline della pagina, dei moduli Firebase e delle
    risorse essenziali. v37 offline + v36 push: shell servita subito
    dalla cache e aggiornata in background. */
-const CACHE_NAME = "taccuino-offline-shell-v153";
+const CACHE_NAME = "taccuino-offline-shell-v154";
 /* Copertine Spotify in cache dedicata: sopravvivono ai cambi
    versione della shell, cosi' pillole e anteprime non lampeggiano
    riscaricando la foto a ogni apertura/re-render. */
@@ -306,23 +306,24 @@ async function pruneSpotifyCoverCache(cache) {
 async function spotifyCoverResponse(event, request) {
   const cache = await caches.open(SPOTIFY_COVER_CACHE);
   const cached = await cache.match(request, { ignoreSearch: true });
-  const update = fetch(request)
-    .then(async (fresh) => {
-      if (fresh && (fresh.ok || fresh.type === "opaque")) {
+  /* Cache-first puro: URL CDN immutabili. Niente fetch di
+     aggiornamento a ogni richiesta (rete/decodifica inutili e
+     possibili lampeggi durante lo scroll). */
+  if (cached) return cached;
+  try {
+    const fresh = await fetch(request);
+    if (fresh && (fresh.ok || fresh.type === "opaque")) {
+      event.waitUntil((async () => {
         try {
           await cache.put(request, fresh.clone());
           await pruneSpotifyCoverCache(cache);
         } catch (_) {}
-      }
-      return fresh;
-    })
-    .catch(() => null);
-  if (cached) {
-    event.waitUntil(update);
-    return cached;
+      })());
+    }
+    return fresh;
+  } catch (_) {
+    return Response.error();
   }
-  const fresh = await update;
-  return fresh || Response.error();
 }
 
 function isCacheableAsset(url) {

@@ -7633,7 +7633,7 @@ body[data-view="piano"] .side-floating-dock,
       background:rgba(125,146,113,.10);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
     body[data-theme="dark"] .spotify-track-pill{background:rgba(183,209,168,.08)}
     .spotify-cover{width:44px;height:44px;flex:0 0 44px;border-radius:11px;object-fit:cover;object-position:center;background:var(--sage-soft)}
-    img.spotify-cover{display:block;max-width:none;opacity:0;transition:opacity .18s ease;
+    img.spotify-cover{display:block;max-width:none;opacity:0;
       -webkit-backface-visibility:hidden;backface-visibility:hidden}
     img.spotify-cover.is-loaded{opacity:1}
     .spotify-cover-fallback{display:grid;place-items:center;color:var(--forest);font-size:20px}
@@ -7642,19 +7642,19 @@ body[data-view="piano"] .side-floating-dock,
     .spotify-track-title{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13.5px;font-weight:750;line-height:1.25}
     .spotify-track-artist{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink-muted);font-size:12px;line-height:1.3}
     .spotify-play-btn{width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;border-radius:50%;
-      background:#a9c99b;color:#173626;font-size:13px}
+      border:1px solid transparent;background:rgba(247,243,234,.14);color:var(--ink)}
+    .spotify-play-btn svg,.spotify-sdk-toggle svg{width:13px;height:13px;display:block;fill:currentColor}
     .spotify-player-wrap{position:relative;height:80px;margin:9px 0 2px;border:1px solid var(--card-border);
       border-radius:18px;overflow:hidden;background:#121212;
       animation:spotifyPlayerExpand .38s cubic-bezier(.22,.8,.28,1)}
     @keyframes spotifyPlayerExpand{
-      from{height:58px;margin-top:11px;opacity:.55}
-      to{height:80px;margin-top:9px;opacity:1}}
+      from{height:58px;opacity:.55}
+      to{height:80px;opacity:1}}
     @media (prefers-reduced-motion:reduce){
       .spotify-player-wrap{animation:none}
       .spotify-player-portal{transition:none!important}}
-    .spotify-player-portal{position:fixed;z-index:35;height:80px;overflow:visible;
-      transition:opacity .3s ease,transform .38s cubic-bezier(.22,.8,.28,1)}
-    .spotify-player-portal.entering{opacity:0;transform:translateY(4px) scale(.995)}
+    .spotify-player-portal{position:absolute;z-index:35;height:80px;overflow:visible;
+      contain:layout paint}
     .spotify-portal-inner{position:relative;height:100%;border:1px solid var(--card-border);
       border-radius:18px;overflow:hidden;background:#121212;box-shadow:0 10px 28px rgba(10,25,17,.28)}
     .spotify-player-portal iframe{display:block;width:100%;height:100%;border:0;border-radius:18px;background:#121212;
@@ -7668,7 +7668,7 @@ body[data-view="piano"] .side-floating-dock,
     .spotify-embed-loading.is-done{opacity:0}
     .spotify-embed-loading .spotify-sdk-cover{width:52px;height:52px;flex-basis:52px}
     .spotify-embed-loading-meta{min-width:0;flex:1}
-    .spotify-player-slot{margin:9px 0 2px}
+    .spotify-player-slot{margin:11px 0 2px}
     .spotify-player-slot .spotify-player-wrap{margin:0}
     .spotify-player-slot .spotify-connect-hint{margin-top:3px}
     /* X discreta: area tocco 44px invisibile, cerchio visivo 24px. */
@@ -7702,8 +7702,8 @@ body[data-view="piano"] .side-floating-dock,
     .spotify-sdk-title{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;font-weight:800;line-height:1.25}
     .spotify-sdk-artist{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:rgba(247,243,234,.72);font-size:12px;line-height:1.3}
     .spotify-sdk-status{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#cfe3c2;font-size:11px;line-height:1.3}
-    .spotify-sdk-toggle{width:38px;height:38px;flex:0 0 38px;display:grid;place-items:center;border:0;border-radius:50%;
-      background:#a9c99b;color:#173626;font:inherit;font-size:14px;cursor:pointer}
+    .spotify-sdk-toggle{width:38px;height:38px;flex:0 0 38px;display:grid;place-items:center;border-radius:50%;
+      border:1px solid transparent;background:rgba(247,243,234,.16);color:#f7f3ea;cursor:pointer}
     .spotify-sdk-progress{position:absolute;left:0;right:0;bottom:0;height:14px;cursor:pointer}
     .spotify-sdk-progress-track{position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(247,243,234,.22)}
     .spotify-sdk-progress-fill{height:100%;width:0;background:#b7d1a8;border-radius:0 3px 3px 0}
@@ -15092,14 +15092,29 @@ body[data-view="piano"] .side-floating-dock,
     const spotifyMetadataCache = new Map();
     const spotifyCoverLoaded = new Set();
     const spotifyCoverPreloads = new Map();
-    function preloadSpotifyCover(url) {
-      if (!url || spotifyCoverLoaded.has(url) || spotifyCoverPreloads.has(url)) return;
+    /* Miniatura leggera: le copertine Spotify 640px sono inutili a
+       44-56px e su iPhone la decodifica ripetuta faceva lampeggiare
+       pillola/lettore durante lo scroll. La variante 300px resta
+       nitida anche a densita' 3x, pesa molto meno e viene servita
+       cache-first dal service worker. */
+    function spotifyCoverDisplayUrl(url) {
+      return String(url || "").replace("ab67616d0000b273", "ab67616d00001e02");
+    }
+    function preloadSpotifyCover(rawUrl) {
+      const url = spotifyCoverDisplayUrl(rawUrl);
+      if (!url || spotifyCoverPreloads.has(url)) return;
       const img = new Image();
-      img.decoding = "async";
+      img.decoding = "sync";
       img.referrerPolicy = "no-referrer";
       img.onload = () => {
         spotifyCoverLoaded.add(url);
-        spotifyCoverPreloads.delete(url);
+        /* Non cancellare l'Image decodificata: tenerla in memoria
+           evita che iOS la butti e la ridecodifichi a ogni re-render
+           o scroll rapido (lampeggio a tratti). Tetto prudente. */
+        if (spotifyCoverPreloads.size > 80) {
+          const first = spotifyCoverPreloads.keys().next().value;
+          if (first && first !== url) spotifyCoverPreloads.delete(first);
+        }
         document.querySelectorAll("img[data-spotify-cover]").forEach((node) => {
           if (node.dataset.spotifyCover === url) node.classList.add("is-loaded");
         });
@@ -15118,12 +15133,8 @@ body[data-view="piano"] .side-floating-dock,
       if (!node) return;
       const url = node.dataset ? node.dataset.spotifyCover : "";
       if (url) spotifyCoverLoaded.delete(url);
-      if (!node.dataset.retry) {
-        node.dataset.retry = "1";
-        node.classList.remove("is-loaded");
-        node.src = `${url}${url.includes("?") ? "&" : "?"}retry=1`;
-        return;
-      }
+      /* Niente retry con URL diverso: ricaricava la copertina e
+         poteva lampeggiare. Resta il fallback stabile dietro. */
       node.remove();
     };
     function mergeSpotifyTrackMetadata(next, previous) {
@@ -15482,6 +15493,7 @@ body[data-view="piano"] .side-floating-dock,
       portal.style.visibility = "hidden";
       portal.style.pointerEvents = "none";
       portal.style.left = "-9999px"; portal.style.top = "0px";
+      delete portal.dataset.posLeft; delete portal.dataset.posTop; delete portal.dataset.posWidth;
       portal.style.width = "360px"; portal.style.height = "80px";
       renderSpotifyEmbedPortal(portal, t);
     }
@@ -15529,6 +15541,8 @@ body[data-view="piano"] .side-floating-dock,
       }, { threshold: 0.35 });
       pills.forEach((btn) => spotifyPillObserver.observe(btn));
     }
+    const SPOTIFY_PLAY_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5.5v13l11-6.5z"/></svg>';
+    const SPOTIFY_PAUSE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z"/></svg>';
     function spotifyPillHtml(track, entryId) {
       const t = sanitizeSpotifyTrack(track);
       if (!t) return "";
@@ -15536,15 +15550,51 @@ body[data-view="piano"] .side-floating-dock,
       preloadSpotifyCover(t.imageUrl);
       const title = t.title || "Traccia Spotify";
       const sub = [t.artist || "Spotify", formatSpotifyDuration(t.durationMs)].filter(Boolean).join(" · ");
-      const coverLoaded = t.imageUrl && spotifyCoverLoaded.has(t.imageUrl);
-      const cover = `<span class="spotify-cover-wrap"><span class="spotify-cover spotify-cover-fallback" aria-hidden="true">♪</span>${t.imageUrl
-        ? `<img class="spotify-cover${coverLoaded ? " is-loaded" : ""}" src="${escapeAttr(t.imageUrl)}" data-spotify-cover="${escapeAttr(t.imageUrl)}" alt="" width="44" height="44" loading="eager" decoding="async" referrerpolicy="no-referrer" onload="window.__taccuinoSpotifyCoverLoaded&&window.__taccuinoSpotifyCoverLoaded(this)" onerror="window.__taccuinoSpotifyCoverError?window.__taccuinoSpotifyCoverError(this):this.remove()" />` : ""}</span>`;
+      const coverUrl = spotifyCoverDisplayUrl(t.imageUrl);
+      const coverLoaded = coverUrl && spotifyCoverLoaded.has(coverUrl);
+      const cover = `<span class="spotify-cover-wrap"><span class="spotify-cover spotify-cover-fallback" aria-hidden="true">♪</span>${coverUrl
+        ? `<img class="spotify-cover${coverLoaded ? " is-loaded" : ""}" src="${escapeAttr(coverUrl)}" data-spotify-cover="${escapeAttr(coverUrl)}" alt="" width="44" height="44" loading="eager" decoding="sync" fetchpriority="low" referrerpolicy="no-referrer" onload="window.__taccuinoSpotifyCoverLoaded&&window.__taccuinoSpotifyCoverLoaded(this)" onerror="window.__taccuinoSpotifyCoverError?window.__taccuinoSpotifyCoverError(this):this.remove()" />` : ""}</span>`;
       const open = entryId && openSpotifyEntryId === entryId;
       return `<button type="button" class="spotify-track-pill" ${entryId ? `data-spotify-play="${escapeAttr(entryId)}"` : ""} aria-expanded="${open}" aria-label="Ascolta ${escapeAttr(title)} mentre leggi">
         ${cover}<span class="spotify-track-meta"><span class="spotify-track-title">${escapeHtml(title)}</span>
         <span class="spotify-track-artist">${escapeHtml(sub)}</span></span>
-        <span class="spotify-play-btn" aria-hidden="true">▶</span></button>${entryId && !isSpotifyConnected()
+        <span class="spotify-play-btn" aria-hidden="true">${SPOTIFY_PLAY_SVG}</span></button>${entryId && !isSpotifyConnected()
         ? `<button type="button" class="spotify-connect-hint" data-spotify-connect="">♪ Collega Spotify per la canzone intera</button>` : ""}`;
+    }
+    /* Conserva il nodo <img> copertina gia' decodificato tra un
+       re-render e l'altro (menu, reazioni, snapshot): ricrearlo da
+       innerHTML faceva lampeggiare la foto a tratti su iPhone,
+       anche con la stessa URL in cache. Spostare un <img> non lo
+       ricarica. Chiave: pagina + URL miniatura. */
+    const spotifyCoverNodes = new Map();
+    function captureSpotifyCoverNodes(list) {
+      if (!list) return;
+      list.querySelectorAll("[data-spotify-play]").forEach((btn) => {
+        const img = btn.querySelector("img[data-spotify-cover]");
+        if (img && img.complete && img.naturalWidth > 0) {
+          spotifyCoverNodes.set(`${btn.dataset.spotifyPlay}|${img.dataset.spotifyCover}`, img);
+        }
+      });
+      while (spotifyCoverNodes.size > 80) {
+        spotifyCoverNodes.delete(spotifyCoverNodes.keys().next().value);
+      }
+    }
+    function restoreSpotifyCoverNodes(list) {
+      if (!list) return;
+      list.querySelectorAll("[data-spotify-play]").forEach((btn) => {
+        const img = btn.querySelector("img[data-spotify-cover]");
+        if (!img) return;
+        const kept = spotifyCoverNodes.get(
+          `${btn.dataset.spotifyPlay}|${img.dataset.spotifyCover}`);
+        if (kept && kept !== img) {
+          kept.className = img.className;
+          kept.classList.add("is-loaded");
+          img.replaceWith(kept);
+        } else if (img.complete && img.naturalWidth > 0) {
+          spotifyCoverNodes.set(
+            `${btn.dataset.spotifyPlay}|${img.dataset.spotifyCover}`, img);
+        }
+      });
     }
     function spotifyPlayerHtml(track, entryId) {
       const t = sanitizeSpotifyTrack(track);
@@ -15582,12 +15632,19 @@ body[data-view="piano"] .side-floating-dock,
       portal.style.zIndex = "35";
       portal.style.bottom = "auto";
       if (rect && rect.width > 0) {
+        /* Coordinate documento: il lettore e' ancorato alla nota e
+           scorre con lei in modo nativo, senza inseguire lo scroll
+           un frame dopo (sembrava muoversi/parallax). Altezza fissa
+           80px anche durante l'espansione del segnaposto. */
+        const left = rect.left + (window.scrollX || 0);
+        const top = rect.top + (window.scrollY || 0);
+        const width = rect.width;
+        if (portal.dataset.posLeft !== String(left)) { portal.dataset.posLeft = String(left); portal.style.left = `${left}px`; }
+        if (portal.dataset.posTop !== String(top)) { portal.dataset.posTop = String(top); portal.style.top = `${top}px`; }
+        if (portal.dataset.posWidth !== String(width)) { portal.dataset.posWidth = String(width); portal.style.width = `${width}px`; }
+        portal.style.height = "80px";
         portal.style.visibility = "visible";
         portal.style.pointerEvents = "auto";
-        portal.style.left = `${rect.left}px`;
-        portal.style.top = `${rect.top}px`;
-        portal.style.width = `${rect.width}px`;
-        portal.style.height = `${rect.height}px`;
       } else {
         portal.style.visibility = "hidden";
         portal.style.pointerEvents = "none";
@@ -15622,7 +15679,8 @@ body[data-view="piano"] .side-floating-dock,
       }
       if (duration) position = Math.min(position, duration);
       if (fill) fill.style.width = duration ? `${Math.max(0, Math.min(100, position / duration * 100))}%` : "0%";
-      if (toggle) toggle.textContent = spotifyPlayback.paused ? "▶" : "❚❚";
+      if (toggle) { const icon = spotifyPlayback.paused ? SPOTIFY_PLAY_SVG : SPOTIFY_PAUSE_SVG;
+        if (toggle.dataset.icon !== icon) { toggle.dataset.icon = icon; toggle.innerHTML = icon; } }
       if (statusEl) {
         const txt = !spotifyPlayback.started ? "Avvio…"
           : spotifyPlayback.paused ? "In pausa" : "In riproduzione";
@@ -15633,8 +15691,9 @@ body[data-view="piano"] .side-floating-dock,
       portal.classList.remove("sdk");
       portal.dataset.mode = "embed";
       const theme = document.body.dataset.theme === "dark" ? "0" : "1";
-      const cover = t.imageUrl
-        ? `<img class="spotify-sdk-cover" src="${escapeAttr(t.imageUrl)}" alt="" width="52" height="52" decoding="async" referrerpolicy="no-referrer" />`
+      const coverUrl = spotifyCoverDisplayUrl(t.imageUrl);
+      const cover = coverUrl
+        ? `<img class="spotify-sdk-cover" src="${escapeAttr(coverUrl)}" data-spotify-cover="${escapeAttr(coverUrl)}" alt="" width="52" height="52" decoding="sync" referrerpolicy="no-referrer" />`
         : `<span class="spotify-sdk-cover spotify-sdk-fallback" aria-hidden="true">♪</span>`;
       portal.innerHTML = `<div class="spotify-portal-inner"><iframe height="80" title="Spotify: ${escapeAttr(t.title || "traccia")}"
           src="https://open.spotify.com/embed/track/${encodeURIComponent(t.id)}?utm_source=generator&theme=${theme}"
@@ -15665,8 +15724,9 @@ body[data-view="piano"] .side-floating-dock,
       portal.classList.add("sdk");
       portal.dataset.mode = "sdk";
       preloadSpotifyCover(t.imageUrl);
-      const cover = t.imageUrl
-        ? `<img class="spotify-sdk-cover" src="${escapeAttr(t.imageUrl)}" alt="" width="56" height="56" decoding="async" referrerpolicy="no-referrer" onerror="this.outerHTML='<span class=\\'spotify-sdk-cover spotify-sdk-fallback\\' aria-hidden=\\'true\\'>♪</span>'" />`
+      const coverUrl = spotifyCoverDisplayUrl(t.imageUrl);
+      const cover = coverUrl
+        ? `<img class="spotify-sdk-cover" src="${escapeAttr(coverUrl)}" data-spotify-cover="${escapeAttr(coverUrl)}" alt="" width="56" height="56" decoding="sync" referrerpolicy="no-referrer" onerror="this.outerHTML='<span class=\\'spotify-sdk-cover spotify-sdk-fallback\\' aria-hidden=\\'true\\'>♪</span>'" />`
         : `<span class="spotify-sdk-cover spotify-sdk-fallback" aria-hidden="true">♪</span>`;
       portal.innerHTML = `<div class="spotify-portal-inner"><div class="spotify-sdk-player">${cover}
         <span class="spotify-sdk-meta">
@@ -15674,7 +15734,7 @@ body[data-view="piano"] .side-floating-dock,
           <span class="spotify-sdk-artist">${escapeHtml([t.artist || "Spotify", formatSpotifyDuration(t.durationMs)].filter(Boolean).join(" · "))}</span>
           <span class="spotify-sdk-status">Avvio…</span>
         </span>
-        <button type="button" class="spotify-sdk-toggle" aria-label="Pausa o riprendi">❚❚</button>
+        <button type="button" class="spotify-sdk-toggle" aria-label="Pausa o riprendi">${SPOTIFY_PAUSE_SVG}</button>
         <div class="spotify-sdk-progress" role="slider" aria-label="Avanzamento" aria-valuemin="0" aria-valuemax="100">
           <div class="spotify-sdk-progress-track"><div class="spotify-sdk-progress-fill"></div></div>
         </div></div></div>
@@ -15865,15 +15925,14 @@ body[data-view="piano"] .side-floating-dock,
       }
       if (!window.__spotifyPortalListenersBound) {
           window.__spotifyPortalListenersBound = true;
-          window.addEventListener("scroll", queueSpotifyPlayerPosition, { passive: true });
-          document.addEventListener("scroll", queueSpotifyPlayerPosition, { passive: true, capture: true });
-          setInterval(() => {
-            if (document.getElementById("spotifyPlayerPortal")) queueSpotifyPlayerPosition();
-          }, 300);
+          /* Niente listener scroll/intervallo: coordinate documento
+             scorrono nativamente con la nota. Riposizionare a ogni
+             scroll faceva inseguire il lettore e muoverlo a tratti.
+             Solo resize/rotazione cambiano davvero la geometria. */
           window.addEventListener("resize", queueSpotifyPlayerPosition);
+          window.addEventListener("orientationchange", queueSpotifyPlayerPosition);
           if (window.visualViewport) {
             window.visualViewport.addEventListener("resize", queueSpotifyPlayerPosition);
-            window.visualViewport.addEventListener("scroll", queueSpotifyPlayerPosition);
           }
       }
       const reusePreloaded = portal.dataset.preloaded
@@ -15883,31 +15942,11 @@ body[data-view="piano"] .side-floating-dock,
           && !spotifyAuthNeedsReconnect);
       if (reusePreloaded) {
         delete portal.dataset.preloaded;
-        portal.classList.add("entering");
-        requestAnimationFrame(() => requestAnimationFrame(() => {
-          portal.classList.remove("entering");
-        }));
-        const animStart = performance.now();
-        const followAnim = () => {
-          positionSpotifyPlayerPortal();
-          if (performance.now() - animStart < 450) requestAnimationFrame(followAnim);
-        };
-        requestAnimationFrame(followAnim);
       } else if (portal.dataset.entryId !== openSpotifyEntryId || portal.dataset.trackId !== t.id
           || portal.dataset.preloaded) {
         portal.dataset.entryId = openSpotifyEntryId;
         portal.dataset.trackId = t.id;
         delete portal.dataset.preloaded;
-        portal.classList.add("entering");
-        requestAnimationFrame(() => requestAnimationFrame(() => {
-          portal.classList.remove("entering");
-        }));
-        const animStart = performance.now();
-        const followAnim = () => {
-          positionSpotifyPlayerPortal();
-          if (performance.now() - animStart < 450) requestAnimationFrame(followAnim);
-        };
-        requestAnimationFrame(followAnim);
         /* Collegato Premium: canzone intera nel nostro lettore.
            Non collegato (o Free): embed anteprima come ora, con
            apertura diretta in Spotify dall'embed stesso. */
@@ -27307,6 +27346,7 @@ body[data-view="piano"] .side-floating-dock,
         const hi = filtered.findIndex((item) => item.id === highlightedEntryId);
         if (hi >= entriesVisibleLimit) entriesVisibleLimit = hi + 1;
       }
+      captureSpotifyCoverNodes(list);
       if (filtered.length === 0) {
         list.innerHTML = qNorm
           ? `<div class="empty-state">Nessuna pagina trovata per "${escapeHtml(searchQuery.trim())}".</div>`
@@ -27403,6 +27443,7 @@ body[data-view="piano"] .side-floating-dock,
         `;
       }).join("");
 
+      restoreSpotifyCoverNodes(list);
       const openSpotifyEntry = openSpotifyEntryId
         ? filtered.find((entry) => entry.id === openSpotifyEntryId) : null;
       syncSpotifyPlayerPortal(openSpotifyEntry ? openSpotifyEntry.spotifyTrack : openSpotifyTrack);
@@ -27624,6 +27665,10 @@ body[data-view="piano"] .side-floating-dock,
               rBtn.onclick = () => {
                 modalGoals.splice(Number(rBtn.dataset.removeEditGoal), 1);
                 renderEditModalGoals();
+              };
+            });
+          }
+
           const editSpotifyInput = document.getElementById("editSpotifyTrackInput");
           const editSpotifyStatus = document.getElementById("editSpotifyStatus");
           const editSpotifyPreview = document.getElementById("editSpotifyPreview");
@@ -27657,9 +27702,6 @@ body[data-view="piano"] .side-floating-dock,
             if (editSpotifyInput) editSpotifyInput.value = "";
             paintEditSpotify("");
           };
-              };
-            });
-          }
 
           renderEditModalGoals();
 
@@ -28643,6 +28685,9 @@ body[data-view="piano"] .side-floating-dock,
     document.body.dataset.view = "home";
     function setView(view) {
       if (view === currentView) return;
+      /* Cambiando schermata il lettore Spotify si chiude, l'audio si
+         ferma e nella pagina torna la pillola. */
+      if (view !== "home" && openSpotifyEntryId) closeSpotifyPlayer(true);
       if (currentView === "piano" && view !== "piano") { document.getElementById("pianoSection")?.classList.remove("piano-staff-fullscreen"); notifyPianoHidden(view); }
       viewScroll[currentView] = window.scrollY;
       currentView = view;
