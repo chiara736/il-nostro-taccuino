@@ -15858,6 +15858,20 @@ body[data-view="piano"] .side-floating-dock,
       ensureSpotifyProgressTimer();
       updateSpotifySdkUi();
     }
+    function destroySpotifySdkPlayer() {
+      /* v160: un Player SDK scollegato/non pronto non si ricollega
+         in modo affidabile richiamando connect() sullo stesso
+         oggetto (su iPhone il device resta morto e il play cadeva
+         su Connect senza dispositivi: "Apri Spotify sul telefono").
+         Si butta l'istanza: al prossimo play/warmup ne nasce una
+         fresca con un nuovo device_id. */
+      if (spotifySdkPlayer) {
+        try { spotifySdkPlayer.disconnect(); } catch (_) {}
+      }
+      spotifySdkPlayer = null;
+      spotifySdkDeviceId = "";
+      spotifySdkReadyWaiters.splice(0).forEach((fn) => fn(""));
+    }
     function closeSpotifyPlayer(render = true) {
       spotifyStartGeneration += 1;
       if (spotifyProgressTimer) { clearInterval(spotifyProgressTimer); spotifyProgressTimer = null; }
@@ -15868,6 +15882,11 @@ body[data-view="piano"] .side-floating-dock,
       } else if (spotifySdkPlayer && spotifyPlayback.started) {
         try { spotifySdkPlayer.pause(); } catch (_) {}
       }
+      /* Chiusura/cambio schermata: scollega davvero il device SDK.
+         Tornando in Home il warmup della pillola (o il play stesso)
+         ricrea un Player fresco e si ricollega da solo, senza
+         dover aprire l'app Spotify. */
+      destroySpotifySdkPlayer();
       spotifyPlayback = { ...spotifyPlayback, paused:true, started:false, statusText:"" };
       spotifyStartPromise = null; spotifyStartTrackId = "";
       openSpotifyEntryId = "";
@@ -16066,6 +16085,9 @@ body[data-view="piano"] .side-floating-dock,
     }
     async function ensureSpotifySdkPlayerOnce() {
       if (spotifySdkPlayer && spotifySdkDeviceId) return spotifySdkPlayer;
+      /* Istanza esistente ma senza device: e' scollegata/morta,
+         connect() su di lei non la resuscita. Ricrea da zero. */
+      if (spotifySdkPlayer && !spotifySdkDeviceId) destroySpotifySdkPlayer();
       await loadSpotifySdk();
       if (!spotifySdkPlayer) {
         spotifySdkPlayer = new window.Spotify.Player({
@@ -16075,14 +16097,22 @@ body[data-view="piano"] .side-floating-dock,
           spotifySdkDeviceId = device_id || "";
           spotifySdkReadyWaiters.splice(0).forEach((fn) => fn(spotifySdkDeviceId));
         });
-        spotifySdkPlayer.addListener("not_ready", () => { spotifySdkDeviceId = ""; });
+        spotifySdkPlayer.addListener("not_ready", () => {
+          /* Device perso (schermata cambiata, iOS sospende): butta
+             l'istanza, la prossima ensure ne crea una fresca. */
+          spotifySdkDeviceId = "";
+          const stale = spotifySdkPlayer;
+          spotifySdkPlayer = null;
+          if (stale) { try { stale.disconnect(); } catch (_) {} }
+        });
         spotifySdkPlayer.addListener("player_state_changed", (state) => {
           if (!state) return;
           const cur = state.track_window && state.track_window.current_track;
-          spotifyPlayback = { paused:Boolean(state.paused),
+          spotifyPlayback = { ...spotifyPlayback, paused:Boolean(state.paused),
             position:Number(state.position || 0), duration:Number(state.duration || 0),
             updatedAt:Date.now(), trackId:cur ? cur.id : spotifyPlayback.trackId,
-            started:true };
+            started:true, mode:"sdk",
+            deviceId:spotifySdkDeviceId || spotifyPlayback.deviceId };
           if (cur && openSpotifyTrack && cur.id === openSpotifyTrack.id) {
             const images = (cur.album && cur.album.images) || [];
             openSpotifyTrack = sanitizeSpotifyTrack({ ...openSpotifyTrack,
@@ -16233,6 +16263,36 @@ body[data-view="piano"] .side-floating-dock,
           { mode:"sdk", ms:Math.round(performance.now() - startedAt) });
         updateSpotifySdkUi();
       } catch (err) {
+        /* Device stantio (primo play ok, cambio schermata, ritorno):
+           butta l'istanza, ricrea un Player fresco e riprova una
+           volta da solo, prima di cadere su Connect. Niente
+           "Apri Spotify sul telefono" se la riconnessione riesce. */
+        const retryable = !(err && (err.status === 401
+          || err.reason === "PREMIUM_REQUIRED"));
+        if (retryable && stillWanted()) {
+          try {
+            destroySpotifySdkPlayer();
+            const fresh = await ensureSpotifySdkPlayer();
+            if (!stillWanted()) return;
+            if (fresh.activateElement) {
+              try { const p = fresh.activateElement(); if (p && p.catch) p.catch(() => {}); } catch (_) {}
+            }
+            await spotifyApi(`/me/player/play?device_id=${encodeURIComponent(spotifySdkDeviceId)}`,
+              { method:"PUT", body:JSON.stringify({ uris:[`spotify:track:${track.id}`] }) });
+            if (!stillWanted()) {
+              try { fresh.pause(); } catch (_) {}
+              return;
+            }
+            spotifyPlayback = { ...spotifyPlayback, paused:false, started:true,
+              mode:"sdk", deviceId:spotifySdkDeviceId, statusText:"", updatedAt:Date.now() };
+            window.__taccuinoSpotifyTimings = window.__taccuinoSpotifyTimings || [];
+            window.__taccuinoSpotifyTimings.push(
+              { mode:"sdk-reconnect", ms:Math.round(performance.now() - startedAt) });
+            updateSpotifySdkUi();
+            return;
+          } catch (retryErr) { err = retryErr; }
+        }
+        if (!stillWanted()) return;
         /* Da collegato Premium niente Preview: se il lettore web SDK
            non parte su questo telefono, comanda l'app Spotify via
            Connect (canzone intera, controlli restano nel Taccuino). */
@@ -16263,10 +16323,7 @@ body[data-view="piano"] .side-floating-dock,
           }
           const noDevice = connectErr && (connectErr.status === 404
             || connectErr.reason === "NO_ACTIVE_DEVICE");
-          if (spotifySdkPlayer && !spotifySdkDeviceId) {
-            try { spotifySdkPlayer.disconnect(); } catch (_) {}
-            spotifySdkPlayer = null;
-          }
+          destroySpotifySdkPlayer();
           const needsReconnect = spotifyAuthNeedsReconnect
             || [err, connectErr].some((e) => e && e.status === 401);
           spotifyPlayback = { ...spotifyPlayback, paused:true, started:false,
