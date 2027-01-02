@@ -7644,7 +7644,7 @@ body[data-view="piano"] .side-floating-dock,
     .goal-check-item input[type="checkbox"]{width:16px;height:16px;flex:0 0 16px;border-width:1.2px;border-radius:5px}
     .goal-check-item input[type="checkbox"]::before{width:8px;height:5px;border-left-width:1.8px;border-bottom-width:1.8px}
     /* v148 Spotify nelle pagine: pillola piccola, lettore schiacciato 80px */
-    .spotify-track-pill{display:flex;align-items:center;gap:10px;width:100%;max-width:430px;min-height:58px;
+    .spotify-track-pill{display:flex;align-items:center;gap:10px;width:100%;max-width:430px;height:58px;min-height:58px;max-height:58px;overflow:hidden;contain:layout paint;
       margin:11px 0 2px;padding:7px 10px 7px 7px;border:1px solid var(--card-border);border-radius:16px;
       background:rgba(125,146,113,.10);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
     body[data-theme="dark"] .spotify-track-pill{background:rgba(183,209,168,.08)}
@@ -7654,15 +7654,20 @@ body[data-view="piano"] .side-floating-dock,
     img.spotify-cover.is-loaded{opacity:1}
     .spotify-cover-fallback{display:grid;place-items:center;color:var(--forest);font-size:20px}
     body[data-theme="dark"] .spotify-cover-fallback{color:#cfe3c2}
-    .spotify-track-meta{min-width:0;flex:1}
+    .spotify-track-meta{min-width:0;flex:1;height:33px;overflow:hidden}
     .spotify-track-title{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13.5px;font-weight:750;line-height:1.25}
     .spotify-track-artist{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink-muted);font-size:12px;line-height:1.3}
     .spotify-play-btn{width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;border-radius:50%;
       border:1px solid transparent;background:rgba(247,243,234,.14);color:var(--ink)}
     .spotify-play-btn svg,.spotify-sdk-toggle svg{width:13px;height:13px;display:block;fill:currentColor}
     .spotify-player-wrap{position:relative;height:80px;margin:9px 0 2px;border:1px solid var(--card-border);
-      border-radius:18px;overflow:hidden;background:#121212;
-      animation:spotifyPlayerExpand .38s cubic-bezier(.22,.8,.28,1)}
+      border-radius:18px;overflow:hidden;background:#121212;contain:layout paint}
+    /* Espansione solo alla prima apertura: se l'animazione stesse
+       sulla classe base, ogni re-render della lista (snapshot,
+       reazioni, menu) ricreerebbe il segnaposto e la farebbe
+       ripartire 58->80px, facendo salire/scendere il testo sotto. */
+    .spotify-player-wrap.is-entering{animation:spotifyPlayerExpand .38s cubic-bezier(.22,.8,.28,1)}
+    .spotify-player-wrap.is-settled{animation:none;height:80px}
     @keyframes spotifyPlayerExpand{
       from{height:58px;opacity:.55}
       to{height:80px;opacity:1}}
@@ -7684,7 +7689,7 @@ body[data-view="piano"] .side-floating-dock,
     .spotify-embed-loading.is-done{opacity:0}
     .spotify-embed-loading .spotify-sdk-cover{width:52px;height:52px;flex-basis:52px}
     .spotify-embed-loading-meta{min-width:0;flex:1}
-    .spotify-player-slot{margin:11px 0 2px}
+    .spotify-player-slot{margin:11px 0 2px;overflow-anchor:none}
     .spotify-player-slot .spotify-player-wrap{margin:0}
     .spotify-player-slot .spotify-connect-hint{margin-top:3px}
     /* X discreta: solo simbolo, area tocco 44px invisibile, niente cerchio. */
@@ -7706,8 +7711,8 @@ body[data-view="piano"] .side-floating-dock,
     .spotify-composer-preview{margin-top:8px}
     .spotify-remove-btn{margin-top:7px}
     /* v151 Spotify collegato (facoltativo): lettore nostro discreto */
-    .spotify-connect-hint{display:inline-flex;align-items:center;gap:5px;margin:5px 0 1px;padding:3px 2px;
-      border:0;background:transparent;color:var(--ink-muted);font:inherit;font-size:11.5px;font-weight:650;cursor:pointer}
+    .spotify-connect-hint{display:inline-flex;align-items:center;gap:5px;height:22px;margin:5px 0 1px;padding:3px 2px;
+      border:0;background:transparent;color:var(--ink-muted);font:inherit;font-size:11.5px;line-height:1;font-weight:650;cursor:pointer;white-space:nowrap}
     .spotify-connect-hint:hover{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
     .spotify-player-portal.sdk .spotify-portal-inner{background:linear-gradient(135deg,#214a35,#173626);color:#f7f3ea}
     body[data-theme="light"] .spotify-player-portal.sdk .spotify-portal-inner{background:linear-gradient(135deg,#28543c,#1e4634)}
@@ -9212,6 +9217,7 @@ body[data-view="piano"] .side-floating-dock,
     let draftSpotifyTrack = null;
     let openSpotifyEntryId = "";
     let openSpotifyTrack = null;
+    let openSpotifyPlayerOpenedAt = 0;
     let spotifyPortalPositionQueued = false;
     /* v151: collegamento Spotify personale e facoltativo. Chi non
        collega continua a vedere pillola + anteprima embed, senza
@@ -15295,6 +15301,13 @@ body[data-view="piano"] .side-floating-dock,
         spotifySdkPlayer = null; spotifySdkDeviceId = "";
       }
       if (preferencesPanelOpen) renderPreferencesPanel();
+      if (wasConnected !== isSpotifyConnected()) {
+        /* L'invito Collega sotto la pillola deve sparire/apparire
+           subito, non restare finche' un altro snapshot ridisegna
+           la lista facendo saltare il testo sotto in un secondo
+           momento. */
+        try { renderEntriesSection(); } catch (_) {}
+      }
       if (isSpotifyConnected()) {
         scheduleSpotifyWarmup();
         refreshSpotifyProfile().catch(() => {});
@@ -15658,13 +15671,39 @@ body[data-view="piano"] .side-floating-dock,
         }
       });
     }
+    /* Conserva anche il segnaposto del lettore tra re-render:
+       ricrearlo faceva ripartire l'espansione e muoveva obiettivi
+       e reazioni sotto. Il nodo conservato resta a 80px fissi. */
+    let keptSpotifyPlayerWrap = null;
+    function captureSpotifyPlayerWrap(list) {
+      keptSpotifyPlayerWrap = null;
+      if (!list || !openSpotifyEntryId) return;
+      const wrap = list.querySelector(
+        `[data-spotify-player="${CSS.escape(openSpotifyEntryId)}"]`);
+      if (wrap) keptSpotifyPlayerWrap = wrap;
+    }
+    function restoreSpotifyPlayerWrap(list) {
+      if (!list || !keptSpotifyPlayerWrap || !openSpotifyEntryId) return;
+      const fresh = list.querySelector(
+        `[data-spotify-player="${CSS.escape(openSpotifyEntryId)}"]`);
+      if (fresh && fresh !== keptSpotifyPlayerWrap) {
+        if (Date.now() - openSpotifyPlayerOpenedAt > 420) {
+          keptSpotifyPlayerWrap.classList.remove("is-entering");
+          keptSpotifyPlayerWrap.classList.add("is-settled");
+        }
+        fresh.replaceWith(keptSpotifyPlayerWrap);
+      }
+      keptSpotifyPlayerWrap = null;
+    }
     function spotifyPlayerHtml(track, entryId) {
       const t = sanitizeSpotifyTrack(track);
       if (!t || openSpotifyEntryId !== entryId) return "";
       /* Solo segnaposto nella card: l'iframe vero vive fuori dalla lista
          (portale fisso), cosi' menu/reazioni/re-render non lo staccano
          mai dal DOM e Spotify non si ricarica diventando bianco. */
-      return `<div class="spotify-player-slot"><div class="spotify-player-wrap" data-spotify-player="${escapeAttr(entryId)}" aria-hidden="true"></div>${isSpotifyConnected() ? "" : `<button type="button" class="spotify-connect-hint" data-spotify-connect="">♪ Collega Spotify per la canzone intera</button>`}</div>`;
+      const settled = !openSpotifyPlayerOpenedAt
+        || Date.now() - openSpotifyPlayerOpenedAt > 420;
+      return `<div class="spotify-player-slot"><div class="spotify-player-wrap ${settled ? "is-settled" : "is-entering"}" data-spotify-player="${escapeAttr(entryId)}" aria-hidden="true"></div>${isSpotifyConnected() ? "" : `<button type="button" class="spotify-connect-hint" data-spotify-connect="">♪ Collega Spotify per la canzone intera</button>`}</div>`;
     }
     function closeSpotifyPlayer(render = true) {
       if (spotifyProgressTimer) { clearInterval(spotifyProgressTimer); spotifyProgressTimer = null; }
@@ -15679,6 +15718,7 @@ body[data-view="piano"] .side-floating-dock,
       spotifyStartPromise = null; spotifyStartTrackId = "";
       openSpotifyEntryId = "";
       openSpotifyTrack = null;
+      openSpotifyPlayerOpenedAt = 0;
       const portal = document.getElementById("spotifyPlayerPortal");
       if (portal) portal.remove();
       if (render) renderEntriesSection();
@@ -27501,6 +27541,7 @@ body[data-view="piano"] .side-floating-dock,
         if (hi >= entriesVisibleLimit) entriesVisibleLimit = hi + 1;
       }
       captureSpotifyCoverNodes(list);
+      captureSpotifyPlayerWrap(list);
       if (filtered.length === 0) {
         list.innerHTML = qNorm
           ? `<div class="empty-state">Nessuna pagina trovata per "${escapeHtml(searchQuery.trim())}".</div>`
@@ -27598,6 +27639,7 @@ body[data-view="piano"] .side-floating-dock,
       }).join("");
 
       restoreSpotifyCoverNodes(list);
+      restoreSpotifyPlayerWrap(list);
       const openSpotifyEntry = openSpotifyEntryId
         ? filtered.find((entry) => entry.id === openSpotifyEntryId) : null;
       syncSpotifyPlayerPortal(openSpotifyEntry ? openSpotifyEntry.spotifyTrack : openSpotifyTrack);
@@ -27621,6 +27663,7 @@ body[data-view="piano"] .side-floating-dock,
           if (!navigator.onLine) { showToast("Per ascoltare la traccia serve internet."); return; }
           const target = findNotebookEntry(id);
           openSpotifyEntryId = id;
+          openSpotifyPlayerOpenedAt = Date.now();
           openSpotifyTrack = target ? sanitizeSpotifyTrack(target.spotifyTrack) : null;
           /* Se collegato, la chiamata play parte subito, in parallelo
              al re-render della lista (dedup in startSpotifySdkPlayback). */
