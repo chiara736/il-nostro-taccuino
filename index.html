@@ -7319,6 +7319,22 @@ body[data-view="piano"] .hero-card,body[data-view="piano"] #preferencesSection,b
     .period-weekstrip .dnum.is-predicted.is-today{background:rgba(185,106,75,.34);color:#e08a68;box-shadow:inset 0 0 0 2px rgba(217,111,78,.78)}
     body:not([data-theme="dark"]) .period-weekstrip .dnum.is-predicted.is-today{background:rgba(185,106,75,.24);color:#a44f33;box-shadow:inset 0 0 0 2px rgba(164,79,51,.72)}
     .period-weekstrip .dnum.is-real.is-today{background:#d96f4e;color:#fff8ec;box-shadow:inset 0 0 0 2px rgba(255,248,236,.78)}
+    /* v155 Data Home su due righe: il box usa lo spazio libero in alto,
+       giorno sopra e giorno/mese/anno insieme sotto, senza anno a capo. */
+    .top-bar{gap:8px}
+    .top-bar .top-bar-left,.gym-detail-apphead .top-bar-left{flex:1 1 0;min-width:0}
+    .top-bar .profile-badge,.gym-detail-apphead .profile-badge{max-width:100%;min-width:0}
+    .top-bar .profile-text,.gym-detail-apphead .profile-text{min-width:0}
+    .top-bar .sync-badge,.gym-detail-apphead .sync-badge{display:block;max-width:100%;
+      white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .top-bar .top-bar-right,.gym-detail-apphead .top-bar-right{flex:0 0 auto;min-width:0}
+    .top-bar .today-stamp,.gym-detail-apphead .today-stamp{
+      display:block;width:max-content;min-width:min(154px,40vw);max-width:100%;
+      box-sizing:border-box;white-space:nowrap;text-align:right;
+      padding:7px 11px;line-height:1.22!important;
+      font-size:clamp(12.5px,3.9vw,15.5px)!important}
+    body[data-text-size="large"] .top-bar .today-stamp{
+      min-width:min(136px,38vw);font-size:clamp(12px,3.3vw,13.5px)!important}
   .goal-check-item span,.reaction-pill,.entry-title,.entry-body,.memory-title,.memory-note,.draft-item-preview{overflow-wrap:anywhere;min-width:0}
 .modal-card{max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px)}
 </style>
@@ -9215,7 +9231,10 @@ body[data-view="piano"] .side-floating-dock,
     let spotifyPillObserver = null;
     let spotifyPreconnectDone = false;
     let spotifyPlayback = { paused:true, position:0, duration:0,
-      updatedAt:0, trackId:"", started:false };
+      updatedAt:0, trackId:"", started:false, mode:"", deviceId:"", statusText:"" };
+    let spotifySdkError = "";
+    let spotifyProfilePromise = null;
+    let spotifyConnectPollTick = 0;
     let spotifyProgressTimer = null;
     let privateDrafts = [];
     let activeEditingDraftId = null;
@@ -15216,6 +15235,39 @@ body[data-view="piano"] .side-floating-dock,
         && (spotifyAuth.refreshToken || spotifyAuth.accessToken)
         && spotifyAuthProfile === currentUser);
     }
+    function spotifyGrantedScopes() {
+      return String(spotifyAuth && spotifyAuth.scope || "").split(/\s+/).filter(Boolean);
+    }
+    function spotifyScopeMissing() {
+      if (!isSpotifyConnected() || !spotifyAuth.scope) return false;
+      const scopes = spotifyGrantedScopes();
+      return !scopes.includes("streaming")
+        && !scopes.includes("user-modify-playback-state");
+    }
+    function canPlaySpotifyFullTrack() {
+      return isSpotifyConnected() && spotifyAuth.product !== "free"
+        && !spotifyAuthNeedsReconnect && !spotifyScopeMissing();
+    }
+    async function refreshSpotifyProfile() {
+      if (!isSpotifyConnected()) return null;
+      if (spotifyAuth.product && spotifyAuth.displayName) return spotifyAuth;
+      if (!spotifyProfilePromise) {
+        spotifyProfilePromise = (async () => {
+          const token = await getValidSpotifyAccessToken();
+          if (!token) return null;
+          const me = await fetchSpotifyMe(token);
+          if (!me.product && !me.displayName && !me.userId) return spotifyAuth;
+          const next = sanitizeSpotifyAuth({ ...spotifyAuth, ...me,
+            product:me.product || spotifyAuth.product,
+            displayName:me.displayName || spotifyAuth.displayName,
+            userId:me.userId || spotifyAuth.userId, updatedAt:Date.now() });
+          if (next) { persistSpotifyAuth(next).catch(() => {});
+            if (preferencesPanelOpen) renderPreferencesPanel(); }
+          return next;
+        })().catch(() => null).finally(() => { spotifyProfilePromise = null; });
+      }
+      return spotifyProfilePromise;
+    }
     function spotifyAuthLocalKey(uid = currentAuthUid) {
       return uid ? `taccuino_spotify_auth_${uid}` : "";
     }
@@ -15243,7 +15295,16 @@ body[data-view="piano"] .side-floating-dock,
         spotifySdkPlayer = null; spotifySdkDeviceId = "";
       }
       if (preferencesPanelOpen) renderPreferencesPanel();
-      if (isSpotifyConnected()) scheduleSpotifyWarmup();
+      if (isSpotifyConnected()) {
+        scheduleSpotifyWarmup();
+        refreshSpotifyProfile().catch(() => {});
+        /* Collegamento arrivato dal documento privato mentre il
+           lettore era gia' aperto in Preview: passa subito alla
+           canzone intera, senza dover chiudere e riaprire. */
+        if (openSpotifyEntryId && openSpotifyTrack && canPlaySpotifyFullTrack()) {
+          renderEntriesSection();
+        }
+      }
       return true;
     }
     async function persistSpotifyAuth(auth) {
@@ -15284,7 +15345,7 @@ body[data-view="piano"] .side-floating-dock,
       if (preloaded && preloaded.dataset.preloaded) preloaded.remove();
       spotifyAuth = null; spotifyAuthProfile = "";
       spotifyAuthNeedsReconnect = false;
-      spotifyPlayback = { paused:true, position:0, duration:0, updatedAt:0, trackId:"", started:false };
+      spotifyPlayback = { paused:true, position:0, duration:0, updatedAt:0, trackId:"", started:false, mode:"", deviceId:"", statusText:"" };
     }
     function base64UrlEncode(bytes) {
       let bin = "";
@@ -15448,8 +15509,8 @@ body[data-view="piano"] .side-floating-dock,
     function spotifyPreferencesRowHtml() {
       const connected = isSpotifyConnected();
       const name = connected && spotifyAuth.displayName ? ` · ${spotifyAuth.displayName}` : "";
-      const status = spotifyAuthNeedsReconnect
-        ? "Da ricollegare"
+      const status = (spotifyAuthNeedsReconnect || spotifyScopeMissing())
+        ? "Da ricollegare per la canzone intera"
         : connected
           ? (spotifyAuth.product && spotifyAuth.product !== "premium"
               ? `Collegato${name} · serve Premium per la canzone intera`
@@ -15460,9 +15521,9 @@ body[data-view="piano"] .side-floating-dock,
           <div class="pref-label">♪ Spotify</div>
           <div class="spotify-pref-status">${escapeHtml(status)}</div>
         </div>
-        ${connected
+        ${connected && !spotifyAuthNeedsReconnect && !spotifyScopeMissing()
           ? `<button type="button" id="spotifyDisconnectBtn" class="btn btn-secondary btn-sm">Scollega</button>`
-          : `<button type="button" id="spotifyConnectBtn" class="btn btn-secondary btn-sm">Collega Spotify</button>`}
+          : `<button type="button" id="spotifyConnectBtn" class="btn btn-secondary btn-sm">${connected ? "Ricollega Spotify" : "Collega Spotify"}</button>`}
       </div>`;
     }
     function spotifyPreconnect() {
@@ -15500,11 +15561,12 @@ body[data-view="piano"] .side-floating-dock,
     async function warmupSpotify(entryId, track) {
       if (!navigator.onLine || document.visibilityState === "hidden") return;
       spotifyPreconnect();
-      if (isSpotifyConnected() && spotifyAuth.product !== "free"
-          && !spotifyAuthNeedsReconnect) {
-        /* In parallelo: token fresco (refresh se scade entro 10 minuti),
-           script SDK e device gia' connesso prima del tocco play. */
+      if (canPlaySpotifyFullTrack()) {
+        /* In parallelo: profilo/Premium, token fresco (refresh se
+           scade entro 10 minuti), script SDK e device gia' connesso
+           prima del tocco play. */
         await Promise.allSettled([
+          refreshSpotifyProfile(),
           getValidSpotifyAccessToken(10 * 60 * 1000),
           ensureSpotifySdkPlayer()
         ]);
@@ -15606,10 +15668,14 @@ body[data-view="piano"] .side-floating-dock,
     }
     function closeSpotifyPlayer(render = true) {
       if (spotifyProgressTimer) { clearInterval(spotifyProgressTimer); spotifyProgressTimer = null; }
-      if (spotifySdkPlayer && spotifyPlayback.started) {
+      if (spotifyPlayback.mode === "connect" && spotifyPlayback.started) {
+        spotifyApi(`/me/player/pause${spotifyPlayback.deviceId
+          ? `?device_id=${encodeURIComponent(spotifyPlayback.deviceId)}` : ""}`,
+          { method:"PUT" }).catch(() => {});
+      } else if (spotifySdkPlayer && spotifyPlayback.started) {
         try { spotifySdkPlayer.pause(); } catch (_) {}
       }
-      spotifyPlayback = { ...spotifyPlayback, paused:true, started:false };
+      spotifyPlayback = { ...spotifyPlayback, paused:true, started:false, statusText:"" };
       spotifyStartPromise = null; spotifyStartTrackId = "";
       openSpotifyEntryId = "";
       openSpotifyTrack = null;
@@ -15682,8 +15748,9 @@ body[data-view="piano"] .side-floating-dock,
       if (toggle) { const icon = spotifyPlayback.paused ? SPOTIFY_PLAY_SVG : SPOTIFY_PAUSE_SVG;
         if (toggle.dataset.icon !== icon) { toggle.dataset.icon = icon; toggle.innerHTML = icon; } }
       if (statusEl) {
-        const txt = !spotifyPlayback.started ? "Avvio…"
-          : spotifyPlayback.paused ? "In pausa" : "In riproduzione";
+        const txt = spotifyPlayback.statusText
+          || (!spotifyPlayback.started ? "Avvio…"
+          : spotifyPlayback.paused ? "In pausa" : "In riproduzione");
         if (statusEl.textContent !== txt) statusEl.textContent = txt;
       }
     }
@@ -15747,18 +15814,41 @@ body[data-view="piano"] .side-floating-dock,
         e.stopPropagation();
         try {
           if (!spotifyPlayback.started) await startSpotifySdkPlayback(t);
-          else if (spotifySdkPlayer) await spotifySdkPlayer.togglePlay();
+          else if (spotifyPlayback.mode === "connect") {
+            const q = spotifyPlayback.deviceId
+              ? `?device_id=${encodeURIComponent(spotifyPlayback.deviceId)}` : "";
+            await spotifyApi(`/me/player/${spotifyPlayback.paused ? "play" : "pause"}${q}`,
+              { method:"PUT" });
+            spotifyPlayback = { ...spotifyPlayback,
+              paused:!spotifyPlayback.paused, updatedAt:Date.now(), statusText:"" };
+            updateSpotifySdkUi();
+          } else if (spotifySdkPlayer) await spotifySdkPlayer.togglePlay();
         } catch (_) { showToast("Spotify non risponde: riprova."); }
       };
       portal.querySelector(".spotify-sdk-progress").onclick = async (e) => {
         const duration = spotifyPlayback.duration || t.durationMs;
-        if (!duration || !spotifySdkPlayer) return;
+        if (!duration) return;
         const rect = e.currentTarget.getBoundingClientRect();
         const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-        try { await spotifySdkPlayer.seek(Math.round(duration * ratio)); } catch (_) {}
+        const positionMs = Math.round(duration * ratio);
+        try {
+          if (spotifyPlayback.mode === "connect") {
+            await spotifyApi(`/me/player/seek?position_ms=${positionMs}${spotifyPlayback.deviceId
+              ? `&device_id=${encodeURIComponent(spotifyPlayback.deviceId)}` : ""}`,
+              { method:"PUT" });
+            spotifyPlayback = { ...spotifyPlayback, position:positionMs, updatedAt:Date.now() };
+            updateSpotifySdkUi();
+          } else if (spotifySdkPlayer) await spotifySdkPlayer.seek(positionMs);
+        } catch (_) {}
       };
       if (spotifyProgressTimer) clearInterval(spotifyProgressTimer);
-      spotifyProgressTimer = setInterval(updateSpotifySdkUi, 500);
+      spotifyProgressTimer = setInterval(() => {
+        updateSpotifySdkUi();
+        if (spotifyPlayback.mode === "connect" && spotifyPlayback.started
+            && (++spotifyConnectPollTick % 4 === 0)) {
+          pollSpotifyConnectState().catch(() => {});
+        }
+      }, 500);
       updateSpotifySdkUi();
     }
     function loadSpotifySdk() {
@@ -15810,29 +15900,32 @@ body[data-view="piano"] .side-floating-dock,
           }
           updateSpotifySdkUi();
         });
-        const onSdkError = () => {
-          if (!spotifyPlayback.started && openSpotifyEntryId) {
-            const portal = document.getElementById("spotifyPlayerPortal");
-            const t = sanitizeSpotifyTrack(openSpotifyTrack);
-            if (portal && t && portal.dataset.mode === "sdk") {
-              renderSpotifyEmbedPortal(portal, t);
-              positionSpotifyPlayerPortal();
-            }
-          }
+        const onSdkError = (kind) => (event) => {
+          /* Niente Preview silenziosa da collegato Premium: registra
+             l'errore SDK e lascia che l'avvio provi Spotify Connect
+             sull'app/dispositivo dell'utente. */
+          spotifySdkError = kind + ":" + String(event && event.message || "");
+          if (kind === "authentication_error") spotifyAuthNeedsReconnect = true;
+          spotifySdkReadyWaiters.splice(0).forEach((fn) => fn(""));
         };
-        spotifySdkPlayer.addListener("initialization_error", onSdkError);
-        spotifySdkPlayer.addListener("authentication_error", onSdkError);
-        spotifySdkPlayer.addListener("account_error", onSdkError);
-        spotifySdkPlayer.addListener("playback_error", onSdkError);
+        spotifySdkPlayer.addListener("initialization_error", onSdkError("initialization_error"));
+        spotifySdkPlayer.addListener("authentication_error", onSdkError("authentication_error"));
+        spotifySdkPlayer.addListener("account_error", onSdkError("account_error"));
+        spotifySdkPlayer.addListener("playback_error", onSdkError("playback_error"));
       }
+      spotifySdkError = "";
       const connected = await spotifySdkPlayer.connect();
       if (!connected) throw new Error("sdk-connect");
       if (!spotifySdkDeviceId) {
         await new Promise((resolve, reject) => {
-          const timer = setTimeout(() => reject(new Error("sdk-ready-timeout")), 10000);
-          spotifySdkReadyWaiters.push((id) => { clearTimeout(timer); resolve(id); });
+          const timer = setTimeout(() => reject(new Error("sdk-ready-timeout")), 6000);
+          spotifySdkReadyWaiters.push((id) => {
+            clearTimeout(timer);
+            if (id) resolve(id); else reject(new Error(spotifySdkError || "sdk-error"));
+          });
         });
       }
+      if (!spotifySdkDeviceId) throw new Error(spotifySdkError || "sdk-no-device");
       return spotifySdkPlayer;
     }
     function ensureSpotifySdkPlayer() {
@@ -15842,6 +15935,44 @@ body[data-view="piano"] .side-floating-dock,
           .finally(() => { spotifyEnsurePromise = null; });
       }
       return spotifyEnsurePromise;
+    }
+    async function pollSpotifyConnectState() {
+      if (spotifyPlayback.mode !== "connect") return;
+      const state = await spotifyApi("/me/player");
+      if (!state) return;
+      const item = state.item || {};
+      if (item.id && spotifyPlayback.trackId && item.id !== spotifyPlayback.trackId) return;
+      spotifyPlayback = { ...spotifyPlayback,
+        paused:!state.is_playing,
+        position:Number(state.progress_ms || 0),
+        duration:Number(item.duration_ms || spotifyPlayback.duration || 0),
+        deviceId:(state.device && state.device.id) || spotifyPlayback.deviceId,
+        updatedAt:Date.now(), started:true, statusText:"" };
+      updateSpotifySdkUi();
+    }
+    async function playSpotifyViaConnect(track) {
+      await refreshSpotifyProfile();
+      const body = { uris:[`spotify:track:${track.id}`] };
+      let devices = [];
+      try {
+        const data = await spotifyApi("/me/player/devices");
+        devices = Array.isArray(data && data.devices) ? data.devices : [];
+      } catch (_) {}
+      const usable = devices.filter((d) => d && d.id && !d.is_restricted);
+      const rank = (d) => d.is_active ? 0
+        : /smartphone|tablet/i.test(d.type || "") ? 1
+        : /computer/i.test(d.type || "") ? 2 : 3;
+      usable.sort((a, b) => rank(a) - rank(b));
+      const device = usable[0] || null;
+      await spotifyApi(`/me/player/play${device
+        ? `?device_id=${encodeURIComponent(device.id)}` : ""}`,
+        { method:"PUT", body });
+      spotifyPlayback = { ...spotifyPlayback, paused:false, started:true,
+        mode:"connect", deviceId:device ? device.id : "",
+        updatedAt:Date.now(), statusText:"" };
+      updateSpotifySdkUi();
+      setTimeout(() => pollSpotifyConnectState().catch(() => {}), 700);
+      return device;
     }
     function startSpotifySdkPlayback(t) {
       const track = sanitizeSpotifyTrack(t);
@@ -15860,7 +15991,8 @@ body[data-view="piano"] .side-floating-dock,
       const track = sanitizeSpotifyTrack(t);
       if (!track) return;
       spotifyPlayback = { paused:true, position:0, duration:track.durationMs || 0,
-        updatedAt:Date.now(), trackId:track.id, started:false };
+        updatedAt:Date.now(), trackId:track.id, started:false,
+        mode:"sdk", deviceId:"", statusText:"" };
       updateSpotifySdkUi();
       const startedAt = performance.now();
       try {
@@ -15890,20 +16022,43 @@ body[data-view="piano"] .side-floating-dock,
         } else {
           await spotifyApi(playPath, { method:"PUT", body:playBody });
         }
-        spotifyPlayback = { ...spotifyPlayback, paused:false, started:true, updatedAt:Date.now() };
+        spotifyPlayback = { ...spotifyPlayback, paused:false, started:true,
+          mode:"sdk", deviceId:spotifySdkDeviceId, statusText:"", updatedAt:Date.now() };
         window.__taccuinoSpotifyTimings = window.__taccuinoSpotifyTimings || [];
         window.__taccuinoSpotifyTimings.push(
           { mode:"sdk", ms:Math.round(performance.now() - startedAt) });
         updateSpotifySdkUi();
       } catch (err) {
-        /* Fallback onesto: anteprima embed come per chi non collega. */
-        const portal = document.getElementById("spotifyPlayerPortal");
-        if (portal && openSpotifyEntryId && portal.dataset.trackId === track.id) {
-          renderSpotifyEmbedPortal(portal, track);
-          positionSpotifyPlayerPortal();
-        }
-        if (err && (err.status === 403 || err.reason === "PREMIUM_REQUIRED")) {
-          showToast("Per la canzone intera serve Spotify Premium: intanto senti l'anteprima.");
+        /* Da collegato Premium niente Preview: se il lettore web SDK
+           non parte su questo telefono, comanda l'app Spotify via
+           Connect (canzone intera, controlli restano nel Taccuino). */
+        try {
+          await playSpotifyViaConnect(track);
+          window.__taccuinoSpotifyTimings = window.__taccuinoSpotifyTimings || [];
+          window.__taccuinoSpotifyTimings.push(
+            { mode:"connect", ms:Math.round(performance.now() - startedAt),
+              sdkError:spotifySdkError || String(err && err.message || "") });
+          return;
+        } catch (connectErr) {
+          const premiumRequired = [err, connectErr].some((e) => e
+            && (e.reason === "PREMIUM_REQUIRED"
+              || (e.status === 403 && spotifyAuth && spotifyAuth.product === "free")));
+          const portal = document.getElementById("spotifyPlayerPortal");
+          if (premiumRequired && portal && openSpotifyEntryId
+              && portal.dataset.trackId === track.id) {
+            renderSpotifyEmbedPortal(portal, track);
+            positionSpotifyPlayerPortal();
+            showToast("Per la canzone intera serve Spotify Premium: intanto senti l'anteprima.");
+            return;
+          }
+          const noDevice = connectErr && (connectErr.status === 404
+            || connectErr.reason === "NO_ACTIVE_DEVICE");
+          spotifyPlayback = { ...spotifyPlayback, paused:true, started:false,
+            statusText:noDevice
+              ? "Apri Spotify sul telefono, poi tocca play"
+              : "Spotify non risponde: tocca play per riprovare" };
+          updateSpotifySdkUi();
+          if (noDevice) showToast("Apri Spotify sul telefono una volta, poi tocca play nel Taccuino.");
         }
       }
     }
@@ -15938,20 +16093,19 @@ body[data-view="piano"] .side-floating-dock,
       const reusePreloaded = portal.dataset.preloaded
         && portal.dataset.entryId === openSpotifyEntryId
         && portal.dataset.trackId === t.id
-        && !(isSpotifyConnected() && spotifyAuth.product !== "free"
-          && !spotifyAuthNeedsReconnect);
+        && !canPlaySpotifyFullTrack();
       if (reusePreloaded) {
         delete portal.dataset.preloaded;
       } else if (portal.dataset.entryId !== openSpotifyEntryId || portal.dataset.trackId !== t.id
-          || portal.dataset.preloaded) {
+          || portal.dataset.preloaded
+          || (portal.dataset.mode === "embed" && canPlaySpotifyFullTrack())) {
         portal.dataset.entryId = openSpotifyEntryId;
         portal.dataset.trackId = t.id;
         delete portal.dataset.preloaded;
         /* Collegato Premium: canzone intera nel nostro lettore.
            Non collegato (o Free): embed anteprima come ora, con
            apertura diretta in Spotify dall'embed stesso. */
-        if (isSpotifyConnected() && spotifyAuth.product !== "free"
-            && !spotifyAuthNeedsReconnect) {
+        if (canPlaySpotifyFullTrack()) {
           renderSpotifySdkPortal(portal, t);
           startSpotifySdkPlayback(t);
         } else {
@@ -27470,8 +27624,7 @@ body[data-view="piano"] .side-floating-dock,
           openSpotifyTrack = target ? sanitizeSpotifyTrack(target.spotifyTrack) : null;
           /* Se collegato, la chiamata play parte subito, in parallelo
              al re-render della lista (dedup in startSpotifySdkPlayback). */
-          if (openSpotifyTrack && isSpotifyConnected()
-              && spotifyAuth.product !== "free" && !spotifyAuthNeedsReconnect) {
+          if (openSpotifyTrack && canPlaySpotifyFullTrack()) {
             startSpotifySdkPlayback(openSpotifyTrack);
           }
           renderEntriesSection();
