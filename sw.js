@@ -1,7 +1,7 @@
 /* Taccuino - cache offline della pagina, dei moduli Firebase e delle
    risorse essenziali. v37 offline + v36 push: shell servita subito
    dalla cache e aggiornata in background. */
-const CACHE_NAME = "taccuino-offline-shell-v161";
+const CACHE_NAME = "taccuino-offline-shell-v162";
 /* Copertine Spotify in cache dedicata: sopravvivono ai cambi
    versione della shell, cosi' pillole e anteprime non lampeggiano
    riscaricando la foto a ogni apertura/re-render. */

@@ -7545,6 +7545,36 @@ body[data-view="piano"] .side-floating-dock,
     body .study-cal-card .study-cal-footer .study-cal-legend{display:flex!important;justify-content:flex-start!important;margin:0!important;text-align:left!important}
     body .study-cal-card .study-cal-navs{display:flex!important;gap:8px!important;margin-left:auto!important}
     body .study-cal-card button.study-cal-nav{width:32px!important;height:32px!important;min-width:32px!important;padding:0!important;border-radius:50%!important;border:1px solid rgba(243,235,216,.42)!important;background:transparent!important;color:#f7f3ea!important;font-size:20px!important;line-height:1!important;display:grid!important;place-items:center!important;box-shadow:none!important;cursor:pointer}
+
+    /* v162 Studio: Cronometro/Totale contenuti anche con valori lunghi;
+       aggiunta studio con sola icona + vettoriale discreta (scelta A). */
+    .study-today-row .study-add-today-btn{
+      width:32px;height:32px;min-height:32px;padding:0!important;
+      display:grid;place-items:center;border-radius:50%;
+      color:var(--ink-muted);background:transparent;flex:0 0 auto}
+    .study-today-row .study-add-today-btn svg{
+      width:15px;height:15px;display:block;fill:none;stroke:currentColor;
+      stroke-width:1.8;stroke-linecap:round}
+    @media(max-width:700px){
+      .study-grid{grid-template-columns:minmax(0,1.14fr) minmax(0,1fr);gap:9px}
+      .study-focus-card,.study-today-card{padding:12px!important;min-width:0}
+      .study-focus-main-row{grid-template-columns:auto auto;justify-content:space-between;gap:6px;min-width:0}
+      .study-focus-main-row .study-timer-row{gap:5px;min-width:0}
+      .study-focus-main-row .study-timer-icon svg{width:16px;height:16px}
+      .study-focus-main-row .study-timer-text{font-size:clamp(17px,5vw,19px);letter-spacing:-.04em}
+      .study-focus-main-row .study-start-btn{width:auto;min-width:50px;padding:0 9px!important;font-size:12px!important}
+      .study-today-row{justify-content:space-between;width:100%;gap:7px}
+      .study-today-big{font-size:clamp(19px,5.4vw,22px);letter-spacing:-.03em;min-width:0}
+    }
+    @media(max-width:350px){
+      .study-grid{gap:8px}
+      .study-focus-card,.study-today-card{padding:10px!important}
+      .study-focus-main-row{gap:4px}
+      .study-focus-main-row .study-timer-row{gap:3px}
+      .study-focus-main-row .study-timer-icon svg{width:13px;height:13px}
+      .study-focus-main-row .study-timer-text{font-size:14.5px}
+      .study-focus-main-row .study-start-btn{min-width:42px;padding:0 6px!important;font-size:11px!important}
+    }
 </style>
 </head>
 <body>
@@ -22789,7 +22819,7 @@ body[data-view="piano"] .side-floating-dock,
             </div>
             <div class="study-today-card" aria-label="Studio di oggi">
               <div class="study-card-label">Totale</div>
-              <div class="study-today-row"><span class="study-today-big">${formatDuration(ownTodayMins)}</span><button type="button" id="openManualStudyBtn" class="study-add-today-btn" aria-haspopup="dialog" aria-expanded="${manualStudySheetOpen}">Aggiungi</button></div>
+              <div class="study-today-row"><span class="study-today-big">${formatDuration(ownTodayMins)}</span><button type="button" id="openManualStudyBtn" class="study-add-today-btn" aria-haspopup="dialog" aria-expanded="${manualStudySheetOpen}" aria-label="Aggiungi studio" title="Aggiungi studio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>
             </div>
           </div>
           ${manualStudySheetOpen ? `<button type="button" id="manualStudyBackdrop" class="manual-study-backdrop" aria-label="Chiudi aggiunta studio"></button>` : ""}
