@@ -7901,6 +7901,34 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
     .goal-check-item{gap:8px;padding:4px 0;font-size:13px;font-weight:500;line-height:1.4}
     .goal-check-item input[type="checkbox"]{width:16px;height:16px;flex:0 0 16px;border-width:1.2px;border-radius:5px}
     .goal-check-item input[type="checkbox"]::before{width:8px;height:5px;border-left-width:1.8px;border-bottom-width:1.8px}
+    /* v148 Spotify nelle pagine: pillola piccola, lettore schiacciato 80px */
+    .spotify-track-pill{display:flex;align-items:center;gap:10px;width:100%;max-width:430px;min-height:58px;
+      margin:11px 0 2px;padding:7px 10px 7px 7px;border:1px solid var(--card-border);border-radius:16px;
+      background:rgba(125,146,113,.10);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+    body[data-theme="dark"] .spotify-track-pill{background:rgba(183,209,168,.08)}
+    .spotify-cover{width:44px;height:44px;flex:0 0 44px;border-radius:11px;object-fit:cover;background:var(--sage-soft)}
+    .spotify-cover-fallback{display:grid;place-items:center;color:var(--forest);font-size:20px}
+    body[data-theme="dark"] .spotify-cover-fallback{color:#cfe3c2}
+    .spotify-track-meta{min-width:0;flex:1}
+    .spotify-track-title{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13.5px;font-weight:750;line-height:1.25}
+    .spotify-track-artist{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink-muted);font-size:12px;line-height:1.3}
+    .spotify-play-btn{width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;border-radius:50%;
+      background:#a9c99b;color:#173626;font-size:13px}
+    .spotify-player-wrap{position:relative;height:80px;margin:9px 0 2px;border:1px solid var(--card-border);
+      border-radius:18px;overflow:hidden;background:#121212}
+    .spotify-player-wrap iframe{display:block;width:100%;height:80px;border:0;border-radius:18px}
+    .spotify-player-close{position:absolute;top:5px;right:5px;z-index:2;width:26px;height:26px;border:0;border-radius:50%;
+      background:rgba(18,18,18,.72);color:#fff;font:inherit;font-size:16px;line-height:1;cursor:pointer}
+    .spotify-composer{margin-bottom:10px}
+    .spotify-composer input[type="url"]{display:block;width:100%;min-height:44px;padding:10px 12px;
+      border:1px solid var(--border);border-radius:12px;background:var(--bg-paper-alt);color:var(--ink);font:inherit;font-size:14px}
+    .spotify-cover-wrap{position:relative;width:44px;height:44px;flex:0 0 44px}
+    .spotify-cover-wrap .spotify-cover{position:absolute;inset:0}
+    .spotify-composer-status{margin-top:6px;color:var(--ink-muted);font-size:.82rem;line-height:1.35}
+    .spotify-composer-status.error{color:#a33b2e}
+    body[data-theme="dark"] .spotify-composer-status.error{color:#ffb4a2}
+    .spotify-composer-preview{margin-top:8px}
+    .spotify-remove-btn{margin-top:7px}
     .reactions-bar{display:flex;align-items:center;gap:7px;flex-wrap:wrap;overflow:visible}
     .reactions-chosen{display:inline-flex;align-items:center;gap:7px;flex-wrap:wrap;overflow:visible}
     .reaction-pill,.reaction-open-btn{height:32px;min-height:32px;padding:0 11px!important;display:inline-flex!important;
@@ -9419,6 +9447,8 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
     let draftBody = "";
     let draftTitle = "";
     let draftGoals = [];
+    let draftSpotifyTrack = null;
+    let openSpotifyEntryId = "";
     let privateDrafts = [];
     let activeEditingDraftId = null;
     let armedDeleteDraftId = null;
@@ -15392,6 +15422,89 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       return `${words} ${wordLabel} · ${chars} caratteri`;
     }
 
+    function parseSpotifyTrackInput(raw) {
+      const text = String(raw || "").trim();
+      if (!text) return null;
+      let id = "";
+      const uri = text.match(/^spotify:track:([A-Za-z0-9]{10,40})$/);
+      if (uri) id = uri[1];
+      else {
+        try {
+          const u = new URL(text);
+          if (u.protocol !== "https:" || u.hostname !== "open.spotify.com") return null;
+          const parts = u.pathname.split("/").filter(Boolean);
+          const ti = parts.indexOf("track");
+          if (ti < 0 || !parts[ti + 1]) return null;
+          id = parts[ti + 1];
+        } catch (_) { return null; }
+      }
+      if (!/^[A-Za-z0-9]{10,40}$/.test(id)) return null;
+      return { id, url: `https://open.spotify.com/track/${id}`,
+        title: "", artist: "", imageUrl: "", durationMs: 0 };
+    }
+    function sanitizeSpotifyTrack(raw) {
+      if (!raw) return null;
+      const base = typeof raw === "string" ? parseSpotifyTrackInput(raw)
+        : parseSpotifyTrackInput(raw.url || (raw.id ? `spotify:track:${raw.id}` : ""));
+      if (!base) return null;
+      if (typeof raw === "object") {
+        base.title = String(raw.title || "").trim().slice(0, 160);
+        base.artist = String(raw.artist || "").trim().slice(0, 160);
+        const img = String(raw.imageUrl || "").trim();
+        try {
+          const iu = new URL(img);
+          if (iu.protocol === "https:" && /(^|\.)scdn\.co$|(^|\.)spotifycdn\.com$/.test(iu.hostname)) base.imageUrl = img;
+        } catch (_) {}
+        const dur = Number(raw.durationMs || 0);
+        base.durationMs = Number.isFinite(dur) && dur > 0 ? Math.round(dur) : 0;
+      }
+      return base;
+    }
+    function spotifyTrackLabel(track) {
+      const t = sanitizeSpotifyTrack(track);
+      if (!t) return "";
+      return [t.title || "Traccia Spotify", t.artist].filter(Boolean).join(" · ");
+    }
+    function formatSpotifyDuration(ms) {
+      const sec = Math.round(Number(ms || 0) / 1000);
+      if (!sec) return "";
+      return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
+    }
+    async function fetchSpotifyMetadata(track) {
+      const t = sanitizeSpotifyTrack(track);
+      if (!t || !navigator.onLine) return t;
+      try {
+        const res = await fetch(`https://open.spotify.com/oembed?url=${encodeURIComponent(t.url)}`);
+        if (!res.ok) return t;
+        const data = await res.json();
+        return sanitizeSpotifyTrack({ ...t,
+          title: String(data.title || t.title || "").trim(),
+          imageUrl: String(data.thumbnail_url || t.imageUrl || "").trim() }) || t;
+      } catch (_) { return t; }
+    }
+    function spotifyPillHtml(track, entryId) {
+      const t = sanitizeSpotifyTrack(track);
+      if (!t) return "";
+      const title = t.title || "Traccia Spotify";
+      const sub = [t.artist || "Spotify", formatSpotifyDuration(t.durationMs)].filter(Boolean).join(" · ");
+      const cover = `<span class="spotify-cover-wrap"><span class="spotify-cover spotify-cover-fallback" aria-hidden="true">♪</span>${t.imageUrl
+        ? `<img class="spotify-cover" src="${escapeAttr(t.imageUrl)}" alt="" loading="lazy" onerror="this.remove()" />` : ""}</span>`;
+      const open = entryId && openSpotifyEntryId === entryId;
+      return `<button type="button" class="spotify-track-pill" ${entryId ? `data-spotify-play="${escapeAttr(entryId)}"` : ""} aria-expanded="${open}" aria-label="Ascolta ${escapeAttr(title)} mentre leggi">
+        ${cover}<span class="spotify-track-meta"><span class="spotify-track-title">${escapeHtml(title)}</span>
+        <span class="spotify-track-artist">${escapeHtml(sub)}</span></span>
+        <span class="spotify-play-btn" aria-hidden="true">${open ? "❚❚" : "▶"}</span></button>`;
+    }
+    function spotifyPlayerHtml(track, entryId) {
+      const t = sanitizeSpotifyTrack(track);
+      if (!t || openSpotifyEntryId !== entryId) return "";
+      const theme = document.body.dataset.theme === "dark" ? "0" : "1";
+      return `<div class="spotify-player-wrap" data-spotify-player="${escapeAttr(entryId)}">
+        <iframe title="Spotify: ${escapeAttr(t.title || "traccia")}" loading="lazy" height="80"
+          allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+          src="https://open.spotify.com/embed/track/${encodeURIComponent(t.id)}?utm_source=generator&theme=${theme}"></iframe>
+        <button type="button" class="spotify-player-close" data-spotify-close="${escapeAttr(entryId)}" aria-label="Chiudi lettore Spotify">×</button></div>`;
+    }
     function sanitizeDraftsList(rawList) {
       if (!Array.isArray(rawList)) return [];
       return rawList
@@ -15403,9 +15516,10 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
           goals: Array.isArray(d.goals)
             ? d.goals.filter((g) => g && typeof g.text === "string").map((g) => ({ text: g.text, done: Boolean(g.done) }))
             : [],
+          spotifyTrack: sanitizeSpotifyTrack(d.spotifyTrack),
           updatedAt: Number(d.updatedAt || Date.now())
         }))
-        .filter((d) => d.title.trim().length > 0 || d.body.trim().length > 0 || d.goals.length > 0)
+        .filter((d) => d.title.trim().length > 0 || d.body.trim().length > 0 || d.goals.length > 0 || d.spotifyTrack)
         .sort((a, b) => b.updatedAt - a.updatedAt);
     }
 
@@ -16573,6 +16687,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
           draftBody = "";
           draftTitle = "";
           draftGoals = [];
+          draftSpotifyTrack = null;
           activeEditingDraftId = null;
           draftSavedNotice = false;
           return;
@@ -16583,12 +16698,14 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         draftGoals = Array.isArray(parsed.goals)
           ? parsed.goals.filter((g) => g && typeof g.text === "string").map((g) => ({ text: g.text, done: Boolean(g.done) }))
           : [];
+        draftSpotifyTrack = sanitizeSpotifyTrack(parsed.spotifyTrack);
         activeEditingDraftId = typeof parsed.editingDraftId === "string" && parsed.editingDraftId ? parsed.editingDraftId : null;
-        draftSavedNotice = Boolean(draftTitle.trim() || draftBody.trim() || draftGoals.length > 0);
+        draftSavedNotice = Boolean(draftTitle.trim() || draftBody.trim() || draftGoals.length > 0 || draftSpotifyTrack);
       } catch (_) {
         draftBody = "";
         draftTitle = "";
         draftGoals = [];
+        draftSpotifyTrack = null;
         activeEditingDraftId = null;
         draftSavedNotice = false;
       }
@@ -16597,7 +16714,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
     function persistDraftForUser() {
       if (!currentUser) return;
       try {
-        const hasContent = Boolean(draftTitle.trim() || draftBody.trim() || draftGoals.length > 0);
+        const hasContent = Boolean(draftTitle.trim() || draftBody.trim() || draftGoals.length > 0 || draftSpotifyTrack);
         if (!hasContent) {
           localStorage.removeItem(getDraftStorageKey(currentUser));
           draftSavedNotice = false;
@@ -16607,6 +16724,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
           title: draftTitle,
           body: draftBody,
           goals: draftGoals,
+          spotifyTrack: draftSpotifyTrack,
           editingDraftId: activeEditingDraftId,
           updatedAt: Date.now()
         }));
@@ -16618,6 +16736,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       draftBody = "";
       draftTitle = "";
       draftGoals = [];
+      draftSpotifyTrack = null;
       activeEditingDraftId = null;
       draftSavedNotice = false;
       if (!currentUser) return;
@@ -16658,7 +16777,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
     async function preserveCurrentComposerDraft(exceptId = "") {
       if (!currentUser) return true;
       const hasContent = Boolean(draftTitle.trim() || draftBody.trim()
-        || draftGoals.length > 0);
+        || draftGoals.length > 0 || draftSpotifyTrack);
       if (!hasContent) return true;
       const targetId = activeEditingDraftId || `draft_${Date.now()}`;
       if (targetId === exceptId) return true;
@@ -16667,11 +16786,12 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         .find((d) => d.id === targetId);
       if (existing && existing.title === draftTitle
           && existing.body === draftBody
-          && JSON.stringify(existing.goals || []) === JSON.stringify(goals)) {
+          && JSON.stringify(existing.goals || []) === JSON.stringify(goals)
+          && JSON.stringify(existing.spotifyTrack || null) === JSON.stringify(draftSpotifyTrack || null)) {
         return true;
       }
       const record = { id: targetId, title: draftTitle, body: draftBody,
-        goals, updatedAt: Date.now() };
+        goals, spotifyTrack: draftSpotifyTrack, updatedAt: Date.now() };
       activeEditingDraftId = targetId;
       persistDraftForUser();
       return saveUserDraftsToCloud(
@@ -18186,7 +18306,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
           timeCapsules = [];
           memoriesCoverCache = {};
           offlineSnapshotLoadedFor = "";
-          expandedEntryIds = new Set();
+          expandedEntryIds = new Set(); openSpotifyEntryId = "";
           openReactionEntryIds = new Set();
           highlightedEntryId = null;
           activeEditingDraftId = null;
@@ -18247,7 +18367,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         composerOpen = false;
         memoriesCoverCache = {};
         offlineSnapshotLoadedFor = "";
-        expandedEntryIds = new Set();
+        expandedEntryIds = new Set(); openSpotifyEntryId = "";
         openReactionEntryIds = new Set();
         highlightedEntryId = null;
         if (typeof closeModal === "function") closeModal();
@@ -24630,6 +24750,14 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
                 </div>
                 <ul id="draftGoalsList" class="draft-goals-list"></ul>
               </div>
+              <div class="spotify-composer">
+                <label for="spotifyTrackInput">♪ Traccia mentre scrivi · facoltativa · Spotify</label>
+                <input type="url" id="spotifyTrackInput" inputmode="url" autocomplete="off"
+                  placeholder="Incolla il link Spotify" value="${escapeAttr(draftSpotifyTrack ? draftSpotifyTrack.url : "")}" />
+                <div id="spotifyComposerStatus" class="spotify-composer-status" role="status"></div>
+                <div id="spotifyComposerPreview" class="spotify-composer-preview">${draftSpotifyTrack ? spotifyPillHtml(draftSpotifyTrack, "") : ""}</div>
+                <button type="button" id="removeSpotifyTrackBtn" class="btn btn-secondary btn-sm spotify-remove-btn ${draftSpotifyTrack ? "" : "hidden"}">Rimuovi traccia</button>
+              </div>
               <div class="composer-actions-row">
                 <div class="composer-primary-btns">
                   <button type="submit" id="publishEntryBtn" class="btn">Pubblica</button>
@@ -26144,7 +26272,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         if (entryWordCountBadge) {
           entryWordCountBadge.textContent = formatWordCounterText(draftBody);
         }
-        const hasAny = Boolean(draftTitle.trim() || draftBody.trim() || draftGoals.length > 0 || activeEditingDraftId);
+        const hasAny = Boolean(draftTitle.trim() || draftBody.trim() || draftGoals.length > 0 || draftSpotifyTrack || activeEditingDraftId);
         if (draftStatusNote) {
           draftStatusNote.textContent = activeEditingDraftId ? "Bozza aperta · salvata automaticamente" : "Salvata automaticamente";
           draftStatusNote.classList.toggle("hidden", !hasAny);
@@ -26171,6 +26299,48 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         });
       }
 
+      const spotifyInput = document.getElementById("spotifyTrackInput");
+      const spotifyStatus = document.getElementById("spotifyComposerStatus");
+      const spotifyPreview = document.getElementById("spotifyComposerPreview");
+      const removeSpotifyBtn = document.getElementById("removeSpotifyTrackBtn");
+      let spotifyFetchSeq = 0;
+      function paintSpotifyComposer(message, isError) {
+        if (spotifyPreview) spotifyPreview.innerHTML = draftSpotifyTrack ? spotifyPillHtml(draftSpotifyTrack, "") : "";
+        if (removeSpotifyBtn) removeSpotifyBtn.classList.toggle("hidden", !draftSpotifyTrack);
+        if (spotifyStatus) {
+          spotifyStatus.textContent = message || "";
+          spotifyStatus.classList.toggle("error", Boolean(isError));
+        }
+      }
+      if (spotifyInput) {
+        let spotifyTimer = null;
+        spotifyInput.addEventListener("input", () => {
+          const raw = spotifyInput.value.trim();
+          const seq = ++spotifyFetchSeq;
+          if (spotifyTimer) clearTimeout(spotifyTimer);
+          if (!raw) { draftSpotifyTrack = null; persistDraftForUser(); paintSpotifyComposer(""); updateComposerDraftIndicators(); return; }
+          const parsed = parseSpotifyTrackInput(raw);
+          if (!parsed) {
+            draftSpotifyTrack = null; persistDraftForUser();
+            paintSpotifyComposer("Questo non sembra un link Spotify valido. Controlla di aver copiato il link della traccia.", true);
+            updateComposerDraftIndicators(); return;
+          }
+          draftSpotifyTrack = parsed; persistDraftForUser();
+          paintSpotifyComposer(navigator.onLine ? "Cerco titolo e copertina…" : "Sei offline: il link resta salvato, titolo e copertina arrivano quando torna internet.");
+          updateComposerDraftIndicators();
+          spotifyTimer = setTimeout(async () => {
+            const enriched = await fetchSpotifyMetadata(parsed);
+            if (seq !== spotifyFetchSeq || !draftSpotifyTrack || draftSpotifyTrack.id !== parsed.id) return;
+            draftSpotifyTrack = enriched; persistDraftForUser();
+            paintSpotifyComposer(enriched.title ? "" : "Link salvato. Titolo e copertina non sono arrivati, ma la traccia funzionerà lo stesso.");
+          }, 450);
+        });
+      }
+      if (removeSpotifyBtn) removeSpotifyBtn.onclick = () => {
+        spotifyFetchSeq++; draftSpotifyTrack = null;
+        if (spotifyInput) spotifyInput.value = "";
+        persistDraftForUser(); paintSpotifyComposer(""); updateComposerDraftIndicators();
+      };
       const savePrivateEntryBtn = document.getElementById("savePrivateEntryBtn");
       if (savePrivateEntryBtn) {
         savePrivateEntryBtn.onclick = async () => {
@@ -26178,7 +26348,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
           const titleVal = draftTitle.trim();
           const bodyVal = draftBody.trim();
           const goalsSnapshot = draftGoals.map((g) => ({ text: g.text, done: Boolean(g.done) }));
-          if (!titleVal && !bodyVal && goalsSnapshot.length === 0) {
+          if (!titleVal && !bodyVal && goalsSnapshot.length === 0 && !draftSpotifyTrack) {
             showToast("Scrivi qualcosa prima di salvare la pagina privata");
             return;
           }
@@ -26189,6 +26359,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
             title: titleVal,
             body: bodyVal,
             goals: goalsSnapshot,
+            spotifyTrack: draftSpotifyTrack,
             reactions: {},
             createdAt: Date.now(),
             private: true
@@ -26243,14 +26414,15 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
           const cleanTitle = draftTitle.trim();
           const cleanBody = draftBody.trim();
           const cleanGoals = draftGoals.map((g) => ({ text: g.text, done: Boolean(g.done) }));
-          const hasContent = Boolean(cleanTitle || cleanBody || cleanGoals.length);
+          const hasContent = Boolean(cleanTitle || cleanBody || cleanGoals.length || draftSpotifyTrack);
           const currentList = getUserDrafts(currentUser);
           const activeDraft = activeEditingDraftId
             ? currentList.find((d) => d.id === activeEditingDraftId) : null;
           const alreadySaved = hasContent && activeDraft
             && activeDraft.title === draftTitle
             && activeDraft.body === draftBody
-            && JSON.stringify(activeDraft.goals || []) === JSON.stringify(cleanGoals);
+            && JSON.stringify(activeDraft.goals || []) === JSON.stringify(cleanGoals)
+            && JSON.stringify(activeDraft.spotifyTrack || null) === JSON.stringify(draftSpotifyTrack || null);
           if (!hasContent || alreadySaved) {
             if (!currentList.length) {
               showToast("Scrivi qualcosa prima di salvare una bozza");
@@ -26270,6 +26442,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
               title: draftTitle,
               body: draftBody,
               goals: cleanGoals,
+              spotifyTrack: draftSpotifyTrack,
               updatedAt: Date.now()
             };
             const nextList = [
@@ -26309,6 +26482,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
           draftGoals = Array.isArray(found.goals)
             ? found.goals.map((g) => ({ text: g.text, done: Boolean(g.done) }))
             : [];
+          draftSpotifyTrack = sanitizeSpotifyTrack(found.spotifyTrack);
           activeEditingDraftId = found.id;
           armedDeleteDraftId = null;
           draftsDrawerOpen = false;
@@ -26373,7 +26547,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
           window.__composerPublishBusy = true;
           const bodyVal = draftBody.trim();
           const titleVal = (document.getElementById("entryTitleInput")?.value || "").trim();
-          if (!titleVal && !bodyVal && draftGoals.length === 0) return;
+          if (!titleVal && !bodyVal && draftGoals.length === 0 && !draftSpotifyTrack) { window.__composerPublishBusy = false; return; }
 
           const publishBtn = document.getElementById("publishEntryBtn");
           if (publishBtn) publishBtn.disabled = true;
@@ -26398,6 +26572,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
                   title: titleVal,
                   body: bodyVal,
                   goals: goalsSnapshot,
+                  spotifyTrack: draftSpotifyTrack,
                   reactions: {},
                   createdAt: Date.now()
                 })];
@@ -26414,7 +26589,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
                 return Promise.all(writes);
               },
               backupTag: `entry_${publishAuthor}_${Date.now()}`,
-              backupPayload: { author: publishAuthor, title: titleVal, body: bodyVal, goals: goalsSnapshot },
+              backupPayload: { author: publishAuthor, title: titleVal, body: bodyVal, goals: goalsSnapshot, spotifyTrack: draftSpotifyTrack },
               successMessage: "Pagina salvata nel taccuino ✓",
               errorMessage: "Salvataggio pagina non riuscito",
               offlineMessage: "Pagina salvata sul telefono · si sincronizza appena torna la connessione",
@@ -26525,7 +26700,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
           persistDraftForUser();
           const draftStatusNote = document.getElementById("draftStatusNote");
           const clearComposerBtn = document.getElementById("clearComposerBtn");
-          const hasAny = Boolean(draftTitle.trim() || draftBody.trim() || draftGoals.length > 0 || activeEditingDraftId);
+          const hasAny = Boolean(draftTitle.trim() || draftBody.trim() || draftGoals.length > 0 || draftSpotifyTrack || activeEditingDraftId);
           if (draftStatusNote) {
             draftStatusNote.textContent = activeEditingDraftId ? "Bozza aperta · salvata automaticamente" : "Salvata automaticamente";
             draftStatusNote.classList.toggle("hidden", !hasAny);
@@ -26692,6 +26867,8 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
       entriesFilteredTotal = 0;
       const list = document.getElementById("entriesList");
       if (!list) return;
+      const preservedSpotifyPlayer = openSpotifyEntryId
+        ? list.querySelector(`[data-spotify-player="${CSS.escape(openSpotifyEntryId)}"]`) : null;
 
       const qNorm = searchQuery.trim().toLowerCase();
       const allEntries = getAllNotebookEntries();
@@ -26707,7 +26884,8 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
         const titleMatch = String(item.title || "").toLowerCase().includes(qNorm);
         const bodyMatch = String(item.body || "").toLowerCase().includes(qNorm);
         const goalsMatch = Array.isArray(item.goals) && item.goals.some((g) => String(g.text || "").toLowerCase().includes(qNorm));
-        return titleMatch || bodyMatch || goalsMatch;
+        const spotifyMatch = spotifyTrackLabel(item.spotifyTrack).toLowerCase().includes(qNorm);
+        return titleMatch || bodyMatch || goalsMatch || spotifyMatch;
       });
 
       entriesFilteredTotal = filtered.length;
@@ -26803,12 +26981,29 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
             ${entry.body ? `
               <div class="entry-body ${long && !expanded ? "compact" : ""}">${formatHighlightedText(entry.body, searchQuery)}</div>
             ` : ""}
+            ${spotifyPillHtml(entry.spotifyTrack, entry.id)}
+            ${spotifyPlayerHtml(entry.spotifyTrack, entry.id)}
             ${goalsHtml}
             <div class="reactions-bar">${reactionsHtml}${long && !qNorm ? `<button type="button" class="entry-read-all" data-toggle-entry="${escapeAttr(entry.id)}">${expanded ? "Mostra meno" : "Leggi tutto"} <span aria-hidden="true">›</span></button>` : ""}</div>${reactionsPanelHtml}
           </article>
         `;
       }).join("");
 
+      if (preservedSpotifyPlayer && openSpotifyEntryId) {
+        const freshPlayer = list.querySelector(`[data-spotify-player="${CSS.escape(openSpotifyEntryId)}"]`);
+        if (freshPlayer && freshPlayer !== preservedSpotifyPlayer) freshPlayer.replaceWith(preservedSpotifyPlayer);
+      }
+      list.querySelectorAll("[data-spotify-play]").forEach((btn) => {
+        btn.onclick = () => {
+          const id = btn.dataset.spotifyPlay;
+          if (openSpotifyEntryId === id) { openSpotifyEntryId = ""; renderEntriesSection(); return; }
+          if (!navigator.onLine) { showToast("Per ascoltare la traccia serve internet."); return; }
+          openSpotifyEntryId = id; renderEntriesSection();
+        };
+      });
+      list.querySelectorAll("[data-spotify-close]").forEach((btn) => {
+        btn.onclick = () => { openSpotifyEntryId = ""; renderEntriesSection(); };
+      });
       list.querySelectorAll("[data-toggle-entry]").forEach((btn) => {
         btn.onclick = () => {
           const id = btn.dataset.toggleEntry;
@@ -26941,6 +27136,7 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
           const target = findNotebookEntry(entryId);
           if (!target || target.author !== currentUser) return;
 
+          let modalSpotifyTrack = sanitizeSpotifyTrack(target.spotifyTrack);
           const modalGoals = Array.isArray(target.goals)
             ? target.goals.map((g) => ({ text: g.text, done: Boolean(g.done) }))
             : [];
@@ -26963,6 +27159,14 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
               </div>
               <ul id="editModalGoalsList" class="draft-goals-list"></ul>
             </div>
+            <div class="spotify-composer">
+              <label for="editSpotifyTrackInput">♪ Traccia mentre scrivi · facoltativa · Spotify</label>
+              <input type="url" id="editSpotifyTrackInput" inputmode="url" autocomplete="off"
+                placeholder="Incolla il link Spotify" value="${escapeAttr(modalSpotifyTrack ? modalSpotifyTrack.url : "")}" />
+              <div id="editSpotifyStatus" class="spotify-composer-status" role="status"></div>
+              <div id="editSpotifyPreview" class="spotify-composer-preview">${modalSpotifyTrack ? spotifyPillHtml(modalSpotifyTrack, "") : ""}</div>
+              <button type="button" id="editRemoveSpotifyBtn" class="btn btn-secondary btn-sm spotify-remove-btn ${modalSpotifyTrack ? "" : "hidden"}">Rimuovi traccia</button>
+            </div>
             <div class="modal-actions">
               <button type="button" id="cancelEditEntryBtn" class="btn btn-secondary btn-sm">Annulla</button>
               <button type="button" id="saveEditEntryBtn" class="btn btn-sm">Salva modifiche</button>
@@ -26982,6 +27186,39 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
               rBtn.onclick = () => {
                 modalGoals.splice(Number(rBtn.dataset.removeEditGoal), 1);
                 renderEditModalGoals();
+          const editSpotifyInput = document.getElementById("editSpotifyTrackInput");
+          const editSpotifyStatus = document.getElementById("editSpotifyStatus");
+          const editSpotifyPreview = document.getElementById("editSpotifyPreview");
+          const editRemoveSpotifyBtn = document.getElementById("editRemoveSpotifyBtn");
+          let editSpotifySeq = 0;
+          function paintEditSpotify(message, isError) {
+            if (editSpotifyPreview) editSpotifyPreview.innerHTML = modalSpotifyTrack ? spotifyPillHtml(modalSpotifyTrack, "") : "";
+            if (editRemoveSpotifyBtn) editRemoveSpotifyBtn.classList.toggle("hidden", !modalSpotifyTrack);
+            if (editSpotifyStatus) { editSpotifyStatus.textContent = message || ""; editSpotifyStatus.classList.toggle("error", Boolean(isError)); }
+          }
+          if (editSpotifyInput) {
+            let editSpotifyTimer = null;
+            editSpotifyInput.addEventListener("input", () => {
+              const raw = editSpotifyInput.value.trim(); const seq = ++editSpotifySeq;
+              if (editSpotifyTimer) clearTimeout(editSpotifyTimer);
+              if (!raw) { modalSpotifyTrack = null; paintEditSpotify(""); return; }
+              const parsed = parseSpotifyTrackInput(raw);
+              if (!parsed) { modalSpotifyTrack = null; paintEditSpotify("Questo non sembra un link Spotify valido. Controlla di aver copiato il link della traccia.", true); return; }
+              modalSpotifyTrack = parsed;
+              paintEditSpotify(navigator.onLine ? "Cerco titolo e copertina…" : "Sei offline: il link resta salvato, titolo e copertina arrivano quando torna internet.");
+              editSpotifyTimer = setTimeout(async () => {
+                const enriched = await fetchSpotifyMetadata(parsed);
+                if (seq !== editSpotifySeq || !modalSpotifyTrack || modalSpotifyTrack.id !== parsed.id) return;
+                modalSpotifyTrack = enriched;
+                paintEditSpotify(enriched.title ? "" : "Link salvato. Titolo e copertina non sono arrivati, ma la traccia funzionerà lo stesso.");
+              }, 450);
+            });
+          }
+          if (editRemoveSpotifyBtn) editRemoveSpotifyBtn.onclick = () => {
+            editSpotifySeq++; modalSpotifyTrack = null;
+            if (editSpotifyInput) editSpotifyInput.value = "";
+            paintEditSpotify("");
+          };
               };
             });
           }
@@ -27009,17 +27246,18 @@ body[data-view="piano"] #stickyNoteTabBtn{display:none!important}
           document.getElementById("saveEditEntryBtn").onclick = async () => {
             const newTitle = document.getElementById("editEntryTitleInput").value.trim();
             const newBody = document.getElementById("editEntryBodyInput").value.trim();
-            if (!newTitle && !newBody && modalGoals.length === 0) return;
+            if (!newTitle && !newBody && modalGoals.length === 0 && !modalSpotifyTrack) return;
 
             await safeCloudSave({
               saveFn: () => updateNotebookEntry(target, {
                 title: newTitle,
                 body: newBody,
                 goals: modalGoals,
+                spotifyTrack: modalSpotifyTrack,
                 editedAt: Date.now()
               }),
               backupTag: `editedEntry_${entryId}`,
-              backupPayload: { id: entryId, title: newTitle, body: newBody, goals: modalGoals },
+              backupPayload: { id: entryId, title: newTitle, body: newBody, goals: modalGoals, spotifyTrack: modalSpotifyTrack },
               successMessage: "Pagina modificata ✓",
               errorMessage: "Modifica pagina non riuscita"
             });
